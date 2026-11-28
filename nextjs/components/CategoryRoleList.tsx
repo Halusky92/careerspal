@@ -4,12 +4,15 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ApplyClickLink } from "./JobAnalytics";
 import { applyLinkReady } from "../lib/applyGate";
+import CompanyLogo from "./CompanyLogo";
 import FilterMenu from "./FilterMenu";
 
 export type CategoryRoleItem = {
   id: string;
   title: string;
   company: string;
+  logo: string;
+  website: string;
   meta: string;
   salary: string;
   href: string;
@@ -114,11 +117,23 @@ export default function CategoryRoleList({
               return (
                 <li key={role.id} className="py-3 first:pt-0 last:pb-0">
                   <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5">
+                        <CompanyLogo
+                          name={role.company}
+                          logoUrl={role.logo}
+                          website={role.website}
+                          className="h-full w-full overflow-hidden rounded-md bg-white"
+                          imageClassName="h-full w-full object-contain"
+                          fallbackClassName="text-[10px]"
+                        />
+                      </div>
+                      <div className="min-w-0">
                       <Link href={role.href} className="text-sm font-semibold text-slate-900 hover:text-indigo-700">
                         {role.title}
                       </Link>
                       <div className="mt-1 text-xs text-slate-500">{role.meta}</div>
+                      </div>
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="text-sm font-semibold tabular-nums text-slate-900">{role.salary}</div>
