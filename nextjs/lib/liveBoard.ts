@@ -1,3 +1,5 @@
+import { isSourcedJobOrigin } from "./sourcing/origin";
+
 export const LIVE_BOARD_DAYS = 30;
 
 export function liveBoardCutoffMs(now = Date.now()) {
@@ -11,7 +13,11 @@ export function liveBoardCutoffIso(now = Date.now()) {
 export function applyLiveBoardFilter<T extends { or: (filter: string) => T }>(query: T): T {
   const ms = liveBoardCutoffMs();
   const iso = liveBoardCutoffIso();
-  return query.or(`timestamp.gte.${ms},published_at.gte.${iso},created_at.gte.${iso}`);
+  // Sourced roles stay while the pipeline still has them published.
+  // Employer listings leave the query after 30 days.
+  return query.or(
+    `origin.in.(greenhouse,ashby,lever,sourced),timestamp.gte.${ms},published_at.gte.${iso},created_at.gte.${iso}`,
+  );
 }
 
 type LiveStamp = {
@@ -20,6 +26,7 @@ type LiveStamp = {
   createdAt?: string | null;
   published_at?: string | null;
   created_at?: string | null;
+  origin?: string | null;
 };
 
 function instantMs(value?: string | number | null): number | null {
@@ -33,8 +40,9 @@ function instantMs(value?: string | number | null): number | null {
   return null;
 }
 
-/** Same window as the board query: posted time, publish time, or row creation. */
+/** Sourced roles stay for as long as they are published. Employer listings use the 30-day window. */
 export function isLiveBoardJob(job: LiveStamp, now = Date.now()): boolean {
+  if (isSourcedJobOrigin(job.origin)) return true;
   const cutoff = liveBoardCutoffMs(now);
   return [job.timestamp, job.publishedAt, job.published_at, job.createdAt, job.created_at].some((value) => {
     const ms = instantMs(value);
