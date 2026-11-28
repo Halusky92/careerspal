@@ -244,7 +244,14 @@ const PostJobPageInner = () => {
           accessToken,
         );
         if (update.ok) {
-          payload = { job: { ...(finalJobData as Job), id: editJobId } };
+          const updated = (await update.json().catch(() => ({}))) as { job?: Job };
+          const savedType = updated.job?.plan?.type || updated.job?.planType;
+          if (savedType && savedType !== selectedPlan.type) {
+            setSubmitError("The listing is still on the previous plan. Choose the plan again and pay.");
+            setSubmitting(false);
+            return;
+          }
+          payload = { job: { ...(finalJobData as Job), ...(updated.job || {}), id: editJobId } };
         } else {
           const updatePayload = (await update.json().catch(() => ({}))) as { error?: string; locked?: boolean };
           setSubmitError(updatePayload.error || (updatePayload.locked ? LISTING_LOCKED_MESSAGE : "Could not update the listing."));
@@ -263,7 +270,14 @@ const PostJobPageInner = () => {
           accessToken,
         );
         if (update.ok) {
-          payload = { job: { ...(finalJobData as Job), id: draftId } };
+          const updated = (await update.json().catch(() => ({}))) as { job?: Job };
+          const savedType = updated.job?.plan?.type || updated.job?.planType;
+          if (savedType && savedType !== selectedPlan.type) {
+            setSubmitError("The listing is still on the previous plan. Choose the plan again and pay.");
+            setSubmitting(false);
+            return;
+          }
+          payload = { job: { ...(finalJobData as Job), ...(updated.job || {}), id: draftId } };
         }
       }
       if (!payload.job?.id) {

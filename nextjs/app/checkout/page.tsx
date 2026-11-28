@@ -49,11 +49,22 @@ const CheckoutPage = () => {
                 const raw = readPostingItem("cp_pending_job", owner);
                 if (raw) {
                   const stored = JSON.parse(raw) as Job;
-                  merged = {
-                    ...stored,
-                    ...data.job,
-                    plan: data.job.plan || stored.plan,
-                  };
+                  const chosen = stored.plan?.type;
+                  if (chosen && chosen !== data.job.plan?.type && accessToken && data.job.status !== "published") {
+                    const switched = await authFetch(
+                      `/api/employer/jobs/${effectiveJobId}`,
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ planType: chosen, company: stored.company || data.job.company }),
+                      },
+                      accessToken,
+                    );
+                    if (switched.ok) {
+                      const updated = (await switched.json()) as { job?: Job };
+                      if (updated.job?.plan?.type === chosen) merged = updated.job;
+                    }
+                  }
                 }
               } catch {
                 // ignore
