@@ -12,6 +12,7 @@ import type { StartPackStatus } from "../lib/founding";
 import type { PublicPerson } from "../lib/publicPerson";
 import Link from "next/link";
 import { PLAN_PRICES } from "../lib/plans";
+import { EMPLOYER_PLAN_DAYS } from "../lib/employerPlans";
 import JobViewCount from "./JobViewCount";
 import ListingPlanBadge from "./ListingPlanBadge";
 import { companyPackKey, countCompanyPackUsage } from "../lib/listingPlan";
@@ -68,6 +69,27 @@ const statusTone = (status?: string) => {
       return "text-slate-600 bg-slate-100";
   }
 };
+
+function EmployerWindowNote({ job }: { job: Job }) {
+  if (job.origin && job.origin !== "employer") return null;
+  const raw = job.publishedAt ? Date.parse(job.publishedAt) : job.timestamp && job.timestamp > 0 ? (job.timestamp < 1e12 ? job.timestamp * 1000 : job.timestamp) : NaN;
+  const ended = job.status === "archived" || job.postedAt === "Expired";
+  if (!Number.isFinite(raw)) {
+    return ended ? <p className="mt-1 text-xs text-slate-500">Off the board. Renew puts it back for another 30 days.</p> : null;
+  }
+  const left = Math.ceil((raw + EMPLOYER_PLAN_DAYS * 24 * 60 * 60 * 1000 - Date.now()) / (24 * 60 * 60 * 1000));
+  if (job.status === "published" && left > 0 && left <= 7) {
+    return (
+      <p className="mt-1 text-xs text-slate-500">
+        Leaves the board in {left} {left === 1 ? "day" : "days"}. After that it waits here and Renew puts it back.
+      </p>
+    );
+  }
+  if (ended) {
+    return <p className="mt-1 text-xs text-slate-500">Off the board after 30 days. Renew puts it back for another 30 days.</p>;
+  }
+  return null;
+}
 
 const postedDate = (job: Job) => {
   if (job.timestamp) {
@@ -366,6 +388,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPost
               {" · "}
               {job.matches === 1 ? "1 apply click" : `${job.matches || 0} apply clicks`}
             </p>
+            <EmployerWindowNote job={job} />
           </button>
           <span className={`shrink-0 inline-flex text-xs font-medium px-2 py-0.5 rounded ${statusTone(job.status)}`}>
             {statusLabel(job.status)}
