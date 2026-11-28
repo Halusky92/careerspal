@@ -365,6 +365,12 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
   const renderJobCard = (job: Job) => {
     const busy = busyId === job.id;
     const canSubmit = job.status === "draft";
+    const paymentDue =
+      canSubmit &&
+      job.stripePaymentStatus !== "paid" &&
+      job.stripePaymentStatus !== "founding" &&
+      typeof job.plan?.price === "number" &&
+      job.plan.price > 0;
     const canEdit = job.status === "draft" || job.status === "pending_review";
     const canClose = job.status === "published" || job.status === "paused" || job.status === "pending_review";
     const btn = "h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 disabled:opacity-50";
@@ -401,7 +407,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               onClick={() => runAction(job, "publish")}
               className="h-9 px-3 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50"
             >
-              Submit for review
+              {paymentDue ? "Continue to payment" : "Submit for review"}
             </button>
           ) : null}
           {job.status === "pending_review" ? (

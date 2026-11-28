@@ -2,7 +2,7 @@ import { FOUNDING_JOBS_PER_COMPANY } from "./founding";
 import { normalizeCompanyKey } from "./workEmailDomain";
 import type { Job } from "../types";
 
-export type ListingPlanKind = "free" | "paid" | "sourced";
+export type ListingPlanKind = "free" | "paid" | "due" | "sourced";
 
 export type ListingPlanInfo = {
   kind: ListingPlanKind;
@@ -49,6 +49,13 @@ export function listingPlanInfo(
   }
   const amount = typeof job.plan?.price === "number" ? job.plan.price : null;
   if (amount && amount > 0) {
+    const settled = job.stripePaymentStatus === "paid";
+    const awaiting =
+      !settled &&
+      (job.status === "draft" || job.stripePaymentStatus === "pending" || job.stripePaymentStatus === "unpaid");
+    if (awaiting) {
+      return { kind: "due", label: amount === 1 ? "Test $1" : `Due $${amount}`, amount };
+    }
     return { kind: "paid", label: amount === 1 ? "Test $1" : `Paid $${amount}`, amount };
   }
   if (job.stripePaymentStatus === "paid") {
