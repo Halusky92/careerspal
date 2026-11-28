@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
 import { REGISTERED_SAVED_SEARCHES } from "../../../lib/boardAccess";
-import { boardTierFromRequest } from "../../../lib/boardAccessServer";
+import { publicListTierFromRequest } from "../../../lib/boardAccessServer";
 import { normalizeAlertTools, parseSavedSearch, serializeSavedSearch, type AlertRegion, type AlertWorkMode } from "../../../lib/alertPrefs";
 
 export async function GET(request: Request) {
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     .order("created_at", { ascending: true });
   const rows = existingRows || [];
   const sameCategory = rows.find((row) => parseSavedSearch(row.query).categories === saved.categories);
-  const tier = await boardTierFromRequest(request);
+  const tier = await publicListTierFromRequest(request);
   const replaceRow = sameCategory || (tier !== "paid" && rows.length >= REGISTERED_SAVED_SEARCHES ? rows[0] : null);
   if (replaceRow) {
     const { data: updated } = await supabaseAdmin
