@@ -127,7 +127,7 @@ export default function JobDetailPanel({
   const saved = isSaved ? isSaved(job.id) : false;
 
   return (
-    <div className="sticky top-16 flex max-h-[calc(100vh-5rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className={["sticky top-16 flex max-h-[calc(100vh-5rem)] flex-col overflow-hidden rounded-xl border shadow-sm", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#c6a15b] bg-[#fbf8f2]" : "border-[#ddd4ee] bg-[#f6f3fb]" : "border-slate-200 bg-white"].join(" ")}>
       <div className="flex shrink-0 items-start justify-between gap-3 px-6 py-4 border-b border-slate-100">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <div className="w-10 h-10 rounded-2xl overflow-hidden bg-white border border-slate-200/70 p-1 shrink-0">
@@ -227,8 +227,7 @@ export default function JobDetailPanel({
                 Posted {formatPosted(job)}
               </span>
             ) : null}
-            {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} /> : null}
-            {isEarlyAccessListing(job) ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
+            {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} /> : isEarlyAccessListing(job) ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3">

@@ -120,8 +120,8 @@ export default function JobRow({
         menuOpen ? "z-30 overflow-visible" : "overflow-hidden",
         isBoosted
           ? isElite
-            ? "bg-white border-slate-900/20 shadow-sm"
-            : "bg-white border-indigo-200 shadow-sm"
+            ? "bg-[#fbf8f2] border-[#c6a15b] shadow-sm"
+            : "bg-[#f6f3fb] border-[#ddd4ee] shadow-sm"
           : isEarly
             ? "bg-[#fbf8f2] border-[#c6a15b]"
             : isNew
@@ -145,22 +145,16 @@ export default function JobRow({
       aria-current={selected ? "true" : undefined}
       aria-expanded={expanded ? "true" : "false"}
     >
-      {isBoosted && (
-        <div
-          aria-hidden="true"
-          className={["absolute inset-y-0 left-0 w-1", isElite ? "bg-slate-900" : "bg-indigo-500"].join(" ")}
-        />
-      )}
-      {isEarly || isNew ? (
+      {isBoosted || isEarly || isNew ? (
         <span className="absolute top-2 left-2 z-10">
-          {isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
+          {isBoosted ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
         </span>
       ) : null}
       <div className="flex items-start gap-2 px-3 py-1.5 lg:gap-2.5 lg:py-2">
         <div
           className={[
             "rounded-xl overflow-hidden bg-white border border-slate-200/70 p-0.5 flex-shrink-0 lg:rounded-2xl lg:p-1",
-            isEarly || isNew ? "mt-4 lg:mt-5" : "mt-0.5",
+            isBoosted || isEarly || isNew ? "mt-4 lg:mt-5" : "mt-0.5",
             isHome ? "w-9 h-9 lg:w-10 lg:h-10" : "w-9 h-9 lg:w-11 lg:h-11",
           ].join(" ")}
         >
@@ -207,8 +201,6 @@ export default function JobRow({
                 >
                   {job.company}
                 </a>
-
-                <FeaturedBadge job={job} />
 
                 {isPrivate && (
                   <span className="inline-flex items-center rounded-full bg-slate-900 text-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">

@@ -20,7 +20,7 @@ export const employerPlanLabel = (plan?: string | null) => (plan === "Elite Mana
 export const featuredLabel = (job: Pick<Job, "planType" | "plan">) => {
   const plan = job.planType || job.plan?.type;
   if (plan === "Elite Managed") return "Elite";
-  if (plan === "Featured Pro") return "Pro";
+  if (plan === "Featured Pro") return "Featured";
   return null;
 };
 
