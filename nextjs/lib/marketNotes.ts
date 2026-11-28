@@ -126,7 +126,7 @@ export async function syncMarketNotes(sb: SupabaseClient<any, "public", any>, no
       continue;
     }
     if (page.error) throw new Error(page.error.message);
-    const batch = (page.data || []) as MarketJobRow[];
+    const batch = (page.data || []) as unknown as MarketJobRow[];
     rows.push(...batch);
     if (batch.length < pageSize) break;
     offset += pageSize;
@@ -146,7 +146,7 @@ export async function syncMarketNotes(sb: SupabaseClient<any, "public", any>, no
       if (missingTable(found.error.message || "")) return { saved: 0, open: 0, closed: 0, skipped: true as const, reason: "table_missing" };
       throw new Error(found.error.message);
     }
-    for (const note of (found.data || []) as MarketNote[]) existing.set(note.job_id, { ...note, tools: toolNames(note.tools) });
+    for (const note of (found.data || []) as unknown as MarketNote[]) existing.set(note.job_id, { ...note, tools: toolNames(note.tools) });
   }
 
   const notes = interesting
