@@ -7,6 +7,7 @@ import { UNPUBLISHED_RETENTION_DAYS } from "../../../../lib/jobs/unpublishedRete
 import { sweepDeadApplyLinks } from "../../../../lib/jobs/sweepDeadApplyLinks";
 import { purgeSourcingDebris } from "../../../../lib/jobs/purgeSourcingDebris";
 import { claimDailyLiveness, finishDailyLiveness } from "../../../../lib/sourcing/livenessDay";
+import { syncMarketNotes } from "../../../../lib/marketNotes";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
       }
       claimId = claim.id;
     }
+    const notes = dryRun ? { saved: 0, skipped: true, reason: "dry_run" } : await syncMarketNotes(supabaseAdmin);
     const expired = await expireStaleJobs(supabaseAdmin, { dryRun, days: STALE_JOB_DAYS });
     const deadLinks = await sweepDeadApplyLinks(supabaseAdmin, { dryRun, limit: 16, timeoutMs: 6000 });
     const debris = await purgeSourcingDebris(supabaseAdmin, { dryRun, days: STALE_JOB_DAYS });
@@ -54,7 +56,7 @@ export async function GET(request: Request) {
       ? await purgeUnpublishedJobs(supabaseAdmin, { dryRun, days: UNPUBLISHED_RETENTION_DAYS })
       : { skipped: true, reason: "weekly Sunday UTC only" };
     if (claimId) await finishDailyLiveness(supabaseAdmin, claimId, "done");
-    return NextResponse.json({ ok: true, expired, deadLinks, debris, purged });
+    return NextResponse.json({ ok: true, notes, expired, deadLinks, debris, purged });
   } catch (error) {
     if (claimId) {
       try {
