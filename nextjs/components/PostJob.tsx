@@ -8,6 +8,8 @@ import { Job, PlanType } from '../types';
 import { CATEGORIES, CATEGORY_FILTER_LABELS } from '../constants';
 import { PLAN_PRICES } from '../lib/plans';
 import { employerPlanLabel } from "../lib/featuredListing";
+import CompanyLogo from "./CompanyLogo";
+import FeaturedBadge from "./FeaturedBadge";
 import { filterJobTitleSuggestions } from "../lib/jobTitleSuggestions";
 import { toggleTool, toolsForCategory, toolsToKeywords } from "../lib/postingTools";
 import StartPackMeter from "./StartPackMeter";
@@ -243,14 +245,14 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
       return [
         ...base,
         "Featured zone above the regular list for those 30 days",
-        "Pro label on the listing",
+        "Violet card with a gold Featured label",
       ];
     }
     if (selectedPlan.type === "Elite Managed") {
       return [
         ...base,
         "First in the featured zone",
-        "Elite label on the listing",
+        "Gold card with a gold Elite label",
       ];
     }
     return base;
@@ -517,9 +519,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   const handleFinalSubmit = async () => {
     if (submitting) return;
     // Logic: Use provided logo, otherwise fall back to a random seed or placeholder
-    const finalLogo = formData.logo.trim()
-      ? normalizeHttpUrl(formData.logo)
-      : `https://picsum.photos/seed/${formData.company.replace(/\s/g, '')}/100/100`;
+    const finalLogo = formData.logo.trim() ? normalizeHttpUrl(formData.logo) : "";
     const selectedTools = formData.tools?.length ? formData.tools : [];
     const keywordTags = (formData.keywords || toolsToKeywords(selectedTools))
       .split(",")
@@ -555,11 +555,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   const categoryOptions = CATEGORIES.filter(c => c !== 'All Roles');
 
   // Preview Image Helper
-  const previewLogo = formData.logo.trim()
-    ? (formData.logo.startsWith("http://") || formData.logo.startsWith("https://") || formData.logo.startsWith("data:")
-        ? formData.logo
-        : `https://${formData.logo}`)
-    : `https://picsum.photos/seed/${formData.company ? formData.company.replace(/\s/g, '') : 'random'}/100/100`;
+  const previewLogo = formData.logo.trim() ? normalizeHttpUrl(formData.logo) : "";
 
   const handleLogoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -598,7 +594,15 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
       type: "Featured Pro",
       price: PLAN_PRICES.pro,
       label: `Featured Pro · ${formatPrice(PLAN_PRICES.pro)}`,
-      note: "Featured zone above the list, plus a Pro label",
+      note: "Violet card, gold Featured label, above the list for 30 days",
+    });
+  }
+  if (selectedPlan.type !== "Elite Managed") {
+    otherPlans.push({
+      type: "Elite Managed",
+      price: PLAN_PRICES.elite,
+      label: `Elite · ${formatPrice(PLAN_PRICES.elite)}`,
+      note: "Gold card, Elite label, first in the featured zone for 30 days",
     });
   }
   const isEmployerAccount = profile?.role === "employer" || profile?.role === "admin";
@@ -1185,29 +1189,45 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       ? "Ready to send for review"
                       : "Ready for checkout"}
                 </div>
-                <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Preview</h2>
-                <div className="bg-slate-50 p-4 sm:p-5 rounded-xl text-left border border-slate-200">
-                   <div className="flex items-center gap-3 mb-3">
-                      <div className="w-16 h-16 bg-white rounded-xl border flex items-center justify-center p-2">
-                         <img src={previewLogo} alt="" className="max-h-full max-w-full object-contain" />
-                      </div>
-                      <div>
-                        <h4 className="text-xl sm:text-2xl font-bold text-slate-900 leading-none mb-1">{formData.title}</h4>
-                        <p className="text-indigo-600 font-semibold uppercase text-[10px] sm:text-xs tracking-wide">{formData.company}</p>
-                        {formData.companyWebsite && (
-                          <p className="text-[10px] font-medium text-slate-600 mt-1">{formData.companyWebsite}</p>
-                        )}
-                      </div>
-                   </div>
-                   <div className="text-slate-500 line-clamp-4 text-sm font-medium leading-relaxed">{formData.description}</div>
-                   <div className="mt-6 flex gap-2 flex-wrap">
-                      {previewChips.map((chip) => (
-                        <span key={chip} className="bg-white border border-slate-100 px-3 py-1 rounded-lg text-[10px] font-semibold text-slate-600">
-                          {chip}
-                        </span>
-                      ))}
-                   </div>
+                <h2 className="text-lg font-semibold text-slate-900 tracking-tight">How it will look on the board</h2>
+                <div
+                  className={[
+                    "relative rounded-xl border p-3 text-left",
+                    selectedPlan.type === "Elite Managed"
+                      ? "border-[#c6a15b] bg-[#fbf8f2]"
+                      : selectedPlan.type === "Featured Pro"
+                        ? "border-[#ddd4ee] bg-[#f6f3fb]"
+                        : "border-slate-200 bg-white",
+                  ].join(" ")}
+                >
+                  {selectedPlan.type !== "Standard" ? (
+                    <span className="absolute top-2 left-2">
+                      <FeaturedBadge job={{ planType: selectedPlan.type }} />
+                    </span>
+                  ) : null}
+                  <div className={["flex items-start gap-3", selectedPlan.type !== "Standard" ? "pt-4" : ""].join(" ")}>
+                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/70 bg-white p-1">
+                      <CompanyLogo
+                        name={formData.company || "Company"}
+                        logoUrl={previewLogo}
+                        website={formData.companyWebsite}
+                        className="h-full w-full overflow-hidden rounded-lg bg-white"
+                        imageClassName="h-full w-full object-contain"
+                        fallbackClassName="text-[10px]"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold leading-snug text-slate-900">{formData.title || "Role title"}</p>
+                      <p className="mt-1 text-xs font-semibold text-slate-700">{formData.company || "Company"}</p>
+                      <p className="mt-1 text-xs text-slate-500">{[salaryPreview, previewPlaceLabel].filter(Boolean).join(" · ")}</p>
+                    </div>
+                  </div>
                 </div>
+                <p className="text-xs text-slate-500">
+                  {selectedPlan.type === "Standard"
+                    ? "For the first 24 hours the live card is gold and says Premium. Then it looks like this for the rest of the 30 days."
+                    : "This is the card for all 30 days. Elite stays above Featured. A newer listing of the same plan sits above an older one."}
+                </p>
                 <div className="flex flex-col gap-3">
                 {submitError && !(/company name|company mail|jobs@/i.test(submitError) && formData.company.trim()) && (
                   <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 text-left">{submitError}</p>
@@ -1318,8 +1338,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   </p>
                   <p className="mt-1 text-xs text-slate-600">
                     {selectedPlan.type === "Featured Pro"
-                      ? "Featured zone above the list, plus a Pro label. Sign in as an employer to post it."
-                      : "One Standard listing per company and account is free, then $79. Sign in as an employer to use it."}
+                      ? "Violet card and a gold Featured label above the list for 30 days. Sign in as an employer to post it."
+                      : selectedPlan.type === "Elite Managed"
+                        ? "Gold card and an Elite label, first in the featured zone for 30 days. Sign in as an employer to post it."
+                        : "One Standard listing per company and account is free, then $79. Sign in as an employer to use it."}
                   </p>
                 </>
               ) : (
