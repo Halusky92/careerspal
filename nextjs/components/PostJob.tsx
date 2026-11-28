@@ -3,7 +3,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSupabaseAuth } from "./Providers";
-import { claimGuestPosting, postingOwnerKey, readPostingItem, writePostingItem } from "../lib/postingSession";
+import { claimGuestPosting, postingOwnerKey, readPostingItem, removePostingItem, writePostingItem } from "../lib/postingSession";
 import { Job, PlanType } from '../types';
 import { CATEGORIES, CATEGORY_FILTER_LABELS } from '../constants';
 import { PLAN_PRICES } from '../lib/plans';
@@ -610,13 +610,6 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
     });
   }
   const isEmployerAccount = profile?.role === "employer" || profile?.role === "admin";
-  const planChip = selectedPlan.price === 1
-    ? "Current plan: Admin Stripe test · $1"
-    : usingStartPack
-      ? "Current plan: Start pack · Free"
-      : !isEmployerAccount
-        ? "Start pack: 1 free, then $79"
-        : `Current plan: ${employerPlanLabel(selectedPlan.type)} · ${formatPrice(selectedPlan.price)} / 30 days`;
 
   const previewPlaceLabel = (() => {
     const policy = (formData.remotePolicy || "").trim();
@@ -663,28 +656,19 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
-      {foundingStatus?.enabled && (
+      {foundingStatus?.enabled && foundingEligible ? (
         <div className="mb-4">
           <StartPackMeter status={foundingStatus} pendingUse={usingStartPack} />
         </div>
-      )}
+      ) : null}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className={["lg:col-span-8", selectedPlan.type === "Featured Pro" ? "rounded-xl bg-indigo-600 p-3 text-white" : ""].join(" ")}>
           <div className="mb-3">
             <div className="flex items-start justify-between gap-6">
               <div>
-                <div className={["inline-flex items-center gap-2 rounded-full px-3 py-1 mb-2", selectedPlan.type === "Featured Pro" ? "bg-white/15" : "bg-indigo-100"].join(" ")}>
-                  <span className={["h-1.5 w-1.5 rounded-full", selectedPlan.type === "Featured Pro" ? "bg-white" : "bg-indigo-600"].join(" ")} />
-                  <span className={["text-[10px] font-black uppercase tracking-[0.16em]", selectedPlan.type === "Featured Pro" ? "text-white" : "text-indigo-800"].join(" ")}>
-                    {planChip}
-                  </span>
-                </div>
                 <h1 className={["text-xl sm:text-2xl font-semibold tracking-tight", selectedPlan.type === "Featured Pro" ? "text-white" : "text-slate-900"].join(" ")}>
-                  {selectedPlan.type === "Featured Pro" ? "Featured Pro" : "Post a role"}
+                  Post a role
                 </h1>
-                {selectedPlan.type === "Featured Pro" ? (
-                  <p className="mt-1 text-sm text-indigo-100">{formatPrice(selectedPlan.price)} for 30 days. The card on the board is violet with a gold Featured label.</p>
-                ) : null}
               </div>
 
               <div className="sm:hidden">
@@ -1359,54 +1343,57 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
            </div>
            
            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">This listing</p>
-              {usingStartPack ? (
-                <>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">Start pack · Free</p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {foundingStatus?.remainingJobs ?? 10} of {foundingStatus?.quota ?? 10} free listings left
-                  </p>
-                </>
-              ) : !isEmployerAccount ? (
-                <>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">
-                    {employerPlanLabel(selectedPlan.type)} · {formatPrice(selectedPlan.price)}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {selectedPlan.type === "Featured Pro"
-                      ? "Violet card and a gold Featured label above the list for 30 days. Sign in as an employer to post it."
-                      : selectedPlan.type === "Elite Managed"
-                        ? "Gold card and an Elite label, first in the featured zone for 30 days. Sign in as an employer to post it."
-                        : "One Standard listing per company and account is free, then $79. Sign in as an employer to use it."}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">
-                    {employerPlanLabel(selectedPlan.type)} · {formatPrice(selectedPlan.price)}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-600">30 days. Premium for the first 24 hours, then the public board.</p>
-                </>
-              )}
-              {isEmployerAccount ? (
-                <details className="mt-3 border-t border-slate-100 pt-3">
-                  <summary className="cursor-pointer text-sm font-medium text-slate-700">Other plans</summary>
-                  <ul className="mt-2 space-y-2">
-                    {otherPlans.map((plan) => (
-                      <li key={plan.type}>
-                        <button
-                          type="button"
-                          onClick={() => onUpgradePlan(plan.type, plan.price)}
-                          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-indigo-300"
-                        >
-                          <span className="block text-sm font-semibold text-slate-900">{plan.label}</span>
-                          <span className="block text-xs text-slate-500">{plan.note}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
+              <p className="text-3xl font-semibold tracking-tight text-slate-900">
+                {usingStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)}
+              </p>
+              <p className="mt-1 text-xl font-semibold text-slate-800">
+                {usingStartPack ? "Free" : formatPrice(selectedPlan.price)}
+                <span className="text-sm font-medium text-slate-500"> / 30 days</span>
+              </p>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  className="text-sm font-medium text-rose-700 hover:text-rose-900"
+                  onClick={() => {
+                    if (!window.confirm("Delete this draft and start from an empty form?")) return;
+                    const draftId = !initialJob?.id ? readPostingItem("cp_pending_job_id", owner) : "";
+                    removePostingItem("cp_draft_post", owner);
+                    removePostingItem("cp_pending_job", owner);
+                    removePostingItem("cp_pending_job_id", owner);
+                    if (draftId && accessToken) {
+                      void authFetch(`/api/employer/jobs/${draftId}`, { method: "DELETE" }, accessToken);
+                    }
+                    setFormData(formFromJob(null));
+                    setLogoFileName("");
+                    setPayCurrency("USD");
+                    setScreenIssues([]);
+                    setCompanyNotice("");
+                    setStep(1);
+                    window.scrollTo({ top: 0 });
+                  }}
+                >
+                  Delete
+                </button>
+                {isEmployerAccount ? (
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium text-slate-700">Other plans</summary>
+                    <ul className="mt-2 w-56 space-y-2">
+                      {otherPlans.map((plan) => (
+                        <li key={plan.type}>
+                          <button
+                            type="button"
+                            onClick={() => onUpgradePlan(plan.type, plan.price)}
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-indigo-300"
+                          >
+                            <span className="block text-sm font-semibold text-slate-900">{plan.label}</span>
+                            <span className="block text-xs text-slate-500">{plan.note}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </div>
            </div>
         </div>
       </div>
