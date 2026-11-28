@@ -12,7 +12,7 @@ import {
 } from "../../../../../lib/employer";
 import { employerPayCurrency, formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
 import { canRenewUnpublished, RENEW_PLAN_NAME, RENEW_PRICE } from "../../../../../lib/jobs/unpublishedRetention";
-import { resolveStoredEmployerPlan } from "../../../../../lib/employerPlans";
+import { resolveStoredEmployerPlan, unpaidPlanCanChange } from "../../../../../lib/employerPlans";
 import {
   COMPANY_OWNED_ELSEWHERE_MESSAGE,
   employerCanEditListingContent,
@@ -87,7 +87,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
   const updateData: Record<string, unknown> = {};
   const requestedPlan = body.planType || body.plan?.type;
-  if (current === "draft" && requestedPlan && owned.job.stripe_payment_status !== "paid") {
+  if (requestedPlan && unpaidPlanCanChange(current, owned.job.stripe_payment_status)) {
     const founding = requestedPlan === "Standard"
       ? await getFoundingStatus(auth.profileId, { email: auth.email, companyName: body.company || owned.job.company_description || null })
       : null;
@@ -100,6 +100,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     updateData.plan_type = storedPlan.planType;
     updateData.plan_price = storedPlan.planPrice;
+    updateData.stripe_session_id = null;
+    updateData.stripe_payment_status = null;
   }
 
   if (body.action === "pause") {

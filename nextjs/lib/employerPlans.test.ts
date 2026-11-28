@@ -11,6 +11,7 @@ import {
   paidListingReadyToExpire,
   resolveEmployerStripeKey,
   resolveStoredEmployerPlan,
+  unpaidPlanCanChange,
   writeEmployerRefund,
 } from "./employerPlans";
 
@@ -126,6 +127,13 @@ test("a partial refund is recorded without closing the listing", () => {
   assert.equal(employerRefundAction({ amount: 7900, amountRefunded: 7900, refunded: false }), "full");
   assert.equal(employerRefundAction({ amount: 7900, amountRefunded: 0, refunded: true }), "full");
   assert.equal(employerRefundAction({ amount: 7900, amountRefunded: 0, refunded: false }), "none");
+});
+
+test("an unpaid draft can switch plans until it is paid", () => {
+  assert.equal(unpaidPlanCanChange("draft", null), true);
+  assert.equal(unpaidPlanCanChange("pending_review", "pending"), true);
+  assert.equal(unpaidPlanCanChange("draft", "paid"), false);
+  assert.equal(unpaidPlanCanChange("published", null), false);
 });
 
 test("employer live checkout stays closed without its own live key", () => {

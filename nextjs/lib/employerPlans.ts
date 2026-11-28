@@ -45,6 +45,13 @@ export type StoredEmployerPlan = {
  * Price stored on the draft. Client `price` is ignored except the existing admin $1 flag,
  * which is only honored when the caller already proved they may use that test plan.
  */
+/** An unpaid draft can switch Standard, Featured, or Elite until it is paid. */
+export function unpaidPlanCanChange(status?: string | null, paymentStatus?: string | null) {
+  const current = status || "draft";
+  if (current !== "draft" && current !== "pending_review") return false;
+  return paymentStatus !== "paid" && paymentStatus !== "founding";
+}
+
 export function resolveStoredEmployerPlan(input: {
   requestedType?: string | null;
   adminTest?: boolean;
