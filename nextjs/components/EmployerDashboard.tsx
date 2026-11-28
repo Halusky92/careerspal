@@ -374,14 +374,16 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
     const canEdit = job.status === "draft" || job.status === "pending_review";
     const canClose = job.status === "published" || job.status === "paused" || job.status === "pending_review";
     const btn = "h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 disabled:opacity-50";
+    const detailOpen = openJobId === job.id;
+    const toggleDetail = () => setOpenJobId((current) => (current === job.id ? null : job.id));
     return (
       <article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex items-start justify-between gap-3">
           <button
             type="button"
-            onClick={() => setOpenJobId((current) => (current === job.id ? null : job.id))}
+            onClick={toggleDetail}
             className="min-w-0 text-left"
-            aria-expanded={openJobId === job.id}
+            aria-expanded={detailOpen}
           >
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-semibold text-slate-900 leading-snug">{job.title}</p>
@@ -398,6 +400,19 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
           <span className={`shrink-0 inline-flex text-xs font-medium px-2 py-0.5 rounded ${statusTone(job.status)}`}>
             {statusLabel(job.status)}
           </span>
+        </div>
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={toggleDetail}
+            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-white"
+            aria-expanded={detailOpen}
+          >
+            {detailOpen ? "Hide detail" : "View detail"}
+            <svg viewBox="0 0 20 20" className={`h-3.5 w-3.5 transition ${detailOpen ? "rotate-180" : ""}`} fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+            </svg>
+          </button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {canSubmit ? (
@@ -450,7 +465,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
             Remove
           </button>
         </div>
-        {openJobId === job.id ? (
+        {detailOpen ? (
           <div className="mt-4 pt-4 border-t border-slate-100">
             <EmployerListingStats
               loading={statsLoadingId === job.id}
