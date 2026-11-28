@@ -7,6 +7,7 @@ import { claimGuestPosting, postingOwnerKey, readPostingItem, writePostingItem }
 import { Job, PlanType } from '../types';
 import { CATEGORIES, CATEGORY_FILTER_LABELS } from '../constants';
 import { PLAN_PRICES } from '../lib/plans';
+import { employerPayCurrency, type EmployerPayCurrency } from "../lib/formatSalary";
 import { employerPlanLabel } from "../lib/featuredListing";
 import CompanyLogo from "./CompanyLogo";
 import FeaturedBadge from "./FeaturedBadge";
@@ -150,6 +151,8 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
 
   
   const [formData, setFormData] = useState<JobFormData>(() => formFromJob(initialJob));
+  const [payCurrency, setPayCurrency] = useState<EmployerPayCurrency>(() => employerPayCurrency(initialJob?.salary));
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const [draftOwner, setDraftOwner] = useState<string | null>(null);
 
   useEffect(() => {
@@ -541,6 +544,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
       tags: mergedTags,
       tools: selectedTools,
       keywords: toolsToKeywords(selectedTools) || formData.keywords,
+      salary: payCurrency === "USD" ? formData.salary : `${payCurrency} ${formData.salary}`,
       applyUrl: normalizedApplyUrl,
       logo: finalLogo,
       companyWebsite: normalizedCompanyWebsite || undefined,
@@ -627,14 +631,15 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
     return `${shortPolicy} · ${loc}`;
   })();
 
-  const salaryInputValue = (formData.salary || "").replace(/^\$\s*/, "");
-  const salaryPreview = (() => {
-    const salary = (formData.salary || "").trim();
-    if (!salary) return "";
-    if (/\$/.test(salary)) return salary.replace(/\s*USD\b/gi, "").trim();
-    if (/\d/.test(salary)) return `$${salary.replace(/\s*USD\b/gi, "").trim()}`;
-    return salary;
-  })();
+  const payOptions: { code: EmployerPayCurrency; symbol: string; label: string }[] = [
+    { code: "USD", symbol: "$", label: "US dollar" },
+    { code: "CAD", symbol: "CA$", label: "Canadian dollar" },
+    { code: "GBP", symbol: "£", label: "British pound" },
+    { code: "EUR", symbol: "€", label: "Euro" },
+  ];
+  const paySymbol = payOptions.find((option) => option.code === payCurrency)?.symbol || "$";
+  const salaryInputValue = (formData.salary || "").replace(/^(?:CA\$|\$|£|€)\s*/, "").replace(/\b(?:USD|CAD|GBP|EUR)\b/gi, "").trim();
+  const salaryPreview = salaryInputValue ? `${paySymbol}${salaryInputValue}` : "";
 
   const previewChips = Array.from(
     new Set(
@@ -664,17 +669,22 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
         </div>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8">
+        <div className={["lg:col-span-8", selectedPlan.type === "Featured Pro" ? "rounded-xl bg-indigo-600 p-3 text-white" : ""].join(" ")}>
           <div className="mb-3">
             <div className="flex items-start justify-between gap-6">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-1 mb-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-                  <span className="text-[10px] font-black text-indigo-800 uppercase tracking-[0.16em]">
+                <div className={["inline-flex items-center gap-2 rounded-full px-3 py-1 mb-2", selectedPlan.type === "Featured Pro" ? "bg-white/15" : "bg-indigo-100"].join(" ")}>
+                  <span className={["h-1.5 w-1.5 rounded-full", selectedPlan.type === "Featured Pro" ? "bg-white" : "bg-indigo-600"].join(" ")} />
+                  <span className={["text-[10px] font-black uppercase tracking-[0.16em]", selectedPlan.type === "Featured Pro" ? "text-white" : "text-indigo-800"].join(" ")}>
                     {planChip}
                   </span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Post a role</h1>
+                <h1 className={["text-xl sm:text-2xl font-semibold tracking-tight", selectedPlan.type === "Featured Pro" ? "text-white" : "text-slate-900"].join(" ")}>
+                  {selectedPlan.type === "Featured Pro" ? "Featured Pro" : "Post a role"}
+                </h1>
+                {selectedPlan.type === "Featured Pro" ? (
+                  <p className="mt-1 text-sm text-indigo-100">{formatPrice(selectedPlan.price)} for 30 days. The card on the board is violet with a gold Featured label.</p>
+                ) : null}
               </div>
 
               <div className="sm:hidden">
@@ -709,10 +719,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                     >
                       {isDone ? "✓" : s.id}
                     </button>
-                    <span className={["text-xs font-medium truncate", isActive ? "text-slate-900" : "text-slate-500"].join(" ")}>
+                    <span className={["text-xs font-medium truncate", selectedPlan.type === "Featured Pro" ? (isActive ? "text-white" : "text-indigo-100") : isActive ? "text-slate-900" : "text-slate-500"].join(" ")}>
                       {s.title}
                     </span>
-                    {s.id !== steps.length && <span className="text-slate-300 px-1">/</span>}
+                    {s.id !== steps.length && <span className={["px-1", selectedPlan.type === "Featured Pro" ? "text-indigo-200" : "text-slate-300"].join(" ")}>/</span>}
                   </div>
                 );
               })}
@@ -879,20 +889,46 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       Salary range * <Mark field="salary" />
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">{paySymbol}</span>
                       <input
                         type="text"
                         inputMode="decimal"
                         placeholder="80,000 – 120,000"
-                        className={`cp-field w-full h-10 rounded-lg pl-7 pr-14 text-sm outline-none${fieldTone("salary")}`}
+                        className={`cp-field w-full h-10 rounded-lg ${paySymbol.length > 1 ? "pl-12" : "pl-7"} pr-16 text-sm outline-none${fieldTone("salary")}`}
                         value={salaryInputValue}
                         onChange={e => {
-                          const next = e.target.value.replace(/^\$\s*/, "");
+                          const next = e.target.value.replace(/^(?:CA\$|\$|£|€)\s*/, "");
                           setFormData({...formData, salary: next});
                           setScreenIssues((prev) => prev.filter((issue) => issue.field !== "salary"));
                         }}
                       />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500">USD</span>
+                      <button
+                        type="button"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        aria-expanded={currencyOpen}
+                        onClick={() => setCurrencyOpen((open) => !open)}
+                      >
+                        {payCurrency}
+                      </button>
+                      {currencyOpen ? (
+                        <ul className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                          {payOptions.map((option) => (
+                            <li key={option.code}>
+                              <button
+                                type="button"
+                                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50"
+                                onClick={() => {
+                                  setPayCurrency(option.code);
+                                  setCurrencyOpen(false);
+                                }}
+                              >
+                                <span>{option.label}</span>
+                                <span className="text-xs font-semibold text-slate-500">{option.code}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </div>
                     {showIssue("salary") ? (
                       <p className="text-[11px] font-semibold text-rose-700">{issueFor("salary")}</p>

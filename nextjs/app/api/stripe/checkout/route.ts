@@ -251,7 +251,10 @@ export async function POST(request: Request) {
   }
   const employerKey = resolveEmployerStripeKey();
   if (!employerKey) {
-    return NextResponse.json({ error: "Employer checkout is available in Stripe test mode." }, { status: 403 });
+    return NextResponse.json(
+      { error: "Employer checkout is not switched on. Listings use their own Stripe key, separate from candidate Premium." },
+      { status: 403 },
+    );
   }
   const planName = isRenew ? RENEW_PLAN_NAME : charge.planType;
   const origin =

@@ -10,7 +10,7 @@ import {
   requireEmployer,
   resolveEmployerCompany,
 } from "../../../../../lib/employer";
-import { formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
+import { employerPayCurrency, formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
 import { canRenewUnpublished, RENEW_PLAN_NAME, RENEW_PRICE } from "../../../../../lib/jobs/unpublishedRetention";
 import { resolveStoredEmployerPlan } from "../../../../../lib/employerPlans";
 import {
@@ -160,7 +160,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (typeof body.type === "string") updateData.type = body.type;
   if (typeof body.salary === "string") {
     updateData.salary = formatEmployerSalaryForStorage(body.salary);
-    updateData.salary_currency = "USD";
+    updateData.salary_currency = employerPayCurrency(body.salary);
   }
   if (typeof body.applyUrl === "string") updateData.apply_url = body.applyUrl;
   if (typeof body.companyWebsite === "string") updateData.company_website = body.companyWebsite;

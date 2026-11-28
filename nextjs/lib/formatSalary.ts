@@ -151,7 +151,18 @@ export function salaryTextForSourced(args: {
   return formatSalaryForStorage((args.raw || "").trim() || structured);
 }
 
-/** Employer board is USD. If they type numbers without a currency, store them as dollars. */
+export const EMPLOYER_PAY_CURRENCIES = ["USD", "CAD", "GBP", "EUR"] as const;
+export type EmployerPayCurrency = (typeof EMPLOYER_PAY_CURRENCIES)[number];
+
+export function employerPayCurrency(raw?: string | null): EmployerPayCurrency {
+  const text = raw || "";
+  if (/\bCAD\b|CA\$/i.test(text)) return "CAD";
+  if (/\bGBP\b|£/i.test(text)) return "GBP";
+  if (/\bEUR\b|€/i.test(text)) return "EUR";
+  return "USD";
+}
+
+/** Numbers without a currency stay USD. CAD, GBP, and EUR stay in that currency. */
 export function formatEmployerSalaryForStorage(raw?: string | null): string {
   const text = (raw || "").replace(/\u00a0/g, " ").trim();
   if (!text) return "";

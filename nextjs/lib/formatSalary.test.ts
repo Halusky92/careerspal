@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay } from "./formatSalary";
 
+test("employer salary in CAD, pounds, or euros keeps that currency", () => {
+  assert.match(formatEmployerSalaryForStorage("CAD 80000-120000"), /CA\$80k/);
+  assert.match(formatEmployerSalaryForStorage("CAD 80000-120000"), /CA\$120k/);
+  assert.match(formatEmployerSalaryForStorage("£70000-90000"), /£70k/);
+  assert.match(formatEmployerSalaryForStorage("€65000-85000"), /€65k/);
+});
+
 test("employer salary numbers are stored as USD", () => {
   const stored = formatEmployerSalaryForStorage("80000-120000");
   assert.match(stored, /\$80k/);

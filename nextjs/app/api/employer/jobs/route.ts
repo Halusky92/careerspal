@@ -10,7 +10,7 @@ import {
   requireEmployer,
   resolveEmployerCompany,
 } from "../../../../lib/employer";
-import { formatEmployerSalaryForStorage } from "../../../../lib/formatSalary";
+import { employerPayCurrency, formatEmployerSalaryForStorage } from "../../../../lib/formatSalary";
 import { recordStartPackLedger } from "../../../../lib/startPackLedger";
 import { isOnNicheJob, NICHE_REJECT_MESSAGE } from "../../../../lib/nicheScope";
 import { canUseAdminTestPlan, isAdminTestPrice } from "../../../../lib/adminTestPlan";
@@ -233,7 +233,7 @@ export const POST = async (request: Request) => {
     remote_policy: body.remotePolicy || "",
     type: body.type || "Full-time",
     salary: formatEmployerSalaryForStorage(body.salary || ""),
-    salary_currency: "USD",
+    salary_currency: employerPayCurrency(body.salary || ""),
     posted_at_text: postedAt,
     timestamp,
     category: body.category || "Operations",
