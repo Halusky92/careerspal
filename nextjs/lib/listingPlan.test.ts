@@ -39,6 +39,17 @@ test("one-dollar admin listings show as Test $1", () => {
   assert.equal(listingPlanInfo(testJob)?.label, "Test $1");
 });
 
+test("an unpaid draft shows the price as due, not paid", () => {
+  const draft = job({
+    id: "e",
+    status: "draft",
+    plan: { type: "Elite Managed", price: 249 },
+    stripePaymentStatus: "pending",
+  });
+  assert.equal(listingPlanInfo(draft)?.kind, "due");
+  assert.equal(listingPlanInfo(draft)?.label, "Due $249");
+});
+
 test("greenhouse jobs are sourced, not free pack", () => {
   const sourced = job({ origin: "greenhouse", plan: { type: "Standard", price: 0 } });
   assert.equal(isStartPackListing(sourced), false);
