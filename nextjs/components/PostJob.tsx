@@ -662,11 +662,11 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
         </div>
       ) : null}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className={["lg:col-span-8", selectedPlan.type === "Featured Pro" ? "rounded-xl bg-indigo-600 p-3 text-white" : ""].join(" ")}>
+        <div className="lg:col-span-8">
           <div className="mb-3">
             <div className="flex items-start justify-between gap-6">
               <div>
-                <h1 className={["text-xl sm:text-2xl font-semibold tracking-tight", selectedPlan.type === "Featured Pro" ? "text-white" : "text-slate-900"].join(" ")}>
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
                   Post a role
                 </h1>
               </div>
@@ -703,10 +703,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                     >
                       {isDone ? "✓" : s.id}
                     </button>
-                    <span className={["text-xs font-medium truncate", selectedPlan.type === "Featured Pro" ? (isActive ? "text-white" : "text-indigo-100") : isActive ? "text-slate-900" : "text-slate-500"].join(" ")}>
+                    <span className={["text-xs font-medium truncate", isActive ? "text-slate-900" : "text-slate-500"].join(" ")}>
                       {s.title}
                     </span>
-                    {s.id !== steps.length && <span className={["px-1", selectedPlan.type === "Featured Pro" ? "text-indigo-200" : "text-slate-300"].join(" ")}>/</span>}
+                    {s.id !== steps.length && <span className="px-1 text-slate-300">/</span>}
                   </div>
                 );
               })}
@@ -731,7 +731,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
             </div>
           ) : null}
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-[#fefcf6] rounded-xl border border-[#efe6d4] overflow-hidden">
             {step === 1 && (
               <div className="p-4 space-y-3">
                 <h2 className="text-sm font-semibold tracking-tight">1. Job details</h2>
@@ -1342,15 +1342,22 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
               </div>
            </div>
            
-           <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-3xl font-semibold tracking-tight text-slate-900">
+           <div className={[
+              "rounded-xl border p-4",
+              selectedPlan.type === "Featured Pro"
+                ? "border-indigo-700 bg-indigo-600 text-white"
+                : selectedPlan.type === "Elite Managed"
+                  ? "border-[#c6a15b] bg-slate-950 text-[#e4c56a]"
+                  : "border-[#efe6d4] bg-[#fefcf6] text-slate-900",
+            ].join(" ")}>
+              <p className="text-3xl font-semibold tracking-tight">
                 {usingStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)}
               </p>
-              <p className="mt-1 text-xl font-semibold text-slate-800">
+              <p className={["mt-1 text-xl font-semibold", selectedPlan.type === "Featured Pro" ? "text-indigo-100" : selectedPlan.type === "Elite Managed" ? "text-[#e4c56a]" : "text-slate-800"].join(" ")}>
                 {usingStartPack ? "Free" : formatPrice(selectedPlan.price)}
-                <span className="text-sm font-medium text-slate-500"> / 30 days</span>
+                <span className={["text-sm font-medium", selectedPlan.type === "Standard" ? "text-slate-500" : "opacity-80"].join(" ")}> / 30 days</span>
               </p>
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+              <div className={["mt-4 flex items-center justify-between gap-3 border-t pt-3", selectedPlan.type === "Featured Pro" ? "border-indigo-400/40" : selectedPlan.type === "Elite Managed" ? "border-[#c6a15b]/40" : "border-[#efe6d4]"].join(" ")}>
                 <button
                   type="button"
                   className="text-sm font-medium text-rose-700 hover:text-rose-900"
@@ -1376,7 +1383,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 </button>
                 {isEmployerAccount ? (
                   <details>
-                    <summary className="cursor-pointer text-sm font-medium text-slate-700">Other plans</summary>
+                    <summary className={["cursor-pointer text-sm font-medium", selectedPlan.type === "Featured Pro" ? "text-white" : selectedPlan.type === "Elite Managed" ? "text-[#e4c56a]" : "text-slate-700"].join(" ")}>Other plans</summary>
                     <ul className="mt-2 w-56 space-y-2">
                       {otherPlans.map((plan) => (
                         <li key={plan.type}>
