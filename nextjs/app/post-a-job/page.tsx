@@ -230,7 +230,9 @@ const PostJobPageInner = () => {
         keywords: finalJobData.keywords,
         tools: finalJobData.tools,
         tags: finalJobData.tags,
+        planType: selectedPlan.type,
       };
+      let payload: { job?: Job; claimRequired?: boolean; error?: string } = {};
       if (editJobId) {
         const update = await authFetch(
           `/api/employer/jobs/${editJobId}`,
@@ -242,17 +244,14 @@ const PostJobPageInner = () => {
           accessToken,
         );
         if (update.ok) {
-          router.push("/dashboard/employer");
-          return;
-        }
-        const updatePayload = (await update.json().catch(() => ({}))) as { error?: string; locked?: boolean };
-        if (updatePayload.locked) {
-          setSubmitError(updatePayload.error || LISTING_LOCKED_MESSAGE);
+          payload = { job: { ...(finalJobData as Job), id: editJobId } };
+        } else {
+          const updatePayload = (await update.json().catch(() => ({}))) as { error?: string; locked?: boolean };
+          setSubmitError(updatePayload.error || (updatePayload.locked ? LISTING_LOCKED_MESSAGE : "Could not update the listing."));
           setSubmitting(false);
           return;
         }
       }
-      let payload: { job?: Job; claimRequired?: boolean; error?: string } = {};
       if (draftId && !editJobId) {
         const update = await authFetch(
           `/api/employer/jobs/${draftId}`,

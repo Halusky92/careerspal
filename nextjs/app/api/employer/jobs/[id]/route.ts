@@ -5,12 +5,14 @@ import {
   EMPLOYER_JOB_SELECT,
   EMPLOYER_JOB_SELECT_FALLBACK,
   EMPLOYER_STATUSES,
+  getFoundingStatus,
   loadEmployerOwnedJob,
   requireEmployer,
   resolveEmployerCompany,
 } from "../../../../../lib/employer";
 import { formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
 import { canRenewUnpublished, RENEW_PLAN_NAME, RENEW_PRICE } from "../../../../../lib/jobs/unpublishedRetention";
+import { resolveStoredEmployerPlan } from "../../../../../lib/employerPlans";
 import {
   COMPANY_OWNED_ELSEWHERE_MESSAGE,
   employerCanEditListingContent,
@@ -67,6 +69,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     salary?: string;
     applyUrl?: string;
     company?: string;
+    planType?: string;
+    plan?: { type?: string };
     companyWebsite?: string;
     keywords?: string;
     tools?: string[];
@@ -82,6 +86,21 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ error: LISTING_LOCKED_MESSAGE, locked: true }, { status: 403 });
   }
   const updateData: Record<string, unknown> = {};
+  const requestedPlan = body.planType || body.plan?.type;
+  if (current === "draft" && requestedPlan && owned.job.stripe_payment_status !== "paid") {
+    const founding = requestedPlan === "Standard"
+      ? await getFoundingStatus(auth.profileId, { email: auth.email, companyName: body.company || owned.job.company_description || null })
+      : null;
+    const storedPlan = resolveStoredEmployerPlan({
+      requestedType: requestedPlan,
+      startPack: Boolean(founding?.eligible),
+    });
+    if ("error" in storedPlan) {
+      return NextResponse.json({ error: storedPlan.error }, { status: 400 });
+    }
+    updateData.plan_type = storedPlan.planType;
+    updateData.plan_price = storedPlan.planPrice;
+  }
 
   if (body.action === "pause") {
     if (current !== "published") {
