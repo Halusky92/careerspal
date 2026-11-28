@@ -402,7 +402,7 @@ const AccountPageInner = () => {
 
   const handleSwitchRole = async (nextRole: "candidate" | "employer") => {
     try {
-      await authFetch(
+      const res = await authFetch(
         "/api/account/role",
         {
           method: "PATCH",
@@ -411,10 +411,10 @@ const AccountPageInner = () => {
         },
         accessToken,
       );
-    } catch {
-      // noop
-    } finally {
+      if (!res.ok) return;
       router.replace(nextRole === "employer" ? "/dashboard/employer" : "/account");
+    } catch {
+      // The account stays on the current role when the switch does not save.
     }
   };
 
