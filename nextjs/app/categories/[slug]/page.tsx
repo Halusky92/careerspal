@@ -82,6 +82,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       id: job.id,
       title: card.title,
       company: job.company || "",
+      logo: job.logo || "",
+      website: job.companyWebsite || job.applyUrl || "",
       meta,
       salary: card.salaryLabel,
       href: card.href,
