@@ -421,7 +421,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           </BackToBoard>
         </div>
 
-        <div className={["mt-3 rounded-xl border bg-white overflow-hidden", early ? "border-[#c6a15b]" : "border-slate-200"].join(" ")}>
+        <div className={["mt-3 rounded-xl border overflow-hidden", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#c6a15b] bg-[#fbf8f2]" : "border-[#ddd4ee] bg-[#f6f3fb]" : early ? "border-[#c6a15b] bg-white" : "border-slate-200 bg-white"].join(" ")}>
           <div className="p-4 sm:p-6 border-b border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-start gap-6">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white border border-slate-200/70 p-1 flex-shrink-0">
@@ -476,8 +476,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                   </Link>
                   <span className="text-slate-300">•</span>
                   <span className="text-sm sm:text-base font-black text-slate-900">{formatJobSalary(job)}</span>
-                  {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : null}
-                  {early ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
+                  {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : early ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
                 </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-3">

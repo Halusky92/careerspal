@@ -10,15 +10,11 @@ export default function FeaturedBadge({
 }) {
   const label = featuredLabel(job);
   if (!label) return null;
-  const elite = label === "Elite";
   return (
     <span
       className={[
-        "inline-flex items-center rounded-full font-semibold uppercase tracking-wide",
-        size === "md" ? "px-2.5 py-1 text-[11px]" : "px-2 py-0.5 text-[10px]",
-        elite
-          ? "bg-slate-900 text-white"
-          : "bg-indigo-600 text-white",
+        "inline-flex items-center rounded bg-[#e4c56a] font-semibold uppercase tracking-wide text-slate-950",
+        size === "md" ? "px-2 py-0.5 text-[11px]" : "px-1.5 py-px text-[9px]",
       ].join(" ")}
     >
       {label}
