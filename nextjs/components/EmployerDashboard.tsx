@@ -11,7 +11,6 @@ import StartPackMeter from "./StartPackMeter";
 import type { StartPackStatus } from "../lib/founding";
 import type { PublicPerson } from "../lib/publicPerson";
 import Link from "next/link";
-import { PLAN_PRICES } from "../lib/plans";
 import { EMPLOYER_PLAN_DAYS } from "../lib/employerPlans";
 import JobViewCount from "./JobViewCount";
 import ListingPlanBadge from "./ListingPlanBadge";
@@ -99,7 +98,7 @@ const postedDate = (job: Job) => {
   return job.postedAt || "—";
 };
 
-const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPostJob }) => {
+const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
   const { accessToken, profile } = useSupabaseAuth();
   const isAdmin = profile?.role === "admin";
   const [myJobs, setMyJobs] = useState<Job[]>([]);
@@ -232,8 +231,28 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPost
     return used;
   }, [myJobs, founding]);
 
+  const openCheckout = async (job: Job, purpose?: string) => {
+    const pay = await authFetch(
+      "/api/stripe/checkout",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: job.id, purpose }),
+      },
+      accessToken,
+    );
+    const payJson = (await pay.json()) as { url?: string; error?: string };
+    if (!pay.ok || !payJson.url) {
+      setMessageTone("error");
+      setMessage(payJson.error || "Could not open checkout.");
+      return;
+    }
+    window.location.href = payJson.url;
+  };
+
   const runAction = async (job: Job, action: "pause" | "close" | "republish" | "archive" | "delete" | "publish") => {
     if (!accessToken) return;
+    if (action === "delete" && !window.confirm("Remove this listing? This cannot be undone.")) return;
     setBusyId(job.id);
     setMessage(null);
     try {
@@ -256,7 +275,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPost
         );
         const submitData = (await submit.json()) as { error?: string; checkoutRequired?: boolean };
         if (submit.status === 402 || submitData.checkoutRequired) {
-          onUpgrade();
+          await openCheckout(job);
           return;
         }
         if (!submit.ok) {
@@ -293,7 +312,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPost
           );
           const submitData = (await submit.json()) as { error?: string; checkoutRequired?: boolean };
           if (submit.status === 402 || submitData.checkoutRequired) {
-            onUpgrade();
+            await openCheckout(job);
             return;
           }
           if (!submit.ok) {
@@ -307,27 +326,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPost
           return;
         }
         if (res.status === 402 && data.checkoutRequired) {
-          const pay = await authFetch(
-            "/api/stripe/checkout",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                jobId: job.id,
-                price: data.price ?? PLAN_PRICES.standard,
-                planName: data.planName || "Standard",
-                purpose: data.purpose || "republish",
-              }),
-            },
-            accessToken,
-          );
-          const payJson = (await pay.json()) as { url?: string; error?: string };
-          if (!pay.ok || !payJson.url) {
-            setMessageTone("error");
-            setMessage(payJson.error || data.error || "Could not start renewal checkout.");
-            return;
-          }
-          window.location.href = payJson.url;
+          await openCheckout(job, data.purpose || "republish");
           return;
         }
         if (!res.ok) {
@@ -562,10 +561,10 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onUpgrade, onPost
       )}
 
       <details className="mb-5 rounded-lg border border-slate-200 bg-white">
-        <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium text-slate-700">Request access to an existing company</summary>
+        <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium text-slate-700">Request access to a company</summary>
         <div className="px-4 pb-4">
           <p className="text-sm text-slate-500">
-            This company is already listed. Request access to post jobs under its existing profile. Payment stays closed until an admin approves it.
+            Search a company already on CareersPal. An admin confirms you can post under that profile. Payment stays closed until then.
           </p>
           <input
             value={claimQuery}

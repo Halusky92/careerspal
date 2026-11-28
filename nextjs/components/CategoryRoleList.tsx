@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ApplyClickLink } from "./JobAnalytics";
 import { applyLinkReady } from "../lib/applyGate";
+import FilterMenu from "./FilterMenu";
 
 export type CategoryRoleItem = {
   id: string;
@@ -19,50 +20,6 @@ export type CategoryRoleItem = {
 
 const PLACES = ["United States", "Europe", "Worldwide", "Other locations"] as const;
 const WORKS = ["Remote", "Hybrid"] as const;
-
-function Group({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string;
-  value: string;
-  options: { label: string; count: number }[];
-  onPick: (label: string) => void;
-}) {
-  if (options.length === 0) return null;
-  return (
-    <details className="group">
-      <summary className="flex h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 truncate text-slate-900">{value || label}</span>
-        <svg className="h-3.5 w-3.5 shrink-0 text-slate-400 group-open:rotate-180" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </summary>
-      <div className="mt-1 rounded-lg border border-slate-100 py-1">
-        {options.map((option) => (
-          <button
-            key={option.label}
-            type="button"
-            onClick={(event) => {
-              onPick(option.label);
-              const details = event.currentTarget.closest("details");
-              if (details) details.open = false;
-            }}
-            className={[
-              "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-slate-50",
-              value === option.label ? "bg-indigo-50 font-medium text-indigo-700" : "text-slate-900",
-            ].join(" ")}
-          >
-            <span>{option.label}</span>
-            <span className="text-xs tabular-nums text-slate-400">{option.count}</span>
-          </button>
-        ))}
-      </div>
-    </details>
-  );
-}
 
 export default function CategoryRoleList({
   roles,
@@ -134,13 +91,13 @@ export default function CategoryRoleList({
           onChange={(event) => setQuery(event.target.value)}
           className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none"
         />
-        <Group
+        <FilterMenu
           label="Work type"
           value={work}
           options={workOptions}
           onPick={(label) => setWork((current) => (current === label ? "" : label))}
         />
-        <Group
+        <FilterMenu
           label="Location"
           value={place}
           options={placeOptions}
