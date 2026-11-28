@@ -1345,7 +1345,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
            <div className={[
               "rounded-xl border p-4",
               selectedPlan.type === "Featured Pro"
-                ? "border-indigo-700 bg-indigo-600 text-white"
+                ? "border-indigo-900 bg-indigo-800 text-white"
                 : selectedPlan.type === "Elite Managed"
                   ? "border-[#c6a15b] bg-slate-950 text-[#f6edd4]"
                   : "border-[#efe6d4] bg-[#fefcf6] text-slate-900",
@@ -1355,7 +1355,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
               </p>
               <p className={["mt-1 text-xl font-semibold", selectedPlan.type === "Featured Pro" ? "text-white" : selectedPlan.type === "Elite Managed" ? "text-[#f6edd4]" : "text-slate-800"].join(" ")}>
                 {usingStartPack ? "Free" : formatPrice(selectedPlan.price)}
-                <span className={["text-sm font-medium", selectedPlan.type === "Standard" ? "text-slate-500" : "opacity-80"].join(" ")}> / 30 days</span>
+                <span className={["text-sm font-medium", selectedPlan.type === "Standard" ? "text-slate-500" : selectedPlan.type === "Featured Pro" ? "text-indigo-100" : "text-[#f6edd4]"].join(" ")}> / 30 days</span>
               </p>
               <div className={["mt-4 flex items-center justify-between gap-3 border-t pt-3", selectedPlan.type === "Featured Pro" ? "border-indigo-400/40" : selectedPlan.type === "Elite Managed" ? "border-[#c6a15b]/40" : "border-[#efe6d4]"].join(" ")}>
                 <button
@@ -1390,10 +1390,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                           <button
                             type="button"
                             onClick={() => onUpgradePlan(plan.type, plan.price)}
-                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-left hover:border-indigo-300"
+                            className="w-full rounded-lg border border-white bg-white px-3 py-2 text-left text-slate-950 hover:border-indigo-300"
                           >
-                            <span className="block text-sm font-semibold text-slate-900">{plan.label}</span>
-                            <span className="block text-xs text-slate-600">{plan.note}</span>
+                            <span className="block text-sm font-semibold text-slate-950">{plan.label}</span>
+                            <span className="block text-xs font-medium text-slate-700">{plan.note}</span>
                           </button>
                         </li>
                       ))}
