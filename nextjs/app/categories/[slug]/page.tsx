@@ -5,12 +5,14 @@ import { getCategoryHub, jobMatchesHub } from "../../../lib/categories";
 import type { Job } from "../../../types";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
-import { previewListedJobs, toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
+import { toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { publicPostedLabel } from "../../../lib/formatPosted";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
-import CompanyRoleFilters from "../../../components/CompanyRoleFilters";
-import { COMPANY_LOCATION_GROUPS, companyRoleFacets, filterCompanyRoles } from "../../../lib/companyRoleFilters";
+import CategoryMark from "../../../components/CategoryMark";
+import CategoryRoleList from "../../../components/CategoryRoleList";
+import { companyLocationGroup } from "../../../lib/companyRoleFilters";
+import { inferWorkMode } from "../../../lib/workMode";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -66,17 +68,28 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const jobs = listingsForViewer(withoutHiddenStatuses(loadedJobs), await viewerTier());
   const placeRaw = oneParam(query.place);
   const workRaw = oneParam(query.work);
-  const place = (COMPANY_LOCATION_GROUPS as readonly string[]).includes(placeRaw) ? placeRaw : "";
+  const place = placeRaw === "United States" || placeRaw === "Europe" || placeRaw === "Worldwide" || placeRaw === "Other locations" ? placeRaw : "";
   const work = workRaw === "Remote" || workRaw === "Hybrid" ? workRaw : "";
-  const roleFilters = { q: "", place, category: "", work } as const;
-  const facets = companyRoleFacets(jobs, roleFilters);
-  const visibleJobs = filterCompanyRoles(jobs, roleFilters);
-  const previewJobs = previewListedJobs(visibleJobs, visibleJobs.length);
   const hub = getCategoryHub(slug)!;
-  const filtersOn = Boolean(place || work);
-  const countNote = filtersOn
-    ? `${visibleJobs.length} of ${jobs.length} roles match.`
-    : `${jobs.length} ${jobs.length === 1 ? "role" : "roles"} you can open. ${intro}`;
+  const countNote = `${jobs.length} ${jobs.length === 1 ? "role" : "roles"} you can open. ${intro}`;
+  const roles = jobs.map((job) => {
+    const card = toPublicJobCard(job);
+    const posted = publicPostedLabel(job.timestamp, job.postedAt);
+    const mode = inferWorkMode(job);
+    const location = job.location && !(job.remotePolicy && job.location.toLowerCase().includes(job.remotePolicy.toLowerCase())) ? job.location : "";
+    const meta = [job.company, location, mode && mode !== location ? mode : "", posted].filter(Boolean).join(" · ");
+    return {
+      id: job.id,
+      title: card.title,
+      company: job.company || "",
+      meta,
+      salary: card.salaryLabel,
+      href: card.href,
+      applyUrl: job.applyUrl || "",
+      place: companyLocationGroup(job),
+      work: mode === "Remote" || mode === "Hybrid" ? mode : "",
+    };
+  });
 
   return (
     <div className="bg-[#F8F9FD] pb-8">
@@ -95,11 +108,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
 
         <div className="mt-5 rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-col gap-4 border-b border-slate-100 px-4 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-5">
-            <div>
+            <div className="flex items-center gap-3">
+              <CategoryMark slug={hub.slug} />
               <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{hubLabel}</h1>
-              <p className="mt-2 text-sm text-slate-600" data-company-role-count data-company-role-note={countNote}>
-                {countNote}
-              </p>
             </div>
             <Link
               href={`/alerts?category=${encodeURIComponent(hub.slug)}`}
@@ -110,23 +121,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           </div>
 
           {jobs.length > 0 ? (
-            <CompanyRoleFilters
-              slug={hub.slug}
-              action={`/categories/${hub.slug}`}
-              showCategories={false}
-              query=""
-              place={place}
-              category=""
-              work={work}
-              total={facets.total}
-              categories={[]}
-              workModes={facets.work}
-              locations={facets.locations}
-            />
-          ) : null}
-
-          <div className="px-4 py-4 sm:px-5">
-            {jobs.length === 0 ? (
+            <CategoryRoleList roles={roles} idleNote={countNote} initialPlace={place} initialWork={work} />
+          ) : (
+            <div className="px-4 py-4 sm:px-5">
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
                 <p className="text-sm font-medium text-slate-900">No live roles in this category right now.</p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -144,57 +141,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                   </Link>
                 </div>
               </div>
-            ) : visibleJobs.length === 0 ? (
-              <p className="text-sm text-slate-600">No roles match these filters.</p>
-            ) : (
-              <>
-              <ul className="divide-y divide-slate-100">
-                {previewJobs.map((job) => {
-                  const card = toPublicJobCard(job);
-                  const posted = publicPostedLabel(job.timestamp, job.postedAt);
-                  return (
-                    <li key={job.id} data-company-role={job.title} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <Link href={card.href} className="text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                            {card.title}
-                          </Link>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                            <span className="truncate">{job.company}</span>
-                            {job.location ? (
-                              <>
-                                <span className="text-slate-300">·</span>
-                                <span className="truncate">{job.location}</span>
-                              </>
-                            ) : null}
-                            {job.remotePolicy && !String(job.location || "").toLowerCase().includes(job.remotePolicy.toLowerCase()) ? (
-                              <>
-                                <span className="text-slate-300">·</span>
-                                <span className="truncate">{job.remotePolicy}</span>
-                              </>
-                            ) : null}
-                            {posted ? (
-                              <>
-                                <span className="text-slate-300">·</span>
-                                <span className="truncate">{posted}</span>
-                              </>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <div className="text-sm font-semibold tabular-nums text-slate-900">{card.salaryLabel}</div>
-                          <Link href={card.href} className="mt-1 inline-flex text-xs font-medium text-indigo-700 hover:text-indigo-800">
-                            View
-                          </Link>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              </>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
