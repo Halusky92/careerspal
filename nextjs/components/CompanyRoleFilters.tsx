@@ -15,16 +15,18 @@ type Props = {
   categories: Row[];
   workModes: Row[];
   locations: Row[];
+  action?: string;
+  showCategories?: boolean;
 };
 
-const hrefFor = (slug: string, next: { q?: string; place?: string; category?: string; work?: string }) => {
+const hrefFor = (action: string, next: { q?: string; place?: string; category?: string; work?: string }) => {
   const params = new URLSearchParams();
   if (next.q) params.set("q", next.q);
   if (next.place) params.set("place", next.place);
   if (next.category) params.set("category", next.category);
   if (next.work) params.set("work", next.work);
   const query = params.toString();
-  return query ? `/companies/${slug}?${query}` : `/companies/${slug}`;
+  return query ? `${action}?${query}` : action;
 };
 
 function Option({ href, label, count, active }: { href: string; label: string; count: number; active: boolean }) {
@@ -57,13 +59,26 @@ function Group({ label, value, children }: { label: string; value: string; child
   );
 }
 
-export default function CompanyRoleFilters({ slug, query, place, category, work, total, categories, workModes, locations }: Props) {
-  const current = { q: query, place, category, work };
+export default function CompanyRoleFilters({
+  slug,
+  query,
+  place,
+  category,
+  work,
+  total,
+  categories,
+  workModes,
+  locations,
+  action,
+  showCategories = true,
+}: Props) {
+  const path = action || `/companies/${slug}`;
+  const current = { q: query, place, category: showCategories ? category : "", work };
   return (
-    <form action={`/companies/${slug}`} method="get" className="space-y-2 border-t border-slate-100 px-4 py-3">
+    <form action={path} method="get" className="space-y-2 border-t border-slate-100 px-4 py-3">
       <div className="flex items-center justify-between">
         <div className="text-sm font-semibold text-slate-900">Filters</div>
-        <Link href={`/companies/${slug}`} className="text-xs font-medium text-slate-500 hover:text-slate-900">
+        <Link href={path} className="text-xs font-medium text-slate-500 hover:text-slate-900">
           Reset
         </Link>
       </div>
@@ -94,28 +109,30 @@ export default function CompanyRoleFilters({ slug, query, place, category, work,
         className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none"
       />
       {place ? <input type="hidden" name="place" value={place} /> : null}
-      {category ? <input type="hidden" name="category" value={category} /> : null}
+      {showCategories && category ? <input type="hidden" name="category" value={category} /> : null}
       {work ? <input type="hidden" name="work" value={work} /> : null}
 
-      <Group label="Job categories" value={category}>
-        <Option href={hrefFor(slug, { ...current, category: "" })} label="All categories" count={total} active={!category} />
-        {categories.map((row) => (
-          <Option
-            key={row.label}
-            href={hrefFor(slug, { ...current, category: row.label })}
-            label={row.label}
-            count={row.count}
-            active={category === row.label}
-          />
-        ))}
-      </Group>
+      {showCategories ? (
+        <Group label="Job categories" value={category}>
+          <Option href={hrefFor(path, { ...current, category: "" })} label="All categories" count={total} active={!category} />
+          {categories.map((row) => (
+            <Option
+              key={row.label}
+              href={hrefFor(path, { ...current, category: row.label })}
+              label={row.label}
+              count={row.count}
+              active={category === row.label}
+            />
+          ))}
+        </Group>
+      ) : null}
 
       {workModes.length > 0 ? (
         <Group label="Work type" value={work}>
           {workModes.map((row) => (
             <Option
               key={row.label}
-              href={hrefFor(slug, { ...current, work: work === row.label ? "" : row.label })}
+              href={hrefFor(path, { ...current, work: work === row.label ? "" : row.label })}
               label={row.label}
               count={row.count}
               active={work === row.label}
@@ -129,7 +146,7 @@ export default function CompanyRoleFilters({ slug, query, place, category, work,
           {locations.map((row) => (
             <Option
               key={row.label}
-              href={hrefFor(slug, { ...current, place: place === row.label ? "" : row.label })}
+              href={hrefFor(path, { ...current, place: place === row.label ? "" : row.label })}
               label={row.label}
               count={row.count}
               active={place === row.label}

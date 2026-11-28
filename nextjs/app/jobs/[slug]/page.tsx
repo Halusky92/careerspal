@@ -287,7 +287,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function JobDetailPage({ params, searchParams }: PageProps) {
-  const { slug } = await params;
+  const [{ slug }, tier] = await Promise.all([params, viewerTier()]);
   const loaded = await loadPublicJob(slug);
   if (loaded.outcome === "unavailable") throw new JobLookupUnavailableError();
   const job = loaded.outcome === "found" ? loaded.job : null;
@@ -342,7 +342,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     notFound();
   }
 
-  const tier = await viewerTier();
   if (isEarlyAccessListing(job) && tier !== "paid") {
     return (
       <div className="bg-[#F8F9FD] min-h-screen">

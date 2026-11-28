@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import HomeClient from "../HomeClient";
+import HomeHero from "../../components/HomeHero";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
@@ -70,7 +72,7 @@ function selectHomeCards(jobs: Job[], tier: "guest" | "registered" | "paid") {
   return [...featured, ...rest];
 }
 
-export default async function HomePage() {
+async function HomeData() {
   const [loaded, tier, subscriberCount] = await Promise.all([
     fetchPublishedJobs(),
     viewerTier(),
@@ -88,6 +90,30 @@ export default async function HomePage() {
         subscriberCount={subscriberCount}
         employers={topHiringEmployers(jobs, 20)}
       />
+    </>
+  );
+}
+
+function HomeFallback() {
+  return (
+    <section className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
+      <div className="mb-3 h-4 w-28 rounded bg-slate-100" />
+      <div className="space-y-2">
+        <div className="h-14 rounded-xl bg-slate-100" />
+        <div className="h-14 rounded-xl bg-slate-100" />
+        <div className="h-14 rounded-xl bg-slate-100" />
+      </div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <HomeHero />
+      <Suspense fallback={<HomeFallback />}>
+        <HomeData />
+      </Suspense>
     </>
   );
 }
