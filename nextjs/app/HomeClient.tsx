@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Hero from "../components/Hero";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
 import { isOnNicheJob } from "../lib/nicheScope";
@@ -191,8 +190,6 @@ export default function HomeClient({
 
   return (
     <>
-      <Hero onBrowse={() => router.push("/jobs")} onGetAlerts={() => router.push("/alerts")} />
-
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
         <div className="mb-3">
           <h2 className="text-sm font-semibold text-slate-900">A few live roles</h2>

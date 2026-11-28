@@ -77,7 +77,8 @@ type SnapshotMeta = {
 };
 
 let leaseMode: "unknown" | "on" | "off" = "unknown";
-let localCards: { builtAt: number; cards: Job[] } | null = null;
+let localCards: { builtAt: number; loadedAt: number; cards: Job[] } | null = null;
+const MEMORY_FRESH_MS = 45_000;
 let localFlight: Promise<Job[]> | null = null;
 
 const missingLease = (error: { code?: string; message?: string } | null) => {
@@ -126,7 +127,7 @@ function localSingleFlight(sb: AdminSb) {
   if (!localFlight) {
     localFlight = loadBoardIndex(sb)
       .then((cards) => {
-        localCards = { builtAt: Date.now(), cards };
+        localCards = { builtAt: Date.now(), loadedAt: Date.now(), cards };
         return cards;
       })
       .finally(() => {
@@ -165,7 +166,7 @@ async function buildSharedIndex(sb: AdminSb, source: string | null) {
         .select("id");
       if (error) throw new Error(error.message);
       if (!data?.length) throw new Error("Board index lease was lost before the snapshot was saved.");
-      localCards = { builtAt, cards };
+      localCards = { builtAt, loadedAt: Date.now(), cards };
     },
     release: async () => {
       await sb.rpc("board_index_release", { owner });
@@ -179,10 +180,10 @@ async function buildSharedIndex(sb: AdminSb, source: string | null) {
 export async function getBoardCatalog() {
   if (!supabaseAdmin) return [] as Job[];
   const sb = supabaseAdmin;
+  if (localCards && Date.now() - localCards.loadedAt < MEMORY_FRESH_MS) return localCards.cards;
   if (leaseMode === "off") return localSingleFlight(sb);
   try {
-    const source = await latestJobUpdate(sb);
-    const meta = await readSnapshot(sb, false);
+    const [source, meta] = await Promise.all([latestJobUpdate(sb), readSnapshot(sb, false)]);
     if (meta === "off") return localSingleFlight(sb);
     const now = Date.now();
     const covers = (meta.sourceUpdatedAt || "") >= (source || "");
@@ -193,7 +194,7 @@ export async function getBoardCatalog() {
     if (fresh || coalesced) {
       const full = await readSnapshot(sb, true);
       const cards = full === "off" ? [] : full.payload || [];
-      localCards = { builtAt: meta.builtAt, cards };
+      localCards = { builtAt: meta.builtAt, loadedAt: Date.now(), cards };
       return cards;
     }
     return buildSharedIndex(sb, source);

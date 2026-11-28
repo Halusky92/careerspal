@@ -76,13 +76,13 @@ function CategoryIcon({ slug }: { slug: string }) {
   );
 }
 
-const ICON_TINT: Record<string, string> = {
-  operations: "bg-sky-50 text-sky-700",
-  systems: "bg-emerald-50 text-emerald-700",
-  automation: "bg-amber-50 text-amber-700",
-  revops: "bg-violet-50 text-violet-700",
-  "product-ops": "bg-sky-50 text-sky-700",
-  "chief-of-staff": "bg-teal-50 text-teal-700",
+const ACCENT: Record<string, { bar: string; icon: string }> = {
+  operations: { bar: "bg-sky-500", icon: "bg-sky-50 text-sky-700" },
+  systems: { bar: "bg-emerald-500", icon: "bg-emerald-50 text-emerald-700" },
+  automation: { bar: "bg-amber-500", icon: "bg-amber-50 text-amber-700" },
+  revops: { bar: "bg-violet-500", icon: "bg-violet-50 text-violet-700" },
+  "product-ops": { bar: "bg-indigo-500", icon: "bg-indigo-50 text-indigo-700" },
+  "chief-of-staff": { bar: "bg-teal-500", icon: "bg-teal-50 text-teal-700" },
 };
 
 export default async function CategoriesPage() {
@@ -93,29 +93,19 @@ export default async function CategoriesPage() {
   const counts = categoryAvailability(jobs, tier);
   const open = counts.open;
   const early = counts.early;
-  const roleLabel = (count: number) => `${count} ${count === 1 ? "role" : "roles"}`;
+  const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
 
   return (
     <div className="bg-[#F8F9FD] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-slate-500">Categories</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Explore roles</h1>
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Categories</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.
               {tier === "paid"
-                ? " Counts include roles from their first 24 hours."
-                : " Counts are the roles you can open now. The first 24 hours are on Premium."}
+                ? "The number is how many roles you can open, including the first 24 hours."
+                : "The number is how many roles you can open. The first 24 hours are on Premium."}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {["Salary on the listing", "Remote and hybrid", "Reviewed before publish"].map((item) => (
-                <span key={item} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700">
-                  <span className="text-indigo-600" aria-hidden>✓</span>
-                  {item}
-                </span>
-              ))}
-            </div>
           </div>
           <Link
             href="/jobs"
@@ -127,26 +117,35 @@ export default async function CategoriesPage() {
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {CATEGORY_HUBS.map((hub) => {
-            const href = `/jobs?category=${encodeURIComponent(hub.slug)}`;
+            const count = open[hub.slug] || 0;
             const earlyCount = early[hub.slug] || 0;
+            const accent = ACCENT[hub.slug] || { bar: "bg-slate-400", icon: "bg-slate-50 text-slate-700" };
+            const share = Math.max(8, Math.round((count / maxOpen) * 100));
             return (
               <Link
                 key={hub.slug}
-                href={href}
-                className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-indigo-200 hover:bg-indigo-50/40"
+                href={`/categories/${hub.slug}`}
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${ICON_TINT[hub.slug] || "bg-slate-50 text-slate-700"}`}>
+                <span className={`absolute inset-y-0 left-0 w-1 ${accent.bar}`} aria-hidden />
+                <div className="flex items-center gap-3 pl-2">
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${accent.icon}`}>
                     <CategoryIcon slug={hub.slug} />
                   </div>
-                  <span className="text-slate-300 transition-colors group-hover:text-indigo-500" aria-hidden>→</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base font-semibold text-slate-900">{hub.label}</div>
+                    {earlyCount > 0 ? (
+                      <p className="mt-0.5 text-xs text-slate-500">{earlyCount} in the first 24 hours</p>
+                    ) : null}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-semibold tabular-nums leading-none text-slate-900">{count}</div>
+                    <div className="mt-1 text-xs text-slate-500">{count === 1 ? "role" : "roles"}</div>
+                  </div>
                 </div>
-                <div className="mt-3 text-base font-semibold text-slate-900">{hub.label}</div>
-                <div className="mt-1 text-sm font-medium text-indigo-700">{roleLabel(open[hub.slug] || 0)}</div>
-                <p className="mt-2 text-sm leading-5 text-slate-600">{hub.intro}</p>
-                {earlyCount > 0 ? (
-                  <p className="mt-2 text-xs font-medium text-slate-500">{earlyCount} in the first 24 hours</p>
-                ) : null}
+                <div className="mt-4 ml-2 h-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full ${accent.bar}`} style={{ width: `${share}%` }} />
+                </div>
               </Link>
             );
           })}
