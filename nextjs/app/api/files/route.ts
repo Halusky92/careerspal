@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prepareAccountFileUrl } from "../../../lib/accountFile";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
 
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
   if (!body.name || !body.mimeType || !body.url || !body.size) {
     return NextResponse.json({ error: "Missing file metadata." }, { status: 400 });
   }
+  const prepared = prepareAccountFileUrl(body.url, body.mimeType);
+  if ("error" in prepared) return NextResponse.json({ error: prepared.error }, { status: 400 });
 
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
@@ -60,8 +63,8 @@ export async function POST(request: Request) {
       user_id: profileId,
       name: body.name,
       size: body.size,
-      mime_type: body.mimeType,
-      url: body.url,
+      mime_type: body.mimeType.trim().toLowerCase(),
+      url: prepared.url,
     })
     .select("id,name,size,mime_type,url,created_at")
     .single();

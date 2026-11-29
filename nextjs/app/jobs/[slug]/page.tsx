@@ -24,6 +24,7 @@ import NewListingBadge from "../../../components/NewListingBadge";
 import PremiumWindowBadge from "../../../components/PremiumWindowBadge";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicJobPostingLd } from "../../../lib/jobPostingLd";
+import { jsonLdScriptHtml } from "../../../lib/jsonLdScript";
 import { ApplyClickLink, JobViewTracker } from "../../../components/JobAnalytics";
 import FeaturedBadge from "../../../components/FeaturedBadge";
 import { isPaidFeaturedListing } from "../../../lib/featuredListing";
@@ -402,7 +403,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
       <div>
       <JobViewTracker jobId={job.id} />
       {jobPostingLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScriptHtml(jobPostingLd) }} />
       ) : null}
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">

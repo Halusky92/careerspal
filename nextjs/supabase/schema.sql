@@ -358,9 +358,10 @@ using (
   )
 );
 
-create policy "applications_insert_authenticated"
+create policy "applications_insert_own"
 on public.applications for insert
-with check (auth.uid() is not null);
+to authenticated
+with check (user_id = auth.uid());
 
 create policy "applications_update_employer"
 on public.applications for update
@@ -421,12 +422,50 @@ create index if not exists files_user_id_idx on public.files (user_id);
 
 alter table public.files enable row level security;
 
+alter table public.files
+drop constraint if exists files_url_account_upload;
+
+alter table public.files
+add constraint files_url_account_upload check (
+  length(url) <= 12582912
+  and mime_type in (
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  )
+  and position('<' in url) = 0
+  and url !~ '[[:space:]]'
+  and (
+    (
+      mime_type = 'application/pdf'
+      and (
+        left(url, length('data:application/pdf;base64,')) = 'data:application/pdf;base64,'
+        or left(url, length('data:;base64,')) = 'data:;base64,'
+      )
+      and substring(url from position(',' in url) + 1) like 'JVBERi0%'
+    )
+    or (
+      mime_type = 'application/msword'
+      and left(url, length('data:application/msword;base64,')) = 'data:application/msword;base64,'
+      and substring(url from position(',' in url) + 1) like '0M8R4KGx%'
+    )
+    or (
+      mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      and left(url, length('data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'))
+        = 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'
+      and substring(url from position(',' in url) + 1) like 'UEsDB%'
+    )
+  )
+  and substring(url from position(',' in url) + 1) ~ '^[A-Za-z0-9+/]+=*$'
+);
+
 create policy "files_select_own"
 on public.files for select
 using (user_id = auth.uid() or public.is_admin());
 
 create policy "files_insert_own"
 on public.files for insert
+to authenticated
 with check (user_id = auth.uid());
 
 create policy "files_delete_own"
