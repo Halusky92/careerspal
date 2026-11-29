@@ -134,6 +134,37 @@ test("a second delivery does not run while the first is still processing", async
   assert.equal(runs, 1);
 });
 
+test("a worker that stopped during processing can be resumed once", async () => {
+  const inbox = memoryInbox();
+  const event = { id: "evt_stuck", type: "checkout.session.completed" };
+  await inbox.sb.from("stripe_webhook_events").insert({
+    event_id: event.id,
+    event_type: "checkout.session.completed#processing",
+  });
+  inbox.rows[0].received_at = new Date(Date.now() - 30_000).toISOString();
+  let runs = 0;
+  const outcome = await runStripeEventOnce({
+    sb: inbox.sb,
+    event,
+    work: async () => {
+      runs += 1;
+    },
+  });
+  assert.equal(outcome, "done");
+  assert.equal(runs, 1);
+  assert.equal(
+    await runStripeEventOnce({
+      sb: inbox.sb,
+      event,
+      work: async () => {
+        runs += 1;
+      },
+    }),
+    "duplicate",
+  );
+  assert.equal(runs, 1);
+});
+
 test("a missing event ledger does not run the webhook work", async () => {
   const sb = {
     from() {
