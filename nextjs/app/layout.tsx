@@ -11,6 +11,7 @@ import CanonicalHostRedirect from "../components/CanonicalHostRedirect";
 import ApplyResume from "../components/ApplyResume";
 import HashScroll from "../components/HashScroll";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
+import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 
 const geistSans = Geist({
@@ -77,7 +78,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: jsonLdScriptHtml({
               "@context": "https://schema.org",
               "@type": "WebSite",
               name: "CareersPal",

@@ -358,9 +358,10 @@ using (
   )
 );
 
-create policy "applications_insert_authenticated"
+create policy "applications_insert_own"
 on public.applications for insert
-with check (auth.uid() is not null);
+to authenticated
+with check (user_id = auth.uid());
 
 create policy "applications_update_employer"
 on public.applications for update

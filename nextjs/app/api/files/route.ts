@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accountFileUrlRejection } from "../../../lib/accountFile";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
 
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
   if (!body.name || !body.mimeType || !body.url || !body.size) {
     return NextResponse.json({ error: "Missing file metadata." }, { status: 400 });
   }
+  const rejection = accountFileUrlRejection(body.url, body.mimeType);
+  if (rejection) return NextResponse.json({ error: rejection }, { status: 400 });
 
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
