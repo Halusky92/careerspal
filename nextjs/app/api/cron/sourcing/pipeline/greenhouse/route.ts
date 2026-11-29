@@ -1,27 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSourcingCronSecret } from "@/lib/sourcing/config";
+import { cronRequestAuthorized } from "@/lib/cronAuth";
 import { runPipelineGreenhouse, writeSourcingCronHealth } from "@/lib/sourcing/runGreenhousePipeline";
 import { parseSliceMode } from "@/lib/sourcing/pipeline/slice";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-function isAuthorized(request: Request): boolean {
-  const url = new URL(request.url);
-  const secret = (url.searchParams.get("secret") || "").trim();
-  const expected = getSourcingCronSecret();
-  const cron = (process.env.CRON_SECRET || "").trim();
-  const alerts = (process.env.ALERTS_CRON_SECRET || "").trim();
-  const auth = request.headers.get("authorization") || "";
-  if (request.headers.get("x-vercel-cron") === "1") return true;
-  if (expected && secret === expected) return true;
-  if (cron && (secret === cron || auth === `Bearer ${cron}`)) return true;
-  if (alerts && secret === alerts) return true;
-  return false;
-}
-
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!cronRequestAuthorized(request)) {
     await writeSourcingCronHealth({
       status: "unauthorized",
       trigger: "cron",
@@ -31,7 +17,7 @@ export async function GET(request: Request) {
   }
 
   const startedAt = new Date().toISOString();
-  const secretConfigured = Boolean(getSourcingCronSecret());
+  const secretConfigured = Boolean((process.env.CRON_SECRET || "").trim());
   await writeSourcingCronHealth({
     status: "started",
     trigger: "vercel-cron",

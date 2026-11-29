@@ -7,22 +7,11 @@ import { batchCap, descriptionReadCap } from "../../../../lib/googleIndexing/quo
 import { executeIndexingRun } from "../../../../lib/googleIndexing/run";
 import { HOURLY_EARLY_ACCESS_AUTOMATION } from "../../../../lib/googleIndexing/select";
 import { claimIndexingLock, recordIndexNotice, releaseIndexingLock } from "../../../../lib/googleIndexing/store";
-import { getSourcingCronSecret } from "../../../../lib/sourcing/config";
+import { cronRequestAuthorized } from "../../../../lib/cronAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-function isAuthorized(request: Request): boolean {
-  const sourcing = getSourcingCronSecret();
-  const cron = (process.env.CRON_SECRET || "").trim();
-  const auth = request.headers.get("authorization") || "";
-  const bearer = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : "";
-  if (!bearer) return false;
-  if (cron && bearer === cron) return true;
-  if (sourcing && bearer === sourcing) return true;
-  return false;
-}
 
 function dailyQuota(request: Request): number {
   const raw = Number(new URL(request.url).searchParams.get("dailyQuota") || process.env.GOOGLE_INDEXING_DAILY_QUOTA || "");
@@ -132,14 +121,14 @@ async function runIndexing(request: Request, approved: ApprovalItem[] | null) {
 }
 
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!cronRequestAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return runIndexing(request, null);
 }
 
 export async function POST(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!cronRequestAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const url = new URL(request.url);
