@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   ACCESS_COOKIE,
   SESSION_SYNC_COOKIE,
@@ -48,7 +48,7 @@ function clearAccess(response: NextResponse, secure: boolean) {
   });
 }
 
-async function sessionResponse(request: Request, method: "POST" | "DELETE") {
+async function sessionResponse(request: NextRequest, method: "POST" | "DELETE") {
   const secure = sessionCookieSecure(process.env.NODE_ENV || "");
   if (!sessionOriginAllowed(request.headers.get("origin"), request.headers.get("host"), process.env.NODE_ENV || "")) {
     return empty(403);
@@ -90,10 +90,10 @@ async function sessionResponse(request: Request, method: "POST" | "DELETE") {
   return response;
 }
 
-export function POST(request: Request) {
+export function POST(request: NextRequest) {
   return sessionResponse(request, "POST");
 }
 
-export function DELETE(request: Request) {
+export function DELETE(request: NextRequest) {
   return sessionResponse(request, "DELETE");
 }

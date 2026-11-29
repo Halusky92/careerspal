@@ -163,15 +163,20 @@ test("an older refresh cannot overwrite a newer logout", async () => {
 
 test("the browser no longer writes the access cookie and public auth stays gated", () => {
   const providers = readFileSync(new URL("../components/Providers.tsx", import.meta.url), "utf8");
+  const authPage = readFileSync(new URL("../app/auth/page.tsx", import.meta.url), "utf8");
+  const client = readFileSync(new URL("./sessionCookieClient.ts", import.meta.url), "utf8");
   const middleware = readFileSync(new URL("../middleware.ts", import.meta.url), "utf8");
   const viewer = readFileSync(new URL("./viewerTier.ts", import.meta.url), "utf8");
   const listing = readFileSync(new URL("./listingWindow.ts", import.meta.url), "utf8");
   const route = readFileSync(new URL("../app/api/auth/session/route.ts", import.meta.url), "utf8");
   assert.equal(providers.includes("document.cookie"), false);
-  assert.match(providers, /\/api\/auth\/session/);
+  assert.match(client, /\/api\/auth\/session/);
+  assert.ok(authPage.indexOf("await syncAccessCookie") < authPage.indexOf("router.replace"));
+  assert.ok(providers.indexOf("await syncAccessCookie") < providers.indexOf("window.location.replace"));
   assert.equal(route.includes("console."), false);
   assert.match(route, /httpOnly: true/);
   assert.match(route, /Cache-Control": "no-store"/);
+  assert.match(route, /name: ACCESS_COOKIE/);
   assert.match(middleware, /const adminPaths = \["\/dashboard\/admin"\]/);
   assert.match(middleware, /const employerPaths = \["\/dashboard\/employer"\]/);
   assert.match(middleware, /if \(!matchesPath\(pathname, protectedPaths\)\)/);
