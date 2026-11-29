@@ -4,6 +4,7 @@ import { adminTestPlanLabel } from "./adminTestPlan";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { getResendFrom } from "./resendFrom";
 import { createJobSlug } from "./jobs";
+import { allowTransactionalEmail } from "./usageLimit";
 
 const getBaseUrl = () => {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
@@ -41,6 +42,7 @@ export async function sendAdminPendingDigest(input: {
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || input.listings.length === 0) return;
+  if (!(await allowTransactionalEmail()).ok) return;
   const resend = new Resend(apiKey);
   const from = getResendFrom();
   const adminTo = adminNotifyEmails(input.extraTo);
@@ -100,6 +102,7 @@ export async function sendListingOutcomeEmails(input: {
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return;
+  if (!(await allowTransactionalEmail()).ok) return;
   const resend = new Resend(apiKey);
   const from = getResendFrom();
   const adminTo = adminNotifyEmails();
@@ -217,6 +220,7 @@ export async function maybeNotifyStartPackTwoLeft(input: {
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return;
+  if (!(await allowTransactionalEmail()).ok) return;
   const resend = new Resend(apiKey);
   const from = getResendFrom();
   const baseUrl = getBaseUrl();

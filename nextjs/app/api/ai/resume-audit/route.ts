@@ -1,9 +1,19 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
+import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
+import { admitResumeAudit, limitResponse } from "../../../../lib/usageLimit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const auth = await getSupabaseProfile(request);
+  if (!auth?.profile?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const gate = await admitResumeAudit(auth.profile.id);
+  if (!gate.ok) return limitResponse(gate);
+
   const apiKey = process.env.API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "Missing API key." }, { status: 500 });

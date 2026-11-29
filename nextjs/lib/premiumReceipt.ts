@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { getResendFrom } from "./resendFrom";
+import { allowTransactionalEmail } from "./usageLimit";
 
 export function premiumReceiptText(until?: string | null) {
   const through = until ? ` Current period through ${until}.` : "";
@@ -10,6 +11,7 @@ export async function sendPremiumReceipt(args: { to?: string | null; until?: str
   const apiKey = (process.env.RESEND_API_KEY || "").trim();
   const to = (args.to || "").trim();
   if (!apiKey || !to) return "skipped" as const;
+  if (!(await allowTransactionalEmail()).ok) return "failed" as const;
   try {
     const resend = new Resend(apiKey);
     const { error } = await resend.emails.send({

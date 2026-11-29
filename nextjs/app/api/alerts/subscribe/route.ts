@@ -6,6 +6,7 @@ import { isGuestAlertConfirmed, newUnsubToken, normalizeAlertTools, parseAlertPr
 import { getPublicSiteUrl } from "../../../../lib/alerts/siteUrl";
 import { renderAlertEmail } from "../../../../lib/alerts/emailTemplate";
 import { getResendFrom } from "../../../../lib/resendFrom";
+import { allowAlertEmail, limitResponse, trustedClientIp } from "../../../../lib/usageLimit";
 
 export const runtime = "nodejs";
 
@@ -53,12 +54,17 @@ export async function POST(request: Request) {
     confirmed: alreadyConfirmed,
   };
 
+  const pendingConfirm = !prefs.confirmed;
+  if (pendingConfirm && process.env.RESEND_API_KEY) {
+    const gate = await allowAlertEmail(trustedClientIp(request.headers), email);
+    if (!gate.ok) return limitResponse(gate);
+  }
+
   const { error } = await supabaseAdmin.from("subscribers").upsert({ email, preference: serializeAlertPrefs(prefs) }, { onConflict: "email" });
   if (error) {
     return NextResponse.json({ error: "Unable to subscribe." }, { status: 500 });
   }
 
-  const pendingConfirm = !prefs.confirmed;
   const apiKey = process.env.RESEND_API_KEY;
   if (apiKey && pendingConfirm) {
     try {

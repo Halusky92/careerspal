@@ -6,6 +6,7 @@ import { maybeNotifyStartPackTwoLeft, sendListingOutcomeEmails } from "../../../
 import { screenListingForBoard } from "../../../../../../lib/jobs/autoReviewListing";
 import { createJobSlug } from "../../../../../../lib/jobs";
 import { verifyScreenPass } from "../../../../../../lib/jobs/screenPass";
+import { admitListingAi } from "../../../../../../lib/usageLimit";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireEmployer(request);
@@ -67,7 +68,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     category: null,
   };
   const skipAi = verifyScreenPass(screenToken, listingFields);
-  const screen = await screenListingForBoard(listingFields, { skipAi });
+  const screen = await screenListingForBoard(listingFields, {
+    skipAi,
+    admitAi: (calls) => admitListingAi(auth.profileId, calls),
+  });
   if (screen.decision !== "publish") {
     return NextResponse.json(
       {

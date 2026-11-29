@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { checkRateLimit } from "../../../../lib/rateLimit";
+import { admitListingAi } from "../../../../lib/usageLimit";
 import { canRenewUnpublished, RENEW_PLAN_NAME } from "../../../../lib/jobs/unpublishedRetention";
 import { getPublicSiteUrl } from "../../../../lib/alerts/siteUrl";
 import { screenListingForBoard } from "../../../../lib/jobs/autoReviewListing";
@@ -201,7 +202,10 @@ export async function POST(request: Request) {
     remote_policy: jobRow.remote_policy,
   };
   const skipAi = verifyScreenPass(body.screenToken, listingFields);
-  const screen = await screenListingForBoard(listingFields, { skipAi });
+  const screen = await screenListingForBoard(listingFields, {
+    skipAi,
+    admitAi: (calls) => admitListingAi(auth.profile.id, calls),
+  });
   if (screen.decision !== "publish") {
     return NextResponse.json(
       {
