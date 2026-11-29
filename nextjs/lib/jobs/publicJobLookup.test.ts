@@ -134,11 +134,19 @@ test("job detail is outside every loading boundary so notFound can commit HTTP 4
   assert.equal(fs.existsSync(path.join(app, "jobs", "loading.tsx")), false);
   assert.equal(fs.existsSync(path.join(app, "jobs", "[slug]", "loading.tsx")), false);
   assert.equal(fs.existsSync(path.join(app, "jobs", "(board)", "loading.tsx")), true);
-  assert.equal(fs.existsSync(path.join(app, "(home)", "loading.tsx")), true);
+  assert.equal(fs.existsSync(path.join(app, "(home)", "loading.tsx")), false);
 
   const page = fs.readFileSync(path.join(app, "jobs", "[slug]", "page.tsx"), "utf8");
-  assert.match(page, /notFound\(\)/);
+  const missing = page.indexOf("notFound();");
+  const suspense = page.indexOf("<Suspense");
+  assert.ok(missing > 0 && suspense > missing);
+  assert.match(page, /fallback=\{<PageSkeleton/);
+  assert.match(page, /export const dynamic = "force-dynamic"/);
+  assert.match(page, /publicJobPostingLd/);
   assert.match(page, /JobLookupUnavailableError/);
   assert.match(page, /interpretDirectLookup/);
   assert.match(page, /interpretApiFallback/);
+  const middleware = fs.readFileSync(path.join(process.cwd(), "middleware.ts"), "utf8");
+  assert.equal(middleware.includes("fetchPublishedJobBySlug"), false);
+  assert.equal(middleware.includes("loadPublicJob"), false);
 });
