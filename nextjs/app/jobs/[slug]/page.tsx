@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cache } from "react";
+import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import BackToBoard from "../../../components/BackToBoard";
+import PageSkeleton from "../../../components/PageSkeleton";
 import CompanyLogo from "../../../components/CompanyLogo";
 import FormattedDescriptionStatic from "../../../components/FormattedDescriptionStatic";
 import { extractJobDetailSections } from "../../../lib/sourcing/normalization/description";
@@ -159,6 +160,80 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
 }
 
 const loadPublicJob = cache(fetchPublishedJobBySlug);
+
+type ViewerTier = Awaited<ReturnType<typeof viewerTier>>;
+
+const loadJobDetailExtras = cache(async (job: Job, tier: ViewerTier) => {
+  const [similarJobs, subscriberCount] = await Promise.all([
+    fetchSimilarPublishedJobs(job).then((jobs) => listingsForViewer(jobs, tier)),
+    getPublicSubscriberCount(),
+  ]);
+  return { similarJobs, subscriberCount };
+});
+
+async function SimilarRoles({
+  job,
+  tier,
+  categoryLabel,
+}: {
+  job: Job;
+  tier: ViewerTier;
+  categoryLabel: string | null;
+}) {
+  const { similarJobs } = await loadJobDetailExtras(job, tier);
+  if (similarJobs.length === 0) return null;
+  return (
+    <section>
+      <h2 className="text-sm font-semibold text-slate-900">More in {categoryLabel || "this category"}</h2>
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {similarJobs.map((similar) => (
+          <Link
+            key={similar.id}
+            href={`/jobs/${createJobSlug({ id: similar.id, title: similar.title || "role" })}`}
+            className="rounded-2xl border border-slate-200/60 bg-white px-4 py-4 hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors"
+          >
+            <div className="text-sm font-semibold text-slate-900 line-clamp-2">{similar.title}</div>
+            <div className="mt-1 text-xs text-slate-500 line-clamp-1">{similar.company}</div>
+            <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(similar)}</div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+async function RoleAlerts({
+  job,
+  tier,
+  alertsHref,
+}: {
+  job: Job;
+  tier: ViewerTier;
+  alertsHref: string;
+}) {
+  const { subscriberCount } = await loadJobDetailExtras(job, tier);
+  return (
+    <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">Email for roles like this</h2>
+          <p className="mt-2 text-slate-600 font-medium max-w-2xl">
+            Tuesday and Friday for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search and shows new roles for their first 24 hours.
+          </p>
+          <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm text-slate-600 font-medium" />
+        </div>
+        <div className="w-full sm:w-auto">
+          <Link
+            href={alertsHref}
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-5 text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto"
+          >
+            Get alerts →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 async function debugResolveJob(slug: string) {
   const jobId = getJobIdFromSlug(slug);
@@ -365,10 +440,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     );
   }
 
-  const [similarJobs, subscriberCount] = await Promise.all([
-    fetchSimilarPublishedJobs(job).then((jobs) => listingsForViewer(jobs, tier)),
-    getPublicSubscriberCount(),
-  ]);
   const canonicalSlug = createJobSlug({ id: job.id, title: job.title || "role" });
   const canonicalPath = `/jobs/${canonicalSlug}`;
   const canonicalUrl = `${getBaseUrl()}${canonicalPath}`;
@@ -556,46 +627,15 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
               </section>
             )}
 
-            {similarJobs.length > 0 && (
-              <section>
-                <h2 className="text-sm font-semibold text-slate-900">More in {categoryLabel || "this category"}</h2>
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {similarJobs.map((s) => (
-                    <Link
-                      key={s.id}
-                      href={`/jobs/${createJobSlug({ id: s.id, title: s.title || "role" })}`}
-                      className="rounded-2xl border border-slate-200/60 bg-white px-4 py-4 hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors"
-                    >
-                      <div className="text-sm font-semibold text-slate-900 line-clamp-2">{s.title}</div>
-                      <div className="mt-1 text-xs text-slate-500 line-clamp-1">{s.company}</div>
-                      <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(s)}</div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
+            <Suspense fallback={<PageSkeleton />}>
+              <SimilarRoles job={job} tier={tier} categoryLabel={categoryLabel} />
+            </Suspense>
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Email for roles like this</h2>
-              <p className="mt-2 text-slate-600 font-medium max-w-2xl">
-                Tuesday and Friday for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search and shows new roles for their first 24 hours.
-              </p>
-              <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm text-slate-600 font-medium" />
-            </div>
-            <div className="w-full sm:w-auto">
-              <Link
-                href={alertsHref}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-5 text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto"
-              >
-                Get alerts →
-              </Link>
-            </div>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <RoleAlerts job={job} tier={tier} alertsHref={alertsHref} />
+        </Suspense>
       </div>
 
       </div>
