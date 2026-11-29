@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { maybeAutoPublishListing } from "../../../../../lib/jobs/autoReviewListing";
+import { admitAdminListingAi } from "../../../../../lib/usageLimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -20,7 +21,9 @@ export async function POST(request: Request) {
   let published = 0;
   let held = 0;
   for (const id of ids) {
-    const result = await maybeAutoPublishListing(supabaseAdmin, id, auth.profile.id);
+    const result = await maybeAutoPublishListing(supabaseAdmin, id, auth.profile.id, {
+      admitAi: (calls) => admitAdminListingAi(auth.profile.id, calls),
+    });
     if (result.status === "published") published += 1;
     else held += 1;
   }

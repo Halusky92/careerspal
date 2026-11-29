@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { publicOperator } from "../../../lib/operator";
 import { getResendFrom } from "../../../lib/resendFrom";
+import { allowSupportEmail, limitResponse, trustedClientIp } from "../../../lib/usageLimit";
 
 export const runtime = "nodejs";
 
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
   if (!apiKey) {
     return NextResponse.json({ error: `Email ${publicOperator().email} directly. The form is not sending right now.` }, { status: 503 });
   }
+
+  const gate = await allowSupportEmail(trustedClientIp(request.headers));
+  if (!gate.ok) return limitResponse(gate);
 
   try {
     const resend = new Resend(apiKey);

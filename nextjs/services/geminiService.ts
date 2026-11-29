@@ -1,5 +1,6 @@
 
 import { Job, ResumeAudit } from "../types";
+import { authFetch } from "../lib/authFetch";
 import { toPlainJobDescription } from "../lib/plainJobDescription";
 
 export const getCareerAdvice = async (query: string, jobs: Job[]) => {
@@ -26,13 +27,17 @@ export const generateJobDescription = async (title: string, keywords: string) =>
   return toPlainJobDescription(data.text || data.error || "");
 };
 
-export const auditCandidateProfile = async (text: string): Promise<ResumeAudit> => {
+export const auditCandidateProfile = async (text: string, accessToken?: string | null): Promise<ResumeAudit> => {
   try {
-    const response = await fetch("/api/ai/resume-audit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
+    const response = await authFetch(
+      "/api/ai/resume-audit",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      },
+      accessToken,
+    );
     const data = (await response.json()) as ResumeAudit & { error?: string };
     if (data?.score !== undefined) return data;
   } catch {

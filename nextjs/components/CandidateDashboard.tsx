@@ -48,7 +48,7 @@ const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ onBrowse, user,
     if (!resumeText.trim()) return;
     setIsAuditing(true);
     try {
-      const result = await auditCandidateProfile(resumeText);
+      const result = await auditCandidateProfile(resumeText, accessToken);
       setAuditResult(result);
       setProfileScore(result.score);
     } catch (e) {

@@ -86,19 +86,38 @@ Description: ${description.slice(0, 900)}`,
   }
 }
 
+export type AiAdmission = "allow" | "limit" | "unavailable";
+
 export async function screenListingForBoard(
   job: ListingReviewInput,
-  opts?: { skipAi?: boolean; aiOnly?: boolean },
-): Promise<ListingReviewResult> {
+  opts?: {
+    skipAi?: boolean;
+    aiOnly?: boolean;
+    admitAi?: (calls: number) => Promise<AiAdmission>;
+  },
+): Promise<ListingReviewResult & { aiAdmission?: AiAdmission }> {
   const title = String(job.title || "").trim();
   const description = String(job.description || "").trim();
   const issues = opts?.aiOnly ? [] : localListingIssues(job);
   const blocking = opts?.aiOnly ? [] : localBlockingReasons(job);
 
   const localOk = issues.length === 0 && blocking.length === 0;
+  const wantNiche = !(opts?.skipAi || (!opts?.aiOnly && !localOk));
+  const wantSafety = title.length >= 4 && description.length >= 1;
+  const calls = (wantNiche ? 1 : 0) + (wantSafety ? 1 : 0);
+  let aiAdmission: AiAdmission | undefined;
+  let suppressPaidAi = false;
+  if (calls > 0) {
+    try {
+      aiAdmission = opts?.admitAi ? await opts.admitAi(calls) : "unavailable";
+    } catch {
+      aiAdmission = "unavailable";
+    }
+    if (aiAdmission !== "allow") suppressPaidAi = true;
+  }
   const [ai, safety] = await Promise.all([
-    opts?.skipAi || (!opts?.aiOnly && !localOk) ? Promise.resolve(null) : aiNicheNote(title, description),
-    title.length >= 4 && description.length >= 1 ? aiSafetyNote(title, description) : Promise.resolve(null),
+    suppressPaidAi || !wantNiche ? Promise.resolve(null) : aiNicheNote(title, description),
+    suppressPaidAi || !wantSafety ? Promise.resolve(null) : aiSafetyNote(title, description),
   ]);
   const descriptionNag = (note?: string) =>
     /complete job description|responsibilit|requirement|too short|more detail|fuller description|outlines the/i.test(
@@ -130,6 +149,7 @@ export async function screenListingForBoard(
     issues: unique,
     score: ok ? 1 : 0,
     aiNote: ai?.note,
+    aiAdmission,
   };
 }
 
@@ -144,7 +164,7 @@ export async function maybeAutoPublishListing(
   sb: SupabaseClient<any, "public", any>,
   jobId: string,
   actorId?: string | null,
-  opts?: { skipAi?: boolean },
+  opts?: { skipAi?: boolean; admitAi?: (calls: number) => Promise<AiAdmission> },
 ): Promise<{ status: "published" | "pending_review"; reasons: string[]; issues: ScreenIssue[]; aiNote?: string }> {
   const { data } = await sb
     .from("jobs")
@@ -161,7 +181,7 @@ export async function maybeAutoPublishListing(
     return { status: "pending_review", reasons: ["Payment not confirmed."], issues: [] };
   }
 
-  const review = await screenListingForBoard({ ...row, company }, { skipAi: opts?.skipAi });
+  const review = await screenListingForBoard({ ...row, company }, { skipAi: opts?.skipAi, admitAi: opts?.admitAi });
   await sb.from("audit_logs").insert({
     action: "listing_auto_review",
     job_id: jobId,

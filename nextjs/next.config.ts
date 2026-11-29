@@ -1,6 +1,23 @@
 import type { NextConfig } from "next";
 
+// Report-only does not block anything. 'unsafe-inline' stays because the apex
+// host redirect and Next hydration use inline script, and a nonce would make
+// every page dynamic and drop the existing cache. This header does not stop
+// script from reading the Supabase session in localStorage.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  "connect-src 'self' https://*.supabase.co",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

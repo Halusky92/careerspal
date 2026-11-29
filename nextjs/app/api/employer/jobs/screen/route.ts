@@ -1,23 +1,13 @@
 import { NextResponse } from "next/server";
-import { checkRateLimit } from "../../../../../lib/rateLimit";
 import { screenListingForBoard } from "../../../../../lib/jobs/autoReviewListing";
 import { localListingIssues, type ListingFields } from "../../../../../lib/jobs/listingFieldChecks";
 import { signScreenPass } from "../../../../../lib/jobs/screenPass";
+import { limitResponse, screenAiGate, trustedClientIp, type LimitDecision } from "../../../../../lib/usageLimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 export async function POST(request: Request) {
-  const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0]?.trim() || "unknown";
-  const limiter = checkRateLimit(`listing-screen:${ip}`, { windowMs: 60_000, max: 60 });
-  if (!limiter.allowed) {
-    const waitSec = Math.max(1, Math.ceil((limiter.resetAt - Date.now()) / 1000));
-    return NextResponse.json(
-      { error: `Too many checks. Try again in ${waitSec}s.`, retryAfterSec: waitSec },
-      { status: 429 },
-    );
-  }
-
   const body = (await request.json()) as ListingFields & { field?: string; mode?: string };
   const fields: ListingFields = {
     title: body.title,
@@ -55,7 +45,17 @@ export async function POST(request: Request) {
     }
   }
 
-  const result = await screenListingForBoard(fields, { aiOnly: mode === "niche" });
+  const ip = trustedClientIp(request.headers);
+  let gate: LimitDecision = { ok: true };
+  const result = await screenListingForBoard(fields, {
+    aiOnly: mode === "niche",
+    admitAi: async (calls) => {
+      gate = await screenAiGate(ip, calls);
+      if (gate.ok) return "allow";
+      return gate.status === 429 ? "limit" : "unavailable";
+    },
+  });
+  if (!gate.ok) return limitResponse(gate);
   const ok = result.decision === "publish";
   return NextResponse.json({
     ok,
