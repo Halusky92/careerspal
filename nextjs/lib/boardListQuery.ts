@@ -3,7 +3,7 @@ import type { BoardTier } from "./boardAccess";
 import { PAID_JOBS_PAGE_MAX } from "./boardAccess";
 import { categoryCountsForJobs, getCategoryHub, jobMatchesHub, resolveCategoryParam } from "./categories";
 import { KNOWN_TOOL_LABELS } from "./postingTools";
-import { isPriorityListing } from "./listingWindow";
+import { relevanceLead } from "./listingWindow";
 import { jobMatchesLocationQuery, locationLabelsForJobs, workModeFromPlaceLabel } from "./locationFilter";
 import { isOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
@@ -234,8 +234,8 @@ export function filterAndSortBoard(
   matched.sort((a, b) => {
     if (filters.sort === "salary") return parseSalaryRange(b.salary || "").max - parseSalaryRange(a.salary || "").max;
     if (filters.sort === "relevant") {
-      const priority = Number(isPriorityListing(b, now)) - Number(isPriorityListing(a, now));
-      if (priority !== 0) return priority;
+      const lead = relevanceLead(a, b, now);
+      if (lead != null) return lead;
       const score = (job: Job) => {
         const base = job.matchScore ?? 0;
         if (tokens.length === 0) return base;

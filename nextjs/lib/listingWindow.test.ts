@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { isEarlyAccessListing, isNewListing, isPriorityListing, listingAgeBadge, listingsForViewer } from "./listingWindow";
+import { isEarlyAccessListing, isNewListing, isPriorityListing, listingAgeBadge, listingsForViewer, relevanceLead } from "./listingWindow";
 
 const now = Date.parse("2026-11-16T12:00:00.000Z");
 
@@ -30,6 +30,15 @@ test("the new mark ends after three days and the sort boost lasts seven", () => 
   const sortOnly = { publishedAt: "2026-11-12T10:00:00.000Z" };
   assert.equal(isNewListing(sortOnly, now), false);
   assert.equal(isPriorityListing(sortOnly, now), true);
+});
+
+test("a role that landed today leads the week even when the source date is older", () => {
+  const today = { publishedAt: "2026-11-16T10:00:00.000Z", timestamp: Date.parse("2026-10-20T00:00:00.000Z") };
+  const earlier = { publishedAt: "2026-11-13T10:00:00.000Z", timestamp: Date.parse("2026-11-16T00:00:00.000Z") };
+  assert.equal(isEarlyAccessListing(today, now), true);
+  assert.equal(isNewListing(today, now), false);
+  assert.ok((relevanceLead(earlier, today, now) ?? 0) > 0);
+  assert.equal(relevanceLead(today, earlier, now), -1 * (relevanceLead(earlier, today, now) ?? 0));
 });
 
 test("an older source date does not stay New after the role is added to the board", () => {
