@@ -19,7 +19,7 @@ import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
-import { isPriorityListing } from "../lib/listingWindow";
+import { relevanceLead } from "../lib/listingWindow";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 import { jobMatchesLocationQuery, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { KNOWN_TOOL_LABELS } from "../lib/postingTools";
@@ -707,8 +707,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       }
 
       if (sortBy === "relevant") {
-        const priority = Number(isPriorityListing(b)) - Number(isPriorityListing(a));
-        if (priority !== 0) return priority;
+        const lead = relevanceLead(a, b);
+        if (lead != null) return lead;
         const q = query.trim().toLowerCase();
         const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
         const score = (job: Job) => {

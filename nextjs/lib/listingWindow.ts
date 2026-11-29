@@ -51,6 +51,29 @@ export function isPriorityListing(job: Stamp, now = Date.now()): boolean {
   return now - seen < PRIORITY_WINDOW_MS;
 }
 
+/** 2 = the first day on the board, 1 = the rest of the week, 0 = a normal role. */
+export function listingBoostRank(job: Stamp, now = Date.now()): number {
+  if (isEarlyAccessListing(job, now)) return 2;
+  if (isPriorityListing(job, now)) return 1;
+  return 0;
+}
+
+/**
+ * Most relevant pins a role by when it landed here.
+ * The source date on the card does not move it down inside that window.
+ * Returns null when the caller should keep comparing score and source date.
+ */
+export function relevanceLead(a: Stamp, b: Stamp, now = Date.now()): number | null {
+  const rankA = listingBoostRank(a, now);
+  const rankB = listingBoostRank(b, now);
+  if (rankA !== rankB) return rankB - rankA;
+  if (rankA > 0) {
+    const landed = (listedAtMs(b) ?? 0) - (listedAtMs(a) ?? 0);
+    if (landed !== 0) return landed;
+  }
+  return null;
+}
+
 /** The date printed on the card. New follows that date, not the later moment the role was added here. */
 export function shownPostedAtMs(job: Stamp): number | null {
   return instantMs(job.timestamp) ?? listedAtMs(job);

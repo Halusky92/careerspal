@@ -33,6 +33,7 @@ function role(partial: Partial<Job> & { id: string }): Job {
     logo: "",
     applyUrl: "https://example.com/jobs/ops",
     timestamp: partial.timestamp ?? now - 10 * 24 * 60 * 60 * 1000,
+    matchScore: partial.matchScore,
     publishedAt: partial.publishedAt,
     createdAt: partial.createdAt,
     status: "published",
@@ -89,6 +90,27 @@ test("paging reads the whole board, not the first page", () => {
     assert.equal(salary.length, 1);
     assert.equal(salary[0].salary, "$250k");
   }
+});
+
+test("a role added today stays above an older arrival with a newer source date", () => {
+  const today = role({
+    id: "today",
+    publishedAt: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+    timestamp: Date.parse("2026-10-20T00:00:00.000Z"),
+  });
+  const earlier = role({
+    id: "earlier",
+    publishedAt: new Date(now - 4 * 24 * 60 * 60 * 1000).toISOString(),
+    timestamp: Date.parse("2026-11-16T00:00:00.000Z"),
+    matchScore: 90,
+  });
+  const quiet = role({
+    id: "quiet",
+    publishedAt: new Date(now - 20 * 24 * 60 * 60 * 1000).toISOString(),
+    timestamp: Date.parse("2026-11-18T00:00:00.000Z"),
+  });
+  const sorted = filterAndSortBoard([quiet, earlier, today], EMPTY_BOARD_FILTERS, now);
+  assert.deepEqual(sorted.map((job) => job.id), ["today", "earlier", "quiet"]);
 });
 
 test("early access stays off the public page and on Premium", () => {
