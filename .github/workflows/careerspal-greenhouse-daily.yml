@@ -52,7 +52,7 @@ jobs:
             exit 1
           fi
           if [ -z "$CRON_SECRET" ]; then
-            echo "Missing secret CAREERSPAL_CRON_SECRET (must match Vercel env SOURCING_CRON_SECRET)"
+            echo "Missing secret CAREERSPAL_CRON_SECRET (must match Vercel env CRON_SECRET)"
             exit 1
           fi
           run_slices() {
@@ -67,8 +67,8 @@ jobs:
                 --retry-delay 2 \
                 --retry-all-errors \
                 --fail \
+                -H "Authorization: Bearer $CRON_SECRET" \
                 -G "$PIPELINE_URL" \
-                --data-urlencode "secret=$CRON_SECRET" \
                 --data-urlencode "mode=$mode")
               echo "$body" | jq '{ok,mode,done,timed_out:.summary.timed_out,sources:.summary.sources_processed,published:.summary.auto_publish.published,salary:.summary.salary_enrichment}'
               if ! echo "$body" | jq -e '.ok == true' >/dev/null; then
@@ -93,8 +93,8 @@ jobs:
               --retry-delay 2 \
               --retry-all-errors \
               --fail \
-              -G "$origin/api/cron/stale-jobs" \
-              --data-urlencode "secret=$CRON_SECRET")
+              -H "Authorization: Bearer $CRON_SECRET" \
+              -G "$origin/api/cron/stale-jobs")
             echo "$body"
             echo "$body" | jq -e '.ok == true' >/dev/null
           }
@@ -135,8 +135,8 @@ jobs:
               --retry-delay 2 \
               --retry-all-errors \
               --fail \
+              -H "Authorization: Bearer $CRON_SECRET" \
               -G "$origin/api/alerts/daily" \
-              --data-urlencode "secret=$CRON_SECRET" \
               --data-urlencode "cadence=daily") || failed=1
             echo "$body" | jq '{ok,cadence,sent:.daily.sent}'
             echo "$body" | jq -e '.ok == true and .cadence == "daily"' >/dev/null || failed=1
@@ -148,8 +148,8 @@ jobs:
               --retry-delay 2 \
               --retry-all-errors \
               --fail \
+              -H "Authorization: Bearer $CRON_SECRET" \
               -G "$PIPELINE_URL" \
-              --data-urlencode "secret=$CRON_SECRET" \
               --data-urlencode "mode=logos") || failed=1
             echo "$body" | jq '{ok,mode,updated:.summary.updated,jobs:.summary.jobsUpdated,fromPosting:.summary.websitesFromPosting,skipped:.summary.skipped}'
             echo "$body" | jq -e '.ok == true and .summary.websitesGuessed == 0' >/dev/null || failed=1

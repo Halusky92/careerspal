@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
-import { getSourcingCronSecret } from "../../../../lib/sourcing/config";
+import { cronRequestAuthorized } from "../../../../lib/cronAuth";
 import { expireStaleJobs, STALE_JOB_DAYS } from "../../../../lib/jobs/expireStaleJobs";
 import { purgeUnpublishedJobs } from "../../../../lib/jobs/purgeUnpublishedJobs";
 import { UNPUBLISHED_RETENTION_DAYS } from "../../../../lib/jobs/unpublishedRetention";
@@ -12,23 +12,8 @@ import { syncMarketNotes } from "../../../../lib/marketNotes";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-function isAuthorized(request: Request): boolean {
-  const url = new URL(request.url);
-  const secret = url.searchParams.get("secret");
-  const sourcing = getSourcingCronSecret();
-  const alerts = (process.env.ALERTS_CRON_SECRET || "").trim();
-  const cron = (process.env.CRON_SECRET || "").trim();
-  const auth = request.headers.get("authorization") || "";
-  if (request.headers.get("x-vercel-cron") === "1") return true;
-  if (cron && auth === `Bearer ${cron}`) return true;
-  if (sourcing && secret === sourcing) return true;
-  if (alerts && secret === alerts) return true;
-  if (!sourcing && !alerts && !cron) return true;
-  return false;
-}
-
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!cronRequestAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!supabaseAdmin) {

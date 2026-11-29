@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseProfile } from "../../../../../../lib/supabaseServerAuth";
-import { getSourcingCronSecret } from "../../../../../../lib/sourcing/config";
+import { cronRequestAuthorized } from "../../../../../../lib/cronAuth";
 import { runPipelineGreenhouse } from "../../../../../../lib/sourcing/runGreenhousePipeline";
 import { backfillRecentPublishedLogos } from "../../../../../../lib/sourcing/backfillCompanyLogos";
 import { supabaseAdmin } from "../../../../../../lib/supabaseAdmin";
@@ -10,21 +10,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 async function requireAdminOrCronSecret(request: Request): Promise<{ ok: true; actorId: string | null } | { ok: false; res: NextResponse }> {
-  const secret = new URL(request.url).searchParams.get("secret");
-  const expected = getSourcingCronSecret();
-  const cron = (process.env.CRON_SECRET || "").trim();
-  const alerts = (process.env.ALERTS_CRON_SECRET || "").trim();
-  const authHeader = request.headers.get("authorization") || "";
-  if (request.headers.get("x-vercel-cron") === "1") {
-    return { ok: true, actorId: null };
-  }
-  if (expected && secret && secret === expected) {
-    return { ok: true, actorId: null };
-  }
-  if (cron && (secret === cron || authHeader === `Bearer ${cron}`)) {
-    return { ok: true, actorId: null };
-  }
-  if (alerts && secret === alerts) {
+  if (cronRequestAuthorized(request)) {
     return { ok: true, actorId: null };
   }
   const auth = await getSupabaseProfile(request);

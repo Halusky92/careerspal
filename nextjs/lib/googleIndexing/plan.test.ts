@@ -68,7 +68,7 @@ test("live sending stays off until it is explicitly enabled", () => {
   assert.match(route, /searchParams.get\("live"\) === "1"/);
   assert.match(route, /export async function POST/);
   assert.match(route, /approval_required/);
-  assert.match(route, /Bearer /);
+  assert.match(route, /cronRequestAuthorized/);
   const workflow = readFileSync(new URL("../../../.github/workflows/careerspal-greenhouse-daily.yml", import.meta.url), "utf8");
   const indexing = workflow.slice(workflow.indexOf("run_indexing_dry_run()"), workflow.indexOf("failed=0"));
   assert.equal((workflow.match(/run_liveness \|\|/g) || []).length, 1);
