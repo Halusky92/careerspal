@@ -28,6 +28,16 @@ test("an untrusted job insert stays a draft and an update keeps payment columns"
   assert.match(sql, /revoke insert, update \([\s\S]*status,[\s\S]*stripe_payment_status/);
 });
 
+test("table-level writes are revoked where a column revoke would not stick", () => {
+  const follow = readFileSync(
+    new URL("../supabase/migrations/20261129133000_revoke_table_level_writes.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(follow, /revoke insert, update on table public\.jobs from anon, authenticated/);
+  assert.match(follow, /revoke insert, update on table public\.companies from anon, authenticated/);
+  assert.match(follow, /revoke insert on table public\.profiles from anon, authenticated/);
+});
+
 test("an untrusted company cannot set verified", () => {
   assert.match(sql, /new\.verified := false/);
   assert.match(sql, /new\.verified := old\.verified/);
