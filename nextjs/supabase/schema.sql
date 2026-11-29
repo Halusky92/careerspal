@@ -465,6 +465,7 @@ using (user_id = auth.uid() or public.is_admin());
 
 create policy "files_insert_own"
 on public.files for insert
+to authenticated
 with check (user_id = auth.uid());
 
 create policy "files_delete_own"

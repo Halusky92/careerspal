@@ -1,5 +1,14 @@
 -- The account API is not the only writer. A signed-in user can insert into files
 -- through PostgREST. Keep CV data URLs, and reject every other URL, for every role.
+-- Only authenticated users may insert, and only for their own account.
+
+drop policy if exists "files_insert_own" on public.files;
+
+create policy "files_insert_own"
+on public.files
+for insert
+to authenticated
+with check (user_id = auth.uid());
 
 alter table public.files
 drop constraint if exists files_url_account_upload;
