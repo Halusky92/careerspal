@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import HomeClient from "../HomeClient";
+import PublicSubscriberNote from "../../components/PublicSubscriberNote";
 import HomeHero from "../../components/HomeHero";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
@@ -72,12 +73,13 @@ function selectHomeCards(jobs: Job[], tier: "guest" | "registered" | "paid") {
   return [...featured, ...rest];
 }
 
+async function HomeSubscriberNote() {
+  const count = await getPublicSubscriberCount();
+  return <PublicSubscriberNote count={count} className="mt-1.5 text-xs text-slate-500" />;
+}
+
 async function HomeData() {
-  const [loaded, tier, subscriberCount] = await Promise.all([
-    fetchPublishedJobs(),
-    viewerTier(),
-    getPublicSubscriberCount(),
-  ]);
+  const [loaded, tier] = await Promise.all([fetchPublishedJobs(), viewerTier()]);
   const jobs = listingsForViewer(loaded, tier);
   const liveTotal = jobs.length;
   return (
@@ -87,8 +89,12 @@ async function HomeData() {
         initialJobs={selectHomeCards(jobs, tier)}
         initialLiveTotal={liveTotal}
         initialAccess={tier}
-        subscriberCount={subscriberCount}
         employers={topHiringEmployers(jobs, 20)}
+        subscriberNote={
+          <Suspense fallback={null}>
+            <HomeSubscriberNote />
+          </Suspense>
+        }
       />
     </>
   );
