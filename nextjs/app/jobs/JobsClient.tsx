@@ -6,6 +6,7 @@ import { Job, UserSession } from "../../types";
 import type { LockedBoardPreview } from "../../lib/boardAccess";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
+import { acceptHomeResponse, homeViewerTier, nextHomeSync, type HomeSync } from "../../lib/homeBoardSync";
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, boardQueryString, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
@@ -74,6 +75,9 @@ export default function JobsClient({
   const requestSeq = useRef(0);
   const loadedKey = useRef(initialFilterKey);
   const catalogRef = useRef<Job[] | null>(null);
+  const boardFlight = useRef<AbortController | null>(null);
+  const catalogFlight = useRef<AbortController | null>(null);
+  const boardSync = useRef<HomeSync>({ tier: null, request: 0 });
 
   const applyCatalog = useCallback((filters: BoardListFilters) => {
     const catalog = catalogRef.current;
@@ -160,9 +164,11 @@ export default function JobsClient({
     }
   };
 
-  const readPage = useCallback(async (filters: BoardListFilters, skip: number) => {
+  const readPage = useCallback(async (filters: BoardListFilters, skip: number, signal?: AbortSignal) => {
     const qs = boardQueryString({ ...filters, savedIds: filters.saved ? savedJobIds : [] }, skip, 50);
-    const response = accessToken ? await authFetch(`/api/jobs?${qs}`, {}, accessToken) : await fetch(`/api/jobs?${qs}`);
+    const response = accessToken
+      ? await authFetch(`/api/jobs?${qs}`, { signal }, accessToken)
+      : await fetch(`/api/jobs?${qs}`, { signal });
     return (await response.json()) as {
       jobs?: Job[];
       total?: number;
@@ -174,38 +180,94 @@ export default function JobsClient({
     };
   }, [accessToken, savedJobIds]);
 
+  const beginBoardRequest = () => {
+    boardFlight.current?.abort();
+    const controller = new AbortController();
+    boardFlight.current = controller;
+    const seq = ++requestSeq.current;
+    return { seq, signal: controller.signal };
+  };
+
+  const applyBoardPage = (
+    seq: number,
+    data: {
+      jobs?: Job[];
+      total?: number;
+      access?: "guest" | "registered" | "paid";
+      locked?: LockedBoardPreview[];
+      companies?: number;
+      categoryTotals?: Record<string, number>;
+      facets?: BoardFacets;
+    },
+  ) => {
+    if (seq !== requestSeq.current) return;
+    if (Array.isArray(data.jobs)) {
+      setJobs(data.jobs);
+      if (!catalogRef.current) setSourceJobs(data.jobs);
+    }
+    if (typeof data.total === "number") setBoardTotal(data.total);
+    if (typeof data.companies === "number") setCompanyCount(data.companies);
+    if (data.categoryTotals) setCategoryTotals(data.categoryTotals);
+    if (data.facets) setFacets(data.facets);
+    if (Array.isArray(data.locked)) setLockedJobs(data.locked);
+    if (data.access) setBoardAccess(data.access);
+  };
+
+  const ensureCatalog = () => {
+    if (catalogRef.current || catalogFlight.current) return;
+    const controller = new AbortController();
+    catalogFlight.current = controller;
+    const seq = requestSeq.current;
+    void (async () => {
+      try {
+        let list: Job[] = [];
+        let total = 1;
+        let guard = 0;
+        while (list.length < total && guard < 8) {
+          guard += 1;
+          const data = await readPage(EMPTY_BOARD_FILTERS, list.length, controller.signal);
+          if (seq !== requestSeq.current) return;
+          total = typeof data.total === "number" ? data.total : list.length;
+          const next = Array.isArray(data.jobs) ? data.jobs : [];
+          const seen = new Set(list.map((job) => job.id));
+          const fresh = next.filter((job) => !seen.has(job.id));
+          if (fresh.length === 0) break;
+          list = [...list, ...fresh];
+        }
+        if (seq !== requestSeq.current || list.length === 0) return;
+        catalogRef.current = list;
+        setSourceJobs(list);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      } finally {
+        if (catalogFlight.current === controller) catalogFlight.current = null;
+      }
+    })();
+  };
+
   useEffect(() => {
     if (authLoading) return;
-    let cancelled = false;
-    const loadCatalog = async () => {
-      let list: Job[] = [];
-      let total = 1;
-      let guard = 0;
-      while (list.length < total && guard < 8) {
-        guard += 1;
-        const data = await readPage(EMPTY_BOARD_FILTERS, list.length);
-        if (cancelled) return;
-        if (guard === 1) {
-          if (Array.isArray(data.locked)) setLockedJobs(data.locked);
-          if (data.access) setBoardAccess(data.access);
-        }
-        total = typeof data.total === "number" ? data.total : list.length;
-        const next = Array.isArray(data.jobs) ? data.jobs : [];
-        const seen = new Set(list.map((job) => job.id));
-        const fresh = next.filter((job) => !seen.has(job.id));
-        if (fresh.length === 0) break;
-        list = [...list, ...fresh];
+    const tier = homeViewerTier(accessToken, profile);
+    const decision = nextHomeSync(boardSync.current, tier, initialAccess);
+    boardSync.current = decision.sync;
+    if (!decision.fetch) return;
+    const request = decision.sync.request;
+    catalogFlight.current?.abort();
+    const { seq, signal } = beginBoardRequest();
+    const filters = filtersRef.current;
+    if (filters.query.trim()) ensureCatalog();
+    const refresh = async () => {
+      try {
+        const data = await readPage(filters, 0, signal);
+        if (!acceptHomeResponse(boardSync.current, request, tier) || seq !== requestSeq.current) return;
+        catalogRef.current = null;
+        applyBoardPage(seq, data);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
-      if (cancelled || list.length === 0) return;
-      catalogRef.current = list;
-      setSourceJobs(list);
-      applyCatalog(filtersRef.current);
     };
-    loadCatalog();
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, authLoading, applyCatalog]);
+    void refresh();
+  }, [accessToken, authLoading, initialAccess, profile, readPage]);
 
   useEffect(() => {
     if (authLoading || initialAccess === "guest") return;
@@ -217,16 +279,17 @@ export default function JobsClient({
     }
     if (!place || place.loadedCount <= jobs.length) return;
     let cancelled = false;
+    const seq = requestSeq.current;
     const fill = async () => {
       let loaded = jobs.length;
       let guard = 0;
-      while (!cancelled && loaded < place.loadedCount && guard < 6) {
+      while (!cancelled && seq === requestSeq.current && loaded < place.loadedCount && guard < 6) {
         guard += 1;
-        const data = await readPage(filtersRef.current, loaded);
+        const data = await readPage(filtersRef.current, loaded, undefined);
         const next = Array.isArray(data.jobs) ? data.jobs : [];
-        if (next.length === 0) return;
+        if (next.length === 0 || seq !== requestSeq.current) return;
         loaded += next.length;
-        if (cancelled) return;
+        if (cancelled || seq !== requestSeq.current) return;
         setJobs((prev) => {
           const seen = new Set(prev.map((job) => job.id));
           return [...prev, ...next.filter((job) => !seen.has(job.id))];
@@ -245,13 +308,13 @@ export default function JobsClient({
     if (catalogRef.current) return;
     if (loadingMore || typeof boardTotal !== "number" || jobs.length >= boardTotal) return;
     setLoadingMore(true);
-    const seq = requestSeq.current;
+    const { seq, signal } = beginBoardRequest();
     try {
       let list = jobs;
       let guard = 0;
       while (list.length < boardTotal && guard < 8) {
         guard += 1;
-        const data = await readPage(filtersRef.current, list.length);
+        const data = await readPage(filtersRef.current, list.length, signal);
         if (seq !== requestSeq.current) return;
         const next = Array.isArray(data.jobs) ? data.jobs : [];
         const seen = new Set(list.map((job) => job.id));
@@ -261,10 +324,14 @@ export default function JobsClient({
       }
       if (seq !== requestSeq.current) return;
       setJobs(list);
-    } catch {
-      // keep the page already loaded
+      if (boardFilterKey(filtersRef.current) === boardFilterKey({ ...EMPTY_BOARD_FILTERS, savedIds: [] })) {
+        catalogRef.current = list;
+        setSourceJobs(list);
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
     } finally {
-      setLoadingMore(false);
+      if (seq === requestSeq.current) setLoadingMore(false);
     }
   };
 
@@ -272,26 +339,20 @@ export default function JobsClient({
     const withSaved = { ...filters, savedIds: filters.saved ? savedJobIds : [] };
     const key = boardFilterKey(withSaved);
     filtersRef.current = withSaved;
-    if (key === loadedKey.current && catalogRef.current) return;
+    if (key === loadedKey.current) return;
     loadedKey.current = key;
     if (applyCatalog(withSaved)) return;
-    const seq = ++requestSeq.current;
+    const { seq, signal } = beginBoardRequest();
     const load = async () => {
       try {
-        const data = await readPage(withSaved, 0);
-        if (seq !== requestSeq.current) return;
-        if (Array.isArray(data.jobs)) setJobs(data.jobs);
-        if (typeof data.total === "number") setBoardTotal(data.total);
-        if (typeof data.companies === "number") setCompanyCount(data.companies);
-        if (data.categoryTotals) setCategoryTotals(data.categoryTotals);
-        if (data.facets) setFacets(data.facets);
-        if (Array.isArray(data.locked)) setLockedJobs(data.locked);
-        if (data.access) setBoardAccess(data.access);
-      } catch {
-        // keep the page already shown
+        const data = await readPage(withSaved, 0, signal);
+        applyBoardPage(seq, data);
+        if (withSaved.query.trim()) ensureCatalog();
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
     };
-    load();
+    void load();
   }, [applyCatalog, readPage, savedJobIds]);
 
   const handleToggleBookmark = (jobId: string) => {

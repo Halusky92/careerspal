@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
@@ -45,12 +45,14 @@ export default function HomeClient({
   initialLiveTotal = null,
   initialAccess = "guest",
   subscriberCount = null,
+  subscriberNote = null,
   employers = [],
 }: {
   initialJobs: Job[];
   initialLiveTotal?: number | null;
   initialAccess?: "guest" | "registered" | "paid";
   subscriberCount?: number | null;
+  subscriberNote?: ReactNode;
   employers?: HiringEmployer[];
 }) {
   const router = useRouter();
@@ -274,7 +276,7 @@ export default function HomeClient({
               <div className="text-sm font-semibold text-slate-900">For candidates</div>
             </div>
             <p className="mt-2 text-sm leading-5 text-slate-600">Browse the board and apply on the company site. An account keeps one saved search.</p>
-            <PublicSubscriberNote count={subscriberCount} className="mt-1.5 text-xs text-slate-500" />
+            {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="mt-1.5 text-xs text-slate-500" />}
           </button>
           <button
             type="button"
