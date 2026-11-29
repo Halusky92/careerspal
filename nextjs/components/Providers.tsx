@@ -6,6 +6,13 @@ import { supabase } from "@/lib/supabaseClient";
 import { authFetch } from "@/lib/authFetch";
 import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting, postingOwnerKey } from "@/lib/postingSession";
 import { trackFunnel } from "../lib/funnelTrack";
+import { shouldSyncSession } from "@/lib/authSession";
+import {
+  isSessionMirrorReady,
+  markSessionMirrorReady,
+  peekSyncedSessionToken,
+  syncAccessCookie,
+} from "@/lib/sessionCookieClient";
 
 type Profile = {
   name?: string | null;
@@ -53,7 +60,7 @@ const Providers = ({ children }: ProvidersProps) => {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const maybeContinuePendingAuthFlow = useCallback((userId?: string | null) => {
+  const maybeContinuePendingAuthFlow = useCallback(async (userId?: string | null, token?: string | null) => {
     if (typeof window === "undefined") return;
     try {
       const path = window.location.pathname || "/";
@@ -68,6 +75,7 @@ const Providers = ({ children }: ProvidersProps) => {
       const target = safeFrom || (hasPending ? "/checkout" : null);
       if (!target) return;
 
+      if (token) await syncAccessCookie(token);
       window.sessionStorage.removeItem("cp_auth_from");
       window.localStorage.removeItem("cp_auth_from");
       window.location.replace(target);
@@ -113,7 +121,7 @@ const Providers = ({ children }: ProvidersProps) => {
       await fetchProfile(session?.access_token ?? null);
       // If OAuth/magic-link redirect landed on home, continue flow.
       if (session?.access_token) {
-        maybeContinuePendingAuthFlow(session.user?.id);
+        await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
       }
       if (!isActive) return;
       setLoading(false);
@@ -128,7 +136,7 @@ const Providers = ({ children }: ProvidersProps) => {
       setAccessToken(session?.access_token ?? null);
       await fetchProfile(session?.access_token ?? null);
       if (_event === "SIGNED_IN" && session?.access_token) {
-        maybeContinuePendingAuthFlow(session.user?.id);
+        await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
         try {
           const key = `cp_signup_${session.user?.id || "anon"}`;
           if (typeof window !== "undefined" && !window.localStorage.getItem(key)) {
@@ -150,14 +158,18 @@ const Providers = ({ children }: ProvidersProps) => {
   }, [fetchProfile, maybeContinuePendingAuthFlow]);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (accessToken) {
-      const secure = window.location.protocol === "https:" ? "; Secure" : "";
-      document.cookie = `cp_access_token=${accessToken}; Path=/; SameSite=Lax${secure}`;
-    } else {
-      document.cookie = "cp_access_token=; Path=/; Max-Age=0";
-    }
-  }, [accessToken]);
+    if (loading) return;
+    const action = shouldSyncSession({
+      loading,
+      token: accessToken,
+      synced: peekSyncedSessionToken(),
+      initialized: isSessionMirrorReady(),
+    });
+    markSessionMirrorReady();
+    if (action === "skip") return;
+    // Login redirects await the same shared request before leaving the page.
+    void syncAccessCookie(accessToken);
+  }, [accessToken, loading]);
 
   const refreshProfile = useCallback(async () => {
     await fetchProfile(accessToken);
@@ -206,6 +218,7 @@ const Providers = ({ children }: ProvidersProps) => {
     clearUnscopedPostingSession();
     bindPostingSessionOwner("guest");
     await supabase.auth.signOut();
+    await syncAccessCookie(null);
   }, []);
 
   const value = useMemo(

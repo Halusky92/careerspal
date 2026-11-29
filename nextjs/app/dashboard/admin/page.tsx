@@ -43,8 +43,7 @@ const AdminDashboardPage = () => {
     >
       <AdminDashboard
         onLogout={() => {
-          signOut();
-          router.push("/");
+          void signOut().then(() => router.push("/"));
         }}
       />
     </Suspense>

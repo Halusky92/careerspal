@@ -8,6 +8,7 @@ import { authFetch } from "../../lib/authFetch";
 import { hasPendingPosting, postingOwnerKey } from "../../lib/postingSession";
 import { handoffPendingApplyAfterLogin, peekPendingApply } from "../../lib/applyGate";
 import { trackJobApply } from "../../lib/trackJobEvent";
+import { syncAccessCookie } from "../../lib/sessionCookieClient";
 
 const AuthPage = () => {
   const router = useRouter();
@@ -23,6 +24,10 @@ const AuthPage = () => {
     const syncRoleAndRedirect = async () => {
       if (loading) return;
       if (!profile?.email || !accessToken) return;
+      // Protected pages read the cookie in middleware. Wait until the mirror
+      // finishes, including its single retry, before leaving this page.
+      await syncAccessCookie(accessToken);
+      if (!isActive) return;
       const pending = peekPendingApply();
       if (pending) {
         trackJobApply(pending.jobId);

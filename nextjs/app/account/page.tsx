@@ -319,7 +319,7 @@ const AccountPageInner = () => {
     )
       return;
     await authFetch("/api/account/delete", { method: "DELETE" }, accessToken);
-    signOut();
+    await signOut();
     router.replace("/auth");
   };
 
