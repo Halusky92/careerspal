@@ -39,8 +39,8 @@ export type SupabaseJobRow = {
   plan_currency: string | null;
   views: number | null;
   matches: number | null;
-  stripe_payment_status: string | null;
-  stripe_session_id: string | null;
+  stripe_payment_status?: string | null;
+  stripe_session_id?: string | null;
   company_id?: string | null;
   origin?: string | null;
   companies?: SupabaseCompanyRow;
