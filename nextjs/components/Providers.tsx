@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { authFetch } from "@/lib/authFetch";
 import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting, postingOwnerKey } from "@/lib/postingSession";
 import { trackFunnel } from "../lib/funnelTrack";
+import { shouldSyncSession } from "@/lib/authSession";
 
 type Profile = {
   name?: string | null;
@@ -34,6 +35,32 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+let lastSessionSyncId = 0;
+
+const sessionMirror = {
+  ready: false,
+  synced: null as string | null,
+  inflight: undefined as string | null | undefined,
+  latest: null as string | null,
+};
+
+function nextSessionSyncId() {
+  lastSessionSyncId = Math.max(lastSessionSyncId + 1, Date.now());
+  return lastSessionSyncId;
+}
+
+async function sendSessionCookie(token: string | null, syncId: number) {
+  const response = await fetch("/api/auth/session", {
+    method: token ? "POST" : "DELETE",
+    headers: {
+      "x-cp-session-sync": String(syncId),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    cache: "no-store",
+  });
+  return response.ok;
+}
 
 export const useSupabaseAuth = () => {
   const context = useContext(AuthContext);
@@ -150,14 +177,33 @@ const Providers = ({ children }: ProvidersProps) => {
   }, [fetchProfile, maybeContinuePendingAuthFlow]);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (accessToken) {
-      const secure = window.location.protocol === "https:" ? "; Secure" : "";
-      document.cookie = `cp_access_token=${accessToken}; Path=/; SameSite=Lax${secure}`;
-    } else {
-      document.cookie = "cp_access_token=; Path=/; Max-Age=0";
-    }
-  }, [accessToken]);
+    sessionMirror.latest = accessToken;
+    const action = shouldSyncSession({
+      loading,
+      token: accessToken,
+      synced: sessionMirror.synced,
+      initialized: sessionMirror.ready,
+    });
+    if (!loading) sessionMirror.ready = true;
+    if (action === "skip" || sessionMirror.inflight === accessToken) return;
+    sessionMirror.inflight = accessToken;
+    const snapshot = accessToken;
+    const syncId = nextSessionSyncId();
+    void (async () => {
+      let ok = false;
+      for (let attempt = 0; attempt < 2 && sessionMirror.latest === snapshot; attempt += 1) {
+        try {
+          ok = await sendSessionCookie(snapshot, syncId);
+        } catch {
+          ok = false;
+        }
+        if (ok) break;
+      }
+      // A failed mirror must not sign the browser session out. API calls still
+      // send the in-memory token. The next token change tries the cookie again.
+      if (ok && sessionMirror.latest === snapshot) sessionMirror.synced = snapshot;
+    })();
+  }, [accessToken, loading]);
 
   const refreshProfile = useCallback(async () => {
     await fetchProfile(accessToken);
