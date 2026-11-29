@@ -202,7 +202,7 @@ const run = async () => {
     }
   }
 
-  await sendAdminPendingDigest({ listings: created, extraTo: ["mb.bilek@gmail.com"] });
+  await sendAdminPendingDigest({ listings: created });
   console.log(JSON.stringify({ created, emailed: Boolean(process.env.RESEND_API_KEY) }, null, 2));
 };
 
