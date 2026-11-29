@@ -1,27 +1,37 @@
-const MAX_ACCOUNT_FILE_URL_CHARS = 12 * 1024 * 1024;
+export const MAX_ACCOUNT_FILE_URL_CHARS = 12 * 1024 * 1024;
 
-const BLOCKED_MIME = new Set([
-  "text/html",
-  "application/xhtml+xml",
-  "image/svg+xml",
-  "text/javascript",
-  "application/javascript",
-]);
+const PDF_MIME = "application/pdf";
+const DOC_MIME = "application/msword";
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-/** The account page stores a CV as a data URL. Other schemes are not used. */
-export function accountFileUrlRejection(url: string, mimeType: string): string | null {
-  const trimmed = url.trim();
+const CONTENT_PREFIX: Record<string, string> = {
+  [PDF_MIME]: "JVBERi0",
+  [DOC_MIME]: "0M8R4KGx",
+  [DOCX_MIME]: "UEsDB",
+};
+
+/** Accept the CV data URL the account page uploads, or say why it was rejected. */
+export function prepareAccountFileUrl(
+  url: string,
+  mimeType: string,
+): { url: string } | { error: string } {
   const mime = mimeType.trim().toLowerCase();
-  if (!trimmed.startsWith("data:")) return "Only a file uploaded from your account is accepted.";
-  if (trimmed.length > MAX_ACCOUNT_FILE_URL_CHARS) return "File is too large.";
-  if (!/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/.test(mime)) return "Unsupported file type.";
-  if (BLOCKED_MIME.has(mime)) return "Unsupported file type.";
+  const prefix = CONTENT_PREFIX[mime];
+  if (!prefix) return { error: "Unsupported file type." };
+
+  const trimmed = url.trim();
   const comma = trimmed.indexOf(",");
-  if (comma < 0) return "Unsupported file type.";
-  const header = trimmed.slice(5, comma).toLowerCase();
-  if (!header.includes(";base64")) return "Unsupported file type.";
-  const headerMime = header.split(";")[0];
-  if (headerMime && BLOCKED_MIME.has(headerMime)) return "Unsupported file type.";
-  if (headerMime && headerMime !== mime) return "File type does not match.";
-  return null;
+  if (comma < 0) return { error: "Unsupported file type." };
+  const header = trimmed.slice(0, comma).toLowerCase();
+  const payload = trimmed.slice(comma + 1);
+  const normalized = `${header},${payload}`;
+  if (normalized.length > MAX_ACCOUNT_FILE_URL_CHARS) return { error: "File is too large." };
+  if (/\s/.test(normalized) || normalized.includes("<")) return { error: "Unsupported file type." };
+
+  const typedHeader = header === `data:${mime};base64`;
+  const emptyPdfHeader = mime === PDF_MIME && header === "data:;base64";
+  if (!typedHeader && !emptyPdfHeader) return { error: "Only a file uploaded from your account is accepted." };
+  if (!payload.startsWith(prefix)) return { error: "File content does not match the file type." };
+  if (!/^[A-Za-z0-9+/]+=*$/.test(payload)) return { error: "Unsupported file type." };
+  return { url: normalized };
 }

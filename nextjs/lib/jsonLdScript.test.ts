@@ -6,9 +6,12 @@ import type { Job } from "../types";
 
 test("JSON-LD script text cannot close the script tag", () => {
   const payload = {
+    "@context": "https://schema.org",
     "@type": "JobPosting",
     title: "Ops </script><script>alert(1)</script>",
-    description: "Line\u2028<script>",
+    description: "Pay & scope\u2028<script>",
+    hiringOrganization: { "@type": "Organization", name: "A & B" },
+    baseSalary: { "@type": "MonetaryAmount", currency: "USD", value: { minValue: 120000, maxValue: 150000 } },
   };
   const html = jsonLdScriptHtml(payload);
   assert.equal(html.includes("<"), false);
