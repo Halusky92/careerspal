@@ -349,8 +349,11 @@ export function toBoardCard(job: Job): Job {
   const shown = !rawLocation || /^(remote|hybrid)$/i.test(rawLocation) ? publicLocationLabel(job) : rawLocation;
   const mode = inferWorkMode(job);
   const tools = (job.tools || []).map((tool) => tool.trim()).filter(Boolean).slice(0, 12);
+  const card = { ...job };
+  delete card.stripePaymentStatus;
+  delete card.stripeSessionId;
   return {
-    ...job,
+    ...card,
     location: shown || job.location,
     remotePolicy: mode || job.remotePolicy,
     tools,

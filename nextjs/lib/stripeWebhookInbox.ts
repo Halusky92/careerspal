@@ -119,8 +119,7 @@ export async function runStripeEventOnce(args: {
   if (claim === "duplicate") return "duplicate";
   if (claim === "in_progress") throw new Error("Stripe event is still in progress.");
   if (claim === "unavailable") {
-    await args.work();
-    return "done";
+    throw new Error("Stripe event ledger is unavailable.");
   }
   try {
     await args.work();
