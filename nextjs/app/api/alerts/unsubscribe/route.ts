@@ -5,37 +5,25 @@ import { getPublicSiteUrl } from "../../../../lib/alerts/siteUrl";
 
 export const runtime = "nodejs";
 
-const isValidEmail = (value: string) => /\S+@\S+\.\S+/.test(value);
+function unsubscribeToken(value: string | null | undefined) {
+  return (value || "").trim().replace(/[^a-f0-9]/gi, "");
+}
 
-async function removeSubscriber(args: { token?: string; email?: string }) {
+async function removeSubscriber(tokenValue: string | null | undefined) {
   if (!supabaseAdmin) return { ok: false as const, error: "Supabase not configured." };
-  const token = (args.token || "").trim().replace(/[^a-f0-9]/gi, "");
-  const email = (args.email || "").trim().toLowerCase();
+  const token = unsubscribeToken(tokenValue);
+  if (!token) return { ok: false as const, error: "Missing unsubscribe token." };
 
-  if (token) {
-    const { data } = await supabaseAdmin.from("subscribers").select("email,preference").ilike("preference", `%${token}%`);
-    const match = (data || []).find((row) => parseAlertPrefs(row.preference).token === token);
-    if (match?.email) {
-      await supabaseAdmin.from("subscribers").delete().eq("email", match.email);
-      return { ok: true as const, email: match.email };
-    }
-    return { ok: false as const, error: "Missing unsubscribe token." };
-  }
-
-  if (email && isValidEmail(email)) {
-    await supabaseAdmin.from("subscribers").delete().eq("email", email);
-    return { ok: true as const, email };
-  }
-
-  return { ok: false as const, error: "Missing unsubscribe token." };
+  const { data } = await supabaseAdmin.from("subscribers").select("email,preference").ilike("preference", `%${token}%`);
+  const match = (data || []).find((row) => parseAlertPrefs(row.preference).token === token);
+  if (!match?.email) return { ok: false as const, error: "Missing unsubscribe token." };
+  await supabaseAdmin.from("subscribers").delete().eq("email", match.email);
+  return { ok: true as const };
 }
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const result = await removeSubscriber({
-    token: url.searchParams.get("token") || "",
-    email: url.searchParams.get("email") || "",
-  });
+  const result = await removeSubscriber(url.searchParams.get("token"));
   const site = getPublicSiteUrl();
   if (!result.ok) {
     return NextResponse.redirect(`${site}/alerts/unsubscribe?error=1`);
@@ -45,11 +33,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
-  const body = (await request.json().catch(() => ({}))) as { token?: string; email?: string };
-  const result = await removeSubscriber({
-    token: body.token || url.searchParams.get("token") || "",
-    email: body.email || url.searchParams.get("email") || "",
-  });
+  const body = (await request.json().catch(() => ({}))) as { token?: string };
+  const result = await removeSubscriber(body.token || url.searchParams.get("token"));
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }

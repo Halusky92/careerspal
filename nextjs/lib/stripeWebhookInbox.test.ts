@@ -102,6 +102,93 @@ test("a Stripe object from the other mode is rejected before it can grant access
   assert.equal(stripeModeMismatch(new Error("No such subscription: 'sub_missing'")), false);
 });
 
+test("a second delivery does not run while the first is still processing", async () => {
+  const inbox = memoryInbox();
+  let release: (() => void) | null = null;
+  const opened = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let runs = 0;
+  const event = { id: "evt_parallel", type: "invoice.paid" };
+  const first = runStripeEventOnce({
+    sb: inbox.sb,
+    event,
+    work: async () => {
+      runs += 1;
+      release?.();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    },
+  });
+  await opened;
+  await assert.rejects(
+    () => runStripeEventOnce({
+      sb: inbox.sb,
+      event,
+      work: async () => {
+        runs += 1;
+      },
+    }),
+    /still in progress/,
+  );
+  await first;
+  assert.equal(runs, 1);
+});
+
+test("a worker that stopped during processing can be resumed once", async () => {
+  const inbox = memoryInbox();
+  const event = { id: "evt_stuck", type: "checkout.session.completed" };
+  await inbox.sb.from("stripe_webhook_events").insert({
+    event_id: event.id,
+    event_type: "checkout.session.completed#processing",
+  });
+  inbox.rows[0].received_at = new Date(Date.now() - 30_000).toISOString();
+  let runs = 0;
+  const outcome = await runStripeEventOnce({
+    sb: inbox.sb,
+    event,
+    work: async () => {
+      runs += 1;
+    },
+  });
+  assert.equal(outcome, "done");
+  assert.equal(runs, 1);
+  assert.equal(
+    await runStripeEventOnce({
+      sb: inbox.sb,
+      event,
+      work: async () => {
+        runs += 1;
+      },
+    }),
+    "duplicate",
+  );
+  assert.equal(runs, 1);
+});
+
+test("a missing event ledger does not run the webhook work", async () => {
+  const sb = {
+    from() {
+      return {
+        insert() {
+          return Promise.resolve({ error: { message: 'relation "stripe_webhook_events" does not exist' } });
+        },
+      };
+    },
+  } as unknown as SupabaseClient;
+  let ran = false;
+  await assert.rejects(
+    () => runStripeEventOnce({
+      sb,
+      event: { id: "evt_missing", type: "checkout.session.completed" },
+      work: async () => {
+        ran = true;
+      },
+    }),
+    /ledger is unavailable/,
+  );
+  assert.equal(ran, false);
+});
+
 test("a failed checkout or refund write can retry, then a duplicate does not repeat it", async () => {
   const inbox = memoryInbox();
   const job = {
