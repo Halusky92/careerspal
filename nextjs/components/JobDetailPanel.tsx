@@ -10,7 +10,8 @@ import FormattedDescription from "./FormattedDescription";
 import { formatJobSalary } from "../lib/formatSalary";
 import { visiblePostingTools } from "../lib/postingTools";
 import { publicPostedLabel } from "../lib/formatPosted";
-import { geographyLabel, inferWorkMode } from "../lib/workMode";
+import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
+import WorkModeMark from "./WorkModeMark";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
 import PremiumWindowBadge from "./PremiumWindowBadge";
@@ -203,25 +204,12 @@ export default function JobDetailPanel({
                 {job.type}
               </span>
             ) : null}
-            {(() => {
-              const mode = inferWorkMode(job);
-              const place = geographyLabel(job);
-              const placeLabel = place && place !== "Not specified" ? place : "";
-              return (
-                <>
-                  {placeLabel ? (
-                    <span className="inline-flex items-center rounded-full bg-slate-50 border border-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700">
-                      {placeLabel}
-                    </span>
-                  ) : null}
-                  {mode ? (
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-medium text-emerald-700">
-                      {mode}
-                    </span>
-                  ) : null}
-                </>
-              );
-            })()}
+            {shownWorkMode(job) ? <WorkModeMark mode={shownWorkMode(job)} className="px-2.5 py-1 text-xs" /> : null}
+            {cardPlaceLabel(job) ? (
+              <span className="inline-flex items-center rounded-full bg-slate-50 border border-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700">
+                {cardPlaceLabel(job)}
+              </span>
+            ) : null}
             {formatPosted(job) ? (
               <span className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-3 py-1 text-xs font-medium text-slate-600">
                 Posted {formatPosted(job)}

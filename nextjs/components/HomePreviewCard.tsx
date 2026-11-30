@@ -5,15 +5,14 @@ import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import { createJobSlug } from "../lib/jobs";
 import { formatJobSalary } from "../lib/formatSalary";
-import { inferWorkMode, publicLocationLabel } from "../lib/workMode";
+import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
+import WorkModeMark from "./WorkModeMark";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
 import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { publicPostedLabel } from "../lib/formatPosted";
-
-const getWorkMode = (job: Job) => inferWorkMode(job);
 
 export default function HomePreviewCard({
   job,
@@ -29,7 +28,8 @@ export default function HomePreviewCard({
   const isEarly = isEarlyAccessListing(job);
   const isNew = isNewListing(job);
   const elite = job.planType === "Elite Managed";
-  const place = getWorkMode(job);
+  const mode = shownWorkMode(job);
+  const place = cardPlaceLabel(job);
   const timeAgo = publicPostedLabel(job.timestamp, job.postedAt);
 
   return (
@@ -65,9 +65,11 @@ export default function HomePreviewCard({
             </h3>
             {featured ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
-            {job.company} · {publicLocationLabel(job) || place}
-            {timeAgo ? ` · ${timeAgo}` : ""}
+          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+            {mode ? <WorkModeMark mode={mode} type={job.type} /> : null}
+            <span className="truncate">{job.company}</span>
+            {place ? <span className="truncate text-slate-600">{place}</span> : null}
+            {timeAgo ? <span className="shrink-0">· {timeAgo}</span> : null}
           </p>
           <p className="sm:hidden mt-0.5 text-xs font-semibold tabular-nums text-slate-900">
             {formatJobSalary(job)}

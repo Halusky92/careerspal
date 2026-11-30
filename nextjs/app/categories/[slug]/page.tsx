@@ -12,7 +12,7 @@ import { viewerTier } from "../../../lib/viewerTier";
 import CategoryMark from "../../../components/CategoryMark";
 import CategoryRoleList from "../../../components/CategoryRoleList";
 import { companyLocationGroup } from "../../../lib/companyRoleFilters";
-import { inferWorkMode } from "../../../lib/workMode";
+import { cardPlaceLabel, shownWorkMode } from "../../../lib/workMode";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -75,9 +75,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const roles = jobs.map((job) => {
     const card = toPublicJobCard(job);
     const posted = publicPostedLabel(job.timestamp, job.postedAt);
-    const mode = inferWorkMode(job);
-    const location = job.location && !(job.remotePolicy && job.location.toLowerCase().includes(job.remotePolicy.toLowerCase())) ? job.location : "";
-    const meta = [job.company, location, mode && mode !== location ? mode : "", posted].filter(Boolean).join(" · ");
+    const mode = shownWorkMode(job);
+    const location = cardPlaceLabel(job);
+    const meta = [mode, job.company, location, posted].filter(Boolean).join(" · ");
     return {
       id: job.id,
       title: card.title,
