@@ -1,5 +1,6 @@
 import { Job, PlanType } from "../types";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "./companyBoard";
+import { isAshbyOrgLogo, isWeakCompanyLogo } from "./companyLogoUrl";
 
 export type SupabaseCompanyRow = {
   name?: string | null;
@@ -68,6 +69,15 @@ const companyLabel = (row: SupabaseJobRow) => {
   return fallback.length > 0 && fallback.length <= 80 ? fallback : "";
 };
 
+function displayedJobLogo(jobLogo?: string | null, companyLogo?: string | null) {
+  const job = (jobLogo || "").trim();
+  const company = (companyLogo || "").trim();
+  if (isAshbyOrgLogo(company) && (!job || isWeakCompanyLogo(job))) return company;
+  if (job && !isWeakCompanyLogo(job)) return job;
+  if (company && !isWeakCompanyLogo(company)) return company;
+  return job || company;
+}
+
 export const mapSupabaseJob = (row: SupabaseJobRow): Job => ({
   id: row.id,
   title: row.title || "",
@@ -75,7 +85,7 @@ export const mapSupabaseJob = (row: SupabaseJobRow): Job => ({
   companySlug: row.companies?.slug || undefined,
   companyId: row.company_id || undefined,
   origin: row.origin || undefined,
-  logo: row.logo_url || row.companies?.logo_url || "",
+  logo: displayedJobLogo(row.logo_url, row.companies?.logo_url),
   location: row.location || "",
   // Keep conservative: if we don't have a confident type stored, show Unknown rather than guessing.
   type: (row.type as Job["type"]) || "Unknown",

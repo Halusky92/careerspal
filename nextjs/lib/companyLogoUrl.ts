@@ -117,6 +117,14 @@ export function isAshbyOrgLogo(url?: string | null): boolean {
   }
 }
 
+/** A site icon or search favicon. The ATS posting logo is a better mark when we have one. */
+export function isWeakCompanyLogo(url?: string | null): boolean {
+  const raw = (url || "").trim();
+  if (!raw || isGenericHostedIcon(raw)) return true;
+  const value = raw.toLowerCase();
+  return /apple-touch-icon|apple-icon|\/favicon(?:\.ico)?(?:$|\?)/.test(value);
+}
+
 /** A favicon from a search engine, used only when the employer has not given a logo. */
 export function isGenericHostedIcon(url?: string | null): boolean {
   const raw = (url || "").trim();
@@ -167,6 +175,39 @@ export function chooseDisplayedLogo(candidates: Array<string | null | undefined>
     return value;
   }
   return publicLogoUrlForWebsite(website);
+}
+
+/** The logo image shown on a Greenhouse or Lever board page. Other preview images are ignored. */
+export function atsBoardFromApplyUrl(value: string): { provider: "greenhouse" | "lever" | "ashby"; token: string; pageUrl: string } | null {
+  try {
+    const url = new URL(value.startsWith("http") ? value : `https://${value}`);
+    const host = url.hostname.replace(/^www\./i, "").toLowerCase();
+    const token = url.pathname.split("/").filter(Boolean)[0] || "";
+    if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
+    if (host.endsWith("greenhouse.io")) return { provider: "greenhouse", token, pageUrl: `https://job-boards.greenhouse.io/${token}` };
+    if (host.endsWith("lever.co")) return { provider: "lever", token, pageUrl: `https://jobs.lever.co/${token}` };
+    if (host.endsWith("ashbyhq.com")) return { provider: "ashby", token, pageUrl: `https://jobs.ashbyhq.com/${token}` };
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function boardLogoFromHtml(html: string): string | null {
+  const og = String(html || "").match(/property="og:image" content="([^"]+)"/i)?.[1] || "";
+  const image = String(html || "").match(/<img[^>]+alt="[^"]*logo[^"]*"[^>]*>/i)?.[0] || "";
+  const src = image.match(/src="([^"]+)"/i)?.[1] || "";
+  for (const candidate of [src, og]) {
+    const value = candidate.trim();
+    if (!value) continue;
+    try {
+      const host = new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
+      if (host.endsWith("greenhouse.io") || host.startsWith("lever-client-logos.")) return value;
+    } catch {
+      continue;
+    }
+  }
+  return null;
 }
 
 export function publicLogoFallbacks(website?: string | null): string[] {

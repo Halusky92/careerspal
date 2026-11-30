@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chooseDisplayedLogo, isAshbyOrgLogo, isDirectoryLogo, officialWebsiteUrl, soleCompanyWebsiteFromText } from "./companyLogoUrl";
+import { atsBoardFromApplyUrl, boardLogoFromHtml, chooseDisplayedLogo, isAshbyOrgLogo, isDirectoryLogo, isWeakCompanyLogo, officialWebsiteUrl, soleCompanyWebsiteFromText } from "./companyLogoUrl";
 import { preparedLogoRepairs } from "./companyLogoRepair";
 
 test("a directory favicon is not used as the company logo", () => {
   assert.equal(isDirectoryLogo("https://www.google.com/s2/favicons?domain=g2.com&sz=128"), true);
   assert.equal(isDirectoryLogo("https://www.google.com/s2/favicons?domain=optro.ai&sz=128"), false);
+});
+
+test("a site icon is weaker than the logo on the ATS board", () => {
+  assert.equal(isWeakCompanyLogo("https://deepgram.com/apple-icon.png?apple-icon.3lzbh04bm-n0p.png"), true);
+  assert.equal(isWeakCompanyLogo("https://www.google.com/s2/favicons?domain=deepgram.com&sz=128"), true);
+  assert.equal(isWeakCompanyLogo("https://app.ashbyhq.com/api/images/org-theme-wordmark/org/theme/mark.png"), false);
+  assert.equal(
+    boardLogoFromHtml('<meta property="og:image" content="https://s8-recruiting.cdn.greenhouse.io/logos/original/mark.png" />'),
+    "https://s8-recruiting.cdn.greenhouse.io/logos/original/mark.png",
+  );
+  assert.equal(boardLogoFromHtml('<meta property="og:image" content="https://example.com/social.png" />'), null);
+  assert.equal(atsBoardFromApplyUrl("https://jobs.lever.co/panopto/76fb5055-ea03-41e6-84d7-bdd45bda39f2/apply")?.pageUrl, "https://jobs.lever.co/panopto");
 });
 
 test("an Ashby posting logo is the employer mark, and the board address is not", () => {
