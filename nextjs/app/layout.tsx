@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -14,7 +15,8 @@ import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { shouldCollectPublicAnalytics } from "../lib/publicAnalytics";
-import PublicAnalytics from "../components/PublicAnalytics";
+
+const PublicAnalytics = dynamic(() => import("../components/PublicAnalytics"));
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
