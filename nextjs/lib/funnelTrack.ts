@@ -1,3 +1,12 @@
+import { redactAnalyticsUrl } from "./publicAnalytics";
+import { trackPublicEvent, type PublicEvent } from "./publicEvents";
+
+const PUBLIC = new Set<PublicEvent>([
+  "premium_click",
+  "checkout_started",
+  "signup_completed",
+]);
+
 const sessionId = () => {
   if (typeof window === "undefined") return "";
   const stored = window.localStorage.getItem("cp_sid");
@@ -14,8 +23,8 @@ export function trackFunnel(event: string, extra?: Record<string, string | numbe
   if (typeof window === "undefined" || !event) return;
   const payload = {
     event,
-    path: `${window.location.pathname}${window.location.search || ""}`,
-    referrer: document.referrer || "",
+    path: redactAnalyticsUrl(window.location.pathname) || "/",
+    referrer: redactAnalyticsUrl(document.referrer || "") || "",
     sessionId: sessionId(),
     userAgent: navigator.userAgent || "",
     extra: extra || null,
@@ -23,14 +32,15 @@ export function trackFunnel(event: string, extra?: Record<string, string | numbe
   const body = JSON.stringify(payload);
   if (navigator.sendBeacon) {
     navigator.sendBeacon("/api/analytics/track", new Blob([body], { type: "application/json" }));
-    return;
+  } else {
+    fetch("/api/analytics/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+    }).catch(() => undefined);
   }
-  fetch("/api/analytics/track", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body,
-    keepalive: true,
-  }).catch(() => undefined);
+  if (PUBLIC.has(event as PublicEvent)) trackPublicEvent(event as PublicEvent, window.location.pathname);
 }
 
 export function trackFunnelOnce(event: string, extra?: Record<string, string | number | boolean | null>) {

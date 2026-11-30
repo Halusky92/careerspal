@@ -19,6 +19,7 @@ import EmployerListingStats, { type ListingStatsPayload } from "./EmployerListin
 import AdminDeskBar from "./AdminDeskBar";
 import AdminDeskPulse from "./AdminDeskPulse";
 import type { SiteDayTraffic } from "../lib/siteTraffic";
+import { trackPublicEvent } from "../lib/publicEvents";
 
 type TrafficSource = { source: string; label?: string; views: number; applyClicks: number };
 
@@ -247,6 +248,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
       setMessage(payJson.error || "Could not open checkout.");
       return;
     }
+    trackPublicEvent("checkout_started", "listing");
     window.location.href = payJson.url;
   };
 

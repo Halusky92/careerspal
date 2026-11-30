@@ -138,8 +138,10 @@ const Providers = ({ children }: ProvidersProps) => {
       if (_event === "SIGNED_IN" && session?.access_token) {
         await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
         try {
-          const key = `cp_signup_${session.user?.id || "anon"}`;
-          if (typeof window !== "undefined" && !window.localStorage.getItem(key)) {
+          const confirmedAt = Date.parse(session.user?.email_confirmed_at || "");
+          const confirmedNow = Number.isFinite(confirmedAt) && Date.now() - confirmedAt < 24 * 60 * 60 * 1000;
+          const key = `cp_signup_${session.user?.id || ""}`;
+          if (confirmedNow && session.user?.id && typeof window !== "undefined" && !window.localStorage.getItem(key)) {
             window.localStorage.setItem(key, "1");
             trackFunnel("signup_completed");
           }

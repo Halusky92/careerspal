@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useSupabaseAuth } from "../../../components/Providers";
 import { authFetch } from "../../../lib/authFetch";
 import { trackFunnelOnce } from "../../../lib/funnelTrack";
+import { trackPublicEvent } from "../../../lib/publicEvents";
 
 type SessionPayload = {
   paid?: boolean;
@@ -46,6 +47,7 @@ function CheckoutSuccessInner() {
   useEffect(() => {
     if (paid && payload?.boardAccess) {
       trackFunnelOnce("checkout_paid", { purpose: "board_access" });
+      trackPublicEvent("subscription_completed");
     }
   }, [paid, payload?.boardAccess]);
   const waiting = Boolean(sessionId && accessToken && !payload) || loading;
