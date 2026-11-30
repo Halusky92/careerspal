@@ -7,7 +7,6 @@ import PredictiveField from "./PredictiveField";
 
 interface HeroProps {
   onBrowse: () => void;
-  onGetAlerts: () => void;
 }
 
 const CATEGORY_CHIPS = [
@@ -19,7 +18,7 @@ const CATEGORY_CHIPS = [
   { label: "Chief of Staff", value: "chief-of-staff" },
 ];
 
-const Hero: React.FC<HeroProps> = ({ onBrowse, onGetAlerts }) => {
+const Hero: React.FC<HeroProps> = ({ onBrowse }) => {
   const router = useRouter();
   const { profile } = useSupabaseAuth();
   const [query, setQuery] = useState("");
@@ -110,13 +109,6 @@ const Hero: React.FC<HeroProps> = ({ onBrowse, onGetAlerts }) => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onGetAlerts}
-          className="mt-4 inline-flex h-10 items-center justify-center rounded-full border border-indigo-200 bg-white px-5 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
-        >
-          Email me new roles
-        </button>
       </div>
     </section>
   );

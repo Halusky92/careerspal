@@ -58,9 +58,10 @@ async function HomeSubscriberNote() {
 
 async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }) {
   const jobs = listingsForViewer(await fetchPublishedJobs(), tier);
+  const companies = new Set(jobs.map((job) => (job.company || "").trim().toLowerCase()).filter(Boolean)).size;
   return (
     <>
-      <PublishHomeLiveTotal total={jobs.length} />
+      <PublishHomeLiveTotal total={jobs.length} companies={companies} />
       <EmployerFlipGrid employers={topHiringEmployers(jobs, 20)} />
     </>
   );
