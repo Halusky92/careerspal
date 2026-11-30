@@ -21,7 +21,7 @@ import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing"
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
 import { relevanceLead } from "../lib/listingWindow";
 import SalaryRangeSlider from "./SalaryRangeSlider";
-import { jobMatchesLocationQuery, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
+import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { KNOWN_TOOL_LABELS } from "../lib/postingTools";
 import { boardAccessHeadline, boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, readJobsReturnPlace, type JobsReturnPlace } from "../lib/jobsReturn";
@@ -1092,6 +1092,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       return {
         counts: serverFacets.categories,
         locations: serverFacets.locations,
+        locationDepth: serverFacets.locationDepth || {},
         locationCounts: serverFacets.locationCounts || {},
         workCounts: serverFacets.work,
         toolCounts: serverFacets.toolCounts || {},
@@ -1125,11 +1126,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
     });
     const workPool = jobs.filter((job) => match(job, "work"));
     const locationPool = jobs.filter((job) => match(job, "location"));
-    const locations = locationLabelsForJobs(locationPool);
-    const locationCounts: Record<string, number> = {};
-    for (const label of locations) {
-      locationCounts[label] = locationPool.filter((job) => jobMatchesLocationQuery(job, label)).length;
-    }
+    const places = locationFacet(locationPool);
+    const locations = places.options.map((item) => item.label);
+    const locationDepth = Object.fromEntries(places.options.map((item) => [item.label, item.depth]));
+    const locationCounts = places.counts;
     const toolJobs = jobs.filter((job) => match(job, null));
     const toolCounts: Record<string, number> = {};
     for (const job of toolJobs) {
@@ -1147,6 +1147,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     return {
       counts,
       locations,
+      locationDepth,
       locationCounts,
       workCounts: {
         Remote: workPool.filter((job) => inferWorkMode(job) === "Remote").length,
@@ -1391,7 +1392,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                           locationQuery === c ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900",
                         ].join(" ")}
                       >
-                        <span>{c}</span>
+                        <span className={facet.locationDepth[c] === 2 ? "pl-6" : facet.locationDepth[c] === 1 ? "pl-3" : ""}>{c}</span>
                         <span className="text-xs text-slate-400 tabular-nums">{facet.locationCounts[c] || 0}</span>
                       </button>
                     ))}

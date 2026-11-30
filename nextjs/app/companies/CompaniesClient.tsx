@@ -9,7 +9,7 @@ import {
   companyMatchesLocation,
   publicCompanyHost,
 } from "../../lib/companyBoard";
-import { locationLabelsForJobs } from "../../lib/locationFilter";
+import { locationFilterOptions } from "../../lib/locationFilter";
 
 type Props = { companies: BoardCompany[] };
 
@@ -26,7 +26,7 @@ const CompaniesClient = ({ companies }: Props) => {
 
   const locationOptions = useMemo(
     () =>
-      locationLabelsForJobs(
+      locationFilterOptions(
         companies.map((c) => ({
           location: `${c.location} ${c.locationsBlob}`,
           remotePolicy: c.remotePolicyBlob,
@@ -188,19 +188,19 @@ const CompaniesClient = ({ companies }: Props) => {
                   Any location
                 </button>
                 {locationOptions
-                  .filter((label) => label.toLowerCase().includes(locationPick.trim().toLowerCase()))
-                  .map((label) => (
+                  .filter((item) => item.label.toLowerCase().includes(locationPick.trim().toLowerCase()))
+                  .map((item) => (
                     <button
-                      key={label}
+                      key={item.id}
                       type="button"
                       onClick={() => {
-                        setLocationQuery(label);
+                        setLocationQuery(item.label);
                         setOpen(null);
                         setIsFilterOpen(false);
                       }}
-                      className={`w-full text-left px-3 py-2 text-sm font-medium hover:bg-slate-50 ${locationQuery === label ? "bg-indigo-50 text-indigo-700" : "text-slate-900"}`}
+                      className={`w-full text-left py-2 text-sm font-medium hover:bg-slate-50 ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "bg-indigo-50 text-indigo-700" : "text-slate-900"}`}
                     >
-                      {label}
+                      {item.label}
                     </button>
                   ))}
               </div>

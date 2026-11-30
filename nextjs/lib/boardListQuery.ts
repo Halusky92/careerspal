@@ -4,7 +4,7 @@ import { PAID_JOBS_PAGE_MAX } from "./boardAccess";
 import { categoryCountsForJobs, getCategoryHub, jobMatchesHub, resolveCategoryParam } from "./categories";
 import { KNOWN_TOOL_LABELS } from "./postingTools";
 import { relevanceLead } from "./listingWindow";
-import { jobMatchesLocationQuery, locationLabelsForJobs, workModeFromPlaceLabel } from "./locationFilter";
+import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "./locationFilter";
 import { isOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
 import { inferWorkMode, publicLocationLabel } from "./workMode";
@@ -262,6 +262,7 @@ export type BoardFacets = {
   categories: Record<string, number>;
   work: { Remote: number; Hybrid: number };
   locations: string[];
+  locationDepth: Record<string, number>;
   locationCounts: Record<string, number>;
   tools: string[];
   toolCounts: Record<string, number>;
@@ -279,11 +280,10 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
   const categories = categoryCountsForJobs(filterAndSortBoard(jobs, { ...filters, category: "All Roles" }, now));
   const workJobs = filterAndSortBoard(jobs, { ...filters, workMode: "All" }, now);
   const locationJobs = filterAndSortBoard(jobs, { ...filters, location: "" }, now);
-  const locations = locationLabelsForJobs(locationJobs);
-  const locationCounts: Record<string, number> = {};
-  for (const label of locations) {
-    locationCounts[label] = locationJobs.filter((job) => jobMatchesLocationQuery(job, label)).length;
-  }
+  const places = locationFacet(locationJobs);
+  const locations = places.options.map((item) => item.label);
+  const locationDepth = Object.fromEntries(places.options.map((item) => [item.label, item.depth]));
+  const locationCounts = places.counts;
   const toolJobs = filterAndSortBoard(jobs, { ...filters, tools: [] }, now);
   const seen = new Set<string>();
   const tools: string[] = [];
@@ -326,6 +326,7 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
       Hybrid: workJobs.filter((job) => inferWorkMode(job) === "Hybrid").length,
     },
     locations,
+    locationDepth,
     locationCounts,
     tools,
     toolCounts,
