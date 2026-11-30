@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
@@ -17,6 +17,16 @@ import { homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import type { HiringEmployer } from "../lib/companyBoard";
+
+const HomeLiveTotalContext = createContext<(total: number) => void>(() => {});
+
+export function PublishHomeLiveTotal({ total }: { total: number }) {
+  const publish = useContext(HomeLiveTotalContext);
+  useEffect(() => {
+    publish(total);
+  }, [publish, total]);
+  return null;
+}
 
 function homePlan(
   authLoading: boolean,
@@ -47,6 +57,7 @@ export default function HomeClient({
   subscriberCount = null,
   subscriberNote = null,
   employers = [],
+  boardRest = null,
 }: {
   initialJobs: Job[];
   initialLiveTotal?: number | null;
@@ -54,6 +65,7 @@ export default function HomeClient({
   subscriberCount?: number | null;
   subscriberNote?: ReactNode;
   employers?: HiringEmployer[];
+  boardRest?: ReactNode;
 }) {
   const router = useRouter();
   const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
@@ -191,7 +203,7 @@ export default function HomeClient({
   };
 
   return (
-    <>
+    <HomeLiveTotalContext.Provider value={setLiveTotal}>
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
         <div className="mb-3">
           <h2 className="text-sm font-semibold text-slate-900">A few live roles</h2>
@@ -314,9 +326,9 @@ export default function HomeClient({
               }}
             />
           )}
-          <EmployerFlipGrid employers={employers} />
+          {boardRest ?? <EmployerFlipGrid employers={employers} />}
         </div>
       </section>
-    </>
+    </HomeLiveTotalContext.Provider>
   );
 }

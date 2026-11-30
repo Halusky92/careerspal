@@ -1,22 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import HomeClient from "../HomeClient";
+import HomeClient, { PublishHomeLiveTotal } from "../HomeClient";
 import PublicSubscriberNote from "../../components/PublicSubscriberNote";
 import HomeHero from "../../components/HomeHero";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { getPublicSubscriberCount } from "../../lib/countAlertSubscribers";
-import { isPriorityListing, listingsForViewer } from "../../lib/listingWindow";
-import { isPaidFeaturedListing, sortFeaturedJobs } from "../../lib/featuredListing";
-import { isOnNicheJob } from "../../lib/nicheScope";
+import { listingsForViewer } from "../../lib/listingWindow";
+import { loadHomeCards } from "../../lib/homePreview";
 import { viewerTier } from "../../lib/viewerTier";
 import { topHiringEmployers } from "../../lib/companyBoard";
 import { getBoardCatalog } from "../../lib/publicBoardCatalog";
+import EmployerFlipGrid from "../../components/EmployerFlipGrid";
 
 export const dynamic = "force-dynamic";
-
-const planWeight = { "Elite Managed": 3, "Featured Pro": 2, Standard: 1 };
 
 async function fetchPublishedJobs(): Promise<Job[]> {
   try {
@@ -27,14 +25,7 @@ async function fetchPublishedJobs(): Promise<Job[]> {
 }
 
 function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
-  const top = [...jobs]
-    .sort((a, b) => {
-      const weightA = planWeight[a.planType || "Standard"] || 1;
-      const weightB = planWeight[b.planType || "Standard"] || 1;
-      if (weightA !== weightB) return weightB - weightA;
-      return (b.timestamp ?? 0) - (a.timestamp ?? 0);
-    })
-    .slice(0, 4);
+  const top = jobs.slice(0, 4);
 
   return (
     <section className="cp-static-jobs hidden">
@@ -60,39 +51,38 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   );
 }
 
-function selectHomeCards(jobs: Job[], tier: "guest" | "registered" | "paid") {
-  const live = jobs.filter((job) => isOnNicheJob(job)).sort((a, b) => {
-    const priority = Number(isPriorityListing(b)) - Number(isPriorityListing(a));
-    if (priority !== 0) return priority;
-    return (b.timestamp ?? 0) - (a.timestamp ?? 0);
-  });
-  const featuredTake = tier === "paid" ? 3 : Math.min(3, live.length);
-  const featured = sortFeaturedJobs(live.filter(isPaidFeaturedListing)).slice(0, featuredTake);
-  const featuredIds = new Set(featured.map((job) => job.id));
-  const rest = live.filter((job) => !featuredIds.has(job.id)).slice(0, Math.max(0, 4 - featured.length));
-  return [...featured, ...rest];
-}
-
 async function HomeSubscriberNote() {
   const count = await getPublicSubscriberCount();
   return <PublicSubscriberNote count={count} className="mt-1.5 text-xs text-slate-500" />;
 }
 
-async function HomeData() {
-  const [loaded, tier] = await Promise.all([fetchPublishedJobs(), viewerTier()]);
-  const jobs = listingsForViewer(loaded, tier);
-  const liveTotal = jobs.length;
+async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }) {
+  const jobs = listingsForViewer(await fetchPublishedJobs(), tier);
   return (
     <>
-      <StaticHomeJobs jobs={jobs} />
+      <PublishHomeLiveTotal total={jobs.length} />
+      <EmployerFlipGrid employers={topHiringEmployers(jobs, 20)} />
+    </>
+  );
+}
+
+async function HomeData() {
+  const tier = await viewerTier();
+  const cards = await loadHomeCards(tier === "paid" ? "paid" : "public").catch(() => [] as Job[]);
+  return (
+    <>
+      <StaticHomeJobs jobs={cards} />
       <HomeClient
-        initialJobs={selectHomeCards(jobs, tier)}
-        initialLiveTotal={liveTotal}
+        initialJobs={cards}
         initialAccess={tier}
-        employers={topHiringEmployers(jobs, 20)}
         subscriberNote={
           <Suspense fallback={null}>
             <HomeSubscriberNote />
+          </Suspense>
+        }
+        boardRest={
+          <Suspense fallback={null}>
+            <HomeBoardRest tier={tier} />
           </Suspense>
         }
       />
