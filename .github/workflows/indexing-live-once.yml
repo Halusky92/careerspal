@@ -20,7 +20,7 @@ jobs:
           SEND: ${{ inputs.send }}
         run: |
           python3 << 'PY'
-          import json, os, re, urllib.request
+          import json, os, re, urllib.error, urllib.request
           secret = os.environ.get("CRON_SECRET", "").strip()
           if not secret:
               raise SystemExit("missing cron secret")
@@ -71,8 +71,9 @@ jobs:
               robots = re.search(r"name=[\"']robots[\"'] content=[\"']([^\"']+)", html) or re.search(r"content=[\"']([^\"']+)[\"'] name=[\"']robots[\"']", html)
               canonical = re.search(r"rel=[\"']canonical[\"'] href=[\"']([^\"']+)", html)
               canon = (canonical.group(1).split("?", 1)[0] if canonical else "")
-              ok = code == 200 and final == item["url"] and canon == item["url"] and "JobPosting" in html and robots and "noindex" not in robots.group(1)
-              print(json.dumps({"url": item["url"], "page": code, "verified": ok}))
+              robots_value = robots.group(1) if robots else ""
+              ok = code == 200 and final == item["url"] and canon == item["url"] and "JobPosting" in html and "noindex" not in robots_value
+              print(json.dumps({"url": item["url"], "page": code, "verified": bool(ok)}))
               if ok:
                   items.append({"url": item["url"], "fingerprint": item["fingerprint"], "type": "URL_UPDATED"})
               if len(items) == 5:
@@ -82,7 +83,11 @@ jobs:
           if not send:
               print(json.dumps({"send": False, "ready": len(items)}))
               raise SystemExit(0)
-          post_status, posted = call("POST", f"{origin}/api/cron/google-indexing?live=1&batch=5", {"items": items})
+          try:
+              post_status, posted = call("POST", f"{origin}/api/cron/google-indexing?live=1&batch=5", {"items": items})
+          except urllib.error.HTTPError as error:
+              print(json.dumps({"postStatus": error.code, "body": error.read().decode("utf-8", "replace")[:400]}))
+              raise SystemExit("live send was refused")
           print(json.dumps({
               "postStatus": post_status,
               "ok": posted.get("ok"),
