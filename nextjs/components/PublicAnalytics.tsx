@@ -8,7 +8,7 @@ function redactWebEvent(event: BeforeSendEvent) {
   return redactPageView(event);
 }
 
-/** Automatic page views and speed samples. Custom events stay off because each one is billed. */
+/** Page views, six named actions, and the free Speed Insights sample. */
 export default function PublicAnalytics() {
   return (
     <>

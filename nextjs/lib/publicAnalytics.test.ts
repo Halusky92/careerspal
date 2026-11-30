@@ -40,6 +40,12 @@ test("page views drop query strings, hashes, emails, and custom events", () => {
     url: "/jobs/role",
     route: "/jobs/[slug]",
   });
-  assert.equal(redactPageView({ type: "event", url: "/pricing" }), null);
   assert.equal(redactPageView({ type: "vital", url: "/jobs?x=1" })?.url, "/jobs");
+  assert.equal(redactPageView({ type: "pageview", url: "/auth?token=abc" }), null);
+  assert.equal(redactPageView({ type: "pageview", url: "/dashboard/admin" }), null);
+  assert.deepEqual(redactPageView({ type: "event", url: "/auth?token=abc" }), { type: "event", url: "/" });
+  assert.deepEqual(redactPageView({ type: "event", url: "/jobs?session_id=abc" }), {
+    type: "event",
+    url: "/jobs",
+  });
 });

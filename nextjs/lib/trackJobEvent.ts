@@ -1,6 +1,7 @@
 "use client";
 
 import { classifyListingSource } from "./listingTraffic";
+import { trackPublicEvent } from "./publicEvents";
 import { supabase } from "./supabaseClient";
 
 const sessionId = () => {
@@ -80,4 +81,5 @@ export const trackJobView = (jobId: string) => {
 export const trackJobApply = (jobId: string) => {
   if (!jobId) return;
   postEvent(jobId, "apply");
+  trackPublicEvent("apply_click", jobId);
 };

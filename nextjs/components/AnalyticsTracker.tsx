@@ -1,7 +1,8 @@
  "use client";
 
 import { useEffect } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { isSensitiveAnalyticsPath, redactAnalyticsUrl } from "../lib/publicAnalytics";
 
 const getSessionId = () => {
   if (typeof window === "undefined") return "";
@@ -16,12 +17,12 @@ const getSessionId = () => {
 
 const AnalyticsTracker = () => {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
+    if (!pathname || isSensitiveAnalyticsPath(pathname)) return;
     const payload = {
-      path: `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`,
-      referrer: typeof document !== "undefined" ? document.referrer : "",
+      path: redactAnalyticsUrl(pathname) || "/",
+      referrer: redactAnalyticsUrl(typeof document !== "undefined" ? document.referrer : "") || "",
       sessionId: getSessionId(),
       userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
     };
@@ -41,7 +42,7 @@ const AnalyticsTracker = () => {
     }).catch(() => {
       // noop
     });
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   return null;
 };

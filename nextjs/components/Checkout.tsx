@@ -9,6 +9,7 @@ import { authFetch } from "../lib/authFetch";
 import { PLAN_PRICES } from "../lib/plans";
 import { postingOwnerKey, readPostingItem, writePostingItem } from "../lib/postingSession";
 import type { ListingScreenIssue } from "./PostJob";
+import { trackPublicEvent } from "../lib/publicEvents";
 
 interface CheckoutProps {
   jobData: Job | null;
@@ -206,6 +207,7 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
       const data = (await readJson<{ url?: string; error?: string; issues?: ListingScreenIssue[] }>(response)) || {};
       if (data.issues?.length) setIssues(data.issues);
       if (data?.url) {
+        trackPublicEvent("checkout_started", "listing");
         window.location.href = data.url;
         return;
       }
@@ -269,6 +271,7 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
             const retryData = (await readJson<{ url?: string; error?: string; issues?: ListingScreenIssue[] }>(retryResponse)) || {};
             if (retryData.issues?.length) setIssues(retryData.issues);
             if (retryData?.url) {
+              trackPublicEvent("checkout_started", "listing");
               window.location.href = retryData.url;
               return;
             }

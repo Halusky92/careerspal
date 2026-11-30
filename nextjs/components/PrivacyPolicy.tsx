@@ -35,8 +35,10 @@ const PrivacyPolicy: React.FC = () => {
             <li>Employer company details, billing email, and listings. Paid listings are charged in USD via Stripe.</li>
             <li>Technical data needed to run the site (session, IP, basic usage). We skip obvious crawler traffic.</li>
             <li>
-              Vercel Web Analytics records the page, referrer, country, and device. Speed Insights records how fast
-              the page loads. Those tools do not receive your email, account token, CV, or the page query string.
+              Vercel Web Analytics records the page, referrer, country, and device, plus counts for apply, Premium,
+              checkout, confirmed signup, confirmed subscription, and confirmed alerts. Speed Insights records how
+              fast the page loads. Those tools do not receive your email, account token, CV, or the page query string.
+              Auth, account, dashboard, admin, checkout, and apply pages are left out of page views.
             </li>
           </ul>
         </section>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { readTrackBody } from "../../../../lib/analyticsPayload";
 import { isLikelyBot } from "../../../../lib/trafficBots";
 
 export const runtime = "nodejs";
@@ -20,14 +21,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
   }
 
-  const payload = (await request.json()) as {
-    path?: string;
-    referrer?: string;
-    sessionId?: string;
-    userAgent?: string;
-    event?: string;
-    extra?: Record<string, unknown> | null;
-  };
+  const payload = readTrackBody(await request.text());
+  if (!payload) return NextResponse.json({ ok: true, skipped: "empty" });
 
   const ip = getClientIp(request);
   const ua = payload.userAgent || request.headers.get("user-agent") || "unknown";
@@ -36,16 +31,15 @@ export async function POST(request: Request) {
   }
   const ipHash = hashValue(`${ip}:${ua}`);
 
-  const action = (payload.event || "page_view").trim() || "page_view";
   await supabaseAdmin.from("audit_logs").insert({
-    action,
+    action: payload.event,
     metadata: {
-      path: payload.path || "/",
-      referrer: payload.referrer || "",
+      path: payload.path,
+      referrer: payload.referrer,
       sessionId: payload.sessionId || null,
       userAgent: ua,
       ipHash,
-      extra: payload.extra || null,
+      extra: payload.extra,
     },
   });
 

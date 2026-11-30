@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import AlertSubscribedEvent from "../../../components/AlertSubscribedEvent";
 
 const getParam = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
@@ -19,6 +20,7 @@ export default async function ConfirmAlertsPage({
   return (
     <div className="bg-[#F8F9FD] pb-8">
       <div className="max-w-lg mx-auto px-4 sm:px-6 pt-10">
+        <AlertSubscribedEvent done={done && !error} />
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Job alerts</p>
           <h1 className="mt-1 text-xl font-semibold text-slate-900">
