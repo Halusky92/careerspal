@@ -34,6 +34,10 @@ const PrivacyPolicy: React.FC = () => {
             <li>Document links you save in your account. We do not send them to employers.</li>
             <li>Employer company details, billing email, and listings. Paid listings are charged in USD via Stripe.</li>
             <li>Technical data needed to run the site (session, IP, basic usage). We skip obvious crawler traffic.</li>
+            <li>
+              Vercel Web Analytics records the page, referrer, country, and device. Speed Insights records how fast
+              the page loads. Those tools do not receive your email, account token, CV, or the page query string.
+            </li>
           </ul>
         </section>
         <section>
@@ -60,7 +64,10 @@ const PrivacyPolicy: React.FC = () => {
         </section>
         <section>
           <h2 className="text-base font-semibold text-slate-900">6. Processors</h2>
-          <p className="mt-2">Supabase (data/auth), Vercel (hosting), Stripe (payments), Resend (email), Google (sign-in if used).</p>
+          <p className="mt-2">
+            Supabase (data/auth), Vercel (hosting, page analytics, and speed measurement), Stripe (payments), Resend
+            (email), Google (sign-in if used).
+          </p>
         </section>
         <section>
           <h2 className="text-base font-semibold text-slate-900">7. Your rights</h2>

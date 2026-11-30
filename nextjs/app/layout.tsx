@@ -13,6 +13,8 @@ import HashScroll from "../components/HashScroll";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
+import { shouldCollectPublicAnalytics } from "../lib/publicAnalytics";
+import PublicAnalytics from "../components/PublicAnalytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,6 +27,11 @@ const geistMono = Geist_Mono({
 });
 
 const baseUrl = getCanonicalSiteUrl();
+const collectPublicAnalytics = shouldCollectPublicAnalytics({
+  vercelEnv: process.env.VERCEL_ENV,
+  staging: process.env.STAGING,
+  nodeEnv: process.env.NODE_ENV,
+});
 const brandTitle = "CareersPal | Better roles. Clearer salaries.";
 const brandDescription =
   "Better roles. Clearer salaries. Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff jobs with salary on every listing.";
@@ -110,6 +117,7 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <AnalyticsTracker />
           </Suspense>
+          {collectPublicAnalytics ? <PublicAnalytics /> : null}
           <Navbar />
           <ApplyResume />
           <HashScroll />
