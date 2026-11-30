@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { isDirectoryLogo, publicLogoFallbacks } from "../lib/companyLogoUrl";
+import { isDirectoryLogo, isWeakCompanyLogo, publicLogoFallbacks } from "../lib/companyLogoUrl";
 
 type CompanyLogoProps = {
   name: string;
@@ -63,7 +63,8 @@ const CompanyLogo: React.FC<CompanyLogoProps> = ({
     const list = [logoUrl, nameLogo, ...publicLogoFallbacks(website)].filter(
       (value): value is string => Boolean(value && value.trim() && !isDirectoryLogo(value)),
     );
-    return Array.from(new Set(list));
+    const unique = Array.from(new Set(list));
+    return [...unique.filter((value) => !isWeakCompanyLogo(value)), ...unique.filter((value) => isWeakCompanyLogo(value))];
   }, [logoUrl, name, website]);
   const src = candidates[index] || "";
   const shouldShowImage = Boolean(src);

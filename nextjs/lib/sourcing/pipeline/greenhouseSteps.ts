@@ -16,7 +16,8 @@ import { employmentTypeFromProvenance, employmentTypesConflict } from "../normal
 import { detectNotionSignal } from "../signals/notion";
 import { createCompanySlug } from "../../jobs";
 import { enrichCompanyFromWebsite } from "../../companyEnrichment";
-import { isNotCompanyWebsiteHost, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../../companyLogoUrl";
+import { isNotCompanyWebsiteHost, isWeakCompanyLogo, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../../companyLogoUrl";
+import { fetchPublicBoardLogo } from "../boardLogo";
 import { fetchAshbyBoardBrand, type AshbyBoardBrand } from "../ashbyBrand";
 import { inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
 import { isOnNicheJob } from "../../nicheScope";
@@ -888,6 +889,14 @@ export async function autoPublishEligibleCandidates(
       if (brand?.logoUrl) derivedLogoUrl = brand.logoUrl;
     }
     if (!derivedLogoUrl && derivedCompanyWebsite) derivedLogoUrl = deriveFaviconUrl(derivedCompanyWebsite);
+    if (isWeakCompanyLogo(derivedLogoUrl) && (candidate.source_type || "").toLowerCase() !== "ashby") {
+      try {
+        const boardLogo = await fetchPublicBoardLogo(applyUrl);
+        if (boardLogo) derivedLogoUrl = boardLogo;
+      } catch {
+        derivedLogoUrl = derivedLogoUrl;
+      }
+    }
     if (!companyId) {
       const companyName = derivedCompanyName;
       if (!companyName) {

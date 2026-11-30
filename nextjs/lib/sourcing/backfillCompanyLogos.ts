@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enrichCompanyFromWebsite } from "../companyEnrichment";
-import { hostnameFromWebsite, isGenericHostedIcon, officialWebsiteUrl, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../companyLogoUrl";
+import { atsBoardFromApplyUrl, hostnameFromWebsite, isWeakCompanyLogo, officialWebsiteUrl, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../companyLogoUrl";
+import { fetchPublicBoardLogo } from "./boardLogo";
 import { NEW_BADGE_MS } from "../listingWindow";
 import { fetchAshbyBoardBrand, type AshbyBoardBrand } from "./ashbyBrand";
 import { inferAshbyBoardTokenFromUrl } from "./connectors/ashby";
@@ -124,7 +125,7 @@ export async function backfillRecentPublishedLogos(
   const { data, error } = await query;
   if (error) throw error;
 
-  const byCompany = new Map<string, { website: string | null; logo: string; descriptions: string[]; jobsMissing: boolean; ashbyTokens: Set<string> }>();
+  const byCompany = new Map<string, { website: string | null; logo: string; descriptions: string[]; jobsMissing: boolean; ashbyTokens: Set<string>; applyUrls: string[] }>();
   for (const row of (data || []) as RecentJobRow[]) {
     const company = row.companies;
     const id = String(company?.id || row.company_id || "").trim();
@@ -135,10 +136,13 @@ export async function backfillRecentPublishedLogos(
       descriptions: [],
       jobsMissing: false,
       ashbyTokens: new Set<string>(),
+      applyUrls: [],
     };
     if (row.description) current.descriptions.push(String(row.description));
     if (!String(row.logo_url || "").trim()) current.jobsMissing = true;
-    const token = inferAshbyBoardTokenFromUrl(String(row.apply_url || ""));
+    const applyUrl = String(row.apply_url || "").trim();
+    if (applyUrl && !current.applyUrls.includes(applyUrl)) current.applyUrls.push(applyUrl);
+    const token = inferAshbyBoardTokenFromUrl(applyUrl);
     if (token) current.ashbyTokens.add(token);
     byCompany.set(id, current);
   }
@@ -152,7 +156,7 @@ export async function backfillRecentPublishedLogos(
 
   for (const [id, company] of byCompany) {
     let logo = company.logo;
-    const logoIsWeak = !logo || isGenericHostedIcon(logo);
+    const logoIsWeak = isWeakCompanyLogo(logo);
     const storedSite = hostnameFromWebsite(company.website) ? String(company.website).trim() : "";
     let siteForJobs = storedSite;
     const tokens = [...company.ashbyTokens];
@@ -172,7 +176,23 @@ export async function backfillRecentPublishedLogos(
           logo = logo || "";
         }
       }
-      if (logoIsWeak && (!logo || isGenericHostedIcon(logo))) {
+      if (logoIsWeak && isWeakCompanyLogo(logo) && fetched < fetchLimit) {
+        for (const applyUrl of company.applyUrls || []) {
+          const board = atsBoardFromApplyUrl(applyUrl);
+          if (!board || board.provider === "ashby" || fetched >= fetchLimit) continue;
+          fetched += 1;
+          try {
+            const boardLogo = await fetchPublicBoardLogo(applyUrl);
+            if (boardLogo) {
+              logo = boardLogo;
+              break;
+            }
+          } catch {
+            logo = logo || "";
+          }
+        }
+      }
+      if (logoIsWeak && isWeakCompanyLogo(logo)) {
         if (website && fetched < fetchLimit) {
           fetched += 1;
           try {
@@ -183,7 +203,7 @@ export async function backfillRecentPublishedLogos(
             logo = logo || "";
           }
         }
-        if ((!logo || isGenericHostedIcon(logo)) && website) logo = publicLogoUrlForWebsite(website) || "";
+        if (isWeakCompanyLogo(logo) && website) logo = publicLogoUrlForWebsite(website) || "";
       }
       if (logoIsWeak && !logo && !officialWebsiteUrl(website)) {
         skipped += 1;
@@ -208,7 +228,7 @@ export async function backfillRecentPublishedLogos(
       const jobs = await sb.from("jobs").update({ logo_url: logo }).eq("company_id", id).is("logo_url", null).select("id");
       if (jobs.error) throw new Error(jobs.error.message || "Job logo update failed.");
       jobsUpdated += Array.isArray(jobs.data) ? jobs.data.length : 0;
-      if (company.logo && isGenericHostedIcon(company.logo) && logo !== company.logo) {
+      if (company.logo && isWeakCompanyLogo(company.logo) && logo !== company.logo) {
         const replaced = await sb.from("jobs").update({ logo_url: logo }).eq("company_id", id).eq("logo_url", company.logo).select("id");
         if (replaced.error) throw new Error(replaced.error.message || "Job logo update failed.");
         jobsUpdated += Array.isArray(replaced.data) ? replaced.data.length : 0;

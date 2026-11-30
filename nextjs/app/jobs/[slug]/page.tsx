@@ -27,6 +27,7 @@ import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicJobPostingLd } from "../../../lib/jobPostingLd";
 import { jsonLdScriptHtml } from "../../../lib/jsonLdScript";
 import { ApplyClickLink, JobViewTracker } from "../../../components/JobAnalytics";
+import CopyPageLink from "../../../components/CopyPageLink";
 import FeaturedBadge from "../../../components/FeaturedBadge";
 import { isPaidFeaturedListing } from "../../../lib/featuredListing";
 import PublicSubscriberNote from "../../../components/PublicSubscriberNote";
@@ -566,12 +567,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                       Apply link not listed
                     </span>
                   )}
-                  <a
-                    href={canonicalUrl}
-                    className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 hover:border-indigo-200"
-                  >
-                    Copy / share link
-                  </a>
+                  <CopyPageLink className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 hover:border-indigo-200" />
                   <Link
                     href={alertsHref}
                     className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 hover:border-indigo-200"
