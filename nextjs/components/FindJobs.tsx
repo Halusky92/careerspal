@@ -123,6 +123,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardAccess,
   boardTotal,
   lockedJobs = [],
+  companyCount = 0,
   categoryTotals,
   serverFacets = null,
   canLoadMore = false,
@@ -796,13 +797,16 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const hiddenNote = boardHiddenNote(boardAccess, boardTotal);
   const hiddenSentences = hiddenNote ? boardHiddenSentences(hiddenNote) : null;
   const visibleCompanies = useMemo(() => {
+    const fullListLoaded = typeof boardTotal !== "number" || jobs.length >= boardTotal;
+    if (!filtersNarrow) return companyCount;
+    if (!fullListLoaded) return 0;
     const names = new Set<string>();
     for (const job of filteredAndSorted) {
       const name = (job.company || "").trim().toLowerCase();
       if (name) names.add(name);
     }
     return names.size;
-  }, [filteredAndSorted]);
+  }, [filtersNarrow, companyCount, boardTotal, jobs.length, filteredAndSorted]);
   useEffect(() => {
     if (!showSearchLimitCta) return;
     trackFunnelOnce("search_limit_reached", { access: boardAccess || "none", matching: filteredAndSorted.length });
