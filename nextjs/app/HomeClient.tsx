@@ -16,15 +16,16 @@ import { trackFunnel } from "../lib/funnelTrack";
 import { homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
+import EmailAlertBar from "../components/EmailAlertBar";
 import type { HiringEmployer } from "../lib/companyBoard";
 
-const HomeLiveTotalContext = createContext<(total: number) => void>(() => {});
+const HomeLiveTotalContext = createContext<(counts: { roles: number; companies: number }) => void>(() => {});
 
-export function PublishHomeLiveTotal({ total }: { total: number }) {
+export function PublishHomeLiveTotal({ total, companies }: { total: number; companies: number }) {
   const publish = useContext(HomeLiveTotalContext);
   useEffect(() => {
-    publish(total);
-  }, [publish, total]);
+    publish({ roles: total, companies });
+  }, [publish, total, companies]);
   return null;
 }
 
@@ -73,6 +74,14 @@ export default function HomeClient({
   const [jobsLoading, setJobsLoading] = useState(() => (initialJobs?.length ? false : true));
   const [liveTotal, setLiveTotal] = useState<number | null>(
     typeof initialLiveTotal === "number" && Number.isFinite(initialLiveTotal) ? initialLiveTotal : null,
+  );
+  const [companyTotal, setCompanyTotal] = useState<number | null>(null);
+  const publishCounts = useMemo(
+    () => (counts: { roles: number; companies: number }) => {
+      setLiveTotal(counts.roles);
+      setCompanyTotal(counts.companies);
+    },
+    [],
   );
   const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
   const syncRef = useRef<HomeSync>({ tier: null, request: 0 });
@@ -203,10 +212,22 @@ export default function HomeClient({
   };
 
   return (
-    <HomeLiveTotalContext.Provider value={setLiveTotal}>
+    <HomeLiveTotalContext.Provider value={publishCounts}>
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
-        <div className="mb-3">
-          <h2 className="text-sm font-semibold text-slate-900">A few live roles</h2>
+        <EmailAlertBar href="/alerts" />
+        <div className="mb-3 mt-4">
+          <h2 className="text-sm font-semibold text-slate-900">
+            {liveTotal == null
+              ? "A few live roles"
+              : `${liveTotal} ${liveTotal === 1 ? "role" : "roles"}${
+                  companyTotal ? ` · ${companyTotal} ${companyTotal === 1 ? "company" : "companies"}` : ""
+                }`}
+          </h2>
+          {plan === "premium" ? (
+            <p className="mt-0.5 text-xs text-slate-500">You see a new role as soon as it is published.</p>
+          ) : plan ? (
+            <p className="mt-0.5 text-xs text-slate-500">Premium sees a new role for the first 24 hours.</p>
+          ) : null}
         </div>
 
         {jobsLoading && (
@@ -265,7 +286,7 @@ export default function HomeClient({
           <button
             type="button"
             onClick={() => router.push("/jobs")}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-900 shadow-sm hover:border-slate-400 hover:bg-slate-50"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
           >
             {homeSeeAllLabel(hasJobs, liveTotal)}
             <span aria-hidden="true">→</span>
@@ -287,8 +308,7 @@ export default function HomeClient({
               </span>
               <div className="text-sm font-semibold text-slate-900">For candidates</div>
             </div>
-            <p className="mt-2 text-sm leading-5 text-slate-600">Browse the board and apply on the company site. An account keeps one saved search.</p>
-            {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="mt-1.5 text-xs text-slate-500" />}
+            {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="mt-2 text-xs text-slate-500" />}
           </button>
           <button
             type="button"
@@ -305,7 +325,6 @@ export default function HomeClient({
               </span>
               <div className="text-sm font-semibold text-slate-900">For employers</div>
             </div>
-            <p className="mt-2 text-sm leading-5 text-slate-600">After review, a role is on Premium for 24 hours, then public. Candidates apply on your link.</p>
           </button>
         </div>
 

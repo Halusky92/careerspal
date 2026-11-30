@@ -17,13 +17,14 @@ import PredictiveField from "./PredictiveField";
 import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
+import EmailAlertBar from "./EmailAlertBar";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
 import { relevanceLead } from "../lib/listingWindow";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { KNOWN_TOOL_LABELS } from "../lib/postingTools";
-import { boardAccessHeadline, boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
+import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, readJobsReturnPlace, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
@@ -122,7 +123,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardAccess,
   boardTotal,
   lockedJobs = [],
-  companyCount = 0,
   categoryTotals,
   serverFacets = null,
   canLoadMore = false,
@@ -795,7 +795,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const lockedMore = matchingLocked.length - lockedShown.length;
   const hiddenNote = boardHiddenNote(boardAccess, boardTotal);
   const hiddenSentences = hiddenNote ? boardHiddenSentences(hiddenNote) : null;
-  const accessHeadline = boardAccessHeadline(boardAccess, boardTotal, companyCount);
+  const visibleCompanies = useMemo(() => {
+    const names = new Set<string>();
+    for (const job of filteredAndSorted) {
+      const name = (job.company || "").trim().toLowerCase();
+      if (name) names.add(name);
+    }
+    return names.size;
+  }, [filteredAndSorted]);
   useEffect(() => {
     if (!showSearchLimitCta) return;
     trackFunnelOnce("search_limit_reached", { access: boardAccess || "none", matching: filteredAndSorted.length });
@@ -1635,7 +1642,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
-  const searchSummary = `${listedCount} ${roleWord}`;
+  const companyWord = visibleCompanies === 1 ? "company" : "companies";
+  const searchSummary = visibleCompanies > 0 ? `${listedCount} ${roleWord} · ${visibleCompanies} ${companyWord}` : `${listedCount} ${roleWord}`;
+  const alertsHref =
+    category && category !== "All Roles"
+      ? `/alerts?category=${encodeURIComponent(category)}`
+      : query.trim()
+        ? `/alerts?query=${encodeURIComponent(query.trim())}`
+        : "/alerts";
   const showRolesLabel = `Show ${listedCount} ${roleWord}`;
   const activeSummary = activeFilterChips
     .map((chip) => chip.label.replace(/^Search: |^Location: |^Tools: |^Seniority: /, ""))
@@ -1644,6 +1658,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
   return (
     <div className="overflow-x-clip bg-[#F8F9FD]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
+        <div className="mb-3 lg:col-span-12">
+          <EmailAlertBar href={alertsHref} />
+        </div>
         <aside className="hidden lg:col-span-3 lg:row-span-2 lg:block lg:self-stretch">
           {isDesktop ? FilterContent({ variant: "sidebar" }) : null}
         </aside>
@@ -1768,24 +1785,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
             <div className="mt-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[13px] font-medium text-slate-800 lg:hidden" aria-live="polite">
+                <p className="text-[13px] font-semibold text-slate-900" aria-live="polite">
                   {searchSummary}
                 </p>
-                <p className="mt-0.5 truncate text-[12px] text-slate-500 lg:hidden">
-                  {activeSummary ||
-                    (boardAccess === "paid"
-                      ? "Newest roles stay at the top for 7 days."
-                      : "New roles stay on Premium for the first 24 hours.")}
-                </p>
-                <div className="hidden min-w-0 items-center gap-2 lg:flex">
-                  <span className="text-[13px] font-medium text-slate-700" aria-live="polite">
-                    {accessHeadline}
-                  </span>
-                </div>
-                <p className="mt-1 hidden text-[12px] font-medium leading-5 text-slate-500 lg:block">
+                {activeSummary ? <p className="mt-0.5 truncate text-[12px] text-slate-500 lg:hidden">{activeSummary}</p> : null}
+                <p className="mt-0.5 text-[12px] text-slate-500">
                   {boardAccess === "paid"
-                    ? "Most relevant keeps roles from the last 7 days at the top. You see a role as soon as it is published."
-                    : "Roles from the last 24 hours are on Premium first, then they appear here."}
+                    ? "You see a new role as soon as it is published."
+                    : "Premium sees a new role for the first 24 hours."}
                 </p>
                 {hiddenSentences ? (
                   <p className="mt-0.5 hidden text-[12px] font-medium leading-5 text-slate-500 lg:block">
@@ -1808,20 +1815,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     </Link>
                   </p>
                 ) : null}
-              </div>
-              <div className="hidden sm:flex items-center gap-3">
-                <Link
-                  href={
-                    category && category !== "All Roles"
-                      ? `/alerts?category=${encodeURIComponent(category)}`
-                      : query.trim()
-                        ? `/alerts?query=${encodeURIComponent(query.trim())}`
-                        : "/alerts"
-                  }
-                  className="text-sm font-medium text-indigo-700 hover:text-indigo-800"
-                >
-                  Get email alerts
-                </Link>
               </div>
             </div>
 
