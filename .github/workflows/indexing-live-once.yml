@@ -1,0 +1,103 @@
+name: Indexing live once
+
+on:
+  workflow_dispatch:
+    inputs:
+      send:
+        description: 1 sends at most five verified URL_UPDATED notices
+        required: true
+        default: "0"
+        type: string
+
+jobs:
+  once:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Dry-run and optional send
+        env:
+          CRON_SECRET: ${{ secrets.CAREERSPAL_CRON_SECRET }}
+          SEND: ${{ inputs.send }}
+        run: |
+          python3 << 'PY'
+          import json, os, re, urllib.request
+          secret = os.environ.get("CRON_SECRET", "").strip()
+          if not secret:
+              raise SystemExit("missing cron secret")
+          send = os.environ.get("SEND", "0") == "1"
+          origin = "https://www.careerspal.com"
+
+          def call(method, url, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              request = urllib.request.Request(url, data=data, method=method)
+              request.add_header("Authorization", f"Bearer {secret}")
+              if data is not None:
+                  request.add_header("Content-Type", "application/json")
+              with urllib.request.urlopen(request, timeout=70) as response:
+                  return response.status, json.load(response)
+
+          status, body = call("GET", f"{origin}/api/cron/google-indexing?batch=5")
+          approval = body.get("approval") or []
+          summary = {
+              "dryStatus": status,
+              "ok": body.get("ok"),
+              "dryRun": body.get("dryRun"),
+              "liveSending": body.get("liveSending"),
+              "aborted": body.get("aborted"),
+              "batchUpdated": body.get("batchUpdated"),
+              "batchDeleted": body.get("batchDeleted"),
+              "totalDeleted": body.get("totalDeleted"),
+              "sentToday": body.get("sentToday"),
+              "dailyQuota": body.get("dailyQuota"),
+              "remainingQuota": body.get("remainingQuota"),
+              "deleted": body.get("deleted"),
+          }
+          print(json.dumps(summary))
+          if not (status == 200 and body.get("ok") is True and body.get("dryRun") is True and body.get("liveSending") is False and body.get("aborted") is None):
+              raise SystemExit("dry-run was not safe")
+          if body.get("batchDeleted") != 0 or body.get("deleted") or body.get("dailyQuota") != 5:
+              raise SystemExit("quota or delete guard failed")
+          if not isinstance(body.get("sentToday"), int) or body["sentToday"] + len(approval) > 5:
+              raise SystemExit("daily cap would be exceeded")
+          items = []
+          for item in approval:
+              if item.get("type") != "URL_UPDATED" or not str(item.get("url", "")).startswith(f"{origin}/jobs/"):
+                  raise SystemExit("approval was not a job update")
+              page = urllib.request.Request(item["url"])
+              with urllib.request.urlopen(page, timeout=30) as response:
+                  html = response.read().decode("utf-8", "replace")
+                  code = response.status
+                  final = response.geturl().split("?", 1)[0]
+              robots = re.search(r"name=[\"']robots[\"'] content=[\"']([^\"']+)", html) or re.search(r"content=[\"']([^\"']+)[\"'] name=[\"']robots[\"']", html)
+              canonical = re.search(r"rel=[\"']canonical[\"'] href=[\"']([^\"']+)", html)
+              canon = (canonical.group(1).split("?", 1)[0] if canonical else "")
+              ok = code == 200 and final == item["url"] and canon == item["url"] and "JobPosting" in html and robots and "noindex" not in robots.group(1)
+              print(json.dumps({"url": item["url"], "page": code, "verified": ok}))
+              if ok:
+                  items.append({"url": item["url"], "fingerprint": item["fingerprint"], "type": "URL_UPDATED"})
+              if len(items) == 5:
+                  break
+          if not items:
+              raise SystemExit("no verified updates")
+          if not send:
+              print(json.dumps({"send": False, "ready": len(items)}))
+              raise SystemExit(0)
+          post_status, posted = call("POST", f"{origin}/api/cron/google-indexing?live=1&batch=5", {"items": items})
+          print(json.dumps({
+              "postStatus": post_status,
+              "ok": posted.get("ok"),
+              "dryRun": posted.get("dryRun"),
+              "liveSending": posted.get("liveSending"),
+              "aborted": posted.get("aborted"),
+              "batchDeleted": posted.get("batchDeleted"),
+              "dailyQuota": posted.get("dailyQuota"),
+              "attempts": posted.get("attempts"),
+              "sent": posted.get("sent"),
+              "confirmed": posted.get("confirmed"),
+              "unconfirmed": posted.get("unconfirmed"),
+              "failed": posted.get("failed"),
+              "rejected": posted.get("rejected"),
+          }))
+          if post_status != 200 or posted.get("liveSending") is not True or posted.get("batchDeleted") != 0 or posted.get("deleted"):
+              raise SystemExit("live send was not accepted")
+          PY
