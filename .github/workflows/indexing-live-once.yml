@@ -36,6 +36,14 @@ jobs:
               with urllib.request.urlopen(request, timeout=70) as response:
                   return response.status, json.load(response)
 
+          if os.environ.get("SEND", "0") == "probe":
+              try:
+                  probe_status, probe_body = call("POST", f"{origin}/api/cron/google-indexing?live=1", {})
+                  print(json.dumps({"probeStatus": probe_status, "aborted": probe_body.get("aborted")}))
+              except urllib.error.HTTPError as error:
+                  print(json.dumps({"probeStatus": error.code, "body": error.read().decode("utf-8", "replace")[:180]}))
+              raise SystemExit(0)
+
           status, body = call("GET", f"{origin}/api/cron/google-indexing?batch=5")
           approval = body.get("approval") or []
           summary = {
