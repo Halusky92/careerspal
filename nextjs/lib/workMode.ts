@@ -182,3 +182,59 @@ export function geographyLabel(job: WorkModeInput): string {
   const mode = inferWorkMode(job);
   return mode === "Remote" || mode === "Hybrid" ? "Not specified" : "";
 }
+
+const PLACE_MODE_WORD = /\b(?:fully remote|remote-first|remote|hybrid|onsite|on-site|on site|in-office|in office)\b/gi;
+
+function countryToken(token: string): string | null {
+  const text = token.trim().replace(/\.+$/g, "");
+  if (/^(united states|u\.s\.a|u\.s|usa|us)$/i.test(text)) return "United States";
+  if (/^(united kingdom|u\.k|uk|great britain)$/i.test(text)) return "United Kingdom";
+  if (/^canada$/i.test(text)) return "Canada";
+  return null;
+}
+
+/** Place beside the work-mode mark. Mode words stay out, and US/UK aliases use one name. */
+export function cardPlaceLabel(job: WorkModeInput): string {
+  const stripped = (job.location || "")
+    .replace(PLACE_MODE_WORD, " ")
+    .replace(/[()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const parts = stripped
+    .split(/\s*(?:,|•|·|\|)\s*/)
+    .map((part) => part.replace(/^[-–—\s]+|[-–—\s]+$/g, "").trim())
+    .filter(Boolean);
+  const places: string[] = [];
+  const countries: string[] = [];
+  for (const part of parts) {
+    const alternatives = part.split(/\s+or\s+/i).map((item) => item.trim()).filter(Boolean);
+    if (alternatives.length > 1 && alternatives.every((item) => countryToken(item))) {
+      const label = alternatives.map((item) => countryToken(item)).join(" or ");
+      if (!countries.includes(label)) countries.push(label);
+      continue;
+    }
+    const country = countryToken(part);
+    if (country) {
+      if (!countries.includes(country)) countries.push(country);
+      continue;
+    }
+    if (!places.includes(part)) places.push(part);
+  }
+  const fromLocation = [...places, ...countries].join(", ");
+  if (fromLocation) return fromLocation;
+  const geo = geographyLabel(job);
+  if (!geo || geo === "Not specified") return "";
+  return countryToken(geo) || geo;
+}
+
+/** Remote and Hybrid need a real cue. A city alone does not become Onsite. */
+export function shownWorkMode(job: WorkModeInput): WorkMode | "" {
+  const mode = inferWorkMode(job);
+  if (mode === "Remote" || mode === "Hybrid") return mode;
+  const place = `${job.location || ""} ${job.remotePolicy || ""}`;
+  if (/\bhybrid\b/i.test(place)) return "Hybrid";
+  if (/\bremote\b/i.test(place)) return "Remote";
+  const stated = `${job.title || ""}\n${job.location || ""}\n${(job.description || "").slice(0, 5000)}`;
+  if (/\bin-?person\b|\bonsite\b|\bon-site\b|\bin-office\b|\bin office\b/i.test(stated)) return "Onsite";
+  return "";
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { geographyLabel, inferWorkMode, publicLocationLabel } from "./workMode";
+import { cardPlaceLabel, geographyLabel, inferWorkMode, publicLocationLabel, shownWorkMode } from "./workMode";
 
 test("office anchor days are Hybrid even if the ATS says Remote", () => {
   assert.equal(
@@ -223,4 +223,18 @@ test("unspecified remote geography is Not specified and a named country is kept"
     }),
     "Hybrid • United States",
   );
+  assert.equal(cardPlaceLabel({ location: "United States, Remote" }), "United States");
+  assert.equal(cardPlaceLabel({ location: "Remote · USA" }), "United States");
+  assert.equal(cardPlaceLabel({ location: "USA · Remote" }), "United States");
+  assert.equal(cardPlaceLabel({ location: "Remote - US" }), "United States");
+  assert.equal(cardPlaceLabel({ location: "London, UK" }), "London, United Kingdom");
+  assert.equal(cardPlaceLabel({ location: "Texas, United States" }), "Texas, United States");
+  assert.equal(cardPlaceLabel({ location: "United States, Texas" }), "Texas, United States");
+  assert.equal(cardPlaceLabel({ location: "Office - San Diego, CA" }), "Office - San Diego, CA");
+  assert.equal(cardPlaceLabel({ location: "Remote - USA or Canada" }), "United States or Canada");
+  assert.equal(shownWorkMode({ location: "Austin", remotePolicy: "Remote" }), "Remote");
+  assert.equal(shownWorkMode({ location: "United States, Remote" }), "Remote");
+  assert.equal(shownWorkMode({ location: "Texas, United States" }), "");
+  assert.equal(shownWorkMode({ location: "Singapore", title: "On-site operations manager" }), "Onsite");
+  assert.equal(shownWorkMode({ remotePolicy: "Hybrid", location: "Paris" }), "Hybrid");
 });

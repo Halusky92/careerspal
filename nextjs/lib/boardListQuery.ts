@@ -352,10 +352,11 @@ export function toBoardCard(job: Job): Job {
   const card = { ...job };
   delete card.stripePaymentStatus;
   delete card.stripeSessionId;
+  const storedPolicy = (job.remotePolicy || "").trim();
   return {
     ...card,
     location: shown || job.location,
-    remotePolicy: mode || job.remotePolicy,
+    remotePolicy: storedPolicy || (mode === "Remote" || mode === "Hybrid" ? mode : ""),
     tools,
     preview: rolePreviewBullets(job.description || ""),
     boardTz: timezoneBucket(job),

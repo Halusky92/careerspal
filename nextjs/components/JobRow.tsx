@@ -8,7 +8,8 @@ import { createCompanySlug, createJobSlug } from "../lib/jobs";
 import { rolePreviewBullets } from "../lib/sourcing/normalization/description";
 import { formatJobSalary } from "../lib/formatSalary";
 import { visiblePostingTools } from "../lib/postingTools";
-import { inferWorkMode, publicLocationLabel } from "../lib/workMode";
+import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
+import WorkModeMark, { workModeMarkLabel } from "./WorkModeMark";
 import { publicCategoryLabel } from "../lib/categories";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import FeaturedBadge from "./FeaturedBadge";
@@ -37,16 +38,7 @@ type JobRowProps = {
   onOpenRole?: () => void;
 };
 
-const getWorkMode = (job: Job) => inferWorkMode(job);
-
 const formatTimeAgo = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
-
-const getRemoteMeta = (job: Job, workMode: string) => {
-  const shown = publicLocationLabel(job);
-  if (shown) return shown;
-  if (workMode === "Remote" || workMode === "Hybrid") return `${workMode} • Not specified`;
-  return workMode ? "Onsite" : "";
-};
 
 export default function JobRow({
   job,
@@ -74,7 +66,8 @@ export default function JobRow({
   const isEarly = isEarlyAccessListing(job);
   const isNew = isNewListing(job);
   const isPrivate = job.status === "private" || job.status === "invite_only";
-  const workMode = useMemo(() => getWorkMode(job), [job]);
+  const workMode = useMemo(() => shownWorkMode(job), [job]);
+  const place = useMemo(() => cardPlaceLabel(job), [job]);
   const timeAgo = useMemo(() => formatTimeAgo(job), [job.timestamp, job.postedAt]);
   const stack = useMemo(() => {
     const fromText = visiblePostingTools(job.tools, job.description || "");
@@ -93,23 +86,15 @@ export default function JobRow({
     if (fromText.length || (job.description || "").trim()) return fromText;
     return job.preview || [];
   }, [expanded, job.description, job.preview]);
-  const remoteMeta = useMemo(
-    () => getRemoteMeta(job, workMode),
-    [job.location, job.remotePolicy, job.title, job.description, workMode],
-  );
-
   const chips = useMemo(() => {
-    // Scan-first metadata.
-    // - board: minimal chips (type)
-    // - home: salary-first + category visibility (no tool noise)
-    const typeChip = job.type && job.type !== "Unknown" ? job.type : null;
+    const typeChip = job.type && job.type !== "Unknown" && !workModeMarkLabel(workMode, job.type) ? job.type : null;
     if (variant === "board") return typeChip ? [typeChip] : [];
     const out: string[] = [];
     const categoryLabel = publicCategoryLabel(job);
     if (categoryLabel) out.push(categoryLabel);
     if (typeChip) out.push(typeChip);
     return out.slice(0, 2);
-  }, [job.type, job.category, job.title, variant]);
+  }, [job.type, job.category, job.title, variant, workMode]);
 
   const toolList = useMemo(() => (stack || []).filter(Boolean), [stack]);
 
@@ -209,14 +194,9 @@ export default function JobRow({
                 )}
               </div>
 
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium text-slate-700">
-                <span className="inline-flex items-center gap-1">
-                  <svg className="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M12 21s7-4.35 7-11a7 7 0 10-14 0c0 6.65 7 11 7 11z" />
-                    <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M12 10a2 2 0 110-4 2 2 0 010 4z" />
-                  </svg>
-                  <span className="truncate">{remoteMeta}</span>
-                </span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-slate-600">
+                {workMode ? <WorkModeMark mode={workMode} type={job.type} /> : null}
+                {place ? <span className="truncate">{place}</span> : null}
                 {timeAgo && (
                   <span className="inline-flex items-center gap-1">
                     <svg className="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">

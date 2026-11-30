@@ -17,7 +17,7 @@ import { isOnNicheJob } from "../../../lib/nicheScope";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { publicPostedLabel } from "../../../lib/formatPosted";
 import { visiblePostingTools } from "../../../lib/postingTools";
-import { geographyLabel, inferWorkMode } from "../../../lib/workMode";
+import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
 import { applyLiveBoardFilter, isLiveBoardJob } from "../../../lib/liveBoard";
 import { isEarlyAccessListing, listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
@@ -460,9 +460,8 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
   const stack = visiblePostingTools(job.tools, job.description || "");
   const benefits = (job.benefits || []).filter(Boolean).slice(0, 12);
-  const workMode = inferWorkMode(job);
-  const place = geographyLabel(job);
-  const locationLabel = place && place !== "Not specified" && place !== workMode ? place : "";
+  const workMode = shownWorkMode(job);
+  const locationLabel = cardPlaceLabel(job);
   const categoryLabel = publicCategoryLabel(job);
   const displayType = job.type && job.type !== "Unknown" ? job.type : null;
   const postedLabel = publicPostedLabel(job.timestamp, job.postedAt);
@@ -521,7 +520,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                     </span>
                   )}
                   {workMode ? (
-                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                    <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800">
                       {workMode}
                     </span>
                   ) : null}
