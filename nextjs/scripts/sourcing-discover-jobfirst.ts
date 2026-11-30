@@ -11,9 +11,9 @@
  * --staging-candidates writes only to the staging project and refuses production.
  * --production-candidates is the one-shot production entry. It allows at most 30 searches
  * and 4 new sources, inserts them disabled, and does not publish jobs.
- * --production-daily is the daily entry. It rotates all 8 groups, allows at most 30
- * basic searches, reviews every new board in those results, and stops when the
- * monthly ledger reaches 900.
+ * --production-daily is the daily entry. From 1 December 2026 it runs 18
+ * ATS-specific searches and keeps the 30-search daily cap as unused reserve.
+ * It does not switch itself back. The monthly ledger still stops at 900.
  */
 import fs from "fs";
 import path from "path";
@@ -23,13 +23,13 @@ import {
   assertStagingDatabaseUrl,
   DAILY_SEARCH_CAP,
   MONTHLY_SEARCH_CAP,
-  DISCOVERY_DOMAINS,
   DISCOVERY_GROUPS,
   rotateDiscoveryGroups,
   runJobFirstDiscovery,
   seedBoardKeys,
   type PhraseState,
 } from "../lib/sourcing/discovery/jobfirst";
+import { discoveryTrialActive, planDiscoveryTrial, splitTrialQuery } from "../lib/sourcing/discovery/discoveryTrial";
 import { chooseDisplayedLogo, officialWebsiteUrl } from "../lib/companyLogoUrl";
 import { companyNameFromBoardTitle, isRawAtsSlug } from "../lib/sourcing/discovery/boardName";
 import { reviewDiscoveryLead, toPendingSourceRow, type DiscoveryFetcher, type DiscoveryReview } from "../lib/sourcing/discovery/review";
@@ -66,16 +66,17 @@ function tavilyKey() {
   return loadEnv(path.join(process.cwd(), ".env.local")).TAVILY_API_KEY || process.env.TAVILY_API_KEY || "";
 }
 
-async function searchTavily(key: string, query: string) {
+async function searchTavily(key: string, rawQuery: string) {
+  const targeted = splitTrialQuery(rawQuery);
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      query,
+      query: targeted.query,
       search_depth: "basic",
       topic: "general",
       max_results: 20,
-      include_domains: DISCOVERY_DOMAINS,
+      include_domains: targeted.domains,
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -226,7 +227,12 @@ async function main() {
     known,
     ...(production ? { maxSearches: DAILY_SEARCH_CAP, maxBoards: 4 } : {}),
     ...(productionDaily
-      ? { maxSearches: DAILY_SEARCH_CAP, groups: rotateDiscoveryGroups(DISCOVERY_GROUPS, now), oncePerDay: true, boardsPerGroup: 20 }
+      ? {
+          maxSearches: DAILY_SEARCH_CAP,
+          groups: discoveryTrialActive(now) ? planDiscoveryTrial(now) : rotateDiscoveryGroups(DISCOVERY_GROUPS, now),
+          oncePerDay: true,
+          boardsPerGroup: 20,
+        }
       : {}),
     claim: sb
       ? async () => {
