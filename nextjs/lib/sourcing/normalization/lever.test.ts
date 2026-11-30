@@ -57,6 +57,56 @@ test("a country code in parentheses becomes the country once", () => {
   assert.equal(row.remote_policy, "Remote");
 });
 
+test("Lever country codes and written full-time labels stay readable", () => {
+  const remoteUs = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/example",
+    externalJobId: "4",
+    rawPayload: {
+      categories: { allLocations: ["Remote - US"], commitment: "Full-Time (FTE)" },
+      workplaceType: "remote",
+      country: "US",
+    },
+  });
+  assert.equal(remoteUs.location_text, "United States");
+  assert.equal(remoteUs.provenance.employment_type, "Full-time");
+
+  const canada = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/example",
+    externalJobId: "5",
+    rawPayload: {
+      categories: { allLocations: ["Remote CA"], commitment: "Permanent - Regular Full-time" },
+      workplaceType: "remote",
+      country: "CA",
+    },
+  });
+  assert.equal(canada.location_text, "Canada");
+  assert.equal(canada.provenance.employment_type, "Full-time");
+
+  const texas = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/example",
+    externalJobId: "6",
+    rawPayload: {
+      categories: { allLocations: ["Texas, United States"], commitment: "Mid-Senior Level" },
+      workplaceType: "remote",
+      country: "US",
+    },
+  });
+  assert.equal(texas.location_text, "Texas, United States");
+  assert.equal(texas.provenance.employment_type, undefined);
+
+  const vienna = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/example",
+    externalJobId: "7",
+    rawPayload: {
+      categories: { location: "Vienna - Virginia - United States", commitment: "Employee: Full Time" },
+      workplaceType: "remote",
+      country: "US",
+    },
+  });
+  assert.equal(vienna.location_text, "Vienna, Virginia, United States");
+  assert.equal(vienna.provenance.employment_type, "Full-time");
+});
+
 test("a Lever city without a country name still uses the country code", () => {
   const row = normalizeLeverRawPayload({
     sourceUrl: "https://jobs.lever.co/example",
