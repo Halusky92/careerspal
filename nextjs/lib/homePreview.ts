@@ -57,7 +57,9 @@ async function readHomeCards(audience: HomeAudience) {
   if (featured.error) throw new Error(featured.error.message);
   if (newest.error) throw new Error(newest.error.message);
   const byId = new Map<string, SupabaseJobRow>();
-  for (const row of [...((featured.data as SupabaseJobRow[] | null) || []), ...((newest.data as SupabaseJobRow[] | null) || [])]) {
+  const featuredRows = (featured.data || []) as unknown as SupabaseJobRow[];
+  const newestRows = (newest.data || []) as unknown as SupabaseJobRow[];
+  for (const row of [...featuredRows, ...newestRows]) {
     if (row?.id) byId.set(row.id, row);
   }
   return selectHomeCards(cardsFromRows([...byId.values()]), audience === "paid" ? "paid" : "guest");
