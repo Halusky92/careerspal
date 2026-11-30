@@ -1663,7 +1663,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
     <div className="overflow-x-clip bg-[#F8F9FD]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
         <div className="mb-3 lg:col-span-12">
-          <EmailAlertBar href={alertsHref} />
+          <EmailAlertBar
+            href={alertsHref}
+            audience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
+          />
         </div>
         <aside className="hidden lg:col-span-3 lg:row-span-2 lg:block lg:self-stretch">
           {isDesktop ? FilterContent({ variant: "sidebar" }) : null}

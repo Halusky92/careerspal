@@ -214,7 +214,10 @@ export default function HomeClient({
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
-        <EmailAlertBar href="/alerts" />
+        <EmailAlertBar
+          href="/alerts"
+          audience={tier === "paid" ? "premium" : tier === "registered" ? "account" : "guest"}
+        />
         <div className="mb-3 mt-4">
           <h2 className="text-sm font-semibold text-slate-900">
             {liveTotal == null
