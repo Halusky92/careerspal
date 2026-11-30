@@ -1,7 +1,94 @@
 import { stripHtmlToText } from "./text";
 import { detectAndParseSalaryForGreenhouse, parsedSalaryFromStructured, type ParsedSalary } from "./salary";
+import { atsEmploymentLabel } from "./atsEmployment";
 import type { LeverJob } from "../connectors/lever";
 import type { NormalizedCandidate } from "./greenhouse";
+
+const COUNTRY_BY_CODE: Record<string, string> = {
+  US: "United States",
+  CA: "Canada",
+  GB: "United Kingdom",
+  UK: "United Kingdom",
+  IE: "Ireland",
+  DE: "Germany",
+  FR: "France",
+  NL: "Netherlands",
+  ES: "Spain",
+  IT: "Italy",
+  SE: "Sweden",
+  NO: "Norway",
+  DK: "Denmark",
+  FI: "Finland",
+  PL: "Poland",
+  PT: "Portugal",
+  BE: "Belgium",
+  AT: "Austria",
+  CH: "Switzerland",
+  CZ: "Czech Republic",
+  RO: "Romania",
+  AU: "Australia",
+  NZ: "New Zealand",
+  IN: "India",
+  SG: "Singapore",
+  JP: "Japan",
+  CN: "China",
+  HK: "Hong Kong",
+  KR: "South Korea",
+  TW: "Taiwan",
+  LT: "Lithuania",
+  MX: "Mexico",
+};
+
+function workModeFromText(value: string): "Remote" | "Hybrid" | "Onsite" | null {
+  const text = value.toLowerCase();
+  if (text.includes("hybrid")) return "Hybrid";
+  if (text.includes("remote")) return "Remote";
+  if (text.includes("on-site") || text.includes("onsite") || text.includes("on site")) return "Onsite";
+  return null;
+}
+
+/** Lever's posting header, not the company paragraph about other offices. */
+export function leverHeaderPlace(job: LeverJob): { location: string | null; remote: "Remote" | "Hybrid" | "Onsite" | null } {
+  const listed = [
+    ...(Array.isArray(job.categories?.allLocations) ? job.categories.allLocations : []),
+    job.categories?.location || "",
+  ]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean);
+  const workplace = (job.workplaceType || "").toLowerCase();
+  let remote: "Remote" | "Hybrid" | "Onsite" | null = workplace.includes("hybrid")
+    ? "Hybrid"
+    : workplace.includes("remote")
+      ? "Remote"
+      : workplace.includes("onsite") || workplace.includes("on-site") || workplace.includes("office")
+        ? "Onsite"
+        : null;
+  const places: string[] = [];
+  for (const item of listed) {
+    const mode = workModeFromText(item);
+    if (mode === "Hybrid") remote = "Hybrid";
+    else if (mode && !remote) remote = mode;
+    const place = item
+      .replace(/\b(remote|hybrid|on-site|onsite|on site)\b/gi, " ")
+      .replace(/\(\s*(?:usa|u\.s\.a\.|u\.s\.|us|uk|u\.k\.)\s*\)/gi, " ")
+      .replace(/\(\s*\)/g, " ")
+      .replace(/[/,]+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s:;–—-]+|[\s:;–—-]+$/g, "")
+      .trim();
+    if (place) places.push(place);
+  }
+  const country = COUNTRY_BY_CODE[(job.country || "").trim().toUpperCase()];
+  if (country && !places.some((place) => place.toLowerCase().includes(country.toLowerCase()))) places.push(country);
+  const seen = new Set<string>();
+  const unique = places.filter((place) => {
+    const key = place.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { location: unique.join(", ") || null, remote };
+}
 
 export function normalizeLeverRawPayload(args: {
   sourceUrl: string;
@@ -12,16 +99,10 @@ export function normalizeLeverRawPayload(args: {
   const job = (args.rawPayload || {}) as LeverJob;
   const html = (job.description || job.descriptionBody || "").trim() || null;
   const plain = (job.descriptionPlain || "").trim() || (html ? stripHtmlToText(html) : null);
-  const location = (job.categories?.location || "").trim() || null;
-  const workplace = (job.workplaceType || "").toLowerCase();
-  const remote =
-    workplace.includes("remote") || (location || "").toLowerCase().includes("remote")
-      ? "Remote"
-      : workplace.includes("hybrid")
-        ? "Hybrid"
-        : workplace.includes("onsite") || workplace.includes("office")
-          ? "Onsite"
-          : null;
+  const header = leverHeaderPlace(job);
+  const location = header.location;
+  const remote = header.remote;
+  const employment = atsEmploymentLabel(job.categories?.commitment);
   let salary: ParsedSalary = parsedSalaryFromStructured({
     min: job.salaryRange?.min ?? null,
     max: job.salaryRange?.max ?? null,
@@ -54,6 +135,7 @@ export function normalizeLeverRawPayload(args: {
     provenance: {
       team_text: [job.categories?.department, job.categories?.team].filter(Boolean).join(" / ") || null,
       salary: salary.salary_detected_from,
+      ...(employment ? { employment_type: employment } : {}),
     },
   };
 }

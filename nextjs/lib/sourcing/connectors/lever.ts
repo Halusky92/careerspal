@@ -7,7 +7,14 @@ export type LeverJob = {
   descriptionPlain?: string | null;
   description?: string | null;
   descriptionBody?: string | null;
-  categories?: { location?: string | null; commitment?: string | null; team?: string | null; department?: string | null } | null;
+  categories?: {
+    location?: string | null;
+    commitment?: string | null;
+    team?: string | null;
+    department?: string | null;
+    allLocations?: string[] | null;
+  } | null;
+  country?: string | null;
   salaryRange?: { min?: number | null; max?: number | null; currency?: string | null; interval?: string | null } | null;
   workplaceType?: string | null;
 };
