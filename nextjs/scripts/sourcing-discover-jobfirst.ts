@@ -11,11 +11,9 @@
  * --staging-candidates writes only to the staging project and refuses production.
  * --production-candidates is the one-shot production entry. It allows at most 30 searches
  * and 4 new sources, inserts them disabled, and does not publish jobs.
- * --production-daily is the daily entry. From 1 through 7 December 2026 it runs
- * 18 ATS-specific searches and keeps the 30-search daily cap as unused reserve.
- * Outside that week it rotates all 8 groups, allows at most 30 basic searches,
- * reviews every new board in those results, and stops when the monthly ledger
- * reaches 900.
+ * --production-daily is the daily entry. From 1 December 2026 it runs 18
+ * ATS-specific searches and keeps the 30-search daily cap as unused reserve.
+ * It does not switch itself back. The monthly ledger still stops at 900.
  */
 import fs from "fs";
 import path from "path";

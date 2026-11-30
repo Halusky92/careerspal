@@ -1,8 +1,7 @@
 import { DISCOVERY_DOMAINS } from "./jobfirst";
 
-/** Seven mornings, 1–7 December 2026, Europe/Bratislava. */
+/** Starts 1 December 2026. It stays on until the trial is reviewed by hand. */
 export const TRIAL_START = "2026-12-01";
-export const TRIAL_END = "2026-12-07";
 export const TRIAL_DAILY_SEARCHES = 18;
 
 const ATS = ["ashby", "greenhouse", "lever"] as const;
@@ -26,10 +25,8 @@ const FAMILIES: Array<{ id: string; synonyms: readonly string[] }> = [
       "RevOps",
       "Revenue Operations",
       "GTM Operations",
-      "Revenue Systems",
       "Sales Operations",
       "Deal Desk",
-      "GTM Systems",
     ],
   },
   { id: "bizops", synonyms: ["Business Operations", "Strategy and Operations"] },
@@ -49,8 +46,7 @@ export function bratislavaDate(now: Date) {
 }
 
 export function discoveryTrialActive(now: Date) {
-  const day = bratislavaDate(now);
-  return day >= TRIAL_START && day <= TRIAL_END;
+  return bratislavaDate(now) >= TRIAL_START;
 }
 
 function dayNumber(iso: string) {

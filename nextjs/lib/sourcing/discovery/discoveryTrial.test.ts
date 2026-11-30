@@ -26,8 +26,8 @@ test("the seven-day plan is 18 ATS searches with the geo split", () => {
   assert.ok(next[0].phrases[0].endsWith(" hybrid"));
   assert.notEqual(first[0].phrases[0], next[0].phrases[0]);
   assert.equal(discoveryTrialActive(new Date("2026-11-30T16:00:00.000Z")), false);
-  assert.equal(discoveryTrialActive(new Date("2026-12-07T00:05:00.000Z")), true);
-  assert.equal(discoveryTrialActive(new Date("2026-12-08T00:05:00.000Z")), false);
+  assert.equal(discoveryTrialActive(new Date("2026-12-08T00:05:00.000Z")), true);
+  assert.equal(discoveryTrialActive(new Date("2026-12-31T00:05:00.000Z")), true);
 });
 
 test("RevOps rotates the requested synonyms and each search stays on one ATS", () => {
@@ -45,7 +45,6 @@ test("RevOps rotates the requested synonyms and each search stays on one ATS", (
       if (group.id.endsWith("-lever")) assert.deepEqual(split.domains, ["jobs.lever.co"]);
     }
   }
-  for (const name of ["RevOps", "Revenue Operations", "GTM Operations", "Revenue Systems", "Sales Operations", "Deal Desk", "GTM Systems"]) {
-    assert.equal(seen.has(name), true);
-  }
+  assert.deepEqual([...seen].sort(), ["Deal Desk", "GTM Operations", "RevOps", "Revenue Operations", "Sales Operations"]);
+  assert.equal([...seen].some((name) => name === "Revenue Systems" || name === "GTM Systems"), false);
 });
