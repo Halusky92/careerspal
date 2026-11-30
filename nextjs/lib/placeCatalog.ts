@@ -1,0 +1,294 @@
+export type PlaceKind = "region" | "country" | "city";
+
+export type CatalogPlace = {
+  id: string;
+  label: string;
+  kind: PlaceKind;
+  depth: number;
+};
+
+type CountryDef = {
+  id: string;
+  label: string;
+  region: string;
+  names: string[];
+};
+
+type StateDef = { country: string; names: string[] };
+
+type CityDef = { label: string; country: string; names: string[] };
+
+const REGIONS: { id: string; label: string }[] = [
+  { id: "north-america", label: "North America" },
+  { id: "europe", label: "Europe" },
+  { id: "asia", label: "Asia" },
+  { id: "oceania", label: "Oceania" },
+];
+
+const COUNTRIES: CountryDef[] = [
+  { id: "us", label: "United States", region: "north-america", names: ["united states", "usa", "u.s.a", "u.s", "us", "america"] },
+  { id: "canada", label: "Canada", region: "north-america", names: ["canada"] },
+  { id: "uk", label: "United Kingdom", region: "europe", names: ["united kingdom", "uk", "u.k", "great britain", "britain", "england", "scotland", "wales"] },
+  { id: "ireland", label: "Ireland", region: "europe", names: ["ireland"] },
+  { id: "germany", label: "Germany", region: "europe", names: ["germany", "deutschland"] },
+  { id: "france", label: "France", region: "europe", names: ["france"] },
+  { id: "netherlands", label: "Netherlands", region: "europe", names: ["netherlands", "holland"] },
+  { id: "spain", label: "Spain", region: "europe", names: ["spain"] },
+  { id: "italy", label: "Italy", region: "europe", names: ["italy"] },
+  { id: "sweden", label: "Sweden", region: "europe", names: ["sweden"] },
+  { id: "norway", label: "Norway", region: "europe", names: ["norway"] },
+  { id: "denmark", label: "Denmark", region: "europe", names: ["denmark"] },
+  { id: "finland", label: "Finland", region: "europe", names: ["finland"] },
+  { id: "poland", label: "Poland", region: "europe", names: ["poland"] },
+  { id: "portugal", label: "Portugal", region: "europe", names: ["portugal"] },
+  { id: "belgium", label: "Belgium", region: "europe", names: ["belgium"] },
+  { id: "austria", label: "Austria", region: "europe", names: ["austria"] },
+  { id: "switzerland", label: "Switzerland", region: "europe", names: ["switzerland"] },
+  { id: "czech republic", label: "Czech Republic", region: "europe", names: ["czech republic", "czechia"] },
+  { id: "romania", label: "Romania", region: "europe", names: ["romania"] },
+  { id: "india", label: "India", region: "asia", names: ["india"] },
+  { id: "singapore", label: "Singapore", region: "asia", names: ["singapore"] },
+  { id: "japan", label: "Japan", region: "asia", names: ["japan"] },
+  { id: "china", label: "China", region: "asia", names: ["china"] },
+  { id: "hong kong", label: "Hong Kong", region: "asia", names: ["hong kong"] },
+  { id: "south korea", label: "South Korea", region: "asia", names: ["south korea", "korea"] },
+  { id: "taiwan", label: "Taiwan", region: "asia", names: ["taiwan"] },
+  { id: "australia", label: "Australia", region: "oceania", names: ["australia"] },
+  { id: "new zealand", label: "New Zealand", region: "oceania", names: ["new zealand"] },
+];
+
+const US_STATES = [
+  ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"],
+  ["CO", "Colorado"], ["CT", "Connecticut"], ["DE", "Delaware"], ["DC", "District of Columbia"], ["FL", "Florida"],
+  ["GA", "Georgia"], ["HI", "Hawaii"], ["IA", "Iowa"], ["ID", "Idaho"], ["IL", "Illinois"], ["IN", "Indiana"],
+  ["KS", "Kansas"], ["KY", "Kentucky"], ["LA", "Louisiana"], ["MA", "Massachusetts"], ["MD", "Maryland"],
+  ["ME", "Maine"], ["MI", "Michigan"], ["MN", "Minnesota"], ["MO", "Missouri"], ["MS", "Mississippi"],
+  ["MT", "Montana"], ["NC", "North Carolina"], ["ND", "North Dakota"], ["NE", "Nebraska"], ["NH", "New Hampshire"],
+  ["NJ", "New Jersey"], ["NM", "New Mexico"], ["NV", "Nevada"], ["NY", "New York"], ["OH", "Ohio"],
+  ["OK", "Oklahoma"], ["OR", "Oregon"], ["PA", "Pennsylvania"], ["RI", "Rhode Island"], ["SC", "South Carolina"],
+  ["SD", "South Dakota"], ["TN", "Tennessee"], ["TX", "Texas"], ["UT", "Utah"], ["VA", "Virginia"],
+  ["VT", "Vermont"], ["WA", "Washington"], ["WI", "Wisconsin"], ["WV", "West Virginia"], ["WY", "Wyoming"],
+];
+
+const CA_PROVINCES = [
+  ["AB", "Alberta"], ["BC", "British Columbia"], ["MB", "Manitoba"], ["NB", "New Brunswick"],
+  ["NL", "Newfoundland", "Newfoundland and Labrador"], ["NS", "Nova Scotia"], ["NT", "Northwest Territories"],
+  ["NU", "Nunavut"], ["ON", "Ontario"], ["PE", "Prince Edward Island"], ["QC", "Quebec"],
+  ["SK", "Saskatchewan"], ["YT", "Yukon"],
+];
+
+const STATES: StateDef[] = [
+  ...US_STATES.map((names) => ({ country: "us", names: names.map((name) => name.toLowerCase()) })),
+  ...CA_PROVINCES.map((names) => ({ country: "canada", names: names.map((name) => name.toLowerCase()) })),
+];
+
+const CITIES: CityDef[] = [
+  { label: "San Francisco", country: "us", names: ["san francisco", "south san francisco", "sf"] },
+  { label: "New York", country: "us", names: ["new york", "new york city", "nyc"] },
+  { label: "Chicago", country: "us", names: ["chicago"] },
+  { label: "Seattle", country: "us", names: ["seattle"] },
+  { label: "Austin", country: "us", names: ["austin"] },
+  { label: "Los Angeles", country: "us", names: ["los angeles"] },
+  { label: "Boston", country: "us", names: ["boston"] },
+  { label: "Denver", country: "us", names: ["denver"] },
+  { label: "Atlanta", country: "us", names: ["atlanta"] },
+  { label: "San Diego", country: "us", names: ["san diego"] },
+  { label: "Dallas", country: "us", names: ["dallas"] },
+  { label: "Houston", country: "us", names: ["houston"] },
+  { label: "Miami", country: "us", names: ["miami"] },
+  { label: "Washington", country: "us", names: ["washington dc", "washington, d.c", "d.c"] },
+  { label: "Toronto", country: "canada", names: ["toronto"] },
+  { label: "Vancouver", country: "canada", names: ["vancouver"] },
+  { label: "Montreal", country: "canada", names: ["montreal", "montréal"] },
+  { label: "London", country: "uk", names: ["london"] },
+  { label: "Berlin", country: "germany", names: ["berlin"] },
+  { label: "Amsterdam", country: "netherlands", names: ["amsterdam"] },
+  { label: "Dublin", country: "ireland", names: ["dublin"] },
+  { label: "Paris", country: "france", names: ["paris"] },
+  { label: "Singapore", country: "singapore", names: ["singapore"] },
+];
+
+const COUNTRY_BY_NAME = new Map<string, CountryDef>();
+for (const country of COUNTRIES) {
+  for (const name of country.names) COUNTRY_BY_NAME.set(name, country);
+}
+const STATE_BY_NAME = new Map<string, StateDef>();
+for (const state of STATES) {
+  for (const name of state.names) STATE_BY_NAME.set(name, state);
+}
+const CITY_BY_NAME = new Map<string, CityDef>();
+for (const city of CITIES) {
+  for (const name of city.names) CITY_BY_NAME.set(name, city);
+}
+const COUNTRY_BY_ID = new Map(COUNTRIES.map((country) => [country.id, country]));
+
+const JUNK = /^(remote|hybrid|onsite|on-site|on site|in-office|in office|office|hq|headquarters|select locations|various|multiple|multiple locations|anywhere|worldwide|world-wide|global|international|not specified)$/i;
+
+const cityId = (countryId: string, label: string) => `city:${countryId}:${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+
+function word(text: string, token: string) {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^a-z])${escaped}(?:[^a-z]|$)`, "i").test(text);
+}
+
+function tidyToken(value: string) {
+  return value.trim().replace(/^[-–—\s]+|[-–—\s]+$/g, "").replace(/\s+/g, " ");
+}
+
+function tokensOf(text: string) {
+  return text
+    .replace(/\b(?:fully remote|remote-first|remote|hybrid|onsite|on-site|on site|in-office|in office)\b/gi, " ")
+    .replace(/[()]/g, " ")
+    .split(/\s*(?:,|•|·|\||\/|;|:)\s*/)
+    .flatMap((part) => part.split(/\s+or\s+/i))
+    .map(tidyToken)
+    .filter(Boolean);
+}
+
+function titleCity(value: string) {
+  return value
+    .split(/\s+/)
+    .map((word) => (word.length <= 2 && word === word.toUpperCase() ? word : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()))
+    .join(" ");
+}
+
+export type ParsedPlace = {
+  ids: Set<string>;
+  countries: string[];
+  states: string[];
+  cities: { id: string; label: string }[];
+};
+
+export function parsePlaceText(raw: string): ParsedPlace {
+  const text = (raw || "").replace(/\s+/g, " ").trim();
+  const ids = new Set<string>();
+  const countries: string[] = [];
+  const states: string[] = [];
+  const cities: { id: string; label: string }[] = [];
+  const seenCities = new Set<string>();
+
+  const addCountry = (id: string) => {
+    const country = COUNTRY_BY_ID.get(id);
+    if (!country || ids.has(country.id)) return;
+    ids.add(country.id);
+    ids.add(country.region);
+    countries.push(country.label);
+  };
+  const addCity = (label: string, countryId: string) => {
+    const id = cityId(countryId, label);
+    if (seenCities.has(id)) return;
+    seenCities.add(id);
+    ids.add(id);
+    cities.push({ id, label });
+    addCountry(countryId);
+  };
+
+  const lower = text.toLowerCase();
+  if (word(lower, "europe") || word(lower, "european") || word(lower, "emea") || word(lower, "eea") || word(lower, "eu")) ids.add("europe");
+  if (word(lower, "asia") || word(lower, "apac")) ids.add("asia");
+  if (word(lower, "north america")) ids.add("north-america");
+  if (word(lower, "oceania")) ids.add("oceania");
+  for (const city of CITIES) {
+    if (city.names.some((name) => word(lower, name))) addCity(city.label, city.country);
+  }
+
+  const leftovers: string[] = [];
+  let stateCountry = "";
+  for (const token of tokensOf(text)) {
+    const key = token.toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim();
+    const country = COUNTRY_BY_NAME.get(key) || COUNTRY_BY_NAME.get(token.toLowerCase());
+    if (country) {
+      addCountry(country.id);
+      continue;
+    }
+    const state = STATE_BY_NAME.get(key);
+    if (state) {
+      addCountry(state.country);
+      stateCountry = state.country;
+      const stateLabel = state.names.find((name) => name.length > 2) || token;
+      if (!states.includes(titleCity(stateLabel))) states.push(titleCity(stateLabel));
+      continue;
+    }
+    if (CITY_BY_NAME.has(key)) continue;
+    if (JUNK.test(token) || !/[a-z]/i.test(token) || token.length < 2) continue;
+    leftovers.push(token);
+  }
+  const regionWord = /^(north america|south america|europe|asia|oceania|americas|america|amer|emea|apac|latam|noram)$/i;
+  const cityToken = leftovers.find((token) => {
+    const key = token.toLowerCase();
+    if (regionWord.test(key) || JUNK.test(token) || /^[A-Z]{2,5}$/.test(token) || /\bonly\b/i.test(token)) return false;
+    if (COUNTRIES.some((country) => key === country.label.toLowerCase() || key.startsWith(`${country.label.toLowerCase()} `))) return false;
+    return true;
+  });
+  if (stateCountry && cityToken && cities.length === 0) addCity(titleCity(cityToken), stateCountry);
+  return { ids, countries, states, cities };
+}
+
+/** One place line: city, then state or country. Aliases such as USA and UK use the full name. */
+export function formatPlaceText(raw: string): string {
+  const parsed = parsePlaceText(raw);
+  const city = parsed.cities.map((item) => item.label).filter((label) => !parsed.countries.includes(label)).join(", ");
+  const country = parsed.countries.join(" or ");
+  if (city && parsed.countries.length === 1) return `${city}, ${country}`;
+  if (city) return city;
+  if (parsed.states.length === 1 && parsed.countries.length === 1) return `${parsed.states[0]}, ${country}`;
+  if (country) return country;
+  return "";
+}
+
+export function placeIdsFromText(raw: string): Set<string> {
+  return parsePlaceText(raw).ids;
+}
+
+export function locationOptionsFromIds(present: Set<string>): CatalogPlace[] {
+  const options: CatalogPlace[] = [];
+  const usedLabels = new Set<string>();
+  const push = (id: string, label: string, kind: PlaceKind, depth: number) => {
+    if (!present.has(id) || usedLabels.has(label.toLowerCase())) return;
+    usedLabels.add(label.toLowerCase());
+    options.push({ id, label, kind, depth });
+  };
+  for (const region of REGIONS) {
+    const countries = COUNTRIES.filter((country) => country.region === region.id && present.has(country.id));
+    if (!present.has(region.id) && countries.length === 0) continue;
+    push(region.id, region.label, "region", 0);
+    for (const country of countries) {
+      push(country.id, country.label, "country", 1);
+      const cities = [...present]
+        .filter((id) => id.startsWith(`city:${country.id}:`))
+        .map((id) => ({ id, label: cityLabel(id) }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+      for (const city of cities) {
+        if (city.label.toLowerCase() === country.label.toLowerCase()) continue;
+        push(city.id, city.label, "city", 2);
+      }
+    }
+  }
+  return options;
+}
+
+function cityLabel(id: string) {
+  const slug = id.split(":").slice(2).join(":");
+  const known = CITIES.find((city) => cityId(city.country, city.label) === id);
+  if (known) return known.label;
+  return slug.split("-").map((part) => titleCity(part)).join(" ");
+}
+
+const STATIC_LABELS = new Map<string, string>();
+for (const region of REGIONS) STATIC_LABELS.set(region.label.toLowerCase(), region.id);
+for (const country of COUNTRIES) STATIC_LABELS.set(country.label.toLowerCase(), country.id);
+for (const city of CITIES) STATIC_LABELS.set(city.label.toLowerCase(), cityId(city.country, city.label));
+
+/** A chosen menu label matches a job when the job carries that place or anything inside it. */
+export function placeLabelMatches(ids: Set<string>, label: string): boolean {
+  const key = label.trim().toLowerCase();
+  if (!key) return true;
+  const staticId = STATIC_LABELS.get(key);
+  if (staticId) return ids.has(staticId);
+  for (const id of ids) {
+    if (id.startsWith("city:") && cityLabel(id).toLowerCase() === key) return true;
+  }
+  const parsed = parsePlaceText(label);
+  if (parsed.ids.size > 0) return [...parsed.ids].every((id) => ids.has(id));
+  return false;
+}

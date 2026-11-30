@@ -37,4 +37,42 @@ test("place options keep countries and cities, and leave remote to work mode", (
   assert.equal(workModeFromPlaceLabel("Remote"), "Remote");
   assert.equal(workModeFromPlaceLabel("On-site"), "Onsite");
   assert.equal(workModeFromPlaceLabel("United States"), null);
+  const american = [
+    { location: "Austin, TX", remotePolicy: "" },
+    { location: "Seattle, WA", remotePolicy: "Hybrid" },
+    { location: "Chicago, IL", remotePolicy: "" },
+    { location: "Boise, ID", remotePolicy: "" },
+    { location: "USA", remotePolicy: "Remote" },
+    { location: "London, UK", remotePolicy: "Remote" },
+    { location: "Singapore", remotePolicy: "" },
+  ];
+  for (const job of american.slice(0, 5)) {
+    assert.equal(jobMatchesLocationQuery(job, "United States"), true, job.location);
+  }
+  assert.equal(jobMatchesLocationQuery(american[5], "United States"), false);
+  assert.equal(jobMatchesLocationQuery(american[5], "Europe"), true);
+  assert.equal(jobMatchesLocationQuery(american[5], "United Kingdom"), true);
+  assert.equal(jobMatchesLocationQuery(american[5], "London"), true);
+  assert.equal(jobMatchesLocationQuery(american[6], "Asia"), true);
+  assert.equal(jobMatchesLocationQuery(american[6], "Singapore"), true);
+  const menu = locationFilterOptions(american);
+  const menuLabels = menu.map((item) => item.label);
+  assert.equal(menuLabels.filter((label) => label === "United States").length, 1);
+  assert.equal(menuLabels.includes("USA"), false);
+  assert.equal(menuLabels.includes("US"), false);
+  assert.equal(menuLabels.includes("Austin"), true);
+  assert.equal(menuLabels.includes("Boise"), true);
+  assert.equal(menuLabels.includes("North America"), true);
+  assert.equal(menuLabels.includes("Europe"), true);
+  assert.equal(menuLabels.includes("Asia"), true);
+  assert.equal(menuLabels.includes("Remote"), false);
+  const us = menu.find((item) => item.label === "United States");
+  const austin = menu.find((item) => item.label === "Austin");
+  assert.equal(us && us.depth < (austin ? austin.depth : 0), true);
+  assert.equal(jobMatchesLocationQuery({ location: "Remote, Texas, United States, AMER", remotePolicy: "Remote" }, "United States"), true);
+  assert.equal(locationFilterOptions([{ location: "Remote, Texas, United States, AMER", remotePolicy: "Remote" }]).some((item) => item.label === "Amer"), false);
+  assert.equal(jobMatchesLocationQuery({ location: "Remote - Canada: Select locations", remotePolicy: "Remote" }, "Canada"), true);
+  assert.equal(locationFilterOptions([{ location: "Remote - Canada: Select locations", remotePolicy: "Remote" }]).some((item) => item.label === "Canada On"), false);
+  assert.equal(locationFilterOptions([{ location: "Canada - Remote (ON, AB, BC, or NS Only)", remotePolicy: "Remote" }]).some((item) => /only/i.test(item.label)), false);
+  assert.equal(jobMatchesLocationQuery({ location: "Canada - Remote (ON, AB, BC, or NS Only)", remotePolicy: "Remote" }, "Canada"), true);
 });

@@ -230,7 +230,9 @@ test("unspecified remote geography is Not specified and a named country is kept"
   assert.equal(cardPlaceLabel({ location: "London, UK" }), "London, United Kingdom");
   assert.equal(cardPlaceLabel({ location: "Texas, United States" }), "Texas, United States");
   assert.equal(cardPlaceLabel({ location: "United States, Texas" }), "Texas, United States");
-  assert.equal(cardPlaceLabel({ location: "Office - San Diego, CA" }), "Office - San Diego, CA");
+  assert.equal(cardPlaceLabel({ location: "Office - San Diego, CA" }), "San Diego, United States");
+  assert.equal(cardPlaceLabel({ location: "Austin, TX" }), "Austin, United States");
+  assert.equal(cardPlaceLabel({ location: "Seattle, WA" }), "Seattle, United States");
   assert.equal(cardPlaceLabel({ location: "Remote - USA or Canada" }), "United States or Canada");
   assert.equal(shownWorkMode({ location: "Austin", remotePolicy: "Remote" }), "Remote");
   assert.equal(shownWorkMode({ location: "United States, Remote" }), "Remote");
