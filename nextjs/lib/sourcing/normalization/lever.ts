@@ -39,6 +39,32 @@ const COUNTRY_BY_CODE: Record<string, string> = {
   MX: "Mexico",
 };
 
+function expandCountryToken(part: string, countryCode: string): string {
+  const key = part.replace(/\./g, "").trim().toUpperCase();
+  if (key === "USA" || key === "US") return "United States";
+  if (key === "UK" || key === "GB") return "United Kingdom";
+  if (key === "CA" && countryCode === "CA") return "Canada";
+  if (key.length === 2 && key === countryCode && COUNTRY_BY_CODE[key]) return COUNTRY_BY_CODE[key];
+  return part.trim();
+}
+
+function tidyLeverPlace(item: string, countryCode: string): string {
+  const text = item
+    .replace(/\b(remote|hybrid|on-site|onsite|on site)\b/gi, " ")
+    .replace(/\(\s*(?:usa|u\.s\.a\.|u\.s\.|us|uk|u\.k\.)\s*\)/gi, " ")
+    .replace(/\(\s*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s:;|/–—-]+|[\s:;|/–—-]+$/g, "")
+    .trim()
+    .replace(/\s+[-–—]\s+/g, ", ");
+  if (!text) return "";
+  return text
+    .split(/\s*,\s*/)
+    .map((part) => expandCountryToken(part, countryCode))
+    .filter(Boolean)
+    .join(", ");
+}
+
 function workModeFromText(value: string): "Remote" | "Hybrid" | "Onsite" | null {
   const text = value.toLowerCase();
   if (text.includes("hybrid")) return "Hybrid";
@@ -63,22 +89,16 @@ export function leverHeaderPlace(job: LeverJob): { location: string | null; remo
       : workplace.includes("onsite") || workplace.includes("on-site") || workplace.includes("office")
         ? "Onsite"
         : null;
+  const countryCode = (job.country || "").trim().toUpperCase();
   const places: string[] = [];
   for (const item of listed) {
     const mode = workModeFromText(item);
     if (mode === "Hybrid") remote = "Hybrid";
     else if (mode && !remote) remote = mode;
-    const place = item
-      .replace(/\b(remote|hybrid|on-site|onsite|on site)\b/gi, " ")
-      .replace(/\(\s*(?:usa|u\.s\.a\.|u\.s\.|us|uk|u\.k\.)\s*\)/gi, " ")
-      .replace(/\(\s*\)/g, " ")
-      .replace(/[/,]+/g, " ")
-      .replace(/\s+/g, " ")
-      .replace(/^[\s:;–—-]+|[\s:;–—-]+$/g, "")
-      .trim();
+    const place = tidyLeverPlace(item, countryCode);
     if (place) places.push(place);
   }
-  const country = COUNTRY_BY_CODE[(job.country || "").trim().toUpperCase()];
+  const country = COUNTRY_BY_CODE[countryCode];
   if (country && !places.some((place) => place.toLowerCase().includes(country.toLowerCase()))) places.push(country);
   const seen = new Set<string>();
   const unique = places.filter((place) => {

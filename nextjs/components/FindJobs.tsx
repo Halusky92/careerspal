@@ -354,7 +354,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     pauseLoadRef.current = true;
     returnPlaceRef.current = null;
     document.documentElement.classList.remove("cp-restore-jobs");
-    initialJobIdRef.current = null;
     try {
       window.sessionStorage.removeItem(JOBS_RETURN_KEY);
     } catch {
@@ -989,14 +988,18 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
 
   useEffect(() => {
-    if (returnPlaceRef.current) return;
     const initial = initialJobIdRef.current;
-    if (!initial || restoredByScrollRef.current) {
-      initialJobIdRef.current = null;
+    if (!initial) return;
+    const place = returnPlaceRef.current;
+    if (place && place.visibleCount > visibleCount) return;
+    const exists = filteredAndSorted.some((j) => j.id === initial);
+    if (!exists) {
+      if (jobs.length > 0) {
+        initialJobIdRef.current = null;
+        returnPlaceRef.current = null;
+      }
       return;
     }
-    const exists = filteredAndSorted.some((j) => j.id === initial);
-    if (!exists) return;
 
     const idx = boardJobs.findIndex((j) => j.id === initial);
     if (idx >= 0 && idx + 1 > visibleCount) {
@@ -1007,18 +1010,18 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setFeaturedOpen(true);
     }
 
-    // Deep link should behave like a real click:
-    // - highlight the card (selected)
-    // - open the right panel on desktop
-    // - open the accordion on mobile
-    // We set both; rendering decides which one is visible.
+    // Returning from the role page should look like the card is still open:
+    // the row stays highlighted and the side panel stays on that role.
     setSelectedJobId(initial);
     setExpandedJobId(initial);
     restoredJobIdRef.current = initial;
 
-    window.setTimeout(() => scrollToJob(initial, "instant"), 0);
+    if (!restoredByScrollRef.current) {
+      window.setTimeout(() => scrollToJob(initial, "instant"), 0);
+    }
     initialJobIdRef.current = null;
-  }, [filteredAndSorted, boardJobs, featuredJobs, isDesktop, visibleCount]);
+    returnPlaceRef.current = null;
+  }, [filteredAndSorted, boardJobs, featuredJobs, isDesktop, visibleCount, jobs.length]);
 
   const handleSelectJobId = (jobId: string) => {
     if (!jobId) return;
