@@ -33,8 +33,8 @@ export async function GET(request: Request) {
     slug: row.slug,
     website: row.website,
     logoUrl: row.logo_url,
-    claimed: false,
-    owned: row.created_by === auth.profileId,
+    claimed: Boolean(row.claimed_by),
+    owned: row.created_by === auth.profileId || row.claimed_by === auth.profileId,
   }));
 
   return NextResponse.json({ companies });
