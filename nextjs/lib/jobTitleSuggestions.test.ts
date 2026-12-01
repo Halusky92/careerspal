@@ -4,8 +4,8 @@ import { filterJobTitleSuggestions } from "./jobTitleSuggestions";
 
 test("empty query shows category titles first", () => {
   const titles = filterJobTitleSuggestions("", [], 6, "Automation");
-  assert.equal(titles[0], "Business Systems Analyst");
-  assert.ok(titles.includes("Revenue Operations Manager"));
+  assert.equal(titles[0], "Workflow Automation Specialist");
+  assert.ok(titles.includes("Automation Engineer"));
 });
 
 test("typed text ranks starts-with above contains and does not replace the query", () => {

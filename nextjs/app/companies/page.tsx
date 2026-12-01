@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getBaseUrl();
   const canonicalUrl = `${baseUrl}/companies`;
   const title = "Companies hiring — CareersPal";
-  const description = "Browse companies with live RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff roles.";
+  const description = "Browse companies with live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles.";
 
   return {
     title,

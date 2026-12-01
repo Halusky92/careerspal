@@ -161,7 +161,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
         subject: trial ? "Live roles on CareersPal" : "New roles on CareersPal",
         html: renderAlertEmail({
           title: trial ? "Roles on the board" : "New matching roles",
-          preheader: "Published RevOps and operations roles from CareersPal.",
+          preheader: "Published Ops and Systems roles from CareersPal.",
           introHtml: `<p style="margin:0 0 12px;">${trial ? "A short look at live roles on CareersPal." : "New published roles matching your saved category, salary floor, and tools."} Each one opens on CareersPal.</p>`,
           jobs: toDigestJobs(bundle, baseUrl),
           cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },
@@ -222,7 +222,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
       },
       html: renderAlertEmail({
         title: trial ? "Roles on the board" : "New matching roles",
-        preheader: "Published RevOps and operations roles from CareersPal.",
+        preheader: "Published Ops and Systems roles from CareersPal.",
         introHtml: `<p style="margin:0 0 12px;">${trial ? "A short look at live roles matching" : "Matching"} your alert: ${alertPrefsLabel(prefs)}. Each role opens on CareersPal first.</p>`,
         jobs: toDigestJobs(bundle, baseUrl),
         cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },
@@ -254,7 +254,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
         subject: "Weekly jobs on CareersPal",
         html: renderAlertEmail({
           title: "This week on the board",
-          preheader: "A weekly roundup of live RevOps and operations roles.",
+          preheader: "A weekly roundup of live Ops and Systems roles.",
           introHtml: `<p style="margin:0 0 12px;">You opted in to the weekly newsletter. Each role opens on CareersPal first.</p>`,
           jobs: toDigestJobs(liveFallback, baseUrl),
           cta: { label: "Browse jobs", href: `${baseUrl}/jobs` },
@@ -288,7 +288,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
         subject: "Live roles on CareersPal",
         html: renderAlertEmail({
           title: "Roles on the board",
-          preheader: "A short look at live RevOps and operations roles.",
+          preheader: "A short look at live Ops and Systems roles.",
           introHtml: `<p style="margin:0 0 12px;">You have a CareersPal account, so here is a sample of live roles. Set alerts if you want this regularly.</p>`,
           jobs: toDigestJobs(liveFallback, baseUrl),
           cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },

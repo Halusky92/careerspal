@@ -6,7 +6,6 @@ import { Job } from "../../../types";
 import { createJobSlug } from "../../../lib/jobs";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
-import { NICHE_BOARD_LINE } from "../../../lib/nicheScope";
 import { ApplyClickLink } from "../../../components/JobAnalytics";
 import { boardAccessHeadline, boardCap, boardCompanyCount, lockedBoardPreviews } from "../../../lib/boardAccess";
 import { listingsForViewer } from "../../../lib/listingWindow";
@@ -21,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${getCanonicalSiteUrl()}/jobs`;
   const title = "Ops jobs with salary — CareersPal";
   const description =
-    `Browse live ${NICHE_BOARD_LINE} roles. Salary on every listing.`;
+    "Browse live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. Salary on every listing.";
   return {
     title,
     description,
