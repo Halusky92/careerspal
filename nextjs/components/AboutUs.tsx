@@ -8,10 +8,10 @@ const AboutUs: React.FC = () => {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">About</p>
       <h1 className="mt-2 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
-        A board for Ops and Systems work.
+        A board for RevOps and the operations roles around it.
       </h1>
       <p className="mt-4 text-[16px] text-slate-700 leading-relaxed">
-        CareersPal is a small board for Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.
+        CareersPal is a small board for RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff.
         The roles are remote and hybrid. The aim is a short list you can actually read: the pay the employer wrote,
         a clear scope, and an apply link that opens on their page.
       </p>

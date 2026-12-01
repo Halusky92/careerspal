@@ -5,6 +5,8 @@ import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { Job } from "../../../types";
 import { createJobSlug } from "../../../lib/jobs";
 import { formatJobSalary } from "../../../lib/formatSalary";
+import { displayJobTitle } from "../../../lib/displayTitle";
+import { NICHE_BOARD_LINE } from "../../../lib/nicheScope";
 import { ApplyClickLink } from "../../../components/JobAnalytics";
 import { boardAccessHeadline, boardCap, boardCompanyCount, lockedBoardPreviews } from "../../../lib/boardAccess";
 import { listingsForViewer } from "../../../lib/listingWindow";
@@ -19,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${getCanonicalSiteUrl()}/jobs`;
   const title = "Ops jobs with salary — CareersPal";
   const description =
-    "Browse live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. Salary on every listing.";
+    `Browse live ${NICHE_BOARD_LINE} roles. Salary on every listing.`;
   return {
     title,
     description,
@@ -75,7 +77,7 @@ function StaticJobsList({ jobs, total, companies }: { jobs: Job[]; total: number
                       href={href}
                       className="block truncate text-base sm:text-lg font-black text-slate-900 hover:text-indigo-600"
                     >
-                      {job.title}
+                      {displayJobTitle(job.title)}
                     </Link>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-slate-600">
                       <span className="truncate">{job.company}</span>

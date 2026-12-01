@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${getCanonicalSiteUrl()}/salary-insights`;
   const title = "Pay on the board — CareersPal";
   const description =
-    "Observed listing midpoints for Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles on CareersPal. USD roles only. Not a market-wide salary survey.";
+    "Observed listing midpoints for RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff roles on CareersPal. USD roles only. Not a market-wide salary survey.";
   return {
     title,
     description,

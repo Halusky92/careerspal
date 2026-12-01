@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isOnNicheJob } from "./nicheScope";
 
-test("marketing operations and campaign delivery on that team stay in the niche", () => {
-  assert.equal(isOnNicheJob({ title: "Senior Marketing Operations Specialist" }), true);
-  assert.equal(isOnNicheJob({ title: "Campaign Operations Manager (Individual Contributor)" }), true);
+test("a generic operations title does not pass without a named family", () => {
+  assert.equal(isOnNicheJob({ title: "Senior Marketing Operations Specialist" }), false);
+  assert.equal(isOnNicheJob({ title: "Campaign Operations Manager (Individual Contributor)" }), false);
+  assert.equal(isOnNicheJob({ title: "Manager, Client Strategy & Operations" }), false);
+  assert.equal(isOnNicheJob({ title: "Operations Manager" }), false);
 });
 
 test("trading and recruiting operations do not pass on the word operations", () => {
@@ -29,19 +31,20 @@ test("software testing, trading, recruiting, and finance titles stay out", () =>
   assert.equal(isOnNicheJob({ title: "Fixed Income Operations Analyst" }), false);
   assert.equal(isOnNicheJob({ title: "Business Operations Director, Recruiting" }), false);
   assert.equal(isOnNicheJob({ title: "Director, Finance Strategy & Operations" }), false);
-  assert.equal(isOnNicheJob({ title: "Sr. Systems Analyst, Finance, Enterprise Apps" }), true);
+  assert.equal(isOnNicheJob({ title: "Sr. Systems Analyst, Finance, Enterprise Apps" }), false);
   assert.equal(isOnNicheJob({ title: "Security and Threat Operations Engineer" }), false);
   assert.equal(isOnNicheJob({ title: "Security Automation Engineer" }), false);
-  assert.equal(isOnNicheJob({ title: "Workflow Automation Engineer" }), true);
-  assert.equal(isOnNicheJob({ title: "Marketing Automation Specialist" }), true);
+  assert.equal(isOnNicheJob({ title: "Workflow Automation Engineer" }), false);
+  assert.equal(isOnNicheJob({ title: "Marketing Automation Specialist" }), false);
   assert.equal(isOnNicheJob({ title: "Revenue Operations Manager" }), true);
+  assert.equal(isOnNicheJob({ title: "Business Systems Manager" }), true);
 });
 
 test("a clinical title or customer success role does not pass on the word operations", () => {
   assert.equal(isOnNicheJob({ title: "Clinical Product & Operations Lead Pharmacist" }), false);
   assert.equal(isOnNicheJob({ title: "Multi-State ABA Operations Manager" }), false);
   assert.equal(isOnNicheJob({ title: "Enterprise Customer Success/Operations Specialist" }), false);
-  assert.equal(isOnNicheJob({ title: "Customer Success Operations Manager" }), true);
+  assert.equal(isOnNicheJob({ title: "Customer Success Operations Manager" }), false);
 });
 
 test("revenue, sales, product and GTM operations stay in the niche", () => {

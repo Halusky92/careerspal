@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { Job } from "../types";
 import { formatJobSalary } from "../lib/formatSalary";
+import { displayJobTitle } from "../lib/displayTitle";
 
 type JobMiniCardProps = {
   job: Job;
@@ -25,7 +26,7 @@ export default function JobMiniCard({ job, className = "" }: JobMiniCardProps) {
       ].join(" ")}
     >
       <div className="min-w-0">
-        <div className="text-sm font-bold text-slate-900 truncate">{job.title}</div>
+        <div className="text-sm font-bold text-slate-900 truncate">{displayJobTitle(job.title)}</div>
       </div>
 
       <div className="flex-shrink-0 text-[11px] font-semibold text-slate-900 whitespace-nowrap">

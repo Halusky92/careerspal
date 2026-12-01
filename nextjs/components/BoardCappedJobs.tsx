@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Job } from "../types";
 import { createJobSlug } from "../lib/jobs";
 import { formatJobSalary } from "../lib/formatSalary";
+import { displayJobTitle } from "../lib/displayTitle";
 
 export default function BoardCappedJobs({
   jobs,
@@ -32,7 +33,7 @@ export default function BoardCappedJobs({
               className="rounded-3xl border border-slate-200/60 bg-white px-5 py-5 hover:border-indigo-200 hover:bg-indigo-50/30 transition-colors"
             >
               <Link href={href} className="block text-base sm:text-lg font-black text-slate-900 hover:text-indigo-700">
-                {job.title}
+                {displayJobTitle(job.title)}
               </Link>
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-slate-600">
                 <span className="truncate">{job.company}</span>
@@ -60,7 +61,7 @@ export default function BoardCappedJobs({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <Link href={href} className="block text-sm font-semibold text-slate-900 hover:text-indigo-700 truncate">
-                  {job.title}
+                  {displayJobTitle(job.title)}
                 </Link>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-slate-500">
                   {job.location && <span className="truncate">{job.location}</span>}

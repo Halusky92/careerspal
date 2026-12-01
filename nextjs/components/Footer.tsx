@@ -7,7 +7,7 @@ const Footer = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
         <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <p className="text-sm text-slate-700">
-            Ops and Systems roles. Search, save, apply on the company site.
+            RevOps and related operations roles. Search, save, apply on the company site.
           </p>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Link href="/jobs" className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 sm:h-9 sm:w-auto">
@@ -24,7 +24,7 @@ const Footer = () => {
               <BrandMark size={28} className="h-7 w-7" />
               CareersPal
             </div>
-            <p className="text-slate-600">Ops, Systems, Automation, RevOps, Product Ops, Chief of Staff. Remote and hybrid.</p>
+            <p className="text-slate-600">RevOps, Sales Operations, Product Ops, Business Operations, and Chief of Staff. Remote and hybrid.</p>
           </div>
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Jobs</h4>

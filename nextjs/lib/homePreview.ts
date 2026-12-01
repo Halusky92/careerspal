@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import type { BoardTier } from "./boardAccess";
 import { toBoardCard } from "./boardListQuery";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "./featuredListing";
+import { companySpreadKey, spreadCompanies } from "./companySpread";
 import { isPriorityListing, listingsForViewer } from "./listingWindow";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
@@ -26,7 +27,11 @@ export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) 
   const featuredTake = tier === "paid" ? 3 : Math.min(3, live.length);
   const featured = sortFeaturedJobs(live.filter(isPaidFeaturedListing)).slice(0, featuredTake);
   const featuredIds = new Set(featured.map((job) => job.id));
-  const rest = live.filter((job) => !featuredIds.has(job.id)).slice(0, Math.max(0, 4 - featured.length));
+  const featuredKeys = new Set(featured.map((job) => companySpreadKey(job)));
+  const restRanked = spreadCompanies(live.filter((job) => !featuredIds.has(job.id)));
+  const fresh = restRanked.filter((job) => !featuredKeys.has(companySpreadKey(job)));
+  const again = restRanked.filter((job) => featuredKeys.has(companySpreadKey(job)));
+  const rest = [...fresh, ...again].slice(0, Math.max(0, 4 - featured.length));
   return [...featured, ...rest];
 }
 

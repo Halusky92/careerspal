@@ -5,6 +5,7 @@ import Link from "next/link";
 import FilterMenu from "./FilterMenu";
 import WorkModeMark from "./WorkModeMark";
 import { jobMatchesLocationQuery, locationFacet } from "../lib/locationFilter";
+import { displayJobTitle } from "../lib/displayTitle";
 
 export type CompanyRoleItem = {
   id: string;
@@ -153,7 +154,7 @@ export default function CompanyRoleBoard({
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <Link href={job.href} className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                        {job.title}
+                        {displayJobTitle(job.title)}
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-slate-500">
                         {job.work ? <WorkModeMark mode={job.work} /> : null}
