@@ -3,14 +3,20 @@ import Link from "next/link";
 import { companiesFromBoard, getBoardCatalog } from "../../lib/publicBoardCatalog";
 import CompaniesClient from "./CompaniesClient";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
+import { listingsForViewer } from "../../lib/listingWindow";
+import { isOnNicheJob } from "../../lib/nicheScope";
+import { withoutHiddenStatuses } from "../../lib/publicListPreview";
+import { viewerTier } from "../../lib/viewerTier";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
 async function fetchCompaniesWithLiveRoles() {
   try {
-    return companiesFromBoard(await getBoardCatalog());
+    const tier = await viewerTier();
+    const jobs = listingsForViewer(withoutHiddenStatuses((await getBoardCatalog()).filter((job) => isOnNicheJob(job))), tier);
+    return { companies: companiesFromBoard(jobs), tier };
   } catch {
-    return [];
+    return { companies: [], tier: "guest" as const };
   }
 }
 
@@ -32,7 +38,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 export default async function CompaniesPage() {
-  const companies = await fetchCompaniesWithLiveRoles();
+  const { companies, tier } = await fetchCompaniesWithLiveRoles();
+  const audience = tier === "paid" ? "premium" : tier === "registered" ? "account" : "guest";
 
   if (companies.length === 0) {
     return (
@@ -51,5 +58,5 @@ export default async function CompaniesPage() {
     );
   }
 
-  return <CompaniesClient companies={companies} />;
+  return <CompaniesClient companies={companies} audience={audience} />;
 }

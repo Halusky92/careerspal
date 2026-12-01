@@ -6,16 +6,15 @@ import CompanyLogo from "../../../components/CompanyLogo";
 import { createCompanySlug } from "../../../lib/jobs";
 import type { Company } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
-import { isBoilerplateDescription } from "../../../lib/companyBoard";
+import { companySalarySpan, isBoilerplateDescription } from "../../../lib/companyBoard";
 import { loadPublicCompanyBySlug } from "../../../lib/publicCompany";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import CompanyRoleBoard from "../../../components/CompanyRoleBoard";
-import { companyLocationGroup } from "../../../lib/companyRoleFilters";
 import { publicCategoryLabel } from "../../../lib/categories";
-import { inferWorkMode } from "../../../lib/workMode";
+import { cardPlaceLabel, shownWorkMode } from "../../../lib/workMode";
 
 // Ensure a consistent runtime (avoid edge differences that can cause production-only crashes).
 export const runtime = "nodejs";
@@ -72,8 +71,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const canonicalUrl = `${baseUrl}${canonicalPath}`;
 
     const title = `${companyName} — Ops & Systems roles | CareersPal`;
-    const desc = plainText(result.company.description || "").slice(0, 240);
-    const description = desc || `Live Ops and Systems roles from ${companyName} on CareersPal.`;
+    const desc = plainText(result.company.description || "");
+    const description = !desc || isBoilerplateDescription(desc) ? `Live Ops and Systems roles from ${companyName} on CareersPal.` : desc.slice(0, 240);
 
     const imageUrl = result.company.logo
       ? result.company.logo.startsWith("http")
@@ -109,7 +108,8 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const query = (await searchParams) || {};
   const roleQuery = oneParam(query.q);
-  const placeQuery = oneParam(query.place);
+  const rawPlace = oneParam(query.place);
+  const placeQuery = rawPlace === "Worldwide" || rawPlace === "Other locations" ? "" : rawPlace;
   const categoryQuery = oneParam(query.category);
   const workQuery = oneParam(query.work) === "Hybrid" ? "Hybrid" : oneParam(query.work) === "Remote" ? "Remote" : "";
   let result: CompanyFetchResult | null = null;
@@ -154,19 +154,21 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), await viewerTier());
   const roleCards = jobs.map((job) => {
     const card = toPublicJobCard(job);
-    const mode = inferWorkMode(job);
+    const mode = shownWorkMode(job);
     return {
       id: job.id,
       title: card.title,
-      location: card.location,
+      location: cardPlaceLabel(job),
       postedAt: card.postedAt,
       salary: card.salaryLabel,
       href: card.href,
-      place: companyLocationGroup(job),
+      rawLocation: job.location || "",
+      remotePolicy: job.remotePolicy || "",
       work: mode === "Remote" || mode === "Hybrid" ? mode : "",
       category: publicCategoryLabel(job) || "",
     };
   });
+  const pay = companySalarySpan(jobs.map((job) => job.salary || ""));
   const companyName = company.name || "Company";
   const companyWebsite = (company.website || "").trim();
   const companyDescriptionRaw = ((company.longDescription || company.description) || "").trim();
@@ -233,6 +235,9 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                     {jobs.length} live role{jobs.length === 1 ? "" : "s"}
                   </span>
                 </div>
+                {pay.label ? (
+                  <p className="mt-2 text-sm font-semibold tabular-nums text-emerald-700">{pay.label}</p>
+                ) : null}
 
                 <div className="mt-3 space-y-1.5 text-sm text-slate-700">
                   {companyLocation && (

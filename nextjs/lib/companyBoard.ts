@@ -1,8 +1,11 @@
 import { resolveCategoryHub, type CategorySlug } from "./categories";
+import { formatSalaryDisplay } from "./formatSalary";
 import { createCompanySlug } from "./jobs";
 import { isNotCompanyWebsiteHost, chooseDisplayedLogo, isDirectoryLogo, officialWebsiteUrl } from "./companyLogoUrl";
 import { isSourcedJobOrigin } from "./sourcing/origin";
 import { jobMatchesLocationQuery } from "./locationFilter";
+import { parseSalaryFromText, type SalaryPeriod } from "./sourcing/normalization/salary";
+import { shownWorkMode } from "./workMode";
 
 export type BoardCompany = {
   id: string;
@@ -16,6 +19,11 @@ export type BoardCompany = {
   liveRoles: number;
   hubs: CategorySlug[];
   remote: boolean;
+  hybrid: boolean;
+  /** One currency only. Empty when this company has no listed salary. */
+  salaryLabel: string;
+  salaryHigh: number | null;
+  salaryLow: number | null;
   locationsBlob: string;
   remotePolicyBlob: string;
 };
@@ -42,9 +50,20 @@ export const isBoilerplateDescription = (value?: string | null) => {
     t.includes("coming soon") ||
     isStorefrontPromo(t) ||
     isProductPlanBlurb(t) ||
-    isHomepageTagline(t)
+    isHomepageTagline(t) ||
+    isAtsMarketingCopy(t)
   );
 };
+
+/** A default ATS sales blurb is not what the employer does. */
+export function isAtsMarketingCopy(value?: string | null) {
+  const text = (value || "").toLowerCase();
+  if (!text.trim()) return false;
+  if (text.includes("find, nurture, and hire")) return true;
+  const leverPitch = /\blever\b/.test(text) && /\b(recruiting software|book a demo|hiring results)\b/.test(text);
+  const ashbyPitch = /\bashby\b/.test(text) && /\b(all-in-one recruiting|book a demo)\b/.test(text);
+  return leverPitch || ashbyPitch;
+}
 
 /** A short product slogan is not an employer description. A factual sentence stays. */
 export function isHomepageTagline(value?: string | null) {
@@ -140,6 +159,57 @@ export function companyMatchesLocation(company: BoardCompany, query: string): bo
   );
 }
 
+const CURRENCY_PREFIX: Record<string, string> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  CAD: "CA$",
+  AUD: "A$",
+  CHF: "CHF ",
+};
+
+function annualAmount(amount: number, period: SalaryPeriod | null) {
+  if (period === "hour") return amount * 2080;
+  if (period === "day") return amount * 260;
+  if (period === "month") return amount * 12;
+  return amount;
+}
+
+/** The listed range inside the currency that appears most. Other currencies stay out of the label. */
+export function companySalarySpan(texts: Array<string | null | undefined>): { label: string; high: number | null; low: number | null } {
+  const bands: { currency: string; low: number; high: number }[] = [];
+  for (const text of texts) {
+    const parsed = parseSalaryFromText(text || "");
+    const currency = (parsed.salary_currency || "").toUpperCase();
+    const min = parsed.salary_amount_min;
+    const max = parsed.salary_amount_max ?? min;
+    const lo = min ?? max;
+    if (!currency || lo == null || max == null) continue;
+    if (!parsed.salary_period && Math.max(lo, max) < 1000) continue;
+    bands.push({
+      currency,
+      low: annualAmount(Math.min(lo, max), parsed.salary_period),
+      high: annualAmount(Math.max(lo, max), parsed.salary_period),
+    });
+  }
+  if (bands.length === 0) return { label: "", high: null, low: null };
+  const grouped = new Map<string, { currency: string; low: number; high: number }[]>();
+  for (const band of bands) {
+    const list = grouped.get(band.currency) || [];
+    list.push(band);
+    grouped.set(band.currency, list);
+  }
+  const chosen = [...grouped.values()].sort(
+    (a, b) => b.length - a.length || Math.max(...b.map((row) => row.high)) - Math.max(...a.map((row) => row.high)),
+  )[0];
+  const low = Math.min(...chosen.map((row) => row.low));
+  const high = Math.max(...chosen.map((row) => row.high));
+  const prefix = CURRENCY_PREFIX[chosen[0].currency] || `${chosen[0].currency} `;
+  const raw = low === high ? `${prefix}${Math.round(low)} a year` : `${prefix}${Math.round(low)} - ${prefix}${Math.round(high)} a year`;
+  const label = formatSalaryDisplay(raw);
+  return { label: label === "Salary listed" ? "" : label, high, low };
+}
+
 export function addJobToCompany(
   current: BoardCompany | undefined,
   input: {
@@ -155,20 +225,39 @@ export function addJobToCompany(
     jobCategory?: string | null;
     jobLocation?: string | null;
     jobRemotePolicy?: string | null;
+    jobSalary?: string | null;
+    jobDescription?: string | null;
   },
 ): BoardCompany {
   const hub = resolveCategoryHub({ title: input.jobTitle, category: input.jobCategory });
-  const remote = /\bremote\b/i.test(`${input.jobRemotePolicy || ""} ${input.jobLocation || ""}`);
+  const mode = shownWorkMode({
+    title: input.jobTitle,
+    location: input.jobLocation,
+    remotePolicy: input.jobRemotePolicy,
+    description: input.jobDescription,
+  });
+  const salaries = ((current as BoardCompany & { salaryTexts?: string[] } | undefined)?.salaryTexts || []).concat(
+    input.jobSalary ? [input.jobSalary] : [],
+  );
+  const pay = companySalarySpan(salaries);
+  const applyPay = (company: BoardCompany & { salaryTexts?: string[] }) => {
+    company.salaryTexts = salaries;
+    company.salaryLabel = pay.label;
+    company.salaryHigh = pay.high;
+    company.salaryLow = pay.low;
+    if (mode === "Remote") company.remote = true;
+    if (mode === "Hybrid") company.hybrid = true;
+    return company;
+  };
   if (current) {
     current.liveRoles += 1;
     if (hub && !current.hubs.includes(hub.slug)) current.hubs.push(hub.slug);
-    if (remote) current.remote = true;
     current.locationsBlob = `${current.locationsBlob} ${input.jobLocation || ""}`.trim();
     current.remotePolicyBlob = `${current.remotePolicyBlob} ${input.jobRemotePolicy || ""}`.trim();
-    return current;
+    return applyPay(current);
   }
   const desc = isBoilerplateDescription(input.description) ? "" : plainCompanyText(input.description || "");
-  return {
+  return applyPay({
     id: input.id,
     name: input.name,
     slug: input.slug,
@@ -179,10 +268,14 @@ export function addJobToCompany(
     verified: Boolean(input.verified),
     liveRoles: 1,
     hubs: hub ? [hub.slug] : [],
-    remote,
+    remote: false,
+    hybrid: false,
+    salaryLabel: "",
+    salaryHigh: null,
+    salaryLow: null,
     locationsBlob: (input.jobLocation || "").trim(),
     remotePolicyBlob: (input.jobRemotePolicy || "").trim(),
-  };
+  });
 }
 
 export type HiringEmployer = {
