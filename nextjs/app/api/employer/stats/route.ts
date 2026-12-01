@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buildDailyTraffic } from "../../../../lib/jobListingStats";
 import { listingSourceLabel } from "../../../../lib/listingTraffic";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
@@ -39,11 +40,13 @@ export async function GET(request: Request) {
 
   const sourceMap = new Map<string, SourceRow>();
   const jobIds = owned.map((job: { id?: string }) => job.id).filter(Boolean) as string[];
+  const viewTimes: string[] = [];
+  const applyTimes: string[] = [];
   if (jobIds.length > 0) {
     const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
     const { data: logs } = await supabaseAdmin
       .from("audit_logs")
-      .select("action, metadata, job_id")
+      .select("action, metadata, job_id, created_at")
       .in("job_id", jobIds.slice(0, 200))
       .in("action", ["view", "match", "apply_click"])
       .gte("created_at", since);
@@ -51,8 +54,14 @@ export async function GET(request: Request) {
       const metadata = (log.metadata || {}) as { source?: string };
       const source = (metadata.source || "direct").slice(0, 32);
       const row = sourceMap.get(source) || { source, label: listingSourceLabel(source), views: 0, applyClicks: 0 };
-      if (log.action === "view") row.views += 1;
-      else row.applyClicks += 1;
+      const at = typeof log.created_at === "string" ? log.created_at : "";
+      if (log.action === "view") {
+        row.views += 1;
+        if (at) viewTimes.push(at);
+      } else {
+        row.applyClicks += 1;
+        if (at) applyTimes.push(at);
+      }
       sourceMap.set(source, row);
     }
   }
@@ -66,6 +75,7 @@ export async function GET(request: Request) {
       ...totals,
       applyClicks: totals.matches,
       sources,
+      days: buildDailyTraffic(viewTimes, applyTimes, 7),
     },
     { headers: { "Cache-Control": "s-maxage=30, stale-while-revalidate=120" } },
   );

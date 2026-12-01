@@ -12,6 +12,7 @@ import type { StartPackStatus } from "../lib/founding";
 import type { PublicPerson } from "../lib/publicPerson";
 import Link from "next/link";
 import { EMPLOYER_PLAN_DAYS } from "../lib/employerPlans";
+import { applyClickRate, formatApplyClickRate, type DailyTraffic } from "../lib/jobListingStats";
 import JobViewCount from "./JobViewCount";
 import ListingPlanBadge from "./ListingPlanBadge";
 import { companyPackKey, countCompanyPackUsage } from "../lib/listingPlan";
@@ -91,6 +92,41 @@ function EmployerWindowNote({ job }: { job: Job }) {
   return null;
 }
 
+function listingDaysLeft(job: Job): number | null {
+  if (job.origin && job.origin !== "employer") return null;
+  const raw = job.publishedAt
+    ? Date.parse(job.publishedAt)
+    : job.timestamp && job.timestamp > 0
+      ? job.timestamp < 1e12
+        ? job.timestamp * 1000
+        : job.timestamp
+      : NaN;
+  if (!Number.isFinite(raw)) return null;
+  return Math.ceil((raw + EMPLOYER_PLAN_DAYS * 24 * 60 * 60 * 1000 - Date.now()) / (24 * 60 * 60 * 1000));
+}
+
+function VisitChart({ days }: { days: DailyTraffic[] }) {
+  const quiet = days.length === 0 || days.every((day) => day.views === 0 && day.applyClicks === 0);
+  if (quiet) return <p className="text-sm text-slate-500">No visits in the last 7 days.</p>;
+  const width = 560;
+  const height = 112;
+  const max = Math.max(1, ...days.map((day) => day.views));
+  const step = width / Math.max(1, days.length - 1);
+  const points = days.map((day, index) => {
+    const x = index * step;
+    const y = height - 8 - (day.views / max) * (height - 16);
+    return `${x},${y}`;
+  });
+  const line = `M${points.join(" L")}`;
+  const area = `${line} L${width},${height} L0,${height} Z`;
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-28 w-full" role="img" aria-label="Visits over the last 7 days">
+      <path d={area} fill="#e0e7ff" />
+      <path d={line} fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const postedDate = (job: Job) => {
   if (job.timestamp) {
     const label = formatShortPostedDate(job.timestamp);
@@ -119,6 +155,8 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
   const [deskDays, setDeskDays] = useState<SiteDayTraffic[] | null>(null);
   const [deskSubscribers, setDeskSubscribers] = useState<number | null>(null);
   const [deskLoading, setDeskLoading] = useState(false);
+  const [days, setDays] = useState<DailyTraffic[]>([]);
+  const [tab, setTab] = useState<"overview" | "jobs" | "company" | "billing">("overview");
 
   const reload = useCallback(async () => {
     if (!accessToken) return;
@@ -140,6 +178,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
         matches?: number;
         applyClicks?: number;
         sources?: TrafficSource[];
+        days?: DailyTraffic[];
       };
       setStats({
         jobs: data.jobs || 0,
@@ -148,6 +187,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
         applyClicks: data.applyClicks ?? data.matches ?? 0,
         sources: data.sources || [],
       });
+      setDays(Array.isArray(data.days) ? data.days : []);
     }
     if (foundingRes.ok) {
       setFounding((await foundingRes.json()) as FoundingStatus);
@@ -480,6 +520,78 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
     );
   };
 
+  const renderOverviewRow = (job: Job) => {
+    const busy = busyId === job.id;
+    const left = listingDaysLeft(job);
+    const ended = job.status === "archived" || job.status === "closed" || job.status === "paused" || (left != null && left <= 0);
+    const canRenew = job.status === "paused" || job.status === "closed" || job.status === "archived";
+    const canEdit = job.status === "draft" || job.status === "pending_review";
+    const paymentDue =
+      job.status === "draft" &&
+      job.stripePaymentStatus !== "paid" &&
+      job.stripePaymentStatus !== "founding" &&
+      typeof job.plan?.price === "number" &&
+      job.plan.price > 0;
+    const detailOpen = openJobId === job.id;
+    const dayLabel =
+      job.status === "published" && left != null && left > 0
+        ? `${left} ${left === 1 ? "day" : "days"} left`
+        : ended
+          ? "Off the board"
+          : statusLabel(job.status);
+    return (
+      <article key={job.id} className="rounded-xl border border-slate-200 px-3 py-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-semibold text-slate-900">{job.title}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <ListingPlanBadge job={job} packUsedByCompany={packUsedByCompany} />
+              <span>{dayLabel}</span>
+            </div>
+          </div>
+          <div className="shrink-0 text-right text-xs text-slate-500">
+            <div>{job.views || 0} views</div>
+            <div>{job.matches || 0} apply clicks</div>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+          {canEdit ? (
+            <a href={`/post-a-job?jobId=${job.id}`} className="text-indigo-700">
+              Edit job
+            </a>
+          ) : null}
+          {paymentDue ? (
+            <button type="button" disabled={busy} onClick={() => runAction(job, "publish")} className="text-indigo-700 disabled:opacity-50">
+              Continue to payment
+            </button>
+          ) : null}
+          <button type="button" onClick={() => setOpenJobId((current) => (current === job.id ? null : job.id))} className="text-slate-600">
+            {detailOpen ? "Hide performance" : "View performance"}
+          </button>
+          {canRenew ? (
+            <button type="button" disabled={busy} onClick={() => runAction(job, "republish")} className="text-indigo-700 disabled:opacity-50">
+              Renew for 30 days
+            </button>
+          ) : null}
+          {job.status === "published" ? (
+            <a href={`/jobs/${createJobSlug(job)}`} className="text-slate-600">
+              Open listing
+            </a>
+          ) : null}
+        </div>
+        {detailOpen ? (
+          <div className="mt-3 border-t border-slate-100 pt-3">
+            <EmployerListingStats
+              loading={statsLoadingId === job.id}
+              stats={listingStats[job.id] || null}
+              seekers={shortlist.filter((item) => item.jobId === job.id)}
+            />
+          </div>
+        ) : null}
+      </article>
+    );
+  };
+
   const claimCompany = async (companyId: string) => {
     if (!accessToken) return;
     const res = await authFetch(
@@ -513,135 +625,181 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
           />
         </div>
       ) : null}
-      <div className="flex items-center justify-between gap-3 mb-5">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900 tracking-tight">Your jobs</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {activeCount} live · {summary.total ?? myJobs.length} total
-          </p>
-        </div>
-        <button
-          onClick={onPostJob}
-          className="h-10 px-4 rounded-xl bg-indigo-600 text-white text-sm font-medium"
-        >
-          Post a job
-        </button>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 mb-5">
-        {[
-          { label: "Live", value: activeCount },
-          { label: "Views", value: stats.views || 0 },
-          { label: "Applies", value: stats.applyClicks || stats.matches || 0 },
-        ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-slate-200 bg-white px-3 py-3">
-            <div className="text-[11px] uppercase tracking-wide text-slate-400">{item.label}</div>
-            <div className="text-lg font-semibold text-slate-900 mt-0.5">{item.value}</div>
+      <div className="rounded-2xl border border-slate-200 bg-white">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">CareersPal</p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">Hiring overview</h1>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {activeCount} live · {summary.total ?? myJobs.length} total. Visits are people who opened a listing here.
+            </p>
           </div>
-        ))}
-      </div>
-
-      {founding?.enabled && (
-        <div className="mb-4">
-          <StartPackMeter status={founding} />
+          <button onClick={onPostJob} className="h-9 shrink-0 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white">
+            Post a job
+          </button>
         </div>
-      )}
-
-      {shortlist.length > 0 ? (
-        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-slate-900">Suggested seekers</p>
-            <Link href="/people" className="text-sm font-medium text-indigo-600">
-              People
-            </Link>
-          </div>
-          <ul className="mt-3 space-y-2">
-            {shortlist.slice(0, 3).map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-slate-900 truncate">{item.person?.name || "Seeker"}</div>
-                  <div className="text-xs text-slate-500 truncate">{item.jobTitle}</div>
-                </div>
-                {item.person?.token ? (
-                  <Link href={`/p/${item.person.token}`} className="text-xs font-medium text-indigo-600">
-                    Open
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+        <div className="flex gap-4 overflow-x-auto border-b border-slate-100 px-4">
+          {(
+            [
+              ["overview", "Overview"],
+              ["jobs", "My jobs"],
+              ["company", "Company profile"],
+              ["billing", "Billing"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`h-10 border-b-2 text-sm font-medium ${tab === id ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500"}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      ) : null}
-
-      {message && (
-        <div
-          className={`mb-4 rounded-lg border px-3 py-2 text-sm ${
-            messageTone === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"
-          }`}
-        >
-          {message}
-        </div>
-      )}
-
-      <details className="mb-5 rounded-lg border border-slate-200 bg-white">
-        <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium text-slate-700">Request access to a company</summary>
-        <div className="px-4 pb-4">
-          <p className="text-sm text-slate-500">
-            Search a company already on CareersPal. An admin confirms you can post under that profile. Payment stays closed until then.
-          </p>
-          <input
-            value={claimQuery}
-            onChange={(event) => setClaimQuery(event.target.value)}
-            placeholder="Search company name"
-            className="cp-field mt-3 w-full rounded-lg px-3 py-2 text-sm"
-          />
-          {claimHits.length > 0 && (
-            <div className="mt-2 space-y-1">
-              {claimHits.map((hit) => (
-                <div key={hit.id} className="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-slate-900 truncate">{hit.name}</div>
-                    <div className="text-xs text-slate-400">
-                      {hit.owned ? "Already yours" : "Listed"}
-                    </div>
+        <div className="px-4 py-4">
+          {tab === "overview" ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                {[
+                  { label: "Active jobs", value: String(activeCount) },
+                  { label: "Job views", value: String(stats.views || 0) },
+                  { label: "Apply clicks", value: String(stats.applyClicks || 0) },
+                  { label: "Click-through", value: formatApplyClickRate(applyClickRate(stats.views || 0, stats.applyClicks || 0)) },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-slate-200 px-3 py-3">
+                    <div className="text-[11px] uppercase tracking-wide text-slate-400">{item.label}</div>
+                    <div className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{item.value}</div>
                   </div>
-                  <button
-                    disabled={Boolean(hit.owned)}
-                    onClick={() => claimCompany(hit.id)}
-                    className="h-8 px-3 rounded-lg bg-slate-900 text-white text-xs font-medium disabled:opacity-40"
-                  >
-                    Request access
-                  </button>
+                ))}
+              </div>
+              <div>
+                <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
+                  <span>Last 7 days</span>
+                  <span>Today</span>
                 </div>
-              ))}
+                <VisitChart days={days} />
+                <p className="mt-1 text-[11px] text-slate-400">Visits to your listings. Apply clicks stay in the counts above.</p>
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Your job listings</h2>
+                <div className="mt-2 space-y-2">
+                  {myJobs.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-500">No listings yet.</p>
+                  ) : (
+                    myJobs.map((job) => renderOverviewRow(job))
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {message && (
+            <div
+              className={`mb-4 rounded-lg border px-3 py-2 text-sm ${
+                messageTone === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"
+              }`}
+            >
+              {message}
             </div>
           )}
-        </div>
-      </details>
 
-      <div className="space-y-3">
-        {myJobs.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center">
-            <p className="text-slate-900 font-medium">No listings yet</p>
-            <button onClick={onPostJob} className="mt-4 h-10 px-4 rounded-xl bg-indigo-600 text-white text-sm font-medium">
-              Post a job
-            </button>
-          </div>
-        ) : (
-          newestJobs.map((job) => renderJobCard(job))
-        )}
-        {olderJobs.length > 0 ? (
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowOlderJobs((prev) => !prev)}
-              className="w-full h-11 rounded-2xl border border-slate-200 bg-white text-sm font-medium text-slate-700"
-            >
-              {showOlderJobs ? "Hide older listings" : `Older listings (${olderJobs.length})`}
-            </button>
-            {showOlderJobs ? <div className="mt-3 space-y-3">{olderJobs.map((job) => renderJobCard(job))}</div> : null}
-          </div>
-        ) : null}
+          {tab === "jobs" ? (
+            <div className="space-y-3">
+              {myJobs.length === 0 ? (
+                <div className="px-2 py-8 text-center">
+                  <p className="font-medium text-slate-900">No listings yet</p>
+                  <button onClick={onPostJob} className="mt-4 h-10 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white">
+                    Post a job
+                  </button>
+                </div>
+              ) : (
+                newestJobs.map((job) => renderJobCard(job))
+              )}
+              {olderJobs.length > 0 ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowOlderJobs((prev) => !prev)}
+                    className="h-11 w-full rounded-xl border border-slate-200 text-sm font-medium text-slate-700"
+                  >
+                    {showOlderJobs ? "Hide older listings" : `Older listings (${olderJobs.length})`}
+                  </button>
+                  {showOlderJobs ? <div className="mt-3 space-y-3">{olderJobs.map((job) => renderJobCard(job))}</div> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {tab === "company" ? (
+            <div>
+              <p className="text-sm text-slate-600">
+                Search a company already on CareersPal. An admin confirms you can post under that profile. Payment stays closed until then.
+              </p>
+              <input
+                value={claimQuery}
+                onChange={(event) => setClaimQuery(event.target.value)}
+                placeholder="Search company name"
+                className="cp-field mt-3 w-full rounded-lg px-3 py-2 text-sm"
+              />
+              {claimHits.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {claimHits.map((hit) => (
+                    <div key={hit.id} className="flex items-center justify-between gap-3 border-b border-slate-100 py-2 last:border-0">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium text-slate-900">{hit.name}</div>
+                        <div className="text-xs text-slate-400">{hit.owned ? "Already yours" : "Listed"}</div>
+                      </div>
+                      <button
+                        disabled={Boolean(hit.owned)}
+                        onClick={() => claimCompany(hit.id)}
+                        className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-medium text-white disabled:opacity-40"
+                      >
+                        Request access
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {shortlist.length > 0 ? (
+                <div className="mt-5 border-t border-slate-100 pt-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium text-slate-900">Suggested seekers</p>
+                    <Link href="/people" className="text-sm font-medium text-indigo-600">
+                      People
+                    </Link>
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {shortlist.slice(0, 3).map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-slate-900">{item.person?.name || "Seeker"}</div>
+                          <div className="truncate text-xs text-slate-500">{item.jobTitle}</div>
+                        </div>
+                        {item.person?.token ? (
+                          <Link href={`/p/${item.person.token}`} className="text-xs font-medium text-indigo-600">
+                            Open
+                          </Link>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {tab === "billing" ? (
+            <div className="space-y-3 text-sm text-slate-700">
+              {founding?.enabled ? <StartPackMeter status={founding} /> : null}
+              <p>A listing stays on the board for 30 days. Renew is Standard, $79, then review.</p>
+              <p>Featured and Elite are chosen when you post. Renew does not change that plan.</p>
+              <Link href="/pricing" className="inline-flex text-sm font-medium text-indigo-700">
+                Pricing
+              </Link>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );
