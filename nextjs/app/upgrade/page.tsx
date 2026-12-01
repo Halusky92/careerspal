@@ -6,6 +6,7 @@ import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
 import { trackFunnel } from "../../lib/funnelTrack";
 import { BOARD_PREMIUM_PRICE } from "../../lib/boardAccess";
+import { primaryPress } from "../../lib/sitePress";
 
 const EXAMPLES = [
   {
@@ -132,7 +133,8 @@ export default function UpgradePage() {
       type="button"
       disabled={busy || loading || open !== true}
       onClick={() => void startCheckout()}
-      className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+      className={`inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`}
+      aria-busy={busy}
     >
       {busy ? "Redirecting…" : "Unlock Premium"}
     </button>

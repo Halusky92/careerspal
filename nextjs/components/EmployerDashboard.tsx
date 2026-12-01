@@ -7,6 +7,7 @@ import { formatJobSalary } from "../lib/formatSalary";
 import { formatShortPostedDate } from "../lib/formatPosted";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
+import { primaryPress, quietPress } from "../lib/sitePress";
 import StartPackMeter from "./StartPackMeter";
 import type { StartPackStatus } from "../lib/founding";
 import type { PublicPerson } from "../lib/publicPerson";
@@ -415,7 +416,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
       job.plan.price > 0;
     const canEdit = job.status === "draft" || job.status === "pending_review";
     const canClose = job.status === "published" || job.status === "paused" || job.status === "pending_review";
-    const btn = "h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 disabled:opacity-50";
+    const btn = `h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 ${quietPress}`;
     const detailOpen = openJobId === job.id;
     const toggleDetail = () => setOpenJobId((current) => (current === job.id ? null : job.id));
     return (
@@ -462,7 +463,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               type="button"
               disabled={busy}
               onClick={() => runAction(job, "publish")}
-              className="h-9 px-3 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50"
+              className="h-9 px-3 rounded-lg bg-emerald-600 text-xs font-medium text-white transition-colors duration-200 ease-out hover:bg-emerald-700 active:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {paymentDue ? "Continue to payment" : "Submit for review"}
             </button>
@@ -494,7 +495,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
             </button>
           ) : null}
           {(job.status === "paused" || job.status === "closed" || job.status === "archived") ? (
-            <button type="button" disabled={busy} onClick={() => runAction(job, "republish")} className="h-9 px-3 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => runAction(job, "republish")} className="h-9 px-3 rounded-lg bg-emerald-600 text-xs font-medium text-white transition-colors duration-200 ease-out hover:bg-emerald-700 active:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
               Renew
             </button>
           ) : null}
@@ -635,7 +636,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               <button
                 disabled={Boolean(hit.owned)}
                 onClick={() => claimCompany(hit.id)}
-                className="h-8 shrink-0 rounded-full bg-indigo-600 px-3 text-xs font-semibold text-white disabled:opacity-40"
+                className={`h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${primaryPress}`}
               >
                 {hit.owned ? "Yours" : "Claim profile"}
               </button>
@@ -668,7 +669,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               {activeCount} live · {summary.total ?? myJobs.length} total. Visits are people who opened a listing here.
             </p>
           </div>
-          <button onClick={onPostJob} className="h-9 shrink-0 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white">
+          <button onClick={onPostJob} className={`h-9 shrink-0 rounded-lg px-3 text-sm font-medium ${primaryPress}`}>
             Post a job
           </button>
         </div>
@@ -744,7 +745,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               {myJobs.length === 0 ? (
                 <div className="px-2 py-8 text-center">
                   <p className="font-medium text-slate-900">No listings yet</p>
-                  <button onClick={onPostJob} className="mt-4 h-10 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white">
+                  <button onClick={onPostJob} className={`mt-4 h-10 rounded-xl px-4 text-sm font-medium ${primaryPress}`}>
                     Post a job
                   </button>
                 </div>
@@ -756,7 +757,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
                   <button
                     type="button"
                     onClick={() => setShowOlderJobs((prev) => !prev)}
-                    className="h-11 w-full rounded-xl border border-slate-200 text-sm font-medium text-slate-700"
+                    className={`h-11 w-full rounded-xl border border-slate-200 text-sm font-medium text-slate-700 ${quietPress}`}
                   >
                     {showOlderJobs ? "Hide older listings" : `Older listings (${olderJobs.length})`}
                   </button>
