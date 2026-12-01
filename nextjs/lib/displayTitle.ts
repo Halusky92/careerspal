@@ -39,7 +39,7 @@ const TOKEN_CASE: Record<string, string> = {
 
 const SMALL = new Set(["and", "or", "of", "the", "a", "an", "to", "for", "in", "on", "at", "vs", "per"]);
 
-const fixToken = (token: string, index: number) => {
+const fixToken = (token: string, index: number): string => {
   if (token.includes("-")) {
     const parts = token.split("-");
     if (parts.length > 1) {
