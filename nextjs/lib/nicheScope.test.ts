@@ -39,6 +39,7 @@ test("software testing, trading, recruiting, and finance titles stay out", () =>
 
 test("a clinical title or customer success role does not pass on the word operations", () => {
   assert.equal(isOnNicheJob({ title: "Clinical Product & Operations Lead Pharmacist" }), false);
+  assert.equal(isOnNicheJob({ title: "Multi-State ABA Operations Manager" }), false);
   assert.equal(isOnNicheJob({ title: "Enterprise Customer Success/Operations Specialist" }), false);
   assert.equal(isOnNicheJob({ title: "Customer Success Operations Manager" }), true);
 });
