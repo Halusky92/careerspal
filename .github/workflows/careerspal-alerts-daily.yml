@@ -2,12 +2,13 @@ name: CareersPal - Daily alerts
 
 on:
   schedule:
-    # Catch-up at 08:00 UTC. Premium also goes out at the end of each nightly search.
+    # 03:30 Europe/Bratislava. Premium also goes out at the end of each nightly search.
     # Account and guest alerts go out Tuesday and Friday, after a role is public.
     # Required GitHub Action secrets:
     #   CAREERSPAL_ALERTS_URL = https://www.careerspal.com/api/alerts/daily
     #   CAREERSPAL_ALERTS_CRON_SECRET = same value as Vercel env CRON_SECRET
-    - cron: "0 8 * * *"
+    - cron: "30 3 * * *"
+      timezone: "Europe/Bratislava"
   workflow_dispatch: {}
 
 jobs:
