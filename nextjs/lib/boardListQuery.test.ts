@@ -92,25 +92,25 @@ test("paging reads the whole board, not the first page", () => {
   }
 });
 
-test("a role added today stays above an older arrival with a newer source date", () => {
-  const today = role({
-    id: "today",
+test("an older posting added today does not lead a newer card date", () => {
+  const addedToday = role({
+    id: "added-today",
     publishedAt: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
     timestamp: Date.parse("2026-10-20T00:00:00.000Z"),
   });
-  const earlier = role({
-    id: "earlier",
+  const postedRecently = role({
+    id: "posted-recently",
     publishedAt: new Date(now - 4 * 24 * 60 * 60 * 1000).toISOString(),
-    timestamp: Date.parse("2026-11-16T00:00:00.000Z"),
+    timestamp: Date.parse("2026-11-22T00:00:00.000Z"),
     matchScore: 90,
   });
-  const quiet = role({
-    id: "quiet",
+  const olderCard = role({
+    id: "older-card",
     publishedAt: new Date(now - 20 * 24 * 60 * 60 * 1000).toISOString(),
-    timestamp: Date.parse("2026-11-18T00:00:00.000Z"),
+    timestamp: Date.parse("2026-11-10T00:00:00.000Z"),
   });
-  const sorted = filterAndSortBoard([quiet, earlier, today], EMPTY_BOARD_FILTERS, now);
-  assert.deepEqual(sorted.map((job) => job.id), ["today", "earlier", "quiet"]);
+  const sorted = filterAndSortBoard([olderCard, postedRecently, addedToday], EMPTY_BOARD_FILTERS, now);
+  assert.deepEqual(sorted.map((job) => job.id), ["posted-recently", "older-card", "added-today"]);
 });
 
 test("early access stays off the public page and on Premium", () => {

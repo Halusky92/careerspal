@@ -5,14 +5,18 @@ import { isEarlyAccessListing, isNewListing, isPriorityListing, listingAgeBadge,
 
 const now = Date.parse("2026-11-16T12:00:00.000Z");
 
-test("a role published today is premium-only and stays priority for a week", () => {
-  const job = { publishedAt: "2026-11-16T02:00:00.000Z", timestamp: Date.parse("2026-11-01T00:00:00.000Z") };
+test("a role published today is premium-only and a current card date stays priority", () => {
+  const job = { publishedAt: "2026-11-16T02:00:00.000Z", timestamp: Date.parse("2026-11-16T02:00:00.000Z") };
   assert.equal(isEarlyAccessListing(job, now), true);
-  assert.equal(isNewListing(job, now), false);
+  assert.equal(isNewListing(job, now), true);
   assert.equal(isPriorityListing(job, now), true);
   assert.equal(listingsForViewer([job], "guest", now).length, 0);
   assert.equal(listingsForViewer([job], "registered", now).length, 0);
   assert.equal(listingsForViewer([job], "paid", now).length, 1);
+  const stale = { publishedAt: "2026-11-16T02:00:00.000Z", timestamp: Date.parse("2026-11-01T00:00:00.000Z") };
+  assert.equal(isEarlyAccessListing(stale, now), true);
+  assert.equal(isPriorityListing(stale, now), false);
+  assert.equal(listingsForViewer([stale], "paid", now).length, 1);
 });
 
 test("after 24 hours the role is public and still marked new", () => {
@@ -32,13 +36,15 @@ test("the new mark ends after three days and the sort boost lasts seven", () => 
   assert.equal(isPriorityListing(sortOnly, now), true);
 });
 
-test("a role that landed today leads the week even when the source date is older", () => {
-  const today = { publishedAt: "2026-11-16T10:00:00.000Z", timestamp: Date.parse("2026-10-20T00:00:00.000Z") };
-  const earlier = { publishedAt: "2026-11-13T10:00:00.000Z", timestamp: Date.parse("2026-11-16T00:00:00.000Z") };
-  assert.equal(isEarlyAccessListing(today, now), true);
-  assert.equal(isNewListing(today, now), false);
-  assert.ok((relevanceLead(earlier, today, now) ?? 0) > 0);
-  assert.equal(relevanceLead(today, earlier, now), -1 * (relevanceLead(earlier, today, now) ?? 0));
+test("the date on the card leads, even when an older posting was added today", () => {
+  const addedToday = { publishedAt: "2026-11-16T10:00:00.000Z", timestamp: Date.parse("2026-10-20T00:00:00.000Z") };
+  const postedToday = { publishedAt: "2026-11-13T10:00:00.000Z", timestamp: Date.parse("2026-11-16T00:00:00.000Z") };
+  assert.equal(isEarlyAccessListing(addedToday, now), true);
+  assert.equal(isNewListing(addedToday, now), false);
+  assert.equal(isPriorityListing(addedToday, now), false);
+  assert.equal(isPriorityListing(postedToday, now), true);
+  assert.ok((relevanceLead(addedToday, postedToday, now) ?? 0) > 0);
+  assert.equal(relevanceLead(postedToday, addedToday, now), -1 * (relevanceLead(addedToday, postedToday, now) ?? 0));
 });
 
 test("an older source date does not stay New after the role is added to the board", () => {
