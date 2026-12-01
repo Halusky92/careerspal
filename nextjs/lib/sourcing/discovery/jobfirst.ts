@@ -4,7 +4,7 @@ import { validateSourceUrl } from "../validator";
 import type { DiscoveryReview } from "./review";
 
 /** Daily discovery cron in Europe/Bratislava. The workflow owns the timezone. */
-export const DISCOVERY_CADENCE = "5 1 * * *";
+export const DISCOVERY_CADENCE = "30 3 * * *";
 export const DAILY_SEARCH_CAP = 30;
 export const MONTHLY_SEARCH_CAP = 900;
 export const BOARDS_PER_GROUP = 4;

@@ -24,7 +24,7 @@ Pipeline endpoints:
 
 ### Production cron
 
-GitHub Actions runs discovery at 01:05 Europe/Bratislava. At 01:30 the same queue starts board refresh, then salary enrichment, then stale-job closing, in that order inside one run. `queue: max` keeps a waiting run instead of replacing it. Vercel does not schedule them. The Greenhouse route still accepts one board per direct call.
+GitHub Actions refreshes existing boards at 00:30, 01:30 and 02:30 Europe/Bratislava. Each run still does salary enrichment and stale-job closing afterwards. Discovery runs at 03:30 on the same queue. `queue: max` keeps a waiting run instead of replacing it. Vercel does not schedule them. The Greenhouse route still accepts one board per direct call.
 
 1) In Vercel project env (Production), set:
 - `SOURCING_CRON_SECRET` to a random string
