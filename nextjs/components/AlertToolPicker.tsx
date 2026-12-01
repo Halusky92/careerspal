@@ -3,13 +3,15 @@ import { POSTING_TOOLS, toggleTool } from "../lib/postingTools";
 export default function AlertToolPicker({
   selected,
   onChange,
+  label = "Tools on the role",
 }: {
   selected: string[];
   onChange: (next: string[]) => void;
+  label?: string;
 }) {
   return (
     <div>
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Tools on the role</span>
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {POSTING_TOOLS.map((tool) => {
           const active = selected.some((item) => item.toLowerCase() === tool.toLowerCase());

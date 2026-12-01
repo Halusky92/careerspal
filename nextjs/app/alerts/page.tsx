@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${baseUrl}/alerts`;
   const title = "Job alerts — CareersPal";
   const description =
-    "Get fresh Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff openings by email. Stay in the loop.";
+    "Tuesday and Friday email for Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. No account required.";
 
   return {
     title,
@@ -33,8 +33,8 @@ export default async function AlertsPage({ searchParams }: PageProps) {
   const subscriberCount = await getPublicSubscriberCount();
 
   return (
-    <div className="bg-[#F8F9FD] pb-4">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-4">
+    <div className="bg-[#F8F9FD] pb-12">
+      <div className="mx-auto max-w-2xl px-4 pt-8 sm:px-6">
         <AlertsClient initialCategory={initialCategory} subscriberCount={subscriberCount} />
       </div>
     </div>
