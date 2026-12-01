@@ -77,6 +77,7 @@ const TITLE_FALSE_FRIENDS = [
   /\bproduction operations\b/i,
   /\bclinical operations\b/i,
   /\bclinical\b/i,
+  /\baba operations\b/i,
   /\bpharmac(?:ist|y)\b/i,
   /\bphysician\b/i,
   /\bnurs(?:e|ing)\b/i,
