@@ -1,6 +1,6 @@
 name: CareersPal - Greenhouse daily pipeline
 
-# 01:30, 03:00 and 04:30 Europe/Bratislava. Each run refreshes at most 20 unfinished boards, then salary.
+# 00:30, 01:30 and 02:30 Europe/Bratislava. Each run refreshes at most 20 unfinished boards, then salary.
 # After the search alerts, a separate logo pass retries any published company that is still missing a logo or site.
 # A new Ashby company is also read at publish time: the logo above the posting and the site that logo opens. Greenhouse still uses a site already stored or written once on the board. Names are not turned into domains.
 # A board already fetched on this Bratislava day is not fetched again. An empty queue returns immediately.
@@ -8,11 +8,11 @@ name: CareersPal - Greenhouse daily pipeline
 # queue: max waits behind discovery instead of overlapping it. Discovery does not start from this workflow.
 on:
   schedule:
+    - cron: "30 0 * * *"
+      timezone: "Europe/Bratislava"
     - cron: "30 1 * * *"
       timezone: "Europe/Bratislava"
-    - cron: "0 3 * * *"
-      timezone: "Europe/Bratislava"
-    - cron: "30 4 * * *"
+    - cron: "30 2 * * *"
       timezone: "Europe/Bratislava"
   workflow_dispatch:
     inputs:
