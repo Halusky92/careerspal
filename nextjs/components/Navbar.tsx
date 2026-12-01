@@ -214,7 +214,6 @@ const Navbar: React.FC = () => {
     { label: "Career dashboard", href: "/account", icon: "dashboard" },
     { label: "Saved jobs", href: "/account?tab=saved", icon: "saved" },
     { label: "Job alerts", href: "/account?tab=alerts", icon: "alerts" },
-    { label: "My profile", href: "/account?tab=profile", icon: "profile" },
   ];
   const employerLinks = canHire ? [{ label: "Employer dashboard", href: "/dashboard/employer", icon: "listings" }] : [];
   const adminLinks =
@@ -366,6 +365,10 @@ const Navbar: React.FC = () => {
                         </>
                       ) : null}
                       <div className="mt-2 border-t border-slate-100 pt-1">
+                        <Link href="/account?tab=profile" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
+                          <span className="text-slate-400"><NavIcon name="profile" /></span>
+                          Profile
+                        </Link>
                         <Link href="/account?tab=settings" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
                           <span className="text-slate-400"><NavIcon name="settings" /></span>
                           Settings
@@ -496,6 +499,10 @@ const Navbar: React.FC = () => {
                   ))}
                 </>
               ) : null}
+              <Link href="/account?tab=profile" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
+                <span className="text-slate-400"><NavIcon name="profile" /></span>
+                Profile
+              </Link>
               <Link href="/account?tab=settings" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
                 <span className="text-slate-400"><NavIcon name="settings" /></span>
                 Settings

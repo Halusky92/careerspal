@@ -486,6 +486,7 @@ const AccountPageInner = () => {
     { id: "saved", label: "Saved jobs" },
     { id: "alerts", label: "Job alerts" },
     { id: "profile", label: "Profile" },
+    { id: "settings", label: "Settings" },
   ];
 
   return (
