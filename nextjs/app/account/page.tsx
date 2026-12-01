@@ -818,127 +818,138 @@ const AccountPageInner = () => {
               )}
 
               {tab === "alerts" && (
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                    <p className="text-sm font-medium text-slate-900">Get new jobs by email</p>
-                    <p className="text-sm text-slate-600">
-                      {seesPremium(user)
-                        ? "An email after each search for this category, salary floor, and stored tools, including roles from the first 24 hours."
-                        : "Tuesday and Friday for this category, salary floor, and stored tools, after a role is public. The same search goes out after each search on Premium."}
-                    </p>
-                    <AlertCategoryPicker
-                      selected={parseAlertQuery(alertQuery)}
-                      onChange={(next) => setAlertQuery(serializeAlertQuery(next))}
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <label className="block">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Minimum salary</span>
-                        <select
-                          value={alertMinSalary}
-                          onChange={(event) => setAlertMinSalary(Number(event.target.value))}
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
-                        >
-                          {ALERT_MIN_SALARIES.map((amount) => (
-                            <option key={amount} value={amount}>
-                              {amount === 0 ? "Any listed salary" : `$${Math.round(amount / 1000)}k+ a year`}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="block">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Region</span>
-                        <select
-                          value={alertRegion}
-                          onChange={(event) => setAlertRegion(event.target.value as AlertRegion)}
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
-                        >
-                          {ALERT_REGIONS.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="block">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Work mode</span>
-                        <select
-                          value={alertWorkMode}
-                          onChange={(event) => setAlertWorkMode(event.target.value as AlertWorkMode)}
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
-                        >
-                          {ALERT_WORK_MODES.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <AlertToolPicker selected={alertTools} onChange={setAlertTools} />
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={handleSaveAlert}
-                        disabled={alertBusy}
-                        className="h-9 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium disabled:opacity-50"
-                      >
-                        {alertBusy ? "Saving…" : subscriber ? "Update alert" : "Turn on alerts"}
-                      </button>
-                      {subscriber && (
-                        <button
-                          type="button"
-                          onClick={handleStopEmail}
-                          disabled={alertBusy}
-                          className="h-9 px-4 rounded-lg border border-slate-200 text-sm font-medium text-slate-700"
-                        >
-                          Stop email alerts
-                        </button>
-                      )}
-                    </div>
-                    <label className="flex items-start gap-2 text-sm text-slate-700">
-                      <input
-                        type="checkbox"
-                        className="mt-1"
-                        checked={newsletterOptIn}
-                        onChange={async (event) => {
-                          const next = event.target.checked;
-                          setNewsletterOptIn(next);
-                          await authFetch(
-                            "/api/account",
-                            {
-                              method: "PATCH",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ newsletterOptIn: next }),
-                            },
-                            accessToken,
-                          );
-                        }}
-                      />
-                      <span>Weekly newsletter of live roles. Off until you tick this.</span>
-                    </label>
-                    {alertMsg && <p className="text-sm text-slate-600">{alertMsg}</p>}
-                    {subscriber && (
-                      <p className="text-xs text-slate-500">
-                        Sending to {subscriber.email} · {alertPrefsLabel(parseAlertPrefs(subscriber.preference))}
-                      </p>
-                    )}
+                <div className="space-y-5">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">Email alerts</p>
+                    <p className="mt-1 text-base font-semibold text-slate-950">New roles by email</p>
+                    <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+                      <li className="flex items-start gap-2">
+                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white" aria-hidden>
+                          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
+                            <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </span>
+                        <span>
+                          {seesPremium(user)
+                            ? "An email after each search, including the first 24 hours."
+                            : "Tuesday and Friday, after a role is public."}
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white" aria-hidden>
+                          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
+                            <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </span>
+                        <span>{user?.email ? `Goes to ${user.email}.` : "Uses the email on this account."}</span>
+                      </li>
+                    </ul>
                   </div>
-                  {alerts.length > 0 && (
-                    <div className="space-y-2">
-                      {alerts.map((row) => (
-                        <div key={row.id} className="rounded-xl border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
-                          <p className="text-sm text-slate-800 truncate">{savedSearchLabel(row.query)}</p>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAlert(row.id)}
-                            className="text-xs text-slate-500 hover:text-red-600 shrink-0"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))}
+
+                  <AlertCategoryPicker
+                    selected={parseAlertQuery(alertQuery)}
+                    onChange={(next) => setAlertQuery(serializeAlertQuery(next))}
+                  />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="block">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Minimum salary</span>
+                      <select
+                        value={alertMinSalary}
+                        onChange={(event) => setAlertMinSalary(Number(event.target.value))}
+                        className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                      >
+                        {ALERT_MIN_SALARIES.map((amount) => (
+                          <option key={amount} value={amount}>
+                            {amount === 0 ? "Any listed salary" : `$${Math.round(amount / 1000)}k+ a year`}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Region</span>
+                      <select
+                        value={alertRegion}
+                        onChange={(event) => setAlertRegion(event.target.value as AlertRegion)}
+                        className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                      >
+                        {ALERT_REGIONS.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Work mode</span>
+                      <select
+                        value={alertWorkMode}
+                        onChange={(event) => setAlertWorkMode(event.target.value as AlertWorkMode)}
+                        className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                      >
+                        {ALERT_WORK_MODES.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <AlertToolPicker selected={alertTools} onChange={setAlertTools} label="Tools, optional" />
+                  <button
+                    type="button"
+                    onClick={handleSaveAlert}
+                    disabled={alertBusy}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  >
+                    {alertBusy ? "Saving…" : subscriber ? "Save alert" : "Turn on alerts"}
+                  </button>
+                  {alertMsg ? <p className="text-sm text-slate-600">{alertMsg}</p> : null}
+                  {subscriber ? (
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <p className="min-w-0 truncate text-slate-500">{alertPrefsLabel(parseAlertPrefs(subscriber.preference))}</p>
+                      <button type="button" onClick={handleStopEmail} disabled={alertBusy} className="shrink-0 text-slate-500 hover:text-rose-600">
+                        Stop
+                      </button>
                     </div>
-                  )}
+                  ) : null}
+
+                  {alerts.length > 0 ? (
+                    <div className="border-t border-slate-100 pt-4">
+                      <p className="text-sm font-medium text-slate-900">Saved searches</p>
+                      <div className="mt-2 divide-y divide-slate-100">
+                        {alerts.map((row) => (
+                          <div key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                            <p className="min-w-0 truncate text-sm text-slate-800">{savedSearchLabel(row.query)}</p>
+                            <button type="button" onClick={() => handleDeleteAlert(row.id)} className="shrink-0 text-xs text-slate-500 hover:text-rose-600">
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <label className="flex items-start gap-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={newsletterOptIn}
+                      onChange={async (event) => {
+                        const next = event.target.checked;
+                        setNewsletterOptIn(next);
+                        await authFetch(
+                          "/api/account",
+                          {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ newsletterOptIn: next }),
+                          },
+                          accessToken,
+                        );
+                      }}
+                    />
+                    <span>Weekly newsletter of live roles. Off until you tick this.</span>
+                  </label>
                 </div>
               )}
 
