@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${baseUrl}/alerts`;
   const title = "Job alerts — CareersPal";
   const description =
-    "Tuesday and Friday email for RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff roles. No account required.";
+    "Tuesday and Friday email for Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. No account required.";
 
   return {
     title,

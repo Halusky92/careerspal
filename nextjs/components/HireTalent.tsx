@@ -24,7 +24,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
             A listing on the board. Your apply link.
           </h1>
           <p className="mt-3 text-[15px] sm:text-base text-indigo-50 max-w-lg mx-auto leading-relaxed">
-            RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff. Candidates apply on your ATS or careers page.
+            Ops, Systems, Automation, RevOps, Product Ops, Chief of Staff. Candidates apply on your ATS or careers page.
           </p>
 
           <ol className="mt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-sm font-semibold">
