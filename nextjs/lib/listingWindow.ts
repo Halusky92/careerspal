@@ -15,6 +15,7 @@ type Stamp = {
   createdAt?: string | null;
   published_at?: string | null;
   created_at?: string | null;
+  origin?: string | null;
 };
 
 function instantMs(value?: string | number | null): number | null {
@@ -40,6 +41,7 @@ export function listedAtMs(job: Stamp): number | null {
 }
 
 export function isEarlyAccessListing(job: Stamp, now = Date.now()): boolean {
+  if ((job.origin || "") === "employer") return false;
   const seen = listedAtMs(job);
   if (seen == null) return false;
   return now - seen < EARLY_ACCESS_MS;

@@ -28,9 +28,32 @@ export function employerMayManageJob(input: {
   profileId: string;
   linkedToSourcing: boolean;
 }) {
+  if ((input.origin || "") === "employer") {
+    if (input.createdBy !== input.profileId) return "forbidden" as const;
+    return "ok" as const;
+  }
   if (input.linkedToSourcing || isSourcedJobOrigin(input.origin)) return "sourced" as const;
   if (input.createdBy !== input.profileId) return "forbidden" as const;
   return "ok" as const;
+}
+
+/** A published sourced role becomes a company listing when the claim is approved. */
+export function shouldAdoptSourcedListing(
+  job: { status?: string | null; origin?: string | null; companyId?: string | null },
+  companyId: string,
+) {
+  if (!companyId || job.companyId !== companyId) return false;
+  if (job.status !== "published") return false;
+  return isSourcedJobOrigin(job.origin);
+}
+
+/** The public 30-day window starts at approval. The card date starts then too. */
+export function adoptSourcedListingPatch(now: Date) {
+  return {
+    origin: "employer" as const,
+    timestamp: now.getTime(),
+    published_at: now.toISOString(),
+  };
 }
 
 export type AccessRequestDecision =
