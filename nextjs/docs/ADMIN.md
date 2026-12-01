@@ -24,7 +24,7 @@ Pipeline endpoints:
 
 ### Production cron
 
-GitHub Actions refreshes existing boards at 00:30, 01:30 and 02:30 Europe/Bratislava. Each run still does salary enrichment and stale-job closing afterwards. Discovery runs at 03:30 on the same queue. `queue: max` keeps a waiting run instead of replacing it. Vercel does not schedule them. The Greenhouse route still accepts one board per direct call.
+GitHub Actions refreshes existing boards at 00:30, 01:30 and 02:30 Europe/Bratislava. Each run still does salary enrichment and stale-job closing afterwards. Discovery runs at 03:00 on the same queue. Daily alerts run at 03:30. `queue: max` keeps a waiting run instead of replacing it. Vercel does not schedule them. The Greenhouse route still accepts one board per direct call.
 
 1) In Vercel project env (Production), set:
 - `SOURCING_CRON_SECRET` to a random string
@@ -51,7 +51,7 @@ Sending is GitHub Actions only (no Vercel cron for `/api/alerts/daily`).
 - `CAREERSPAL_ALERTS_CRON_SECRET` = same value as `ALERTS_CRON_SECRET`
 
 3) Workflow file:
-- `.github/workflows/careerspal-alerts-daily.yml` runs daily at `08:00 UTC`; the API sends only Tuesday and Friday UTC. Manual run: `workflow_dispatch`. Optional `?force=1` to send on other days.
+- `.github/workflows/careerspal-alerts-daily.yml` runs daily at 03:30 Europe/Bratislava; the API sends only Tuesday and Friday. Manual run: `workflow_dispatch`. Optional `?force=1` to send on other days.
 
 Guest subscribe is double opt-in: no digest until the confirm link is clicked.
 
