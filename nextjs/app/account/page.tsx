@@ -8,14 +8,16 @@ import { authFetch } from "../../lib/authFetch";
 import { createJobSlug } from "../../lib/jobs";
 import { Job } from "../../types";
 import { formatJobSalary } from "../../lib/formatSalary";
-import { getCategoryHubForDbCategory, jobMatchesHub, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
+import { getCategoryHub, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import AlertCategoryPicker from "../../components/AlertCategoryPicker";
 import AlertToolPicker from "../../components/AlertToolPicker";
-import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
+import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertPrefs, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
 import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
 import { trackFunnel } from "../../lib/funnelTrack";
-import PlanComparison from "../../components/PlanComparison";
+import { BOARD_PREMIUM_PRICE } from "../../lib/boardAccess";
+import { cardPlaceLabel, shownWorkMode } from "../../lib/workMode";
+import WorkModeMark from "../../components/WorkModeMark";
 
 type AccountUser = {
   name?: string;
@@ -43,7 +45,58 @@ type UserFile = {
   createdAt: string;
 };
 
-type Tab = "profile" | "saved" | "alerts" | "documents" | "settings";
+type Tab = "overview" | "profile" | "saved" | "alerts" | "documents" | "settings";
+
+async function loadMatchJobs(prefs: AlertPrefs | null, accessToken: string) {
+  const slugs = prefs ? parseAlertQuery(prefs.categories).filter((slug) => slug !== "all") : [];
+  const queries = slugs.length > 0 ? slugs : [""];
+  const pages = await Promise.all(
+    queries.map(async (slug) => {
+      const params = new URLSearchParams();
+      params.set("limit", "3");
+      if (slug) params.set("category", slug);
+      if (prefs?.region === "us" || prefs?.region === "europe") params.set("location", prefs.region);
+      if (prefs?.workMode === "remote") params.set("workMode", "Remote");
+      if (prefs?.workMode === "hybrid") params.set("workMode", "Hybrid");
+      if (prefs?.minSalary) params.set("salaryMin", String(prefs.minSalary));
+      if (prefs?.tools?.length) params.set("tools", prefs.tools.join(","));
+      const res = await authFetch(`/api/jobs?${params}`, {}, accessToken);
+      const data = (await res.json()) as { jobs?: Job[]; total?: number };
+      return { jobs: data.jobs || [], total: Number(data.total) || 0 };
+    }),
+  );
+  const seen = new Set<string>();
+  const jobs: Job[] = [];
+  for (const page of pages) {
+    for (const job of page.jobs) {
+      if (seen.has(job.id)) continue;
+      seen.add(job.id);
+      jobs.push(job);
+      if (jobs.length >= 3) break;
+    }
+    if (jobs.length >= 3) break;
+  }
+  return { jobs, total: pages.reduce((sum, page) => sum + page.total, 0) };
+}
+
+function preferenceChips(raw?: string | null) {
+  if (!raw) return [];
+  const prefs = parseAlertPrefs(raw);
+  const chips: string[] = [];
+  for (const slug of parseAlertQuery(prefs.categories)) {
+    if (slug === "all") continue;
+    chips.push(getCategoryHub(slug)?.label || slug);
+  }
+  if (prefs.region !== "anywhere") {
+    chips.push(ALERT_REGIONS.find((item) => item.id === prefs.region)?.label || prefs.region);
+  }
+  if (prefs.workMode === "remote" || prefs.workMode === "hybrid") {
+    chips.push(prefs.workMode === "remote" ? "Remote" : "Hybrid");
+  }
+  if (prefs.minSalary) chips.push(`$${Math.round(prefs.minSalary / 1000)}k+`);
+  for (const tool of prefs.tools || []) chips.push(tool);
+  return chips;
+}
 
 function seesPremium(user?: AccountUser | null) {
   if (user?.role === "admin") return true;
@@ -98,11 +151,13 @@ const AccountPageInner = () => {
   const [alertMsg, setAlertMsg] = useState("");
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [billingBusy, setBillingBusy] = useState(false);
+  const [matchJobs, setMatchJobs] = useState<Job[]>([]);
+  const [matchTotal, setMatchTotal] = useState(0);
 
-  const tab = (searchParams.get("tab") as Tab) || "profile";
+  const tab = (searchParams.get("tab") as Tab) || "overview";
   const setTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (next === "profile") params.delete("tab");
+    if (next === "overview") params.delete("tab");
     else params.set("tab", next);
     const qs = params.toString();
     router.replace(qs ? `/account?${qs}` : "/account");
@@ -149,27 +204,28 @@ const AccountPageInner = () => {
             return body.job || null;
           }),
         );
-        const boardRes = await authFetch("/api/jobs?limit=50", {}, accessToken);
-        const boardData = (await boardRes.json()) as { jobs?: Job[] };
-        const merged = new Map<string, Job>();
-        for (const job of [...savedDetails.filter((job): job is Job => Boolean(job)), ...(boardData.jobs || [])]) {
-          merged.set(job.id, job);
-        }
-        setAllJobs(Array.from(merged.values()));
         const alertsRes = await authFetch("/api/alerts", {}, accessToken);
         const alertsData = (await alertsRes.json()) as { alerts?: AlertRow[] };
         setAlerts(alertsData.alerts || []);
         const subRes = await authFetch("/api/subscribers", {}, accessToken);
         const subData = (await subRes.json()) as { subscriber?: SubscriberRow | null };
         setSubscriber(subData.subscriber || null);
-        if (subData.subscriber?.preference) {
-          const prefs = parseAlertPrefs(subData.subscriber.preference);
+        const prefs = subData.subscriber?.preference ? parseAlertPrefs(subData.subscriber.preference) : null;
+        if (prefs) {
           setAlertQuery(prefs.categories);
           setAlertMinSalary(prefs.minSalary || 0);
           setAlertRegion(prefs.region);
           setAlertWorkMode(prefs.workMode);
           setAlertTools(prefs.tools || []);
         }
+        const matched = await loadMatchJobs(prefs, accessToken);
+        setMatchJobs(matched.jobs);
+        setMatchTotal(matched.total);
+        const merged = new Map<string, Job>();
+        for (const job of [...savedDetails.filter((job): job is Job => Boolean(job)), ...matched.jobs]) {
+          merged.set(job.id, job);
+        }
+        setAllJobs(Array.from(merged.values()));
       } catch {
         // keep empty
       } finally {
@@ -188,20 +244,22 @@ const AccountPageInner = () => {
     [savedJobs, allJobs],
   );
 
-  const suggestedJobs = useMemo(() => {
-    const saved = savedJobRows.map((row) => row.job).filter(Boolean) as Job[];
-    const hubs = saved
-      .map((job) => getCategoryHubForDbCategory(job.category || ""))
-      .filter(Boolean);
-    const pool = allJobs.filter((job) => !savedJobs.includes(job.id));
-    const ranked =
-      hubs.length > 0
-        ? pool.filter((job) => hubs.some((hub) => hub && jobMatchesHub(job, hub)))
-        : pool;
-    return ranked.slice(0, 3);
-  }, [savedJobRows, allJobs, savedJobs]);
-
   const firstName = (name || "").trim().split(/\s+/)[0] || "";
+  const chips = preferenceChips(subscriber?.preference);
+  const premium = seesPremium(user);
+  const activeAlerts = alerts.length > 0 ? alerts.length : subscriber ? 1 : 0;
+  const jobsHref = (() => {
+    const params = new URLSearchParams();
+    const slugs = parseAlertQuery(alertQuery).filter((slug) => slug !== "all");
+    if (slugs.length === 1) params.set("category", slugs[0]);
+    if (alertRegion === "us" || alertRegion === "europe") params.set("location", alertRegion);
+    if (alertWorkMode === "remote") params.set("workMode", "Remote");
+    if (alertWorkMode === "hybrid") params.set("workMode", "Hybrid");
+    if (alertMinSalary > 0) params.set("salaryMin", String(alertMinSalary));
+    if (alertTools.length > 0) params.set("tools", alertTools.join(","));
+    const qs = params.toString();
+    return qs ? `/jobs?${qs}` : "/jobs";
+  })();
 
   const handlePhotoFile = async (file: File | undefined) => {
     if (!file || !accessToken) return;
@@ -363,6 +421,10 @@ const AccountPageInner = () => {
       const refresh = await authFetch("/api/subscribers", {}, accessToken);
       const refreshed = (await refresh.json()) as { subscriber?: SubscriberRow | null };
       if (refreshed.subscriber) setSubscriber(refreshed.subscriber);
+      const nextPrefs = refreshed.subscriber?.preference ? parseAlertPrefs(refreshed.subscriber.preference) : null;
+      const matched = await loadMatchJobs(nextPrefs, accessToken || "");
+      setMatchJobs(matched.jobs);
+      setMatchTotal(matched.total);
       setAlertMsg(
         subData.pendingConfirm
           ? "Check your email. Click the confirm link before we send roles."
@@ -419,11 +481,10 @@ const AccountPageInner = () => {
   };
 
   const tabs: { id: Tab; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "saved", label: "Saved jobs" },
+    { id: "alerts", label: "Job alerts" },
     { id: "profile", label: "Profile" },
-    { id: "saved", label: "Saved" },
-    { id: "alerts", label: "Alerts" },
-    { id: "documents", label: "Documents" },
-    { id: "settings", label: "Settings" },
   ];
 
   return (
@@ -433,69 +494,18 @@ const AccountPageInner = () => {
           <div className="text-center py-16 text-sm text-slate-500">Loading profile…</div>
         ) : (
           <>
-            <div className="text-center">
-              <div className="relative mx-auto h-24 w-24">
-                <div className="h-24 w-24 rounded-full bg-indigo-50 text-indigo-700 overflow-hidden border border-indigo-100 flex items-center justify-center text-2xl font-semibold">
-                  {image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={image} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    initialsFrom(name, user?.email)
-                  )}
-                </div>
-                <label
-                  htmlFor="cp-avatar-upload"
-                  className="absolute -bottom-0.5 -right-0.5 h-8 w-8 rounded-full bg-indigo-600 text-white text-lg leading-8 text-center cursor-pointer shadow-sm hover:bg-indigo-700"
-                  title="Upload photo"
-                >
-                  +
-                </label>
-                <input
-                  id="cp-avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    void handlePhotoFile(file);
-                  }}
-                />
+            <div className="rounded-2xl border border-slate-200 bg-white">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+                <p className="text-sm font-semibold text-slate-900">CareersPal</p>
+                <span className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600">
+                  {premium ? "Premium" : "Free account"}
+                </span>
               </div>
-              {photoMsg && <p className="mt-2 text-xs text-rose-600">{photoMsg}</p>}
-              <div className="mt-3 flex items-center justify-center gap-2">
-                {editingName ? (
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onBlur={handleSaveProfile}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSaveProfile();
-                    }}
-                    autoFocus
-                    className="h-9 w-56 rounded-lg border border-slate-300 px-3 text-center text-lg font-semibold text-slate-900"
-                  />
-                ) : (
-                  <>
-                    <h1 className="text-xl font-semibold text-slate-900">
-                      {firstName ? `Welcome back, ${firstName}` : name || "Your space"}
-                    </h1>
-                    <button
-                      type="button"
-                      onClick={() => setEditingName(true)}
-                      className="text-slate-400 hover:text-indigo-600"
-                      aria-label="Edit name"
-                    >
-                      ✎
-                    </button>
-                  </>
-                )}
+              <div className="px-4 pt-4">
+                <h1 className="text-lg font-semibold text-slate-900">Your career dashboard</h1>
+                <p className="mt-1 text-sm text-slate-500">Find better opportunities. Stay ahead of your next career move.</p>
               </div>
-              {headline && <p className="mt-1 text-sm font-medium text-slate-700">{headline}</p>}
-              {user?.email && <p className="mt-1 text-sm text-slate-500">{user.email}</p>}
-            </div>
-
-            <div className="mt-6 flex justify-center flex-wrap gap-x-6 gap-y-1 border-b border-slate-200">
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-slate-200 px-4">
               {tabs.map((item) => (
                 <button
                   key={item.id}
@@ -513,97 +523,184 @@ const AccountPageInner = () => {
               ))}
             </div>
 
-            <div className="mt-5">
-              {tab === "profile" && (
+            <div className="px-4 py-4">
+              {tab === "overview" && (
                 <div className="space-y-4">
-                  {user?.role === "admin" && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left">
-                      <p className="text-sm font-medium text-slate-900">Admin</p>
-                      <p className="text-xs text-slate-500 mt-1">Confirm listings, jobs, team, and traffic from here too.</p>
-                      <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {[
-                          { label: "Ops console", href: "/dashboard/ops" },
-                          { label: "Dashboard", href: "/dashboard/admin" },
-                          { label: "To confirm", href: "/dashboard/admin?tab=review" },
-                          { label: "All jobs", href: "/dashboard/admin?tab=jobs" },
-                          { label: "Inbox", href: "/dashboard/admin?tab=people" },
-                          { label: "Traffic", href: "/dashboard/admin?tab=more" },
-                          { label: "My listings", href: "/dashboard/employer" },
-                        ].map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            className="h-9 px-3 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:border-indigo-300"
-                          >
-                            {item.label}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-sm font-medium text-slate-900">Your plan</p>
-                    {(() => {
-                      const premium = seesPremium(user);
-                      return (
-                        <>
-                          {user?.role === "admin" ? (
-                            <p className="mt-1 text-sm text-slate-600">Admin uses the same board and alerts as Premium.</p>
-                          ) : null}
-                          <div className="mt-3">
-                            <PlanComparison
-                              current={premium ? "premium" : "account"}
-                              memberName={user?.name}
-                              onGetPremium={
-                                premium
-                                  ? undefined
-                                  : () => {
-                                      trackFunnel("premium_click", { from: "account_plan" });
-                                      router.push("/upgrade");
-                                    }
-                              }
-                            />
-                          </div>
-                          {premium && user?.premiumUntil ? (
-                            <p className="mt-1 text-xs text-slate-500">
-                              Current period through {new Date(user.premiumUntil).toLocaleDateString()}. It renews monthly until you cancel.
-                            </p>
-                          ) : null}
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {premium && user?.hasStripeCustomer ? (
-                              <Link
-                                href="/account?tab=settings"
-                                className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:border-indigo-300"
-                              >
-                                Manage subscription
-                              </Link>
-                            ) : null}
-                            <Link href="/account?tab=alerts" className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:border-indigo-300">
-                              Alert preferences
-                            </Link>
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </div>
-
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { label: "Saved", value: String(savedJobs.length), href: "/account?tab=saved" },
-                      { label: "Alerts", value: subscriber ? "On" : "Off", href: "/account?tab=alerts" },
-                      { label: "CV / files", value: String(files.length), href: "/account?tab=documents" },
-                    ].map((item) => (
-                      <Link
-                        key={item.label}
-                        href={item.href}
-                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center hover:border-indigo-200"
-                      >
-                        <div className="text-lg font-semibold text-slate-900">{item.value}</div>
-                        <div className="text-[11px] font-medium text-slate-500">{item.label}</div>
-                      </Link>
-                    ))}
+                      { label: "Saved jobs", value: String(savedJobs.length), href: "", next: "saved" as Tab },
+                      { label: chips.length > 0 ? "Matching jobs" : "Open roles", value: String(matchTotal), href: jobsHref, next: "overview" as Tab },
+                      { label: "Active alerts", value: String(activeAlerts), href: "", next: "alerts" as Tab },
+                    ].map((item) =>
+                      item.href ? (
+                        <Link key={item.label} href={item.href} className="rounded-xl border border-slate-200 px-3 py-3 hover:border-indigo-200">
+                          <div className="text-[11px] text-slate-400">{item.label}</div>
+                          <div className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{item.value}</div>
+                        </Link>
+                      ) : (
+                        <button key={item.label} type="button" onClick={() => setTab(item.next)} className="rounded-xl border border-slate-200 px-3 py-3 text-left hover:border-indigo-200">
+                          <div className="text-[11px] text-slate-400">{item.label}</div>
+                          <div className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{item.value}</div>
+                        </button>
+                      ),
+                    )}
                   </div>
 
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-medium text-slate-900">Your job preferences</p>
+                      <button type="button" onClick={() => setTab("alerts")} className="text-sm font-medium text-indigo-600">
+                        Edit
+                      </button>
+                    </div>
+                    {chips.length > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {chips.map((chip) => (
+                          <span key={chip} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-slate-500">No preferences yet. Set them once and the next visit opens on those roles.</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-medium text-slate-900">
+                        {chips.length > 0 ? "New jobs matching your preferences" : "Latest on the board"}
+                      </p>
+                      <Link href={jobsHref} className="text-sm font-medium text-indigo-600">
+                        View all
+                      </Link>
+                    </div>
+                    <div className="mt-2 divide-y divide-slate-100">
+                      {matchJobs.length === 0 ? (
+                        <p className="py-4 text-sm text-slate-500">No live roles to show yet.</p>
+                      ) : (
+                        matchJobs.map((job) => {
+                          const mode = shownWorkMode(job);
+                          const place = cardPlaceLabel(job);
+                          const salary = formatJobSalary(job);
+                          return (
+                            <Link key={job.id} href={`/jobs/${createJobSlug(job)}`} className="flex items-start justify-between gap-3 py-3">
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-medium text-slate-900">{job.title}</div>
+                                <div className="truncate text-xs text-slate-500">{job.company}</div>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                  {mode ? <WorkModeMark mode={mode} /> : null}
+                                  {place ? <span className="text-xs text-slate-500">{place}</span> : null}
+                                </div>
+                              </div>
+                              {salary ? <div className="shrink-0 text-sm font-semibold text-emerald-600">{salary}</div> : null}
+                            </Link>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+
+                  {premium ? (
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">CareersPal Premium</p>
+                      <p className="mt-1 text-sm font-semibold text-slate-900">New roles are on your board as soon as they are published.</p>
+                      <p className="mt-1 text-sm text-slate-600">A match goes to your email after each search, including the first 24 hours.</p>
+                      {user?.hasStripeCustomer ? (
+                        <button type="button" onClick={() => setTab("settings")} className="mt-3 text-sm font-medium text-indigo-700">
+                          Manage subscription
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700">CareersPal Premium</p>
+                      <p className="mt-1 text-sm font-semibold text-slate-900">See new roles 24 hours before a free account.</p>
+                      <p className="mt-1 text-sm text-slate-600">The same search also goes to your email after each match, including those first 24 hours.</p>
+                      <p className="mt-3 text-sm text-slate-900">
+                        <span className="text-lg font-semibold">${BOARD_PREMIUM_PRICE}</span>
+                        <span className="text-slate-500"> / month</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackFunnel("premium_click", { from: "account_plan" });
+                          router.push("/upgrade");
+                        }}
+                        className="mt-3 h-10 w-full rounded-lg bg-indigo-600 text-sm font-semibold text-white"
+                      >
+                        Upgrade to Premium
+                      </button>
+                    </div>
+                  )}
+
+                  {user?.role === "admin" ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { label: "Ops console", href: "/dashboard/ops" },
+                        { label: "Admin", href: "/dashboard/admin" },
+                        { label: "My listings", href: "/dashboard/employer" },
+                      ].map((item) => (
+                        <Link key={item.href} href={item.href} className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 inline-flex items-center">
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {tab === "profile" && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-16 w-16 shrink-0">
+                      <div className="h-16 w-16 rounded-full bg-indigo-50 text-indigo-700 overflow-hidden border border-indigo-100 flex items-center justify-center text-lg font-semibold">
+                        {image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={image} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          initialsFrom(name, user?.email)
+                        )}
+                      </div>
+                      <label htmlFor="cp-avatar-upload" className="absolute -bottom-0.5 -right-0.5 h-6 w-6 rounded-full bg-indigo-600 text-white text-sm leading-6 text-center cursor-pointer" title="Upload photo">
+                        +
+                      </label>
+                      <input
+                        id="cp-avatar-upload"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          void handlePhotoFile(file);
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      {editingName ? (
+                        <input
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          onBlur={handleSaveProfile}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSaveProfile();
+                          }}
+                          autoFocus
+                          className="h-9 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-900"
+                        />
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-base font-semibold text-slate-900">{name || firstName || "Your name"}</p>
+                          <button type="button" onClick={() => setEditingName(true)} className="text-slate-400 hover:text-indigo-600" aria-label="Edit name">
+                            ✎
+                          </button>
+                        </div>
+                      )}
+                      {user?.email ? <p className="truncate text-sm text-slate-500">{user.email}</p> : null}
+                      {photoMsg ? <p className="text-xs text-rose-600">{photoMsg}</p> : null}
+                    </div>
+                  </div>
                   <div className="rounded-xl border border-slate-200 p-4 space-y-3">
                     <p className="text-sm font-medium text-slate-900">Who can see this profile</p>
                     <ProfileVisibilitySelect
@@ -671,45 +768,13 @@ const AccountPageInner = () => {
                     </button>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-slate-900">
-                        {savedJobs.length > 0 ? "Because you saved similar roles" : "Latest on the board"}
-                      </p>
-                      <Link href="/jobs" className="text-xs font-medium text-indigo-600">
-                        See all
-                      </Link>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      {suggestedJobs.length === 0 ? (
-                        <p className="text-sm text-slate-500">No live roles to show yet.</p>
-                      ) : (
-                        suggestedJobs.map((job) => (
-                          <Link
-                            key={job.id}
-                            href={`/jobs/${createJobSlug(job)}`}
-                            className="block rounded-lg border border-slate-100 px-3 py-2 hover:border-indigo-200"
-                          >
-                            <div className="text-sm font-medium text-slate-900 truncate">{job.title}</div>
-                            <div className="text-xs text-slate-500 truncate">
-                              {[job.company, formatJobSalary(job)].filter(Boolean).join(" · ")}
-                            </div>
-                          </Link>
-                        ))
-                      )}
-                    </div>
-                  </div>
-
                   <div className="flex flex-wrap gap-2">
-                    <Link href="/jobs" className="h-9 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium inline-flex items-center">
-                      Browse jobs
-                    </Link>
-                    <Link href="/account?tab=alerts" className="h-9 px-4 rounded-lg border border-slate-200 text-sm font-medium inline-flex items-center">
-                      Email alerts
-                    </Link>
-                    <Link href="/account?tab=documents" className="h-9 px-4 rounded-lg border border-slate-200 text-sm font-medium inline-flex items-center">
-                      Upload CV
-                    </Link>
+                    <button type="button" onClick={() => setTab("documents")} className="h-9 px-4 rounded-lg border border-slate-200 text-sm font-medium">
+                      CV files ({files.length})
+                    </button>
+                    <button type="button" onClick={() => setTab("settings")} className="h-9 px-4 rounded-lg border border-slate-200 text-sm font-medium">
+                      Account settings
+                    </button>
                   </div>
                 </div>
               )}
@@ -1031,6 +1096,7 @@ const AccountPageInner = () => {
                   </div>
                 </div>
               )}
+            </div>
             </div>
           </>
         )}
