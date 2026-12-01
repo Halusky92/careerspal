@@ -37,6 +37,12 @@ test("software testing, trading, recruiting, and finance titles stay out", () =>
   assert.equal(isOnNicheJob({ title: "Revenue Operations Manager" }), true);
 });
 
+test("a clinical title or customer success role does not pass on the word operations", () => {
+  assert.equal(isOnNicheJob({ title: "Clinical Product & Operations Lead Pharmacist" }), false);
+  assert.equal(isOnNicheJob({ title: "Enterprise Customer Success/Operations Specialist" }), false);
+  assert.equal(isOnNicheJob({ title: "Customer Success Operations Manager" }), true);
+});
+
 test("revenue, sales, product and GTM operations stay in the niche", () => {
   assert.equal(isOnNicheJob({ title: "Revenue Operations Manager" }), true);
   assert.equal(isOnNicheJob({ title: "Senior Manager, Sales Operations" }), true);
