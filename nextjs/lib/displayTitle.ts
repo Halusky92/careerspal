@@ -43,7 +43,9 @@ const fixToken = (token: string, index: number): string => {
   if (token.includes("-")) {
     const parts = token.split("-");
     if (parts.length > 1) {
-      return parts.map((part, partIndex) => fixToken(part, index + partIndex)).join("-");
+      const fixed = parts.map((part, partIndex) => fixToken(part, index + partIndex));
+      const separator = parts.slice(1).every((part) => /^[A-Z]/.test(part)) ? " - " : "-";
+      return fixed.join(separator);
     }
   }
   const match = token.match(/^([^A-Za-z0-9&]*)([A-Za-z0-9&]+)([^A-Za-z0-9&]*)$/);
