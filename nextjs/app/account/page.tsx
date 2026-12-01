@@ -16,6 +16,7 @@ import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
 import { trackFunnel } from "../../lib/funnelTrack";
 import { BOARD_PREMIUM_PRICE } from "../../lib/boardAccess";
+import { primaryPress } from "../../lib/sitePress";
 import { cardPlaceLabel, shownWorkMode } from "../../lib/workMode";
 import WorkModeMark from "../../components/WorkModeMark";
 
@@ -601,38 +602,52 @@ const AccountPageInner = () => {
                     </div>
                   </div>
 
-                  {premium ? (
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">CareersPal Premium</p>
-                      <p className="mt-1 text-sm font-semibold text-slate-900">New roles are on your board as soon as they are published.</p>
-                      <p className="mt-1 text-sm text-slate-600">A match goes to your email after each search, including the first 24 hours.</p>
-                      {user?.hasStripeCustomer ? (
-                        <button type="button" onClick={() => setTab("settings")} className="mt-3 text-sm font-medium text-indigo-700">
+                  <div className="rounded-xl border border-slate-200 px-4 py-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">CareersPal Premium</p>
+                    <p className="mt-1 text-base font-semibold text-slate-950">Stay one step ahead.</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {premium
+                        ? "New roles are on your board for the first 24 hours, and a match goes to your email after each search."
+                        : "New roles for the first 24 hours, and an email after each search when a role matches your preferences."}
+                    </p>
+                    <ul className="mt-3 space-y-2 text-sm text-slate-700">
+                      {["24 hour early access", "Email after each search", "More than one saved search"].map((item) => (
+                        <li key={item} className="flex items-center gap-2">
+                          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white" aria-hidden>
+                            <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
+                              <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                    {premium ? (
+                      user?.hasStripeCustomer ? (
+                        <button type="button" onClick={() => setTab("settings")} className="mt-4 text-sm font-medium text-indigo-700 transition-colors duration-200 hover:text-indigo-800">
                           Manage subscription
                         </button>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700">CareersPal Premium</p>
-                      <p className="mt-1 text-sm font-semibold text-slate-900">See new roles 24 hours before a free account.</p>
-                      <p className="mt-1 text-sm text-slate-600">The same search also goes to your email after each match, including those first 24 hours.</p>
-                      <p className="mt-3 text-sm text-slate-900">
-                        <span className="text-lg font-semibold">${BOARD_PREMIUM_PRICE}</span>
-                        <span className="text-slate-500"> / month</span>
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          trackFunnel("premium_click", { from: "account_plan" });
-                          router.push("/upgrade");
-                        }}
-                        className="mt-3 h-10 w-full rounded-lg bg-indigo-600 text-sm font-semibold text-white"
-                      >
-                        Upgrade to Premium
-                      </button>
-                    </div>
-                  )}
+                      ) : null
+                    ) : (
+                      <>
+                        <p className="mt-4 text-slate-950">
+                          <span className="text-2xl font-semibold">${BOARD_PREMIUM_PRICE}</span>
+                          <span className="text-sm text-slate-500"> / month</span>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            trackFunnel("premium_click", { from: "account_plan" });
+                            router.push("/upgrade");
+                          }}
+                          className={`mt-3 inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`}
+                        >
+                          Unlock Premium
+                        </button>
+                        <p className="mt-2 text-center text-xs text-slate-500">Cancel anytime.</p>
+                      </>
+                    )}
+                  </div>
 
                   {user?.role === "admin" ? (
                     <div className="grid grid-cols-2 gap-2">
@@ -762,7 +777,7 @@ const AccountPageInner = () => {
                       type="button"
                       onClick={handleSaveProfile}
                       disabled={isSaving}
-                      className="h-9 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium disabled:opacity-50"
+                      className={`h-9 px-4 rounded-lg text-sm font-medium ${primaryPress}`}
                     >
                       {isSaving ? "Saving…" : "Save profile"}
                     </button>
@@ -899,7 +914,7 @@ const AccountPageInner = () => {
                     type="button"
                     onClick={handleSaveAlert}
                     disabled={alertBusy}
-                    className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                    className={`inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`}
                   >
                     {alertBusy ? "Saving…" : subscriber ? "Save alert" : "Turn on alerts"}
                   </button>
@@ -958,7 +973,7 @@ const AccountPageInner = () => {
                   <p className="text-sm text-slate-500">
                     Keep a CV here for yourself. We don’t send files to employers — you apply on their link.
                   </p>
-                  <label className="inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white cursor-pointer">
+                  <label className={`inline-flex h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-medium ${primaryPress}`}>
                     {isUploading ? "Uploading…" : "Upload CV"}
                     <input
                       type="file"
@@ -1001,7 +1016,7 @@ const AccountPageInner = () => {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {!seesPremium(user) ? (
-                      <Link href="/upgrade" className="inline-flex h-9 items-center rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white">
+                      <Link href="/upgrade" className={`inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium ${primaryPress}`}>
                         Get Premium
                       </Link>
                       ) : null}
