@@ -209,8 +209,10 @@ const Navbar: React.FC = () => {
   const hireLabel = isEmployer ? "Post a job" : "Employers";
 
   const showPeopleNav = false;
+  const seeker = profile?.role !== "employer" && profile?.role !== "admin";
   const accountLinks = [
-    { label: "Profile", href: "/account", icon: "profile" },
+    ...(seeker ? [{ label: "Dashboard", href: "/account", icon: "dashboard" }] : []),
+    { label: "Profile", href: seeker ? "/account?tab=profile" : "/account", icon: "profile" },
     { label: "Saved jobs", href: "/account?tab=saved", icon: "saved" },
     { label: "Alerts", href: "/account?tab=alerts", icon: "alerts" },
     { label: "Settings", href: "/account?tab=settings", icon: "settings" },
@@ -454,7 +456,13 @@ const Navbar: React.FC = () => {
           )}
           {profile?.email && (
             <>
-              <Link href="/account" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
+              {profile.role !== "employer" && profile.role !== "admin" ? (
+                <Link href="/account" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
+                  <span className="text-slate-400"><NavIcon name="dashboard" /></span>
+                  Dashboard
+                </Link>
+              ) : null}
+              <Link href={profile.role === "employer" || profile.role === "admin" ? "/account" : "/account?tab=profile"} onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
                 <span className="text-slate-400"><NavIcon name="profile" /></span>
                 Profile
               </Link>
