@@ -3,6 +3,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import FilterMenu from "./FilterMenu";
+import WorkModeMark from "./WorkModeMark";
+import { jobMatchesLocationQuery, locationFacet } from "../lib/locationFilter";
 
 export type CompanyRoleItem = {
   id: string;
@@ -11,12 +13,12 @@ export type CompanyRoleItem = {
   postedAt: string;
   salary: string;
   href: string;
-  place: string;
+  rawLocation: string;
+  remotePolicy: string;
   work: string;
   category: string;
 };
 
-const PLACES = ["United States", "Europe", "Worldwide", "Other locations"] as const;
 const WORKS = ["Remote", "Hybrid"] as const;
 
 export default function CompanyRoleBoard({
@@ -46,7 +48,7 @@ export default function CompanyRoleBoard({
 
   const matches = (role: CompanyRoleItem, skip: "place" | "category" | "work" | null) => {
     if (needle && !role.title.toLowerCase().includes(needle)) return false;
-    if (skip !== "place" && place && role.place !== place) return false;
+    if (skip !== "place" && place && !jobMatchesLocationQuery({ location: role.rawLocation, remotePolicy: role.remotePolicy }, place)) return false;
     if (skip !== "category" && category && role.category !== category) return false;
     if (skip !== "work" && work && role.work !== work) return false;
     return true;
@@ -72,10 +74,13 @@ export default function CompanyRoleBoard({
     count: roles.filter((role) => matches(role, "work") && role.work === label).length,
   })).filter((row) => row.count > 0 || row.label === work);
 
-  const placeOptions = PLACES.map((label) => ({
-    label,
-    count: roles.filter((role) => matches(role, "place") && role.place === label).length,
-  })).filter((row) => row.count > 0 || row.label === place);
+  const placeOptions = useMemo(() => {
+    const pool = roles.filter((role) => matches(role, "place"));
+    const facet = locationFacet(pool.map((role) => ({ location: role.rawLocation, remotePolicy: role.remotePolicy })));
+    return facet.options
+      .map((option) => ({ label: option.label, count: facet.counts[option.label] || 0, depth: option.depth }))
+      .filter((row) => row.count > 0 || row.label === place);
+  }, [roles, needle, category, work, place]);
 
   const filtersOn = Boolean(needle || place || category || work);
   const note = roles.length === 0
@@ -137,7 +142,6 @@ export default function CompanyRoleBoard({
         </div>
       </aside>
       <div className="space-y-3 lg:col-span-8">
-        {extra}
         <section id="roles" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Roles</div>
           <h2 className="mt-1 text-base font-semibold text-slate-900">{companyName} roles on the board</h2>
@@ -151,18 +155,14 @@ export default function CompanyRoleBoard({
                       <Link href={job.href} className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-700">
                         {job.title}
                       </Link>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-slate-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-slate-500">
+                        {job.work ? <WorkModeMark mode={job.work} /> : null}
                         {job.location ? <span className="truncate">{job.location}</span> : null}
-                        {job.postedAt ? (
-                          <>
-                            <span className="text-slate-300">·</span>
-                            <span className="truncate">{job.postedAt}</span>
-                          </>
-                        ) : null}
+                        {job.postedAt ? <span className="truncate">· {job.postedAt}</span> : null}
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="whitespace-nowrap text-sm font-medium text-slate-900">{job.salary}</div>
+                      <div className="whitespace-nowrap text-sm font-semibold tabular-nums text-emerald-700">{job.salary}</div>
                       <Link href={job.href} className="mt-1 inline-flex text-xs font-medium text-indigo-700 hover:underline">
                         View role
                       </Link>
@@ -185,6 +185,7 @@ export default function CompanyRoleBoard({
             </div>
           )}
         </section>
+        {extra}
       </div>
     </div>
   );

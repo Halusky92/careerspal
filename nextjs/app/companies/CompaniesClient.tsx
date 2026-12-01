@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import CompanyLogo from "../../components/CompanyLogo";
+import EmailAlertBar from "../../components/EmailAlertBar";
+import WorkModeMark from "../../components/WorkModeMark";
 import { CATEGORY_HUBS, getCategoryHub, type CategorySlug } from "../../lib/categories";
 import {
   type BoardCompany,
@@ -11,15 +13,15 @@ import {
 } from "../../lib/companyBoard";
 import { locationFilterOptions } from "../../lib/locationFilter";
 
-type Props = { companies: BoardCompany[] };
+type Props = { companies: BoardCompany[]; audience: "guest" | "account" | "premium" };
 
-const CompaniesClient = ({ companies }: Props) => {
+const CompaniesClient = ({ companies, audience }: Props) => {
   const [query, setQuery] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
   const [hub, setHub] = useState<"all" | CategorySlug>("all");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<"roles" | "name">("roles");
+  const [sortBy, setSortBy] = useState<"roles" | "name" | "high" | "low">("roles");
   const [open, setOpen] = useState<null | "location" | "category">(null);
   const [locationPick, setLocationPick] = useState("");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -53,7 +55,18 @@ const CompaniesClient = ({ companies }: Props) => {
       if (verifiedOnly && !c.verified) return false;
       return true;
     });
-    next.sort((a, b) => (sortBy === "name" ? a.name.localeCompare(b.name) : b.liveRoles - a.liveRoles || a.name.localeCompare(b.name)));
+    next.sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "high" || sortBy === "low") {
+        const av = sortBy === "high" ? a.salaryHigh : a.salaryLow;
+        const bv = sortBy === "high" ? b.salaryHigh : b.salaryLow;
+        if (av == null && bv == null) return a.name.localeCompare(b.name);
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        return (sortBy === "high" ? bv - av : av - bv) || a.name.localeCompare(b.name);
+      }
+      return b.liveRoles - a.liveRoles || a.name.localeCompare(b.name);
+    });
     return next;
   }, [companies, query, locationQuery, hub, remoteOnly, verifiedOnly, sortBy]);
 
@@ -231,8 +244,8 @@ const CompaniesClient = ({ companies }: Props) => {
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Companies</p>
             <h1 className="mt-1 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Companies with live roles</h1>
-            <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-              {companies.length} compan{companies.length === 1 ? "y" : "ies"} with a role on the board in the last 30 days.
+            <p className="mt-1 text-sm text-slate-600">
+              {companies.length} compan{companies.length === 1 ? "y" : "ies"} with a live role.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -245,6 +258,10 @@ const CompaniesClient = ({ companies }: Props) => {
           </div>
         </div>
 
+        <div className="mt-4">
+          <EmailAlertBar href="/alerts" audience={audience} />
+        </div>
+
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
           <input
             value={query}
@@ -254,10 +271,12 @@ const CompaniesClient = ({ companies }: Props) => {
           />
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "roles" | "name")}
+            onChange={(e) => setSortBy(e.target.value as "roles" | "name" | "high" | "low")}
             className="cp-field h-10 rounded-lg px-3 text-sm"
           >
             <option value="roles">Most roles</option>
+            <option value="high">Highest salary</option>
+            <option value="low">Lowest salary</option>
             <option value="name">A–Z</option>
           </select>
           <button
@@ -314,18 +333,31 @@ const CompaniesClient = ({ companies }: Props) => {
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <div className="text-sm font-semibold text-slate-900 truncate">{c.name}</div>
-                            {c.verified && (
-                              <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-emerald-700">
-                                Verified
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-0.5 text-[12px] text-slate-500">
-                            {c.liveRoles} live role{c.liveRoles === 1 ? "" : "s"}
-                            {c.remote ? " · Remote roles" : ""}
-                            {host ? ` · ${host}` : ""}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <div className="text-sm font-semibold text-slate-900 truncate">{c.name}</div>
+                                {c.verified && (
+                                  <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-emerald-700">
+                                    Verified
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                {c.remote ? <WorkModeMark mode="Remote" /> : null}
+                                {c.hybrid ? <WorkModeMark mode="Hybrid" /> : null}
+                                <span className="text-[12px] text-slate-500">
+                                  {c.liveRoles} open role{c.liveRoles === 1 ? "" : "s"}
+                                </span>
+                                {host ? <span className="text-[12px] text-slate-400 truncate">{host}</span> : null}
+                              </div>
+                            </div>
+                            {c.salaryLabel ? (
+                              <div className="shrink-0 text-right">
+                                <div className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Salary range</div>
+                                <div className="text-sm font-semibold tabular-nums text-emerald-700">{c.salaryLabel}</div>
+                              </div>
+                            ) : null}
                           </div>
                           {hubLabels.length > 0 && (
                             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -336,7 +368,7 @@ const CompaniesClient = ({ companies }: Props) => {
                               ))}
                             </div>
                           )}
-                          {shortDesc ? <p className="mt-1.5 text-[13px] text-slate-600 leading-snug line-clamp-2">{shortDesc}</p> : null}
+                          {shortDesc ? <p className="mt-1.5 text-[13px] text-slate-600 leading-snug line-clamp-1">{shortDesc}</p> : null}
                         </div>
                       </Link>
                     </li>

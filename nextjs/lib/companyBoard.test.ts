@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, topHiringEmployers } from "./companyBoard";
+import { companySalarySpan, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, topHiringEmployers } from "./companyBoard";
 
 const walmart = "Shop Walmart.com today for Every Day Low Prices. Join Walmart+ for unlimited free delivery and free shipping with no order minimum.";
 
@@ -22,6 +22,27 @@ test("a dated product plan is not shown as what the company does", () => {
     true,
   );
   assert.equal(isBoilerplateDescription("Clover Health is a Medicare Advantage company."), false);
+});
+
+test("a Lever sales blurb is not the employer description", () => {
+  assert.equal(
+    isBoilerplateDescription(
+      "Find, nurture, and hire the best talent easily and efficiently with Lever’s powerful recruiting software. Elevate your hiring results and book a demo today.",
+    ),
+    true,
+  );
+  assert.equal(isBoilerplateDescription("PointClickCare builds software for senior care providers."), false);
+});
+
+test("a company salary span stays inside one currency", () => {
+  const mixed = companySalarySpan(["$172,000 - $258,000 a year", "£67,000 - £83,000 a year", "$89,000 - $133,000 a year"]);
+  assert.match(mixed.label, /^\$/);
+  assert.doesNotMatch(mixed.label, /£/);
+  assert.equal(mixed.high, 258000);
+  assert.equal(mixed.low, 89000);
+  const pounds = companySalarySpan(["£67,000 - £83,000 a year"]);
+  assert.match(pounds.label, /^£/);
+  assert.equal(companySalarySpan(["Salary listed"]).label, "");
 });
 
 test("a product slogan is not shown as the company description", () => {

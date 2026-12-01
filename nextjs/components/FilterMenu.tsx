@@ -10,7 +10,7 @@ export default function FilterMenu({
 }: {
   label: string;
   value: string;
-  options: { label: string; count: number }[];
+  options: { label: string; count: number; depth?: number }[];
   onPick: (label: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -43,7 +43,7 @@ export default function FilterMenu({
                 value === option.label ? "bg-indigo-50 font-medium text-indigo-700" : "text-slate-900",
               ].join(" ")}
             >
-              <span>{option.label}</span>
+              <span className={option.depth === 2 ? "pl-6" : option.depth === 1 ? "pl-3" : ""}>{option.label}</span>
               <span className="text-xs tabular-nums text-slate-400">{option.count}</span>
             </button>
           ))}

@@ -246,8 +246,15 @@ export function companiesFromBoard(jobs: Job[]): BoardCompany[] {
       jobCategory: job.category,
       jobLocation: job.location,
       jobRemotePolicy: job.remotePolicy,
+      jobSalary: job.salary,
+      jobDescription: job.description,
     });
     map.set(id, next);
   }
-  return [...map.values()].sort((a, b) => b.liveRoles - a.liveRoles || a.name.localeCompare(b.name));
+  return [...map.values()]
+    .map((company) => {
+      const { salaryTexts: _texts, ...rest } = company as BoardCompany & { salaryTexts?: string[] };
+      return rest;
+    })
+    .sort((a, b) => b.liveRoles - a.liveRoles || a.name.localeCompare(b.name));
 }
