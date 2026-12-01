@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   adminMayApprove,
   canEditCompanyProfile,
+  adoptSourcedListingPatch,
   canManageSourcedJob,
+  shouldAdoptSourcedListing,
   canPostForCompany,
   employerMayManageJob,
   checkoutAllowedForCompany,
@@ -65,6 +67,18 @@ test("a sourcing-linked job with no origin cannot be taken over", () => {
   assert.equal(employerMayManageJob({ origin: null, createdBy: null, profileId: "employer", linkedToSourcing: false }), "forbidden");
   assert.equal(employerMayManageJob({ origin: null, createdBy: "employer", profileId: "stranger", linkedToSourcing: false }), "forbidden");
   assert.equal(employerMayManageJob({ origin: "employer", createdBy: "employer", profileId: "employer", linkedToSourcing: false }), "ok");
+  assert.equal(employerMayManageJob({ origin: "employer", createdBy: "employer", profileId: "employer", linkedToSourcing: true }), "ok");
+});
+
+test("approval turns the company's current sourced roles into a 30-day company listing", () => {
+  const now = new Date("2026-12-01T20:00:00.000Z");
+  assert.equal(shouldAdoptSourcedListing({ status: "published", origin: "ashby", companyId: "co" }, "co"), true);
+  assert.equal(shouldAdoptSourcedListing({ status: "published", origin: "employer", companyId: "co" }, "co"), false);
+  assert.equal(shouldAdoptSourcedListing({ status: "archived", origin: "lever", companyId: "co" }, "co"), false);
+  const patch = adoptSourcedListingPatch(now);
+  assert.equal(patch.origin, "employer");
+  assert.equal(patch.published_at, now.toISOString());
+  assert.equal(patch.timestamp, now.getTime());
 });
 
 test("poster can post, only an admin edits the profile, and nobody edits sourced jobs", () => {

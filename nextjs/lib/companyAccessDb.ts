@@ -1,5 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminMayApprove, canPostForCompany, decideAccessRequest, type CompanyMembership, type CompanyRole } from "./companyAccess";
+import {
+  adminMayApprove,
+  adoptSourcedListingPatch,
+  canPostForCompany,
+  decideAccessRequest,
+  shouldAdoptSourcedListing,
+  type CompanyMembership,
+  type CompanyRole,
+} from "./companyAccess";
 import { classifyCompanyMatch, type CompanyMatchCandidate } from "./companyMatch";
 import { applyUrlAtsId, canonicalApplyUrl, classifyJobDuplicate, type ExistingJobIdentity } from "./jobDuplicate";
 import { emailDomain } from "./workEmailDomain";
@@ -152,6 +160,31 @@ export async function createAccessRequest(
   return { error: null, request: inserted.data };
 }
 
+async function adoptCompanyListings(sb: Db, companyId: string, profileId: string) {
+  const company = await sb.from("companies").select("id,claimed_by").eq("id", companyId).maybeSingle();
+  if (company.error && !/claimed_by/i.test(company.error.message || "")) return { error: company.error.message, adopted: 0 };
+  if (!company.error && company.data && !company.data.claimed_by) {
+    const claim = await sb.from("companies").update({ claimed_by: profileId }).eq("id", companyId).is("claimed_by", null);
+    if (claim.error && !/claimed_by/i.test(claim.error.message || "")) return { error: claim.error.message, adopted: 0 };
+  }
+  const jobs = await sb.from("jobs").select("id,status,origin,company_id,created_by").eq("company_id", companyId).eq("status", "published");
+  if (jobs.error) {
+    if (/origin/i.test(jobs.error.message || "")) return { error: null, adopted: 0 };
+    return { error: jobs.error.message, adopted: 0 };
+  }
+  const patch = adoptSourcedListingPatch(new Date());
+  let adopted = 0;
+  for (const job of jobs.data || []) {
+    if (!shouldAdoptSourcedListing({ status: job.status, origin: job.origin, companyId: job.company_id }, companyId)) continue;
+    const update: Record<string, unknown> = { ...patch };
+    if (!job.created_by) update.created_by = profileId;
+    const saved = await sb.from("jobs").update(update).eq("id", job.id).eq("status", "published");
+    if (saved.error) return { error: saved.error.message, adopted };
+    adopted += 1;
+  }
+  return { error: null, adopted };
+}
+
 export async function reviewAccessRequest(
   sb: Db,
   input: { requestId: string; adminId: string; action: "approve" | "reject" | "revoke"; role?: CompanyRole; note?: string | null },
@@ -163,6 +196,7 @@ export async function reviewAccessRequest(
     .maybeSingle();
   if (error || !request) return { error: "not_found" as const };
   const company = await sb.from("companies").select("id,website").eq("id", request.company_id).maybeSingle();
+  let adoptedListings = 0;
   if (input.action === "approve") {
     const allowed = adminMayApprove({
       email: request.email,
@@ -184,6 +218,9 @@ export async function reviewAccessRequest(
       { onConflict: "company_id,profile_id" },
     );
     if (saved.error) return { error: "save_failed" as const };
+    const adopted = await adoptCompanyListings(sb, request.company_id, request.profile_id);
+    if (adopted.error) return { error: "save_failed" as const };
+    adoptedListings = adopted.adopted;
   }
   if (input.action === "revoke") {
     await sb
@@ -205,7 +242,7 @@ export async function reviewAccessRequest(
   await sb.from("audit_logs").insert({
     action: `company_access_${status}`,
     actor_id: input.adminId,
-    metadata: { requestId: request.id, companyId: request.company_id, profileId: request.profile_id },
+    metadata: { requestId: request.id, companyId: request.company_id, profileId: request.profile_id, adoptedListings },
   });
   return { error: null, status };
 }

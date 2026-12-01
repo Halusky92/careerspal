@@ -97,7 +97,11 @@ export const GET = async (request: Request) => {
       }
     }
   }
-  const rows = loaded.filter((row) => !isSourcedJobOrigin(row.origin) && !linkedIds.has(row.id));
+  const rows = loaded.filter((row) => {
+    if (isSourcedJobOrigin(row.origin)) return false;
+    if (row.origin === "employer") return true;
+    return !linkedIds.has(row.id);
+  });
   const mapped = rows.map(mapSupabaseJob);
   const summary = mapped.reduce(
     (acc, job) => {

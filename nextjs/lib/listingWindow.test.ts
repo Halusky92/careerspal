@@ -78,6 +78,12 @@ test("premium cards keep the gold treatment and New cards use a lighter tint", (
   assert.match(detail, /early \? "border-\[#c6a15b\]" : "border-slate-200"/);
 });
 
+test("a company listing is public as soon as it is approved", () => {
+  const job = { origin: "employer", publishedAt: "2026-11-16T11:00:00.000Z", timestamp: now };
+  assert.equal(isEarlyAccessListing(job, now), false);
+  assert.equal(listingsForViewer([job], "guest", now).length, 1);
+});
+
 test("after 7 days it is a normal public role", () => {
   const job = { publishedAt: "2026-11-01T00:00:00.000Z" };
   assert.equal(isEarlyAccessListing(job, now), false);
