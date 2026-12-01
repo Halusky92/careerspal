@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import type { PublicJobCard } from "../lib/publicListPreview";
+import { displayJobTitle } from "../lib/displayTitle";
 
 export default function PremiumListContinuation({
   endpoint,
@@ -62,7 +63,7 @@ export default function PremiumListContinuation({
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <Link href={job.href} className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-700">
-                    {job.title}
+                    {displayJobTitle(job.title)}
                   </Link>
                   <div className="mt-0.5 truncate text-[12px] text-slate-500">
                     {[job.company, job.location].filter(Boolean).join(" · ")}

@@ -15,6 +15,7 @@ import { trackJobView } from "../lib/trackJobEvent";
 import FeaturedBadge from "./FeaturedBadge";
 import { useSupabaseAuth } from "./Providers";
 import { startApply } from "../lib/startApply";
+import { displayJobTitle } from "../lib/displayTitle";
 
 interface JobDetailProps {
   job: Job;
@@ -226,7 +227,7 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                        Posted {postedDate}
                      </span>
                   </div>
-                  <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-1">{job.title}</h1>
+                  <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-1">{displayJobTitle(job.title)}</h1>
                   <div className="flex items-center gap-2 text-lg font-bold text-slate-500">
                      <button onClick={() => onSelectCompany(job.company)} className="text-indigo-600 hover:text-indigo-800 hover:underline transition-all">{job.company}</button>
                      <span>•</span>

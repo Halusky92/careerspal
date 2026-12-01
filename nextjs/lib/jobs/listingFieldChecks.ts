@@ -20,7 +20,7 @@ export const hasSalary = (raw?: string | null) => {
 const REASON_COPY: Record<string, ScreenIssue> = {
   OFF_NICHE: {
     field: "title",
-    message: "Use an Ops / Systems title, e.g. Operations Manager.",
+    message: "Use a RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, or Chief of Staff title.",
   },
   CAT_LOW_CONF: {
     field: "description",

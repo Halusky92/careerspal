@@ -13,6 +13,7 @@ import { inferWorkMode } from "../lib/workMode";
 import { formatRelativePosted } from "../lib/formatPosted";
 import { useSupabaseAuth } from "./Providers";
 import { startApply } from "../lib/startApply";
+import { displayJobTitle } from "../lib/displayTitle";
 
 export type JobCardVariant = "board" | "home";
 
@@ -55,6 +56,7 @@ export default function JobCard({
   const { accessToken } = useSupabaseAuth();
   const displayType = job.type && job.type !== "Unknown" ? job.type : "";
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
+  const title = displayJobTitle(job.title);
   const rawSlug = (job.companySlug || "").toString().trim();
   const safeSlug = rawSlug && rawSlug !== "undefined" && rawSlug !== "null" ? rawSlug : "";
   const companyHref = `/companies/${(safeSlug || createCompanySlug({ name: job.company || "Company" })).trim()}`;
@@ -183,7 +185,7 @@ export default function JobCard({
               className="block hover:underline decoration-indigo-300 underline-offset-2 relative z-10"
               title="Open role page"
             >
-              {job.title}
+              {title}
             </Link>
           </h3>
           <div className="flex items-center gap-2 mt-1 flex-nowrap overflow-hidden">

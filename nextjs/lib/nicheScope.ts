@@ -1,55 +1,29 @@
 /**
- * CareersPal public niche: Ops / Systems / Automation / RevOps / Product Ops / Chief of Staff.
- * Title is the gate. Description must not rescue an off-niche role.
- * Default is reject: a job is on-niche only with a positive title match.
+ * Public niche is a title that itself names one of these families:
+ * Revenue Operations, RevOps, Sales Operations, Product Ops, Business Operations,
+ * Business Systems, GTM Operations, or Chief of Staff.
+ * A generic Operations title does not pass. Description must not rescue it.
+ * A job that fails stays stored. This gate only decides what is public, so a later
+ * widening of the list brings those roles back without another import.
  */
 
 const TITLE_ON_NICHE = [
   /\bchief of staff\b/i,
   /\brevops\b/i,
   /\brevenue operations\b/i,
+  /\brevenue ops\b/i,
   /\bsales operations\b/i,
   /\bsales ops\b/i,
-  /\bmarketing operations\b/i,
-  /\bmarketing ops\b/i,
   /\bproduct ops\b/i,
   /\bproduct operations\b/i,
   /\bbusiness operations\b/i,
   /\bbizops\b/i,
   /\bbiz ops\b/i,
   /\bgtm operations\b/i,
+  /\bgtm ops\b/i,
   /\bgo-to-market operations\b/i,
-  /\bcustomer operations\b/i,
-  /\bcustomer success operations\b/i,
-  /\bcs ops\b/i,
-  /\bsuccess ops\b/i,
-  /\br&d operations\b/i,
-  /\bresearch operations\b/i,
-  /\bstrategy (and|&) operations\b/i,
-  /\bstrategy operations\b/i,
-  /\btechnical operations\b/i,
-  /\bsupport operations\b/i,
-  /\brevenue operations\b/i,
-  /\bdeal desk\b/i,
+  /\bgo-to-market ops\b/i,
   /\bbusiness systems\b/i,
-  /\bsystems analyst\b/i,
-  /\bworkflow automation\b/i,
-  /\boperations (manager|lead|director|analyst|specialist|coordinator|partner|program|engineer)\b/i,
-  /\boperations\b.{0,40}\b(manager|lead|director|analyst|specialist|coordinator|partner|engineer)\b/i,
-  /\b(head|vp|director|manager|lead) of operations\b/i,
-  /\binternal tools\b/i,
-  /\bworkflow (specialist|engineer|manager|lead)\b/i,
-  /\bops (manager|lead|director|analyst|specialist|partner|engineer)\b/i,
-  /\b(sales|marketing|customer|revenue|product|business|gtm) ops\b/i,
-  /\bautomation (engineer|specialist|manager|lead|ops)\b/i,
-  /\bchief operating officer\b/i,
-  /\binternal operations\b/i,
-];
-
-const TITLE_ON_NICHE_COMBO = [
-  { need: /\bprogram manager\b/i, with: /\b(operations|ops|revops|gtm|revenue)\b/i },
-  { need: /\bsystems architect\b/i, with: /\b(ops|operations|automation|zapier|make|notion|workflow)\b/i },
-  { need: /\bintegration(s)? (engineer|specialist|manager)\b/i, with: /\b(ops|operations|workflow|zapier|make|workday|salesforce)\b/i },
 ];
 
 const TITLE_FALSE_FRIENDS = [
@@ -164,10 +138,7 @@ export type NicheJobInput = {
   description?: string | null;
 };
 
-const hasPositiveNicheTitle = (title: string) => {
-  if (TITLE_ON_NICHE.some((re) => re.test(title))) return true;
-  return TITLE_ON_NICHE_COMBO.some((rule) => rule.need.test(title) && rule.with.test(title));
-};
+const hasPositiveNicheTitle = (title: string) => TITLE_ON_NICHE.some((re) => re.test(title));
 
 export function isOffNicheTitle(title?: string | null): boolean {
   const t = (title || "").trim();
@@ -196,5 +167,7 @@ export function offNicheReason(job: NicheJobInput): string {
   return "on_niche";
 }
 
-export const NICHE_REJECT_MESSAGE =
-  "This board is for Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles.";
+export const NICHE_BOARD_LINE =
+  "RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff";
+
+export const NICHE_REJECT_MESSAGE = `This board is for ${NICHE_BOARD_LINE} roles.`;

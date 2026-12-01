@@ -69,8 +69,8 @@ async function aiNicheNote(title: string, description: string): Promise<{ onNich
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
-      contents: `You screen job listings for CareersPal, a board for Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles only.
-If the title already names one of those, onNiche is true unless the description is clearly a different job (sales AE, software engineer, nurse, warehouse, etc.).
+      contents: `You screen job listings for CareersPal, a board for RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff roles only.
+A generic Operations title is not enough. If the title names one of those families, onNiche is true unless the description is clearly a different job (sales AE, software engineer, nurse, warehouse, etc.).
 Reply with one JSON object: {"onNiche":true|false,"note":"one short sentence telling the employer exactly what to change if false"}.
 No markdown. Title: ${title.slice(0, 180)}
 Description: ${description.slice(0, 900)}`,
@@ -127,7 +127,7 @@ export async function screenListingForBoard(
   if (ai && !ai.onNiche && !descriptionNag(ai.note)) {
     issues.push({
       field: "title",
-      message: ai.note || "Change the title so this is clearly an Ops / Systems role.",
+      message: ai.note || "Change the title so it names RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, or Chief of Staff.",
     });
   }
   if (safety && !safety.safe) {

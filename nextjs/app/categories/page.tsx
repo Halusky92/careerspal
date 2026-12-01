@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${baseUrl}/categories`;
   const title = "Categories — CareersPal";
   const description =
-    "Browse roles by category: Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.";
+    "Browse roles by category: RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff.";
 
   return {
     title,

@@ -15,6 +15,7 @@ import { mapSupabaseJob, type SupabaseJobRow } from "../../../lib/supabaseJobs";
 import type { Job } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
 import { formatJobSalary } from "../../../lib/formatSalary";
+import { displayJobTitle } from "../../../lib/displayTitle";
 import { publicPostedLabel } from "../../../lib/formatPosted";
 import { visiblePostingTools } from "../../../lib/postingTools";
 import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
@@ -330,8 +331,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonicalPath = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const canonicalUrl = `${baseUrl}${canonicalPath}`;
 
-  const title = `${job.title} at ${job.company} — ${formatJobSalary(job)} | CareersPal`;
-  const description = makeDescription(job) || `${job.title} at ${job.company}.`;
+  const shownTitle = displayJobTitle(job.title);
+  const title = `${shownTitle} at ${job.company} — ${formatJobSalary(job)} | CareersPal`;
+  const description = makeDescription(job) || `${shownTitle} at ${job.company}.`;
 
   const imageUrl = job.logo ? (job.logo.startsWith("http") ? job.logo : `${baseUrl}${job.logo}`) : undefined;
 
@@ -537,7 +539,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                 </div>
 
                 <h1 className="mt-4 text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-                  {job.title}
+                  {displayJobTitle(job.title)}
                 </h1>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                   <Link
@@ -639,7 +641,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs text-slate-500">{job.company}</div>
-              <div className="truncate text-sm font-semibold text-slate-900">{job.title}</div>
+              <div className="truncate text-sm font-semibold text-slate-900">{displayJobTitle(job.title)}</div>
             </div>
             <ApplyClickLink
               jobId={job.id}

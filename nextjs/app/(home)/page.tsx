@@ -6,6 +6,7 @@ import HomeHero from "../../components/HomeHero";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
+import { displayJobTitle } from "../../lib/displayTitle";
 import { getPublicSubscriberCount } from "../../lib/countAlertSubscribers";
 import { listingsForViewer } from "../../lib/listingWindow";
 import { loadHomeCards } from "../../lib/homePreview";
@@ -37,7 +38,7 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
             return (
               <li key={job.id} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
                 <Link href={href} className="block truncate text-sm font-semibold text-slate-900">
-                  {job.title}
+                  {displayJobTitle(job.title)}
                 </Link>
                 <div className="mt-0.5 text-xs text-slate-500 truncate">
                   {job.company} · {formatJobSalary(job)}

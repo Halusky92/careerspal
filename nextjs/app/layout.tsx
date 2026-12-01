@@ -36,7 +36,7 @@ const collectPublicAnalytics = shouldCollectPublicAnalytics({
 });
 const brandTitle = "CareersPal | Better roles. Clearer salaries.";
 const brandDescription =
-  "Better roles. Clearer salaries. Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff jobs with salary on every listing.";
+  "Better roles. Clearer salaries. RevOps, Sales Operations, Product Ops, Business Operations, Business Systems, GTM Operations, and Chief of Staff jobs with salary on every listing.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),

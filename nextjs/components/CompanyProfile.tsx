@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { Company, Job } from '../types';
 import { formatJobSalary } from '../lib/formatSalary';
 import { isOnNicheJob } from '../lib/nicheScope';
+import { displayJobTitle } from '../lib/displayTitle';
 import CompanyLogo from './CompanyLogo';
 
 interface CompanyProfileProps {
@@ -212,7 +213,7 @@ const CompanyProfile: React.FC<CompanyProfileProps> = ({ company, companyJobs, o
                          className="group bg-white p-6 rounded-[2rem] border border-slate-100 hover:border-indigo-200 hover:shadow-lg transition-all cursor-pointer flex items-center justify-between"
                       >
                          <div>
-                            <h4 className="font-black text-lg text-slate-900 group-hover:text-indigo-600 transition-colors">{job.title}</h4>
+                            <h4 className="font-black text-lg text-slate-900 group-hover:text-indigo-600 transition-colors">{displayJobTitle(job.title)}</h4>
                             <div className="flex gap-3 mt-1">
                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">{job.location}</span>
                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">•</span>

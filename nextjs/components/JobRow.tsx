@@ -17,6 +17,7 @@ import NewListingBadge from "./NewListingBadge";
 import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { publicPostedLabel } from "../lib/formatPosted";
+import { displayJobTitle } from "../lib/displayTitle";
 
 export type JobRowAction = "copy_link" | "open_new_tab";
 
@@ -78,6 +79,7 @@ export default function JobRow({
   // Keep board panel UX (query param) intact, but canonicalize share/open links.
   const boardHref = `/jobs?jobId=${encodeURIComponent(job.id)}`;
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
+  const title = displayJobTitle(job.title);
 
   const isHome = variant === "home";
   const previewBullets = useMemo(() => {
@@ -166,7 +168,7 @@ export default function JobRow({
                   className="block hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-2 relative z-10"
                   title="Open role page"
                 >
-                  {job.title}
+                  {title}
                 </Link>
               </h3>
 

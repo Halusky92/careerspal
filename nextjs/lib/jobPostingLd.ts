@@ -5,6 +5,7 @@ import { geographyLabel, inferWorkMode } from "./workMode";
 import { isLiveBoardJob } from "./liveBoard";
 import { applyUrlLooksUsable } from "./jobs/applyLinkHealth";
 import type { Job } from "../types";
+import { displayJobTitle } from "./displayTitle";
 
 const PERIOD_UNIT: Record<SalaryPeriod, string> = {
   year: "YEAR",
@@ -255,7 +256,7 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
   const ld: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
-    title: job.title,
+    title: displayJobTitle(job.title),
     description: jobPostingDescription(job.description || ""),
     datePosted,
     ...(googleEmploymentType(job.type) !== "OTHER" ? { employmentType: googleEmploymentType(job.type) } : {}),

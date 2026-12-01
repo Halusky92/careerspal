@@ -20,6 +20,8 @@ import FeaturedBoardZone from "./FeaturedBoardZone";
 import EmailAlertBar from "./EmailAlertBar";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
+import { spreadCompanies } from "../lib/companySpread";
+import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead } from "../lib/listingWindow";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
@@ -765,10 +767,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
     () => sortFeaturedJobs(listedJobs.filter(isPaidFeaturedListing)),
     [listedJobs],
   );
-  const boardJobs = useMemo(
-    () => listedJobs.filter((job) => !isPaidFeaturedListing(job)),
-    [listedJobs],
-  );
+  const boardJobs = useMemo(() => {
+    const rows = listedJobs.filter((job) => !isPaidFeaturedListing(job));
+    return sortBy === "relevant" ? spreadCompanies(rows) : rows;
+  }, [listedJobs, sortBy]);
   useEffect(() => {
     if (serverFiltered || !filtersNarrow || isFilterOpen) return;
     if (returnPlaceRef.current || initialJobIdRef.current || restoredJobIdRef.current) return;
@@ -1940,7 +1942,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   return (
                     <div key={job.id} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <div className="pointer-events-none select-none px-4 py-4 opacity-60 blur-[1.5px]" aria-hidden="true">
-                        <div className="text-[15px] font-bold text-slate-900">{job.title}</div>
+                        <div className="text-[15px] font-bold text-slate-900">{displayJobTitle(job.title)}</div>
                         <div className="mt-1 text-sm text-slate-600">
                           {job.company}
                           <span className="text-slate-300"> · </span>

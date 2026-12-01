@@ -3,6 +3,7 @@ import type { BoardTier } from "./boardAccess";
 import { PAID_JOBS_PAGE_MAX } from "./boardAccess";
 import { categoryCountsForJobs, getCategoryHub, jobMatchesHub, resolveCategoryParam } from "./categories";
 import { KNOWN_TOOL_LABELS } from "./postingTools";
+import { spreadCompanies } from "./companySpread";
 import { relevanceLead } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "./locationFilter";
 import { isOnNicheJob } from "./nicheScope";
@@ -255,6 +256,7 @@ export function filterAndSortBoard(
     }
     return (b.timestamp ?? 0) - (a.timestamp ?? 0);
   });
+  if (filters.sort === "relevant") return spreadCompanies(matched);
   return matched;
 }
 

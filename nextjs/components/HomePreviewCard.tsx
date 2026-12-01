@@ -13,6 +13,7 @@ import NewListingBadge from "./NewListingBadge";
 import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { publicPostedLabel } from "../lib/formatPosted";
+import { displayJobTitle } from "../lib/displayTitle";
 
 export default function HomePreviewCard({
   job,
@@ -61,7 +62,7 @@ export default function HomePreviewCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
-              {job.title}
+              {displayJobTitle(job.title)}
             </h3>
             {featured ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
           </div>

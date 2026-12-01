@@ -18,6 +18,7 @@ import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
 import { trackJobView } from "../lib/trackJobEvent";
+import { displayJobTitle } from "../lib/displayTitle";
 import { formatSourcedDescription } from "../lib/sourcing/normalization/description";
 import { authFetch } from "../lib/authFetch";
 import { useSupabaseAuth } from "./Providers";
@@ -94,6 +95,7 @@ export default function JobDetailPanel({
     ? `/companies/${(safeSlug || createCompanySlug({ name: job.company || "Company" })).trim()}`
     : "/companies";
   const detailPath = job ? `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}` : "/jobs";
+  const title = job ? displayJobTitle(job.title) : "";
   const roleHref = detailPath;
   const companyHref = companyPath;
 
@@ -149,9 +151,9 @@ export default function JobDetailPanel({
               href={roleHref}
               onClick={(e) => e.stopPropagation()}
               className="block text-sm font-bold leading-snug text-slate-900 line-clamp-2 break-words hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-2"
-              title={job.title}
+              title={title}
             >
-              {job.title}
+              {title}
             </Link>
           </div>
         </div>
@@ -283,7 +285,7 @@ export default function JobDetailPanel({
                     }}
                     className="w-full text-left rounded-2xl border border-slate-200/60 bg-white px-4 py-3 hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors"
                   >
-                    <div className="text-xs font-bold text-slate-900 truncate">{s.title}</div>
+                    <div className="text-xs font-bold text-slate-900 truncate">{displayJobTitle(s.title)}</div>
                     <div className="text-xs font-medium text-slate-500 mt-1 truncate">
                       {s.company} • {formatJobSalary(s)}
                     </div>

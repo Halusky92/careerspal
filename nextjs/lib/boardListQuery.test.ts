@@ -19,7 +19,7 @@ const now = Date.parse("2026-11-25T12:00:00Z");
 function role(partial: Partial<Job> & { id: string }): Job {
   return {
     id: partial.id,
-    title: partial.title || "Operations Manager",
+    title: partial.title || "Revenue Operations Manager",
     company: partial.company || "Northwind",
     location: partial.location || "Remote",
     type: partial.type || "Full-time",
@@ -50,7 +50,7 @@ function board(count: number) {
     jobs.push(
       role({
         id: `job-${i}`,
-        title: i === count - 1 ? "Operations Manager Berlin desk" : "Operations Manager",
+        title: i === count - 1 ? "Revenue Operations Manager Berlin desk" : "Revenue Operations Manager",
         location: i === count - 1 ? "Berlin" : "Remote",
         salary: i === count - 1 ? "$250k" : "$120k",
         timestamp: now - i * 60_000,
@@ -90,6 +90,32 @@ test("paging reads the whole board, not the first page", () => {
     assert.equal(salary.length, 1);
     assert.equal(salary[0].salary, "$250k");
   }
+});
+
+test("default order shows one role from a company before its next role", () => {
+  const tekionA = role({
+    id: "tekion-a",
+    company: "Tekion",
+    title: "Sales Operations Manager",
+    timestamp: now - 1 * 60 * 60 * 1000,
+  });
+  const tekionB = role({
+    id: "tekion-b",
+    company: "Tekion",
+    title: "Revenue Operations Manager",
+    timestamp: now - 2 * 60 * 60 * 1000,
+  });
+  const other = role({
+    id: "flagler",
+    company: "Flagler",
+    title: "Revenue Operations Manager",
+    timestamp: now - 3 * 60 * 60 * 1000,
+  });
+  const sorted = filterAndSortBoard([tekionA, tekionB, other], EMPTY_BOARD_FILTERS, now);
+  assert.deepEqual(
+    sorted.map((job) => job.id),
+    ["tekion-a", "flagler", "tekion-b"],
+  );
 });
 
 test("an older posting added today does not lead a newer card date", () => {
@@ -146,7 +172,7 @@ test("expired roles are outside the live window and cards drop the description",
 test("search keeps keywords, description matches, and a stored tool", () => {
   const hidden = role({
     id: "body",
-    title: "Operations Manager",
+    title: "Revenue Operations Manager",
     keywords: "handoff",
     tools: ["Notion", "Slack"],
     description: "The posting body mentions a ledger that is not in the title.",
@@ -169,7 +195,7 @@ test("facet counts use the whole catalog, not the first page", () => {
   const jobs = Array.from({ length: 60 }, (_, index) =>
     role({
       id: `role-${index}`,
-      title: index < 8 ? "Chief of Staff" : "Operations Manager",
+      title: index < 8 ? "Chief of Staff" : "Business Operations Manager",
       category: index < 8 ? "Executive & Staff" : "Operations",
       location: index % 2 === 0 ? "Remote" : "New York, United States",
       remotePolicy: index % 2 === 0 ? "Remote" : "Hybrid",

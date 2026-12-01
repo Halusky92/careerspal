@@ -72,7 +72,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     const title = `${companyName} — Ops & Systems roles | CareersPal`;
     const desc = plainText(result.company.description || "");
-    const description = !desc || isBoilerplateDescription(desc) ? `Live Ops and Systems roles from ${companyName} on CareersPal.` : desc.slice(0, 240);
+    const description = !desc || isBoilerplateDescription(desc) ? `Live RevOps and operations roles from ${companyName} on CareersPal.` : desc.slice(0, 240);
 
     const imageUrl = result.company.logo
       ? result.company.logo.startsWith("http")
