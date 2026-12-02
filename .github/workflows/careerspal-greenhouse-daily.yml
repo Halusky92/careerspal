@@ -6,22 +6,17 @@ name: CareersPal - Greenhouse daily pipeline
 # A board already fetched on this Bratislava day is not fetched again. An empty queue returns immediately.
 # Liveness runs from every scheduled start, and the server keeps only the first successful cleanup that day.
 # queue: max waits behind discovery instead of overlapping it. Discovery does not start from this workflow.
+# Wall-clock times are Vercel Schedules → /api/cron/dispatch-github/greenhouse (mode=nightly). Rollback: nextjs/docs/SCHEDULE_ROLLBACK.md
 on:
-  schedule:
-    - cron: "30 0 * * *"
-      timezone: "Europe/Bratislava"
-    - cron: "30 1 * * *"
-      timezone: "Europe/Bratislava"
-    - cron: "30 2 * * *"
-      timezone: "Europe/Bratislava"
   workflow_dispatch:
     inputs:
       mode:
-        description: refresh or salary
+        description: nightly (prod slots), refresh, or salary
         required: true
         default: refresh
         type: choice
         options:
+          - nightly
           - refresh
           - salary
       indexing:
@@ -116,16 +111,10 @@ jobs:
             echo "$body" | jq '{ok,dryRun,liveSending,aborted,totalUpdated,totalDeleted,batchUpdated,batchDeleted,deferred,skippedUnchanged,sentToday,dailyQuota,remainingQuota}'
             echo "$body" | jq -e '.ok == true and .dryRun == true and .liveSending == false and .aborted == null' >/dev/null
           }
-          failed=0
-          if [ -n "$MODE_INPUT" ]; then
-            run_slices "$MODE_INPUT" || failed=1
-            if [ "$INDEXING_INPUT" = "true" ]; then
-              run_indexing_dry_run || failed=1
-            fi
-          elif [ -n "$EVENT_SCHEDULE" ]; then
-            run_slices refresh || failed=1
-            run_slices salary || failed=1
-            run_liveness || failed=1
+          run_nightly() {
+            run_slices refresh || return 1
+            run_slices salary || return 1
+            run_liveness || return 1
             origin=$(printf '%s\n' "$PIPELINE_URL" | sed -E 's#^(https?://[^/]+).*#\1#')
             echo "Premium alerts for roles found in this search"
             body=$(curl -sS -L \
@@ -137,9 +126,9 @@ jobs:
               --fail \
               -H "Authorization: Bearer $CRON_SECRET" \
               -G "$origin/api/alerts/daily" \
-              --data-urlencode "cadence=daily") || failed=1
+              --data-urlencode "cadence=daily") || return 1
             echo "$body" | jq '{ok,cadence,sent:.daily.sent}'
-            echo "$body" | jq -e '.ok == true and .cadence == "daily"' >/dev/null || failed=1
+            echo "$body" | jq -e '.ok == true and .cadence == "daily"' >/dev/null || return 1
             echo "Running logos after alerts"
             body=$(curl -sS -L \
               --connect-timeout 15 \
@@ -150,9 +139,19 @@ jobs:
               --fail \
               -H "Authorization: Bearer $CRON_SECRET" \
               -G "$PIPELINE_URL" \
-              --data-urlencode "mode=logos") || failed=1
+              --data-urlencode "mode=logos") || return 1
             echo "$body" | jq '{ok,mode,updated:.summary.updated,jobs:.summary.jobsUpdated,fromPosting:.summary.websitesFromPosting,skipped:.summary.skipped}'
-            echo "$body" | jq -e '.ok == true and .summary.websitesGuessed == 0' >/dev/null || failed=1
+            echo "$body" | jq -e '.ok == true and .summary.websitesGuessed == 0' >/dev/null || return 1
+            return 0
+          }
+          failed=0
+          if [ "$MODE_INPUT" = "nightly" ] || [ -n "$EVENT_SCHEDULE" ]; then
+            run_nightly || failed=1
+          elif [ -n "$MODE_INPUT" ]; then
+            run_slices "$MODE_INPUT" || failed=1
+            if [ "$INDEXING_INPUT" = "true" ]; then
+              run_indexing_dry_run || failed=1
+            fi
           else
             run_slices refresh || failed=1
           fi

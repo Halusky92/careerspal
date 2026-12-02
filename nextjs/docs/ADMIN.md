@@ -24,10 +24,13 @@ Pipeline endpoints:
 
 ### Production cron
 
-GitHub Actions refreshes existing boards at 00:30, 01:30 and 02:30 Europe/Bratislava. Each run still does salary enrichment and stale-job closing afterwards. Discovery runs at 03:00 on the same queue. Daily alerts run at 03:30. `queue: max` keeps a waiting run instead of replacing it. Vercel does not schedule them. The Greenhouse route still accepts one board per direct call.
+**Vercel Schedules** (Europe/Bratislava) call `/api/cron/dispatch-github/*`, which triggers GitHub `workflow_dispatch`. GitHub Actions still refreshes boards at 00:30, 01:30 and 02:30 (`mode=nightly`), discovery at 03:00, alerts at 03:30. `queue: max` keeps a waiting run instead of replacing it. Rollback: `nextjs/docs/SCHEDULE_ROLLBACK.md`.
 
 1) In Vercel project env (Production), set:
-- `SOURCING_CRON_SECRET` to a random string
+- `CRON_SECRET` (Vercel may mirror this from `SOURCING_CRON_SECRET`) for schedule auth
+- `GITHUB_WORKFLOW_DISPATCH_TOKEN` — fine-grained PAT, repo-only, **Actions: Read and write**
+- Optional: `VERCEL_GITHUB_DISPATCH_ENABLED=0` to pause dispatches; `VERCEL_GITHUB_DISPATCH_DRY_RUN=1` to test without GitHub runs
+- `SOURCING_CRON_SECRET` to a random string (same value as `CRON_SECRET` / GitHub `CAREERSPAL_CRON_SECRET`)
 
 2) Same value in `nextjs/.env.local` for local tests.
 
@@ -39,7 +42,7 @@ Admin dashboard → Sourcing shows last cron health (ok / failed / overdue) with
 
 ## Alerts automation (Tuesday / Friday emails)
 
-Sending is GitHub Actions only (no Vercel cron for `/api/alerts/daily`).
+The alerts **workflow** is still GitHub Actions; Vercel only dispatches it on schedule (same as sourcing).
 
 1) In Vercel project env, set:
 - `ALERTS_CRON_SECRET` to a random string

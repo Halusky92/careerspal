@@ -1,0 +1,44 @@
+# Nightly schedule rollback (Vercel Schedules ↔ GitHub `schedule:`)
+
+Production wall-clock times (Europe/Bratislava):
+
+| Local time | Target |
+| --- | --- |
+| 00:30, 01:30, 02:30 | Greenhouse pipeline (`mode=nightly`) |
+| 03:00 | Discovery |
+| 03:30 | Guest/account alerts |
+
+Vercel owns the clock via `nextjs/vercel.json` → `/api/cron/dispatch-github/*`. GitHub Actions still runs all business logic.
+
+## Fast disable (no redeploy of workflow YAML)
+
+1. In Vercel → Project → Environment Variables (Production), set `VERCEL_GITHUB_DISPATCH_ENABLED` to `0` and redeploy (or use the latest deployment env).
+2. Dispatcher routes return `{ ok: true, skipped: true }` and do not call GitHub.
+
+## Fall back to GitHub `schedule:` (beta schedules outage)
+
+1. Set `VERCEL_GITHUB_DISPATCH_ENABLED=0` as above so Vercel ticks do not call GitHub.
+2. Clear Vercel schedules without removing the dispatcher code: set `"schedules": {}` in `nextjs/vercel.json` (and deploy), **or** pause schedules in the Vercel dashboard.
+3. Restore the `on.schedule` blocks in:
+   - `.github/workflows/careerspal-greenhouse-daily.yml` (00:30, 01:30, 02:30)
+   - `.github/workflows/careerspal-discovery-daily.yml` (03:00)
+   - `.github/workflows/careerspal-alerts-daily.yml` (03:30)
+4. Merge to `main`. GitHub Actions runs on wall clock again.
+
+## Re-enable Vercel Schedules
+
+1. Restore `schedules` in `nextjs/vercel.json`.
+2. Remove GitHub `schedule:` blocks again (keep `workflow_dispatch`).
+3. Set `VERCEL_GITHUB_DISPATCH_ENABLED=1` (or unset).
+4. Deploy.
+
+## Dry-run a dispatch (no GitHub run)
+
+Set `VERCEL_GITHUB_DISPATCH_DRY_RUN=1` in Vercel, deploy, then trigger a schedule manually from the Vercel dashboard or:
+
+```bash
+curl -sS -X POST "https://www.careerspal.com/api/cron/dispatch-github/discovery" \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+Response includes `"dryRun": true` and does not POST to GitHub.
