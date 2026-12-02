@@ -10,6 +10,7 @@ import { acceptHomeResponse, homeViewerTier, nextHomeSync, shouldReuseBoardSsr, 
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, boardQueryString, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
+import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 
 const STORAGE_KEY = "cp_saved_jobs";
@@ -33,6 +34,7 @@ export default function JobsClient({
   initialJobs,
   initialLocked = [],
   initialCompanies = 0,
+  initialNewToday = 0,
   initialTotal,
   initialCategoryTotals,
   initialFacets,
@@ -45,6 +47,7 @@ export default function JobsClient({
   initialJobs: Job[];
   initialLocked?: LockedBoardPreview[];
   initialCompanies?: number;
+  initialNewToday?: number;
   initialTotal: number | null;
   initialCategoryTotals?: Record<string, number>;
   initialFacets?: BoardFacets;
@@ -59,6 +62,7 @@ export default function JobsClient({
   const [sourceJobs, setSourceJobs] = useState<Job[]>(() => initialJobs || []);
   const [lockedJobs, setLockedJobs] = useState<LockedBoardPreview[]>(() => initialLocked);
   const [companyCount, setCompanyCount] = useState(initialCompanies);
+  const [newToday, setNewToday] = useState(initialNewToday);
   const [boardAccess, setBoardAccess] = useState<"guest" | "registered" | "paid">(initialAccess);
   const [boardTotal, setBoardTotal] = useState(initialTotal);
   const [categoryTotals, setCategoryTotals] = useState(initialCategoryTotals);
@@ -92,10 +96,12 @@ export default function JobsClient({
     if (!catalog) return false;
     const filtered = filterAndSortBoard(catalog, filters);
     const nextFacets = boardFacets(catalog, filters);
+    const stats = boardStripStats(filtered);
     setJobs(filtered);
-    setBoardTotal(filtered.length);
+    setBoardTotal(stats.active);
     mergeFacets(nextFacets);
-    setCompanyCount(new Set(filtered.map((job) => job.companySlug || job.company)).size);
+    setCompanyCount(stats.companies);
+    setNewToday(stats.newToday);
     return true;
   }, [mergeFacets]);
 
@@ -182,6 +188,7 @@ export default function JobsClient({
       access?: "guest" | "registered" | "paid";
       locked?: LockedBoardPreview[];
       companies?: number;
+      newToday?: number;
       categoryTotals?: Record<string, number>;
       facets?: BoardFacets;
     };
@@ -203,6 +210,7 @@ export default function JobsClient({
       access?: "guest" | "registered" | "paid";
       locked?: LockedBoardPreview[];
       companies?: number;
+      newToday?: number;
       categoryTotals?: Record<string, number>;
       facets?: BoardFacets;
     },
@@ -214,6 +222,7 @@ export default function JobsClient({
     }
     if (typeof data.total === "number") setBoardTotal(data.total);
     if (typeof data.companies === "number") setCompanyCount(data.companies);
+    if (typeof data.newToday === "number") setNewToday(data.newToday);
     if (data.categoryTotals) setCategoryTotals(data.categoryTotals);
     if (data.facets) setFacets(data.facets);
     if (Array.isArray(data.locked)) setLockedJobs(data.locked);
@@ -407,6 +416,7 @@ export default function JobsClient({
         boardTotal={boardTotal}
         lockedJobs={lockedJobs}
         companyCount={companyCount}
+        newToday={newToday}
         categoryTotals={categoryTotals}
         serverFacets={facets}
         canLoadMore={typeof boardTotal === "number" && jobs.length < boardTotal}

@@ -17,6 +17,7 @@ import PredictiveField from "./PredictiveField";
 import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
+import BoardStatsStrip from "./BoardStatsStrip";
 import EmailAlertBar from "./EmailAlertBar";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -42,6 +43,7 @@ interface FindJobsProps {
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
   companyCount?: number;
+  newToday?: number;
   categoryTotals?: Record<string, number>;
   serverFacets?: BoardFacets | null;
   canLoadMore?: boolean;
@@ -147,6 +149,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardTotal,
   lockedJobs = [],
   companyCount = 0,
+  newToday = 0,
   categoryTotals,
   serverFacets = null,
   canLoadMore = false,
@@ -2055,6 +2058,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </div>
 
           <div className="mt-3 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
+            <BoardStatsStrip
+              active={listedCount}
+              companies={companyCount}
+              newToday={newToday}
+              access={boardAccess || "guest"}
+              onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
+            />
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
