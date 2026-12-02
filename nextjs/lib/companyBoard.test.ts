@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { companySalarySpan, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, topHiringEmployers } from "./companyBoard";
+import { addJobToCompany, companyMatchesLocation, companySalarySpan, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, topHiringEmployers } from "./companyBoard";
 
 const walmart = "Shop Walmart.com today for Every Day Low Prices. Join Walmart+ for unlimited free delivery and free shipping with no order minimum.";
 
@@ -106,6 +106,35 @@ test("most relevant employers put a paid Featured Pro company ahead of a larger 
     ranked.map((employer) => employer.slug),
     ["pro", "standard", "automatic"],
   );
+});
+
+test("a repeated hiring location is stored once and still matches", () => {
+  const once = addJobToCompany(undefined, {
+    id: "acme",
+    name: "Acme",
+    slug: "acme",
+    jobLocation: "Berlin, Germany",
+    jobRemotePolicy: "Hybrid",
+  });
+  const twice = addJobToCompany(once, {
+    id: "acme",
+    name: "Acme",
+    slug: "acme",
+    jobLocation: "Berlin, Germany",
+    jobRemotePolicy: "Hybrid",
+  });
+  const third = addJobToCompany(twice, {
+    id: "acme",
+    name: "Acme",
+    slug: "acme",
+    jobLocation: "London, United Kingdom",
+    jobRemotePolicy: "Remote",
+  });
+  assert.equal(third.liveRoles, 3);
+  assert.equal(third.locationsBlob, "Berlin, Germany\nLondon, United Kingdom");
+  assert.equal(third.remotePolicyBlob, "Hybrid\nRemote");
+  assert.equal(companyMatchesLocation(third, "Berlin"), true);
+  assert.equal(companyMatchesLocation(third, "London"), true);
 });
 
 test("a homepage card keeps the company site when the stored logo file is gone", () => {

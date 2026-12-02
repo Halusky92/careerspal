@@ -210,6 +210,14 @@ export function companySalarySpan(texts: Array<string | null | undefined>): { la
   return { label: label === "Salary listed" ? "" : label, high, low };
 }
 
+function appendPlace(blob: string, next?: string | null) {
+  const piece = (next || "").replace(/\s+/g, " ").trim();
+  if (!piece) return blob;
+  if (!blob) return piece;
+  if (blob.split("\n").includes(piece)) return blob;
+  return `${blob}\n${piece}`;
+}
+
 export function addJobToCompany(
   current: BoardCompany | undefined,
   input: {
@@ -252,8 +260,8 @@ export function addJobToCompany(
   if (current) {
     current.liveRoles += 1;
     if (hub && !current.hubs.includes(hub.slug)) current.hubs.push(hub.slug);
-    current.locationsBlob = `${current.locationsBlob} ${input.jobLocation || ""}`.trim();
-    current.remotePolicyBlob = `${current.remotePolicyBlob} ${input.jobRemotePolicy || ""}`.trim();
+    current.locationsBlob = appendPlace(current.locationsBlob, input.jobLocation);
+    current.remotePolicyBlob = appendPlace(current.remotePolicyBlob, input.jobRemotePolicy);
     return applyPay(current);
   }
   const desc = isBoilerplateDescription(input.description) ? "" : plainCompanyText(input.description || "");

@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { companiesForViewer, companyForList } from "./companiesBoard";
+import type { BoardCompany } from "./companyBoard";
+import type { Job } from "../types";
+
+const old = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+
+function job(partial: Partial<Job> & Pick<Job, "id" | "title" | "company">): Job {
+  return {
+    logo: "",
+    location: "Berlin, Germany",
+    type: "Full-time",
+    salary: "",
+    postedAt: "",
+    category: "Operations",
+    description: "",
+    tags: [],
+    remotePolicy: "",
+    applyUrl: "https://example.com/jobs/1",
+    status: "published",
+    timestamp: Date.now() - 10 * 24 * 60 * 60 * 1000,
+    publishedAt: old,
+    companySlug: partial.company.toLowerCase().replace(/\s+/g, "-"),
+    ...partial,
+  } as Job;
+}
+
+test("the companies list keeps a short blurb and drops a fresh sourced role for guests", () => {
+  const blurb = "A".repeat(180);
+  const companies = companiesForViewer(
+    [
+      job({
+        id: "1",
+        title: "Operations Manager",
+        company: "Acme",
+        companyDescription: blurb,
+        location: "Berlin, Germany",
+      }),
+      job({
+        id: "2",
+        title: "Operations Manager",
+        company: "Acme",
+        location: "Berlin, Germany",
+      }),
+      job({
+        id: "3",
+        title: "Revenue Operations Lead",
+        company: "Newco",
+        origin: "greenhouse",
+        timestamp: Date.now(),
+        publishedAt: new Date().toISOString(),
+      }),
+    ],
+    "guest",
+  );
+  assert.equal(companies.length, 1);
+  assert.equal(companies[0]?.name, "Acme");
+  assert.equal(companies[0]?.liveRoles, 2);
+  assert.equal(companies[0]?.description.length <= 140, true);
+  assert.equal(companies[0]?.locationsBlob.includes("\n"), false);
+
+  const paid = companiesForViewer(
+    [
+      job({
+        id: "3",
+        title: "Revenue Operations Lead",
+        company: "Newco",
+        origin: "greenhouse",
+        timestamp: Date.now(),
+        publishedAt: new Date().toISOString(),
+      }),
+    ],
+    "paid",
+  );
+  assert.equal(paid.length, 1);
+  assert.equal(paid[0]?.name, "Newco");
+});
+
+test("a short company blurb is left as written", () => {
+  const company = { description: "Builds internal tools." } as BoardCompany;
+  assert.equal(companyForList(company), company);
+});
+
+test("companies paint the shell before the catalog, and the jobs strip stays one row", () => {
+  const page = fs.readFileSync(path.join(process.cwd(), "app/companies/page.tsx"), "utf8");
+  assert.match(page, /<Suspense/);
+  assert.equal(page.includes("getBoardCatalog"), false);
+  assert.match(page, /Post a job/);
+  assert.match(page, /EmailAlertBar/);
+
+  const jobs = fs.readFileSync(path.join(process.cwd(), "components/FindJobs.tsx"), "utf8");
+  assert.equal(jobs.includes("EmailAlertBar"), false);
+  assert.match(jobs, /BoardStatsStrip/);
+
+  const strip = fs.readFileSync(path.join(process.cwd(), "components/BoardStatsStrip.tsx"), "utf8");
+  assert.match(strip, /sm:flex-nowrap/);
+  assert.match(strip, /Set alert/);
+
+  const bar = fs.readFileSync(path.join(process.cwd(), "components/EmailAlertBar.tsx"), "utf8");
+  assert.match(bar, /max-w-2xl/);
+  assert.match(bar, /Email alert/);
+});
