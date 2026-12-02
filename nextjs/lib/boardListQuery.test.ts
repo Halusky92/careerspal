@@ -3,6 +3,7 @@ import test from "node:test";
 import type { Job } from "../types";
 import { listingsForViewer } from "./listingWindow";
 import { isLiveBoardJob } from "./liveBoard";
+import { categoryCountsForJobs } from "./categories";
 import {
   BOARD_PAGE_SIZE,
   EMPTY_BOARD_FILTERS,
@@ -13,6 +14,7 @@ import {
   publicBoardCacheControl,
   toBoardCard,
 } from "./boardListQuery";
+import { inferWorkMode } from "./workMode";
 
 const now = Date.parse("2026-11-25T12:00:00Z");
 
@@ -189,6 +191,31 @@ test("search keeps keywords, description matches, and a stored tool", () => {
   params.set("saved", "1");
   params.set("savedIds", Array.from({ length: 120 }, (_, index) => `saved-${index}`).join(","));
   assert.equal(filtersFromSearchParams(params).savedIds.length, 120);
+});
+
+test("single-pass facets match full filter passes", () => {
+  const jobs = Array.from({ length: 120 }, (_, index) =>
+    role({
+      id: `facet-pass-${index}`,
+      title: index % 4 === 0 ? "Chief of Staff" : index % 3 === 0 ? "RevOps Manager" : "Business Operations Manager",
+      category: index % 4 === 0 ? "Executive & Staff" : index % 3 === 0 ? "RevOps" : "Operations",
+      location: index % 2 === 0 ? "Remote" : "San Francisco, United States",
+      remotePolicy: index % 2 === 0 ? "Remote" : "Hybrid",
+      tools: index % 5 === 0 ? ["Notion", "Zapier"] : index % 7 === 0 ? ["Salesforce"] : [],
+      salary: index % 6 === 0 ? "$140k – $180k" : "$90k – $120k",
+    }),
+  );
+  const filters = { ...EMPTY_BOARD_FILTERS, query: "operations", workMode: "Remote" as const, tools: ["Notion"] };
+  const fast = boardFacets(jobs, filters, now);
+  const slowCategories = categoryCountsForJobs(filterAndSortBoard(jobs, { ...filters, category: "All Roles" }, now));
+  assert.deepEqual(fast.categories, slowCategories);
+  const workJobs = filterAndSortBoard(jobs, { ...filters, workMode: "All" }, now);
+  const slowRemote = workJobs.filter((job) => inferWorkMode(job) === "Remote").length;
+  const slowHybrid = workJobs.filter((job) => inferWorkMode(job) === "Hybrid").length;
+  assert.equal(fast.work.Remote, slowRemote);
+  assert.equal(fast.work.Hybrid, slowHybrid);
+  const toolJobs = filterAndSortBoard(jobs, { ...filters, tools: [] }, now);
+  assert.equal(fast.toolCounts.Notion ?? 0, toolJobs.filter((job) => (job.tools || []).includes("Notion")).length);
 });
 
 test("facet counts use the whole catalog, not the first page", () => {

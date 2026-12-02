@@ -6,10 +6,11 @@ import { Job, UserSession } from "../../types";
 import type { LockedBoardPreview } from "../../lib/boardAccess";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
-import { acceptHomeResponse, homeViewerTier, nextHomeSync, type HomeSync } from "../../lib/homeBoardSync";
+import { acceptHomeResponse, homeViewerTier, nextHomeSync, shouldReuseBoardSsr, type HomeSync } from "../../lib/homeBoardSync";
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, boardQueryString, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
+import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 
 const STORAGE_KEY = "cp_saved_jobs";
 
@@ -39,6 +40,7 @@ export default function JobsClient({
   initialLocation,
   initialAccess = "guest",
   initialFilterKey = "",
+  children,
 }: {
   initialJobs: Job[];
   initialLocked?: LockedBoardPreview[];
@@ -50,6 +52,7 @@ export default function JobsClient({
   initialLocation: string;
   initialAccess?: "guest" | "registered" | "paid";
   initialFilterKey?: string;
+  children?: React.ReactNode;
 }) {
   const { profile, accessToken, loading: authLoading } = useSupabaseAuth();
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
@@ -79,6 +82,11 @@ export default function JobsClient({
   const catalogFlight = useRef<AbortController | null>(null);
   const boardSync = useRef<HomeSync>({ tier: null, request: 0 });
 
+  const mergeFacets = useCallback((next: BoardFacets) => {
+    setFacets(next);
+    setCategoryTotals(next.categories);
+  }, []);
+
   const applyCatalog = useCallback((filters: BoardListFilters) => {
     const catalog = catalogRef.current;
     if (!catalog) return false;
@@ -86,11 +94,10 @@ export default function JobsClient({
     const nextFacets = boardFacets(catalog, filters);
     setJobs(filtered);
     setBoardTotal(filtered.length);
-    setFacets(nextFacets);
-    setCategoryTotals(nextFacets.categories);
+    mergeFacets(nextFacets);
     setCompanyCount(new Set(filtered.map((job) => job.companySlug || job.company)).size);
     return true;
-  }, []);
+  }, [mergeFacets]);
 
   useLayoutEffect(() => {
     const cached = peekBoardCache(initialAccess, loadedKey.current);
@@ -249,12 +256,26 @@ export default function JobsClient({
     if (authLoading) return;
     const tier = homeViewerTier(accessToken, profile);
     const decision = nextHomeSync(boardSync.current, tier, initialAccess);
+    const filters = filtersRef.current;
+    const withSaved = { ...filters, savedIds: filters.saved ? savedJobIds : [] };
+    const filterKey = boardFilterKey(withSaved);
+    const reuseSsr = shouldReuseBoardSsr({
+      tier,
+      initialAccess,
+      filterKey,
+      initialFilterKey,
+      initialJobCount: initialJobs.length,
+      savedFilter: filters.saved,
+    });
+    if (reuseSsr) {
+      boardSync.current = { tier, request: decision.sync.request };
+      return;
+    }
     boardSync.current = decision.sync;
     if (!decision.fetch) return;
     const request = decision.sync.request;
     catalogFlight.current?.abort();
     const { seq, signal } = beginBoardRequest();
-    const filters = filtersRef.current;
     if (filters.query.trim()) ensureCatalog();
     const refresh = async () => {
       try {
@@ -267,7 +288,7 @@ export default function JobsClient({
       }
     };
     void refresh();
-  }, [accessToken, authLoading, initialAccess, profile, readPage]);
+  }, [accessToken, authLoading, initialAccess, initialFilterKey, initialJobs.length, profile, readPage, savedJobIds]);
 
   useEffect(() => {
     if (authLoading || initialAccess === "guest") return;
@@ -369,7 +390,7 @@ export default function JobsClient({
   };
 
   return (
-    <>
+    <JobsFacetsSinkProvider sink={mergeFacets}>
       <FindJobs
         jobs={jobs}
         initialQuery={initialQuery}
@@ -389,7 +410,8 @@ export default function JobsClient({
         suggestionJobs={sourceJobs}
         onBoardQuery={onBoardQuery}
       />
-    </>
+      {children}
+    </JobsFacetsSinkProvider>
   );
 }
 

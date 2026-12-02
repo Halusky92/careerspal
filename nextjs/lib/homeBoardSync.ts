@@ -43,3 +43,20 @@ export function nextHomeSync(sync: HomeSync, tier: BoardTier, initialAccess: Boa
 export function acceptHomeResponse(sync: HomeSync, request: number, requestedTier: BoardTier): boolean {
   return sync.request === request && sync.tier === requestedTier;
 }
+
+/** Server HTML already matches visitor tier and filters — skip the mount refetch. */
+export function shouldReuseBoardSsr(input: {
+  tier: BoardTier;
+  initialAccess: BoardTier;
+  filterKey: string;
+  initialFilterKey: string;
+  initialJobCount: number;
+  savedFilter: boolean;
+}): boolean {
+  return (
+    input.tier === input.initialAccess &&
+    input.filterKey === input.initialFilterKey &&
+    input.initialJobCount > 0 &&
+    !input.savedFilter
+  );
+}

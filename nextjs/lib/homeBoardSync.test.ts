@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, type HomeSync } from "./homeBoardSync";
+import {
+  acceptHomeResponse,
+  homeViewerTier,
+  jobsForHomeViewer,
+  nextHomeSync,
+  shouldReuseBoardSsr,
+  type HomeSync,
+} from "./homeBoardSync";
 
 const now = Date.parse("2026-11-26T20:00:00.000Z");
 const early = { id: "early", publishedAt: "2026-11-26T12:00:00.000Z" };
@@ -39,6 +46,53 @@ test("Premium sign-out and a downgrade to Free hide early roles immediately", ()
   assert.equal(signedOut.fetch, true);
   const downgraded = settle(sync, "registered", "paid");
   assert.equal(downgraded.fetch, true);
+});
+
+test("board SSR props skip a redundant mount refetch when tier and filters match", () => {
+  assert.equal(
+    shouldReuseBoardSsr({
+      tier: "guest",
+      initialAccess: "guest",
+      filterKey: "{}",
+      initialFilterKey: "{}",
+      initialJobCount: 50,
+      savedFilter: false,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldReuseBoardSsr({
+      tier: "registered",
+      initialAccess: "guest",
+      filterKey: "{}",
+      initialFilterKey: "{}",
+      initialJobCount: 50,
+      savedFilter: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldReuseBoardSsr({
+      tier: "guest",
+      initialAccess: "guest",
+      filterKey: "{}",
+      initialFilterKey: "{}",
+      initialJobCount: 0,
+      savedFilter: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldReuseBoardSsr({
+      tier: "guest",
+      initialAccess: "guest",
+      filterKey: '{"saved":true}',
+      initialFilterKey: '{"saved":true}',
+      initialJobCount: 10,
+      savedFilter: true,
+    }),
+    false,
+  );
 });
 
 test("a late Premium response cannot replace the list after sign-out", () => {
