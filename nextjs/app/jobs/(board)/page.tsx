@@ -55,12 +55,14 @@ function StaticJobsList({
   companies,
   newThisWeek,
   access,
+  alertHref,
 }: {
   jobs: Job[];
   total: number | null;
   companies: number;
   newThisWeek: number;
   access: "guest" | "registered" | "paid";
+  alertHref: string;
 }) {
   const preview = jobs;
   const headline = boardAccessHeadline("guest", total, companies);
@@ -72,6 +74,8 @@ function StaticJobsList({
           companies={companies}
           newThisWeek={newThisWeek}
           access={access}
+          alertHref={alertHref}
+          alertAudience={access === "paid" ? "premium" : access === "registered" ? "account" : "guest"}
         />
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-slate-500">Jobs</div>
@@ -187,6 +191,13 @@ export default async function JobsPage({ searchParams }: PageProps) {
           companies={strip.companies}
           newThisWeek={strip.newThisWeek}
           access={tier}
+          alertHref={
+            filters.category && filters.category !== "All Roles"
+              ? `/alerts?category=${encodeURIComponent(filters.category)}`
+              : filters.query.trim()
+                ? `/alerts?query=${encodeURIComponent(filters.query.trim())}`
+                : "/alerts"
+          }
         />
       </noscript>
       <JobsClient

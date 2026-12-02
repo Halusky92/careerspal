@@ -19,7 +19,6 @@ import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import BoardStatsStrip from "./BoardStatsStrip";
 import CategoryChips from "./CategoryChips";
-import EmailAlertBar from "./EmailAlertBar";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
@@ -1881,16 +1880,19 @@ const FindJobs: React.FC<FindJobsProps> = ({
   return (
     <div className="overflow-x-clip bg-[#F8F9FD]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
-        <div className="mb-3 lg:col-span-12">
-          <EmailAlertBar
-            href={alertsHref}
-            audience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
-          />
-        </div>
-        <aside className="hidden lg:col-span-3 lg:row-span-2 lg:block lg:self-stretch">
+        <aside className="hidden lg:col-span-3 lg:row-span-2 lg:block lg:self-start">
           {isDesktop ? FilterContent({ variant: "sidebar" }) : null}
         </aside>
-        <div className="lg:col-span-9">
+        <div className="min-w-0 space-y-2 lg:col-span-9">
+          <BoardStatsStrip
+            active={listedCount}
+            companies={companyCount}
+            newThisWeek={newThisWeek}
+            access={boardAccess || "guest"}
+            onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
+            alertHref={alertsHref}
+            alertAudience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
+          />
           <div className="cp-search rounded-xl px-3 sm:px-4 py-2">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_auto] lg:items-end lg:gap-3">
               <div ref={titleRef} className="relative">
@@ -2030,14 +2032,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           </div>
         </div>
 
-          <div className="mt-3 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
-            <BoardStatsStrip
-              active={listedCount}
-              companies={companyCount}
-              newThisWeek={newThisWeek}
-              access={boardAccess || "guest"}
-              onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
-            />
+          <div className="mt-2 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);

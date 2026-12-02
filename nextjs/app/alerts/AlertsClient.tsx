@@ -108,7 +108,20 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">New roles by email</h1>
       <ul className="mt-4 space-y-2 text-sm text-slate-700">
         {FACTS.map((fact) => (
-          <Fact key={fact}>{fact}</Fact>
+          <Fact key={fact}>
+            {fact}
+            {fact.startsWith("Premium:") ? (
+              <>
+                {" "}
+                <Link
+                  href="/upgrade"
+                  className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900"
+                >
+                  See Premium
+                </Link>
+              </>
+            ) : null}
+          </Fact>
         ))}
       </ul>
       <PublicSubscriberNote count={subscriberCount} className="mt-3 text-xs text-slate-500" />
