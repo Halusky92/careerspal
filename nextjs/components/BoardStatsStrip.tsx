@@ -21,7 +21,7 @@ function Stat({
     <div className="flex items-baseline gap-1 whitespace-nowrap">
       <dd
         className={[
-          "text-[13px] font-semibold tabular-nums leading-none",
+          "text-base font-semibold tabular-nums leading-none",
           accent ? "text-indigo-700" : "text-slate-900",
         ].join(" ")}
       >
@@ -60,15 +60,15 @@ export default function BoardStatsStrip({
   return (
     <section
       aria-label="Live board"
-      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 sm:flex-nowrap sm:px-3"
+      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6"
     >
       <div className="min-w-0">
-        <dl className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 sm:flex-nowrap">
+        <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:flex-nowrap">
           <Stat label="Active jobs" value={formatCount(active)} />
           <Stat label="Companies" value={formatCount(companies)} />
           <Stat label="New this week" value={`+${formatCount(newThisWeek)}`} accent />
         </dl>
-        <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+        <p className="mt-1 text-xs leading-5 text-slate-500">
           {paid ? "You're seeing new roles first." : "New roles are on Premium for 24 hours."}
           {paid ? null : (
             <>
@@ -85,16 +85,16 @@ export default function BoardStatsStrip({
         </p>
       </div>
       {alertHref ? (
-        <div className="flex shrink-0 items-center gap-2 sm:border-l sm:border-slate-100 sm:pl-3">
+        <div className="flex shrink-0 items-center gap-3 lg:border-l lg:border-slate-100 lg:pl-5">
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold leading-4 text-indigo-950">Email alert</p>
-            <p className="text-[11px] leading-4 text-indigo-800/80">
+            <p className="text-sm font-semibold leading-5 text-indigo-950">Email alert</p>
+            <p className="text-sm leading-5 text-indigo-800/80">
               {emailAlertCadence(alertAudience)}
             </p>
             {alertAudience === "account" ? (
               <Link
                 href="/upgrade"
-                className="text-[11px] font-medium leading-4 text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900"
+                className="text-sm font-medium leading-5 text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900"
               >
                 Instant email
               </Link>
@@ -102,7 +102,7 @@ export default function BoardStatsStrip({
           </div>
           <Link
             href={alertHref}
-            className="inline-flex h-7 shrink-0 items-center rounded-full bg-indigo-600 px-2.5 text-[11px] font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex h-10 shrink-0 items-center rounded-full bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             Set alert
           </Link>
