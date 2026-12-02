@@ -1412,14 +1412,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
   const FilterContent = ({ variant }: { variant: "sidebar" | "sheet" }) => (
     <div
+      ref={variant === "sidebar" ? filterScrollRef : undefined}
       className={[
         variant === "sidebar"
-          ? `sticky top-16 z-30 max-h-[calc(100vh-4.5rem)] ${openWwrDropdown ? "overflow-visible" : "overflow-y-auto"}`
+          ? `sticky top-16 z-30 max-h-[calc(100vh-5rem)] ${openWwrDropdown ? "overflow-visible" : "overflow-y-auto"}`
           : "",
         "rounded-2xl border border-slate-200 bg-white shadow-sm",
       ].join(" ")}
     >
-      <div ref={variant === "sidebar" ? filterScrollRef : undefined} className={variant === "sheet" ? "p-3 [&_.cp-field]:mt-1 [&_.cp-field]:h-9" : "p-4"}>
+      <div className={variant === "sheet" ? "p-3 [&_.cp-field]:mt-1 [&_.cp-field]:h-9" : "p-4"}>
         <div className={["flex items-start justify-between gap-3", variant === "sheet" ? "hidden" : ""].join(" ")}>
           <div className="text-sm font-semibold text-slate-900">Search jobs</div>
           <button
@@ -1880,16 +1881,31 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
   return (
     <div className="overflow-x-clip bg-[#F8F9FD]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
-        <div className="mb-3 lg:col-span-12">
-          <EmailAlertBar
-            href={alertsHref}
-            audience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
-          />
+      <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6 sm:py-3">
+        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-stretch">
+          <div className="min-w-0 lg:flex-1">
+            <BoardStatsStrip
+              active={listedCount}
+              companies={companyCount}
+              newThisWeek={newThisWeek}
+              access={boardAccess || "guest"}
+              onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
+              className="h-full"
+            />
+          </div>
+          <div className="min-w-0 lg:w-[32rem] lg:max-w-[46%] lg:shrink-0">
+            <EmailAlertBar
+              href={alertsHref}
+              audience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
+              variant="board"
+            />
+          </div>
         </div>
-        <aside className="hidden lg:col-span-3 lg:row-span-2 lg:block lg:self-stretch">
+        <div className="lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4">
+        <aside className="hidden lg:col-span-3 lg:block lg:self-stretch">
           {isDesktop ? FilterContent({ variant: "sidebar" }) : null}
         </aside>
+        <div className="lg:col-span-9 lg:grid lg:grid-cols-9 lg:items-start lg:gap-4">
         <div className="lg:col-span-9">
           <div className="cp-search rounded-xl px-3 sm:px-4 py-2">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_auto] lg:items-end lg:gap-3">
@@ -2031,13 +2047,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </div>
 
           <div className="mt-3 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
-            <BoardStatsStrip
-              active={listedCount}
-              companies={companyCount}
-              newThisWeek={newThisWeek}
-              access={boardAccess || "guest"}
-              onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
-            />
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
@@ -2256,7 +2265,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             )}
           </div>
 
-          <aside className="hidden lg:block lg:col-span-4 lg:self-stretch">
+          <aside className="hidden lg:col-span-4 lg:block lg:self-stretch">
             <JobDetailPanel
               job={selectedJob}
               allJobs={filteredAndSorted}
@@ -2268,6 +2277,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
             />
           </aside>
         </div>
+        </div>
+      </div>
 
       {showMobileFilterBar ? (
         <div className="fixed inset-x-0 top-14 z-40 border-b border-slate-200 bg-[#F8F9FD] px-4 py-2 lg:hidden">

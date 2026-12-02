@@ -56,16 +56,18 @@ export default function BoardStatsStrip({
   newThisWeek,
   access = "guest",
   onPremiumClick,
+  className,
 }: {
   active: number;
   companies: number;
   newThisWeek: number;
   access?: BoardAccess;
   onPremiumClick?: () => void;
+  className?: string;
 }) {
   const paid = access === "paid";
   return (
-    <section aria-label="Live board" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section aria-label="Live board" className={["overflow-hidden rounded-xl border border-slate-200 bg-white", className].filter(Boolean).join(" ")}>
       <dl className="grid grid-cols-3">
         <Stat label="Active jobs" value={formatCount(active)} />
         <Stat label="Companies" value={formatCount(companies)} divided />
