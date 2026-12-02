@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import CompanyLogo from "../../components/CompanyLogo";
-import EmailAlertBar from "../../components/EmailAlertBar";
 import WorkModeMark from "../../components/WorkModeMark";
 import { CATEGORY_HUBS, getCategoryHub, type CategorySlug } from "../../lib/categories";
 import {
@@ -13,9 +12,9 @@ import {
 } from "../../lib/companyBoard";
 import { locationFilterOptions } from "../../lib/locationFilter";
 
-type Props = { companies: BoardCompany[]; audience: "guest" | "account" | "premium" };
+type Props = { companies: BoardCompany[] };
 
-const CompaniesClient = ({ companies, audience }: Props) => {
+const CompaniesClient = ({ companies }: Props) => {
   const [query, setQuery] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
   const [hub, setHub] = useState<"all" | CategorySlug>("all");
@@ -238,31 +237,8 @@ const CompaniesClient = ({ companies, audience }: Props) => {
   );
 
   return (
-    <div className="bg-[#F8F9FD] pb-8">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Companies</p>
-            <h1 className="mt-1 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Companies with live roles</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {companies.length} compan{companies.length === 1 ? "y" : "ies"} with a live role.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Link href="/post-a-job" className="inline-flex h-8 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700">
-              Post a job
-            </Link>
-            <Link href="/jobs" className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700">
-              Browse jobs
-            </Link>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <EmailAlertBar href="/alerts" audience={audience} />
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+    <>
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -288,7 +264,7 @@ const CompaniesClient = ({ companies, audience }: Props) => {
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-4">
+        <div className="mt-3 grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-4">
           <aside className="hidden lg:block">
             <Filters />
           </aside>
@@ -378,7 +354,6 @@ const CompaniesClient = ({ companies, audience }: Props) => {
             )}
           </div>
         </div>
-      </div>
 
       {isFilterOpen && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/30" onClick={() => setIsFilterOpen(false)}>
@@ -393,7 +368,7 @@ const CompaniesClient = ({ companies, audience }: Props) => {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 
