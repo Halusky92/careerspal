@@ -9,7 +9,9 @@ import { createJobSlug } from "../../../lib/jobs";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import { ApplyClickLink } from "../../../components/JobAnalytics";
-import { boardAccessHeadline, boardCap, boardCompanyCount, lockedBoardPreviews } from "../../../lib/boardAccess";
+import { boardAccessHeadline, boardCap, lockedBoardPreviews } from "../../../lib/boardAccess";
+import { boardStripStats } from "../../../lib/boardStrip";
+import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import { categoryCountsForJobs } from "../../../lib/categories";
@@ -47,13 +49,31 @@ async function fetchPublishedJobs(filters: ReturnType<typeof filtersFromSearchPa
   }
 }
 
-function StaticJobsList({ jobs, total, companies }: { jobs: Job[]; total: number | null; companies: number }) {
+function StaticJobsList({
+  jobs,
+  total,
+  companies,
+  newToday,
+  access,
+}: {
+  jobs: Job[];
+  total: number | null;
+  companies: number;
+  newToday: number;
+  access: "guest" | "registered" | "paid";
+}) {
   const preview = jobs;
   const headline = boardAccessHeadline("guest", total, companies);
   return (
     <section className="cp-static-jobs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3">
+        <BoardStatsStrip
+          active={typeof total === "number" ? total : preview.length}
+          companies={companies}
+          newToday={newToday}
+          access={access}
+        />
+        <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-slate-500">Jobs</div>
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
             {typeof total === "number" && total > 0 ? `${total} roles` : "Roles reviewed daily"}
@@ -150,6 +170,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
   const initialLocked = lockedBoardPreviews(jobs, boardCap(tier));
   const categoryTotals = categoryCountsForJobs(jobs);
   const initialFilterKey = boardFilterKey(filters);
+  const strip = boardStripStats(jobs);
 
   return (
     <div className="pt-3">
@@ -160,12 +181,19 @@ export default async function JobsPage({ searchParams }: PageProps) {
         }}
       />
       <noscript>
-        <StaticJobsList jobs={initialJobs} total={total} companies={boardCompanyCount(jobs)} />
+        <StaticJobsList
+          jobs={initialJobs}
+          total={total}
+          companies={strip.companies}
+          newToday={strip.newToday}
+          access={tier}
+        />
       </noscript>
       <JobsClient
         initialJobs={initialJobs}
         initialLocked={initialLocked}
-        initialCompanies={boardCompanyCount(jobs)}
+        initialCompanies={strip.companies}
+        initialNewToday={strip.newToday}
         initialAccess={tier}
         initialTotal={total}
         initialCategoryTotals={categoryTotals}

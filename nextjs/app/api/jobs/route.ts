@@ -8,6 +8,7 @@ import { formatSalaryForStorage } from "../../../lib/formatSalary";
 import { publicListTierFromRequest } from "../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { boardCap, boardCompanyCount, lockedBoardPreviews, PAID_JOBS_PAGE_MAX } from "../../../lib/boardAccess";
+import { countJobsNewToday } from "../../../lib/boardStrip";
 import { categoryCountsForJobs } from "../../../lib/categories";
 import {
   filterAndSortBoard,
@@ -88,6 +89,7 @@ export const GET = async (request: Request) => {
         access: tier,
         locked: lockedBoardPreviews(filtered, boardCap(tier)),
         companies: boardCompanyCount(filtered),
+        newToday: countJobsNewToday(filtered),
         categoryTotals: categoryCountsForJobs(filtered),
         facets: boardFacets(pool, applied),
       },
