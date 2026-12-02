@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import JobsClient from "../JobsClient";
+import JobsFacetsStream from "../JobsFacetsStream";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { Job } from "../../../types";
 import { createJobSlug } from "../../../lib/jobs";
@@ -11,7 +13,7 @@ import { boardAccessHeadline, boardCap, boardCompanyCount, lockedBoardPreviews }
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import { categoryCountsForJobs } from "../../../lib/categories";
-import { filterAndSortBoard, filtersFromSearchParams, pageBoard, boardFilterKey, boardFacets } from "../../../lib/boardListQuery";
+import { filterAndSortBoard, filtersFromSearchParams, pageBoard, boardFilterKey } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const dynamic = "force-dynamic";
@@ -147,7 +149,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
   const initialJobs = page.jobs;
   const initialLocked = lockedBoardPreviews(jobs, boardCap(tier));
   const categoryTotals = categoryCountsForJobs(jobs);
-  const initialFacets = boardFacets(catalog, filters);
+  const initialFilterKey = boardFilterKey(filters);
 
   return (
     <div className="pt-3">
@@ -167,11 +169,14 @@ export default async function JobsPage({ searchParams }: PageProps) {
         initialAccess={tier}
         initialTotal={total}
         initialCategoryTotals={categoryTotals}
-        initialFacets={initialFacets}
         initialQuery={initialQuery}
         initialLocation={initialLocation}
-        initialFilterKey={boardFilterKey(filters)}
-      />
+        initialFilterKey={initialFilterKey}
+      >
+        <Suspense fallback={null}>
+          <JobsFacetsStream filters={filters} tier={tier} />
+        </Suspense>
+      </JobsClient>
     </div>
   );
 }

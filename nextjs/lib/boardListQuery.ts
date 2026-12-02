@@ -193,6 +193,55 @@ const jobHasSelectedTools = (job: Job, tools: string[]) => {
   });
 };
 
+/** Facet menus ignore their own dimension; everything else still applies. */
+export type BoardFacetRelax = {
+  category?: boolean;
+  workMode?: boolean;
+  location?: boolean;
+  tools?: boolean;
+  seniority?: boolean;
+  salary?: boolean;
+};
+
+export function jobMatchesBoardListFilters(
+  job: Job,
+  filters: BoardListFilters,
+  _now = Date.now(),
+  relax: BoardFacetRelax = {},
+  descriptionIds?: ReadonlySet<string>,
+): boolean {
+  if (!isOnNicheJob(job)) return false;
+  const q = filters.query.trim().toLowerCase();
+  const matchesQuery =
+    !q ||
+    descriptionIds?.has(job.id) ||
+    job.title.toLowerCase().includes(q) ||
+    job.company.toLowerCase().includes(q) ||
+    (job.keywords || "").toLowerCase().includes(q) ||
+    (job.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
+    (job.tools || []).some((tool) => tool.toLowerCase().includes(q));
+  if (!matchesQuery) return false;
+  if (!relax.location && !jobMatchesLocationQuery(job, filters.location)) return false;
+  const hub = relax.category || filters.category === "All Roles" ? null : getCategoryHub(filters.category);
+  if (hub && !jobMatchesHub(job, hub)) return false;
+  if (!relax.workMode && filters.workMode !== "All" && inferWorkMode(job) !== filters.workMode) return false;
+  if (filters.type !== "All" && job.type !== filters.type) return false;
+  const salary = parseSalaryRange(job.salary || "");
+  if (!relax.salary) {
+    if (filters.salaryMin > 0 && salary.max < filters.salaryMin) return false;
+    if (filters.salaryMax > 0 && salary.min > filters.salaryMax) return false;
+  }
+  const saved = new Set(filters.savedIds);
+  if (filters.saved && !saved.has(job.id)) return false;
+  if (!relax.tools && !jobHasSelectedTools(job, filters.tools)) return false;
+  const bucket = inferTimezoneBucket(job);
+  if (filters.tz !== "any" && bucket !== filters.tz && bucket !== "unknown") return false;
+  const seniority = inferSeniority(job);
+  if (!relax.seniority && filters.seniority !== "any" && seniority !== filters.seniority && seniority !== "unknown") return false;
+  if (filters.verified && !job.companyVerified) return false;
+  return true;
+}
+
 /** Same rules as the board filters. Runs on the full catalog, then the caller pages the result. */
 export function filterAndSortBoard(
   jobs: Job[],
@@ -202,35 +251,7 @@ export function filterAndSortBoard(
 ): Job[] {
   const q = filters.query.trim().toLowerCase();
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-  const hub = filters.category === "All Roles" ? null : getCategoryHub(filters.category);
-  const saved = new Set(filters.savedIds);
-  const matched = jobs.filter((job) => {
-    if (!isOnNicheJob(job)) return false;
-    const matchesQuery =
-      !q ||
-      descriptionIds?.has(job.id) ||
-      job.title.toLowerCase().includes(q) ||
-      job.company.toLowerCase().includes(q) ||
-      (job.keywords || "").toLowerCase().includes(q) ||
-      (job.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
-      (job.tools || []).some((tool) => tool.toLowerCase().includes(q));
-    if (!matchesQuery) return false;
-    if (!jobMatchesLocationQuery(job, filters.location)) return false;
-    if (hub && !jobMatchesHub(job, hub)) return false;
-    if (filters.workMode !== "All" && inferWorkMode(job) !== filters.workMode) return false;
-    if (filters.type !== "All" && job.type !== filters.type) return false;
-    const salary = parseSalaryRange(job.salary || "");
-    if (filters.salaryMin > 0 && salary.max < filters.salaryMin) return false;
-    if (filters.salaryMax > 0 && salary.min > filters.salaryMax) return false;
-    if (filters.saved && !saved.has(job.id)) return false;
-    if (!jobHasSelectedTools(job, filters.tools)) return false;
-    const bucket = inferTimezoneBucket(job);
-    if (filters.tz !== "any" && bucket !== filters.tz && bucket !== "unknown") return false;
-    const seniority = inferSeniority(job);
-    if (filters.seniority !== "any" && seniority !== filters.seniority && seniority !== "unknown") return false;
-    if (filters.verified && !job.companyVerified) return false;
-    return true;
-  });
+  const matched = jobs.filter((job) => jobMatchesBoardListFilters(job, filters, now, {}, descriptionIds));
 
   matched.sort((a, b) => {
     if (filters.sort === "salary") return parseSalaryRange(b.salary || "").max - parseSalaryRange(a.salary || "").max;
@@ -279,14 +300,27 @@ const canonicalFacetTool = (label: string) => {
 
 /** Counts for the whole filtered catalog. Each menu ignores its own selection so the other options stay visible. */
 export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.now()): BoardFacets {
-  const categories = categoryCountsForJobs(filterAndSortBoard(jobs, { ...filters, category: "All Roles" }, now));
-  const workJobs = filterAndSortBoard(jobs, { ...filters, workMode: "All" }, now);
-  const locationJobs = filterAndSortBoard(jobs, { ...filters, location: "" }, now);
-  const places = locationFacet(locationJobs);
+  const catJobs: Job[] = [];
+  const workJobs: Job[] = [];
+  const locJobs: Job[] = [];
+  const toolJobs: Job[] = [];
+  const seniorJobs: Job[] = [];
+  const salaryJobs: Job[] = [];
+
+  for (const job of jobs) {
+    if (jobMatchesBoardListFilters(job, filters, now, { category: true })) catJobs.push(job);
+    if (jobMatchesBoardListFilters(job, filters, now, { workMode: true })) workJobs.push(job);
+    if (jobMatchesBoardListFilters(job, filters, now, { location: true })) locJobs.push(job);
+    if (jobMatchesBoardListFilters(job, filters, now, { tools: true })) toolJobs.push(job);
+    if (jobMatchesBoardListFilters(job, filters, now, { seniority: true })) seniorJobs.push(job);
+    if (jobMatchesBoardListFilters(job, filters, now, { salary: true })) salaryJobs.push(job);
+  }
+
+  const categories = categoryCountsForJobs(catJobs);
+  const places = locationFacet(locJobs);
   const locations = places.options.map((item) => item.label);
   const locationDepth = Object.fromEntries(places.options.map((item) => [item.label, item.depth]));
   const locationCounts = places.counts;
-  const toolJobs = filterAndSortBoard(jobs, { ...filters, tools: [] }, now);
   const seen = new Set<string>();
   const tools: string[] = [];
   const known = new Set(KNOWN_TOOL_LABELS.map((tool) => tool.toLowerCase()));
@@ -307,13 +341,11 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
   tools.sort((a, b) => a.localeCompare(b));
   const toolCounts: Record<string, number> = {};
   for (const tool of tools) toolCounts[tool] = toolJobs.filter((job) => jobHasSelectedTools(job, [tool])).length;
-  const seniorityJobs = filterAndSortBoard(jobs, { ...filters, seniority: "any" }, now);
   const seniority = { junior: 0, mid: 0, senior: 0, lead: 0 };
-  for (const job of seniorityJobs) {
+  for (const job of seniorJobs) {
     const level = inferSeniority(job);
     if (level !== "unknown") seniority[level] += 1;
   }
-  const salaryJobs = filterAndSortBoard(jobs, { ...filters, salaryMin: 0, salaryMax: 0 }, now);
   const salaryInRange = salaryJobs.filter((job) => {
     const salary = parseSalaryRange(job.salary || "");
     if (salary.max <= 0) return false;
@@ -321,12 +353,16 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
     if (filters.salaryMax > 0 && salary.min > filters.salaryMax) return false;
     return true;
   }).length;
+  let remote = 0;
+  let hybrid = 0;
+  for (const job of workJobs) {
+    const mode = inferWorkMode(job);
+    if (mode === "Remote") remote += 1;
+    else if (mode === "Hybrid") hybrid += 1;
+  }
   return {
     categories,
-    work: {
-      Remote: workJobs.filter((job) => inferWorkMode(job) === "Remote").length,
-      Hybrid: workJobs.filter((job) => inferWorkMode(job) === "Hybrid").length,
-    },
+    work: { Remote: remote, Hybrid: hybrid },
     locations,
     locationDepth,
     locationCounts,

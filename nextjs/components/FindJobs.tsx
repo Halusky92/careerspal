@@ -410,7 +410,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   }, [jobs, visibleCount]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => document.documentElement.classList.remove("cp-restore-jobs"), 1200);
+    const timer = window.setTimeout(() => document.documentElement.classList.remove("cp-restore-jobs"), 200);
     return () => window.clearTimeout(timer);
   }, []);
 
