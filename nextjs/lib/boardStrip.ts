@@ -1,5 +1,5 @@
 import { boardCompanyCount } from "./boardAccess";
-import { EARLY_ACCESS_MS, listedAtMs } from "./listingWindow";
+import { listedAtMs } from "./listingWindow";
 
 type BoardJob = {
   company?: string | null;
@@ -10,10 +10,13 @@ type BoardJob = {
   created_at?: string | null;
 };
 
+/** Rolling seven days. A 24-hour count on this strip often stays at zero. */
+export const NEW_THIS_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 export type BoardStripStats = {
   active: number;
   companies: number;
-  newToday: number;
+  newThisWeek: number;
 };
 
 /**
@@ -22,17 +25,17 @@ export type BoardStripStats = {
  * Pass the viewer-visible published set (after listingsForViewer and the
  * active board filter). That is the same array as the header role total.
  * Active jobs is its length. Companies is boardCompanyCount of that set.
- * New today is roles whose first publish time, listedAtMs, falls in the
- * last 24 hours: publishedAt, then createdAt, then timestamp.
+ * New this week is roles whose first publish time, listedAtMs, falls in the
+ * last 7 days: publishedAt, then createdAt, then timestamp.
  * Catalog cards already carry those stamps, so this does not query the DB.
  */
-export function countJobsNewToday(jobs: BoardJob[], now = Date.now()) {
+export function countJobsNewThisWeek(jobs: BoardJob[], now = Date.now()) {
   let count = 0;
   for (const job of jobs) {
     const listed = listedAtMs(job);
     if (listed == null) continue;
     const age = now - listed;
-    if (age >= 0 && age < EARLY_ACCESS_MS) count += 1;
+    if (age >= 0 && age < NEW_THIS_WEEK_MS) count += 1;
   }
   return count;
 }
@@ -41,6 +44,6 @@ export function boardStripStats(jobs: BoardJob[], now = Date.now()): BoardStripS
   return {
     active: jobs.length,
     companies: boardCompanyCount(jobs),
-    newToday: countJobsNewToday(jobs, now),
+    newThisWeek: countJobsNewThisWeek(jobs, now),
   };
 }

@@ -43,7 +43,7 @@ interface FindJobsProps {
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
   companyCount?: number;
-  newToday?: number;
+  newThisWeek?: number;
   categoryTotals?: Record<string, number>;
   serverFacets?: BoardFacets | null;
   canLoadMore?: boolean;
@@ -149,7 +149,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardTotal,
   lockedJobs = [],
   companyCount = 0,
-  newToday = 0,
+  newThisWeek = 0,
   categoryTotals,
   serverFacets = null,
   canLoadMore = false,
@@ -2061,7 +2061,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             <BoardStatsStrip
               active={listedCount}
               companies={companyCount}
-              newToday={newToday}
+              newThisWeek={newThisWeek}
               access={boardAccess || "guest"}
               onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
             />

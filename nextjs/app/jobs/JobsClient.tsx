@@ -34,7 +34,7 @@ export default function JobsClient({
   initialJobs,
   initialLocked = [],
   initialCompanies = 0,
-  initialNewToday = 0,
+  initialNewThisWeek = 0,
   initialTotal,
   initialCategoryTotals,
   initialFacets,
@@ -47,7 +47,7 @@ export default function JobsClient({
   initialJobs: Job[];
   initialLocked?: LockedBoardPreview[];
   initialCompanies?: number;
-  initialNewToday?: number;
+  initialNewThisWeek?: number;
   initialTotal: number | null;
   initialCategoryTotals?: Record<string, number>;
   initialFacets?: BoardFacets;
@@ -62,7 +62,7 @@ export default function JobsClient({
   const [sourceJobs, setSourceJobs] = useState<Job[]>(() => initialJobs || []);
   const [lockedJobs, setLockedJobs] = useState<LockedBoardPreview[]>(() => initialLocked);
   const [companyCount, setCompanyCount] = useState(initialCompanies);
-  const [newToday, setNewToday] = useState(initialNewToday);
+  const [newThisWeek, setNewThisWeek] = useState(initialNewThisWeek);
   const [boardAccess, setBoardAccess] = useState<"guest" | "registered" | "paid">(initialAccess);
   const [boardTotal, setBoardTotal] = useState(initialTotal);
   const [categoryTotals, setCategoryTotals] = useState(initialCategoryTotals);
@@ -101,7 +101,7 @@ export default function JobsClient({
     setBoardTotal(stats.active);
     mergeFacets(nextFacets);
     setCompanyCount(stats.companies);
-    setNewToday(stats.newToday);
+    setNewThisWeek(stats.newThisWeek);
     return true;
   }, [mergeFacets]);
 
@@ -188,7 +188,7 @@ export default function JobsClient({
       access?: "guest" | "registered" | "paid";
       locked?: LockedBoardPreview[];
       companies?: number;
-      newToday?: number;
+      newThisWeek?: number;
       categoryTotals?: Record<string, number>;
       facets?: BoardFacets;
     };
@@ -210,7 +210,7 @@ export default function JobsClient({
       access?: "guest" | "registered" | "paid";
       locked?: LockedBoardPreview[];
       companies?: number;
-      newToday?: number;
+      newThisWeek?: number;
       categoryTotals?: Record<string, number>;
       facets?: BoardFacets;
     },
@@ -222,7 +222,7 @@ export default function JobsClient({
     }
     if (typeof data.total === "number") setBoardTotal(data.total);
     if (typeof data.companies === "number") setCompanyCount(data.companies);
-    if (typeof data.newToday === "number") setNewToday(data.newToday);
+    if (typeof data.newThisWeek === "number") setNewThisWeek(data.newThisWeek);
     if (data.categoryTotals) setCategoryTotals(data.categoryTotals);
     if (data.facets) setFacets(data.facets);
     if (Array.isArray(data.locked)) setLockedJobs(data.locked);
@@ -416,7 +416,7 @@ export default function JobsClient({
         boardTotal={boardTotal}
         lockedJobs={lockedJobs}
         companyCount={companyCount}
-        newToday={newToday}
+        newThisWeek={newThisWeek}
         categoryTotals={categoryTotals}
         serverFacets={facets}
         canLoadMore={typeof boardTotal === "number" && jobs.length < boardTotal}
