@@ -14,6 +14,7 @@ import { formatRelativePosted } from "../lib/formatPosted";
 import { useSupabaseAuth } from "./Providers";
 import { startApply } from "../lib/startApply";
 import { displayJobTitle } from "../lib/displayTitle";
+import SaveRoleButton from "./SaveRoleButton";
 
 export type JobCardVariant = "board" | "home";
 
@@ -125,32 +126,13 @@ export default function JobCard({
       )}
 
       {showBookmark && onToggleBookmark && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleBookmark();
-          }}
-          className={`absolute top-2 right-2 z-30 bg-transparent p-1 sm:right-3 sm:p-1.5 ${
-            isSaved ? "text-red-700" : "text-slate-400 hover:text-red-700"
-          }`}
-          title={isSaved ? "Saved" : "Save"}
-          aria-pressed={isSaved ? "true" : "false"}
-          aria-label={isSaved ? "Remove bookmark" : "Save job"}
-        >
-          <svg
-            className="w-3.5 h-3.5"
-            fill={isSaved ? "currentColor" : "none"}
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-            />
-          </svg>
-        </button>
+        <SaveRoleButton
+          isSaved={Boolean(isSaved)}
+          onToggle={onToggleBookmark}
+          className="h-8 w-8"
+          iconClassName="h-4 w-4"
+          frameClassName="absolute top-2 right-2 z-30 sm:right-3"
+        />
       )}
 
       <div className="flex items-start gap-3 w-full">

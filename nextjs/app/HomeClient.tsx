@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
@@ -227,9 +228,14 @@ export default function HomeClient({
                 }`}
           </h2>
           {plan === "premium" ? (
-            <p className="mt-0.5 text-xs text-slate-500">You see a new role as soon as it is published.</p>
+            <p className="mt-0.5 text-xs text-slate-500">You see a new role as soon as it is published. It joins the public board after 24 hours.</p>
           ) : plan ? (
-            <p className="mt-0.5 text-xs text-slate-500">Premium sees a new role for the first 24 hours.</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              A new role is on Premium for its first 24 hours, then on this list.{" "}
+              <Link href="/upgrade" className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900">
+                See Premium
+              </Link>
+            </p>
           ) : null}
         </div>
 

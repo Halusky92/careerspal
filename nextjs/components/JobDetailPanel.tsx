@@ -18,6 +18,7 @@ import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
 import { trackJobView } from "../lib/trackJobEvent";
+import SaveRoleButton from "./SaveRoleButton";
 import { displayJobTitle } from "../lib/displayTitle";
 import { formatSourcedDescription } from "../lib/sourcing/normalization/description";
 import { authFetch } from "../lib/authFetch";
@@ -160,29 +161,15 @@ export default function JobDetailPanel({
 
         <div className="flex items-center gap-2 shrink-0">
           {onToggleSave && isSaved && (
-            <button
-              onClick={() => onToggleSave(job.id)}
-              className={[
-                "flex h-10 w-10 items-center justify-center bg-transparent",
-                saved ? "text-red-700" : "text-slate-400 hover:text-red-700",
-              ].join(" ")}
-              aria-pressed={saved ? "true" : "false"}
-              aria-label={saved ? "Unsave role" : "Save role"}
-              title={saved ? "Saved" : "Save"}
-            >
-              <svg className="w-5 h-5" fill={saved ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-              </svg>
-            </button>
+            <SaveRoleButton
+              isSaved={saved}
+              onToggle={() => onToggleSave(job.id)}
+              className="h-10 w-10"
+            />
           )}
           <button
             onClick={onClose}
-            className="h-10 w-10 rounded-2xl border border-slate-200/70 bg-white text-slate-500 hover:border-indigo-200 hover:text-indigo-700 flex items-center justify-center"
+            className="cp-hitbox relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-500 hover:border-indigo-200 hover:text-indigo-700"
             aria-label="Close details"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

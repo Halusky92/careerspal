@@ -97,6 +97,37 @@ textarea::placeholder {
   scrollbar-width: none;
 }
 
+/* Grow the hit area toward 44px without changing the visible control. */
+.cp-hit {
+  position: relative;
+}
+.cp-hitbox::before,
+.cp-hit::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  transform: translate(-50%, -50%);
+}
+
+@keyframes cp-save-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.cp-save-pop {
+  animation: cp-save-pop 280ms ease-out;
+}
+
 @keyframes nav-loop {
   0% {
     transform: translateX(0);
