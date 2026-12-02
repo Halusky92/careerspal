@@ -254,6 +254,13 @@ export default function JobsClient({
 
   useEffect(() => {
     if (authLoading) return;
+    const total = typeof boardTotal === "number" ? boardTotal : 0;
+    const loaded = catalogRef.current?.length ?? sourceJobs.length;
+    if (total > 0 && loaded < total) ensureCatalog();
+  }, [authLoading, boardTotal, sourceJobs.length]);
+
+  useEffect(() => {
+    if (authLoading) return;
     const tier = homeViewerTier(accessToken, profile);
     const decision = nextHomeSync(boardSync.current, tier, initialAccess);
     const filters = filtersRef.current;

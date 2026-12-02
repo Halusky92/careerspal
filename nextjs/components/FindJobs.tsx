@@ -740,10 +740,21 @@ const FindJobs: React.FC<FindJobsProps> = ({
     [suggestionJobs, jobs],
   );
 
+  const facetCatalogComplete = useMemo(() => {
+    if (facetCatalog.length === 0) return false;
+    if (typeof boardTotal !== "number") return true;
+    return facetCatalog.length >= boardTotal;
+  }, [facetCatalog.length, boardTotal]);
+
   const draftMatchCount = useMemo(() => {
-    if (!serverFiltered || facetCatalog.length === 0) return null;
+    if (!serverFiltered) return null;
+    if (!facetCatalogComplete) {
+      if (!panelDraftDirty && typeof boardTotal === "number") return boardTotal;
+      if (facetCatalog.length === 0) return null;
+      return null;
+    }
     return filterAndSortBoard(facetCatalog, draftBoardFilters).length;
-  }, [serverFiltered, facetCatalog, draftBoardFilters]);
+  }, [serverFiltered, facetCatalog, facetCatalogComplete, draftBoardFilters, panelDraftDirty, boardTotal]);
 
   const applyPanelFilters = useCallback(() => {
     if (!serverFiltered) {
@@ -1261,7 +1272,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
 
   const facet = useMemo(() => {
-    if (serverFiltered && facetCatalog.length > 0) {
+    if (serverFiltered && facetCatalogComplete && facetCatalog.length > 0) {
       const f = boardFacets(facetCatalog, draftBoardFilters);
       return {
         counts: f.categories,
@@ -1359,13 +1370,16 @@ const FindJobs: React.FC<FindJobsProps> = ({
     serverFiltered,
     serverFacets,
     facetCatalog,
+    facetCatalogComplete,
     draftBoardFilters,
   ]);
 
   const categoryOptions = CATEGORY_HUBS.map((hub) => hub.slug);
 
   const skillOptions = useMemo(() => {
-    if (serverFiltered && facetCatalog.length > 0) return boardFacets(facetCatalog, draftBoardFilters).tools;
+    if (serverFiltered && facetCatalogComplete && facetCatalog.length > 0) {
+      return boardFacets(facetCatalog, draftBoardFilters).tools;
+    }
     if (serverFiltered && serverFacets) return serverFacets.tools;
     const seen = new Set<string>();
     const out: string[] = [];
