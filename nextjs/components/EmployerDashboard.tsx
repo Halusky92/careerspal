@@ -802,7 +802,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
             <div className="space-y-3 text-sm text-slate-700">
               {founding?.enabled ? <StartPackMeter status={founding} /> : null}
               <p>A listing stays on the board for 30 days. Renew is Standard, $79, then review.</p>
-              <p>Featured and Elite are chosen when you post. Renew does not change that plan.</p>
+              <p>Featured Pro is chosen when you post. Renew does not change that plan.</p>
               <Link href="/pricing" className="inline-flex text-sm font-medium text-indigo-700">
                 Pricing
               </Link>

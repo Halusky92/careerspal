@@ -42,7 +42,7 @@ const TermsOfService: React.FC = () => {
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li>Include a salary range for every listing.</li>
             <li>Keep listings accurate and include a working apply link.</li>
-            <li>Listings are reviewed before they go live. That is not a timed SLA. A new listing is on Premium for 24 hours, then on the public board and available to Google.</li>
+            <li>Listings are reviewed before they go live. That is not a timed SLA. After review, the listing is on the public board and available to Google.</li>
           </ul>
         </section>
         <section>
@@ -64,7 +64,7 @@ const TermsOfService: React.FC = () => {
           </p>
           <p className="mt-2">
             Paused, closed, or archived listings can be renewed at the Standard price within 90 days. After that they
-            are removed. Renewal goes to review, then Premium for 24 hours, then the public board.
+            are removed. Renewal goes to review, then the public board.
           </p>
         </section>
         <section>
