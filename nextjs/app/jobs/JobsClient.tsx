@@ -40,6 +40,7 @@ export default function JobsClient({
   initialFacets,
   initialQuery,
   initialLocation,
+  initialCategory = "All Roles",
   initialAccess = "guest",
   initialFilterKey = "",
   children,
@@ -53,6 +54,7 @@ export default function JobsClient({
   initialFacets?: BoardFacets;
   initialQuery: string;
   initialLocation: string;
+  initialCategory?: string;
   initialAccess?: "guest" | "registered" | "paid";
   initialFilterKey?: string;
   children?: React.ReactNode;
@@ -411,6 +413,7 @@ export default function JobsClient({
         jobs={jobs}
         initialQuery={initialQuery}
         initialLocationQuery={initialLocation}
+        initialCategory={initialCategory}
         user={user}
         boardAccess={boardAccess}
         boardTotal={boardTotal}

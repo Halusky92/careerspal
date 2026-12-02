@@ -199,6 +199,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
         initialCategoryTotals={categoryTotals}
         initialQuery={initialQuery}
         initialLocation={initialLocation}
+        initialCategory={filters.category}
         initialFilterKey={initialFilterKey}
       >
         <Suspense fallback={null}>

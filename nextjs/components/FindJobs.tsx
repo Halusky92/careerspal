@@ -18,6 +18,7 @@ import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import BoardStatsStrip from "./BoardStatsStrip";
+import CategoryChips from "./CategoryChips";
 import EmailAlertBar from "./EmailAlertBar";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -38,6 +39,7 @@ interface FindJobsProps {
   onSelectCompany?: (companyName: string) => void;
   initialQuery?: string;
   initialLocationQuery?: string;
+  initialCategory?: string;
   user?: UserSession | null;
   boardAccess?: "guest" | "registered" | "paid";
   boardTotal?: number | null;
@@ -144,6 +146,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   onSelectCompany,
   initialQuery = '',
   initialLocationQuery = '',
+  initialCategory = 'All Roles',
   user,
   boardAccess,
   boardTotal,
@@ -174,7 +177,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
   const [query, setQuery] = useState(initialQuery);
   const [locationQuery, setLocationQuery] = useState(initialLocationQuery);
-  const [category, setCategory] = useState('All Roles');
+  const [category, setCategory] = useState(initialCategory);
   const [workMode, setWorkMode] = useState<'All' | 'Remote' | 'Hybrid'>('All');
   const [employmentType, setEmploymentType] = useState<'All' | Job['type']>('All');
   const [sortBy, setSortBy] = useState<SortOption>("relevant");
@@ -965,17 +968,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const lockedMore = matchingLocked.length - lockedShown.length;
   const hiddenNote = boardHiddenNote(boardAccess, boardTotal);
   const hiddenSentences = hiddenNote ? boardHiddenSentences(hiddenNote) : null;
-  const visibleCompanies = useMemo(() => {
-    const fullListLoaded = typeof boardTotal !== "number" || jobs.length >= boardTotal;
-    if (!filtersNarrow) return companyCount;
-    if (!fullListLoaded) return 0;
-    const names = new Set<string>();
-    for (const job of filteredAndSorted) {
-      const name = (job.company || "").trim().toLowerCase();
-      if (name) names.add(name);
-    }
-    return names.size;
-  }, [filtersNarrow, companyCount, boardTotal, jobs.length, filteredAndSorted]);
   useEffect(() => {
     if (!showSearchLimitCta) return;
     trackFunnelOnce("search_limit_reached", { access: boardAccess || "none", matching: filteredAndSorted.length });
@@ -1106,7 +1098,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           setOpenWwrDropdown(null);
         });
       }}
-      className="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+      className="cp-hitbox absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
     >
       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
         <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -1568,7 +1560,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       setOpenWwrDropdown(null);
                     });
                   }}
-                  className="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="cp-hitbox absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
                   <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
                     <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -1824,7 +1816,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   key={`${chip.label}-${index}`}
                   type="button"
                   onClick={() => preserveFilterPosition(chip.onClear)}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+                  className="cp-hit relative inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
                 >
                   {chip.label}
                   <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
@@ -1875,8 +1867,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
-  const companyWord = visibleCompanies === 1 ? "company" : "companies";
-  const searchSummary = visibleCompanies > 0 ? `${listedCount} ${roleWord} · ${visibleCompanies} ${companyWord}` : `${listedCount} ${roleWord}`;
   const alertsHref =
     category && category !== "All Roles"
       ? `/alerts?category=${encodeURIComponent(category)}`
@@ -1902,29 +1892,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </aside>
         <div className="lg:col-span-9">
           <div className="cp-search rounded-xl px-3 sm:px-4 py-2">
-            {boardAccess !== "paid" ? (
-              <div className="mb-2 flex items-center justify-end gap-2">
-                <Link
-                  href={boardAccess === "guest" ? "/auth?from=%2Fupgrade" : "/upgrade"}
-                  onClick={() => trackFunnel("premium_click", { from: "jobs_top" })}
-                  className="inline-flex h-8 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700"
-                >
-                  Get Premium
-                </Link>
-                <span className="group relative">
-                  <button
-                    type="button"
-                    aria-label="What Premium includes"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-xs font-medium text-slate-500 hover:border-indigo-200 hover:text-indigo-700"
-                  >
-                    ?
-                  </button>
-                  <span className="pointer-events-none absolute right-0 top-full z-30 mt-1 hidden w-72 rounded-lg border border-slate-200 bg-white p-3 text-left text-xs font-normal leading-5 text-slate-600 shadow-lg group-hover:block group-focus-within:block">
-                    Premium is $11.99 a month. It adds more than one saved search and an email after each search when a role matches your category, salary floor, and stored tools, including the first 24 hours. A free account gets that search on Tuesday and Friday, after the role is public.
-                  </span>
-                </span>
-              </div>
-            ) : null}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_auto] lg:items-end lg:gap-3">
               <div ref={titleRef} className="relative">
                   <label className="text-[10px] font-medium text-slate-500">
@@ -1943,7 +1910,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       <button
                         type="button"
                         onClick={() => setQuery("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900"
+                        className="cp-hitbox absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-slate-500 hover:text-slate-900"
                         aria-label="Clear search"
                       >
                         <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -2019,17 +1986,22 @@ const FindJobs: React.FC<FindJobsProps> = ({
               </div>
             </div>
 
-            <div className="mt-2 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-slate-900" aria-live="polite">
-                  {searchSummary}
-                </p>
-                {activeSummary ? <p className="mt-0.5 truncate text-[12px] text-slate-500 lg:hidden">{activeSummary}</p> : null}
-                <p className="mt-0.5 text-[12px] text-slate-500">
-                  {boardAccess === "paid"
-                    ? "You see a new role as soon as it is published."
-                    : "Premium sees a new role for the first 24 hours."}
-                </p>
+            <div className="mt-2">
+              <CategoryChips
+                active={category === "All Roles" ? "all" : category}
+                align="start"
+                onSelect={(slug) => {
+                  const next = slug === "all" ? "All Roles" : slug;
+                  if (next === category) return;
+                  preserveFilterPosition(() => {
+                    setCategory(next);
+                    setOpenWwrDropdown(null);
+                  });
+                }}
+              />
+              {activeSummary || hiddenSentences ? (
+              <div className="mt-2 min-w-0">
+                {activeSummary ? <p className="truncate text-[12px] text-slate-500 lg:hidden">{activeSummary}</p> : null}
                 {hiddenSentences ? (
                   <p className="mt-0.5 hidden text-[12px] font-medium leading-5 text-slate-500 lg:block">
                     {hiddenSentences.free ? (
@@ -2052,6 +2024,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   </p>
                 ) : null}
               </div>
+              ) : null}
             </div>
 
           </div>
@@ -2259,7 +2232,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <button
                       key={hub.slug}
                       onClick={() => setCategory(hub.slug)}
-                      className="px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 border border-slate-200 bg-white hover:border-indigo-200"
+                      className="cp-hit relative px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 border border-slate-200 bg-white hover:border-indigo-200"
                     >
                       {hub.label}
                     </button>
@@ -2299,7 +2272,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       {showMobileFilterBar ? (
         <div className="fixed inset-x-0 top-14 z-40 border-b border-slate-200 bg-[#F8F9FD] px-4 py-2 lg:hidden">
           <div className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-800">{searchSummary}</p>
+            <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-800">{activeSummary || "Browse jobs"}</p>
             {activeFilterChips.length > 0 ? (
               <button
                 type="button"
@@ -2348,7 +2321,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
                   <div>
                     <div className="text-sm font-semibold leading-5 text-slate-900">Filters</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{searchSummary}</div>
+                    {activeSummary ? <div className="mt-0.5 text-xs text-slate-500">{activeSummary}</div> : null}
                   </div>
                   <button
                     type="button"

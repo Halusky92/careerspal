@@ -287,7 +287,11 @@ const Navbar: React.FC = () => {
 
               <Link
                 href={hireHref}
-                className="inline-flex h-10 items-center justify-center px-3.5 rounded-lg bg-indigo-600 text-white text-sm font-medium leading-none hover:bg-indigo-700 shrink-0"
+                className={
+                  isEmployer
+                    ? "inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3.5 text-sm font-medium leading-none text-white hover:bg-indigo-700"
+                    : "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-violet-600 bg-white px-3.5 text-sm font-medium leading-none text-violet-800 hover:bg-violet-50"
+                }
               >
                 {hireLabel}
               </Link>
@@ -509,8 +513,16 @@ const Navbar: React.FC = () => {
               </Link>
             </>
           )}
-          <Link href={hireHref} onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
-            <span className="text-slate-400"><NavIcon name={isEmployer ? "post" : "employers"} /></span>
+          <Link
+            href={hireHref}
+            onClick={closeMobile}
+            className={
+              isEmployer
+                ? "flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800"
+                : "mt-3 inline-flex h-11 w-full items-center justify-center rounded-lg border border-violet-600 bg-white text-sm font-medium text-violet-800"
+            }
+          >
+            {isEmployer ? <span className="text-slate-400"><NavIcon name="post" /></span> : null}
             {hireLabel}
           </Link>
         </div>

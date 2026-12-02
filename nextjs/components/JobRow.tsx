@@ -18,6 +18,7 @@ import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { publicPostedLabel } from "../lib/formatPosted";
 import { displayJobTitle } from "../lib/displayTitle";
+import SaveRoleButton from "./SaveRoleButton";
 
 export type JobRowAction = "copy_link" | "open_new_tab";
 
@@ -216,35 +217,13 @@ export default function JobRow({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-3 flex-shrink-0">
               {showSave && onToggleSave && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleSave();
-                  }}
-                  className={[
-                    "flex h-8 w-8 items-center justify-center bg-transparent lg:h-11 lg:w-11",
-                    isSaved ? "text-red-700" : "text-slate-400 hover:text-red-700",
-                  ].join(" ")}
-                  aria-pressed={isSaved ? "true" : "false"}
-                  aria-label={isSaved ? "Unsave role" : "Save role"}
-                  title={isSaved ? "Saved" : "Save"}
-                >
-                  <svg
-                    className="w-5 h-5"
-                    fill={isSaved ? "currentColor" : "none"}
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                    />
-                  </svg>
-                </button>
+                <SaveRoleButton
+                  isSaved={isSaved}
+                  onToggle={onToggleSave}
+                  className="h-8 w-8 lg:h-11 lg:w-11"
+                />
               )}
 
               {showMenu && (
@@ -254,7 +233,7 @@ export default function JobRow({
                     e.stopPropagation();
                     setMenuOpen((prev) => !prev);
                   }}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:text-indigo-600 lg:h-11 lg:w-11 lg:rounded-2xl"
+                  className="cp-hitbox relative flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:text-indigo-600 lg:h-11 lg:w-11 lg:rounded-2xl"
                   aria-haspopup="menu"
                   aria-expanded={menuOpen ? "true" : "false"}
                   aria-label="More actions"

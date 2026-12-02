@@ -4,19 +4,11 @@ import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
 import PredictiveField from "./PredictiveField";
+import CategoryChips from "./CategoryChips";
 
 interface HeroProps {
   onBrowse: () => void;
 }
-
-const CATEGORY_CHIPS = [
-  { label: "Operations", value: "operations" },
-  { label: "Systems", value: "systems" },
-  { label: "Automation", value: "automation" },
-  { label: "RevOps", value: "revops" },
-  { label: "Product Ops", value: "product-ops" },
-  { label: "Chief of Staff", value: "chief-of-staff" },
-];
 
 const Hero: React.FC<HeroProps> = ({ onBrowse }) => {
   const router = useRouter();
@@ -88,25 +80,16 @@ const Hero: React.FC<HeroProps> = ({ onBrowse }) => {
         </form>
 
         <div className="mt-4">
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {CATEGORY_CHIPS.map((chip) => (
-              <button
-                key={chip.label}
-                type="button"
-                onClick={() => router.push(`/jobs?category=${encodeURIComponent(chip.value)}`)}
-                className="h-8 shrink-0 px-3 rounded-full bg-white border border-slate-300 text-xs font-medium text-slate-800 hover:border-slate-900"
-              >
-                {chip.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={onBrowse}
-              className="h-8 shrink-0 px-3 rounded-full bg-white border border-slate-300 text-xs font-medium text-slate-800 hover:border-slate-900"
-            >
-              All jobs
-            </button>
-          </div>
+          <CategoryChips
+            active="all"
+            onSelect={(slug) => {
+              if (slug === "all") {
+                onBrowse();
+                return;
+              }
+              router.push(`/jobs?category=${encodeURIComponent(slug)}`);
+            }}
+          />
         </div>
 
       </div>
