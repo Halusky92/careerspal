@@ -1,14 +1,12 @@
 name: CareersPal - Daily alerts
 
+# 03:30 Europe/Bratislava. Premium also goes out at the end of each nightly search.
+# Account and guest alerts go out Tuesday and Friday, after a role is public.
+# Wall clock: Vercel Schedules → /api/cron/dispatch-github/alerts. Rollback: nextjs/docs/SCHEDULE_ROLLBACK.md
+# Required GitHub Action secrets:
+#   CAREERSPAL_ALERTS_URL = https://www.careerspal.com/api/alerts/daily
+#   CAREERSPAL_ALERTS_CRON_SECRET = same value as Vercel env CRON_SECRET
 on:
-  schedule:
-    # 03:30 Europe/Bratislava. Premium also goes out at the end of each nightly search.
-    # Account and guest alerts go out Tuesday and Friday, after a role is public.
-    # Required GitHub Action secrets:
-    #   CAREERSPAL_ALERTS_URL = https://www.careerspal.com/api/alerts/daily
-    #   CAREERSPAL_ALERTS_CRON_SECRET = same value as Vercel env CRON_SECRET
-    - cron: "30 3 * * *"
-      timezone: "Europe/Bratislava"
   workflow_dispatch: {}
 
 jobs:

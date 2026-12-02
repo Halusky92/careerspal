@@ -18,3 +18,14 @@ This file only names secrets; values cannot be committed.
 | `CAREERSPAL_CRON_SECRET` | Same as Vercel env `SOURCING_CRON_SECRET` |
 
 Do not put Stripe or Resend keys in GitHub Actions. Those belong in Vercel project env.
+
+## Vercel schedule dispatcher (not GitHub secrets)
+
+Set in **Vercel → Project → Environment Variables** (Production):
+
+| Variable | Value |
+| --- | --- |
+| `GITHUB_WORKFLOW_DISPATCH_TOKEN` | Fine-grained PAT scoped to this repo, permission **Actions: Read and write** (contents/metadata read as required by GitHub) |
+| `CRON_SECRET` | Same random string used by cron routes and GitHub `CAREERSPAL_*_CRON_SECRET` |
+
+Optional: `VERCEL_GITHUB_DISPATCH_ENABLED=0` (rollback pause), `VERCEL_GITHUB_DISPATCH_DRY_RUN=1` (test tick without starting workflows).

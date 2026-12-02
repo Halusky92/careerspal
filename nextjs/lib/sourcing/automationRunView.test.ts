@@ -54,10 +54,11 @@ test("a slice finishes inside the Vercel limit and GitHub does not use one long 
   const adminRoute = fs.readFileSync(path.join(process.cwd(), "app/api/admin/sourcing/pipeline/greenhouse/route.ts"), "utf8");
   assert.match(workflow, /--max-time 70/);
   assert.doesNotMatch(workflow, /--max-time 900/);
-  assert.doesNotMatch(workflow, /cron:/);
+  assert.doesNotMatch(workflow, /^\s+schedule:/m);
   assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /nightly/);
   assert.match(workflow, /for i in 1 2 3/);
   assert.doesNotMatch(active, /pipeline\/greenhouse/);
-  assert.match(active, /stale-jobs/);
+  assert.match(active, /dispatch-github\/greenhouse/);
   assert.match(adminRoute, /maxDuration = 60/);
 });
