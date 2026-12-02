@@ -53,13 +53,13 @@ function Stat({
 export default function BoardStatsStrip({
   active,
   companies,
-  newToday,
+  newThisWeek,
   access = "guest",
   onPremiumClick,
 }: {
   active: number;
   companies: number;
-  newToday: number;
+  newThisWeek: number;
   access?: BoardAccess;
   onPremiumClick?: () => void;
 }) {
@@ -69,7 +69,7 @@ export default function BoardStatsStrip({
       <dl className="grid grid-cols-3">
         <Stat label="Active jobs" value={formatCount(active)} />
         <Stat label="Companies" value={formatCount(companies)} divided />
-        <Stat label="New today" value={`+${formatCount(newToday)}`} accent divided />
+        <Stat label="New this week" value={`+${formatCount(newThisWeek)}`} accent divided />
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 px-3 py-2.5 sm:px-3.5">
         <div className="min-w-0">

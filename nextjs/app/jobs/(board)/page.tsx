@@ -53,13 +53,13 @@ function StaticJobsList({
   jobs,
   total,
   companies,
-  newToday,
+  newThisWeek,
   access,
 }: {
   jobs: Job[];
   total: number | null;
   companies: number;
-  newToday: number;
+  newThisWeek: number;
   access: "guest" | "registered" | "paid";
 }) {
   const preview = jobs;
@@ -70,7 +70,7 @@ function StaticJobsList({
         <BoardStatsStrip
           active={typeof total === "number" ? total : preview.length}
           companies={companies}
-          newToday={newToday}
+          newThisWeek={newThisWeek}
           access={access}
         />
         <div className="mt-4 flex items-center justify-between gap-3">
@@ -185,7 +185,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
           jobs={initialJobs}
           total={total}
           companies={strip.companies}
-          newToday={strip.newToday}
+          newThisWeek={strip.newThisWeek}
           access={tier}
         />
       </noscript>
@@ -193,7 +193,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
         initialJobs={initialJobs}
         initialLocked={initialLocked}
         initialCompanies={strip.companies}
-        initialNewToday={strip.newToday}
+        initialNewThisWeek={strip.newThisWeek}
         initialAccess={tier}
         initialTotal={total}
         initialCategoryTotals={categoryTotals}

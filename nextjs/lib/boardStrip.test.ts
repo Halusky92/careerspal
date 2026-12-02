@@ -1,44 +1,53 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardStripStats, countJobsNewToday } from "./boardStrip";
+import { boardStripStats, countJobsNewThisWeek, NEW_THIS_WEEK_MS } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
 
 const now = Date.parse("2026-12-02T12:00:00.000Z");
 const hour = 60 * 60 * 1000;
+const day = 24 * hour;
 
-test("new today uses the first publish time, not the source post date", () => {
-  const addedToday = {
+test("new this week uses the first publish time, not the source post date", () => {
+  const listedThisWeek = {
     company: "Northwind",
-    publishedAt: new Date(now - 2 * hour).toISOString(),
-    timestamp: now - 40 * 24 * hour,
+    publishedAt: new Date(now - 3 * day).toISOString(),
+    timestamp: now - 40 * day,
   };
-  const postedToday = {
+  const sourceThisWeek = {
     company: "Contoso",
-    publishedAt: new Date(now - 3 * 24 * hour).toISOString(),
+    publishedAt: new Date(now - 10 * day).toISOString(),
     timestamp: now - hour,
   };
-  assert.equal(countJobsNewToday([addedToday, postedToday], now), 1);
+  assert.equal(countJobsNewThisWeek([listedThisWeek, sourceThisWeek], now), 1);
 });
 
 test("createdAt and timestamp fill in only when publishedAt is missing", () => {
-  const created = { company: "A", createdAt: new Date(now - hour).toISOString(), timestamp: now - 10 * 24 * hour };
-  const stamped = { company: "B", timestamp: now - 3 * hour };
+  const created = { company: "A", createdAt: new Date(now - hour).toISOString(), timestamp: now - 10 * day };
+  const stamped = { company: "B", timestamp: now - 3 * day };
   const blank = { company: "C" };
   const future = { company: "D", publishedAt: new Date(now + hour).toISOString() };
-  const exact = { company: "E", publishedAt: new Date(now - 24 * hour).toISOString() };
-  assert.equal(countJobsNewToday([created, stamped, blank, future, exact], now), 2);
+  const exactWeek = { company: "E", publishedAt: new Date(now - NEW_THIS_WEEK_MS).toISOString() };
+  const justInside = { company: "F", publishedAt: new Date(now - NEW_THIS_WEEK_MS + 1).toISOString() };
+  assert.equal(countJobsNewThisWeek([created, stamped, blank, future, exactWeek, justInside], now), 3);
+});
+
+test("a role past the first day still counts inside seven days", () => {
+  const yesterday = { company: "A", publishedAt: new Date(now - 26 * hour).toISOString() };
+  const sixDays = { company: "B", publishedAt: new Date(now - 6 * day).toISOString() };
+  const eightDays = { company: "C", publishedAt: new Date(now - 8 * day).toISOString() };
+  assert.equal(countJobsNewThisWeek([yesterday, sixDays, eightDays], now), 2);
 });
 
 test("an empty set stays at zero", () => {
-  assert.deepEqual(boardStripStats([], now), { active: 0, companies: 0, newToday: 0 });
+  assert.deepEqual(boardStripStats([], now), { active: 0, companies: 0, newThisWeek: 0 });
 });
 
 test("counts follow the viewer-visible set", () => {
   const early = { company: "A", publishedAt: new Date(now - 2 * hour).toISOString(), origin: "greenhouse" };
   const employer = { company: "B", publishedAt: new Date(now - hour).toISOString(), origin: "employer" };
-  const older = { company: "A", publishedAt: new Date(now - 10 * 24 * hour).toISOString(), origin: "greenhouse" };
+  const older = { company: "A", publishedAt: new Date(now - 10 * day).toISOString(), origin: "greenhouse" };
   const guest = listingsForViewer([early, employer, older], "guest", now);
   const paid = listingsForViewer([early, employer, older], "paid", now);
-  assert.deepEqual(boardStripStats(guest, now), { active: 2, companies: 2, newToday: 1 });
-  assert.deepEqual(boardStripStats(paid, now), { active: 3, companies: 2, newToday: 2 });
+  assert.deepEqual(boardStripStats(guest, now), { active: 2, companies: 2, newThisWeek: 1 });
+  assert.deepEqual(boardStripStats(paid, now), { active: 3, companies: 2, newThisWeek: 2 });
 });
