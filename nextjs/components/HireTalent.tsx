@@ -9,7 +9,7 @@ interface HireTalentProps {
 const STEPS = [
   { title: "Post", text: "Salary, scope, and a working apply link." },
   { title: "Review", text: "Checked before it is published. Not a timed SLA." },
-  { title: "Live", text: "On Premium for 24 hours, then on the public board. People apply on your link." },
+  { title: "Live", text: "On the public board after review. People apply on your link." },
 ];
 
 export default function HireTalent({ companyNames = [] }: HireTalentProps) {
@@ -87,12 +87,12 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
         </ol>
 
         <ul className="mt-6 space-y-2 text-sm text-slate-700">
-          <li>After review, your listing is available to Premium members for 24 hours, then becomes public.</li>
+          <li>After review, your listing is on the public board. People apply on your link.</li>
           <li>
             Published roles can appear in twice-weekly email alerts. Not a guaranteed send or a promised volume.
             <PublicSubscriberNoteClient className="mt-1 text-sm text-slate-500" />
           </li>
-          <li>Featured Pro stays in a labeled zone above the regular list for 30 days. Standard stays in the list after its first 24 hours.</li>
+          <li>Featured Pro stays in a labeled zone above the regular list for 30 days. Standard stays in the list.</li>
         </ul>
 
         <div className="mt-8 flex flex-col items-center">

@@ -53,7 +53,7 @@ const AboutUs: React.FC = () => {
         <section>
           <h2 className="text-lg font-semibold text-slate-900">If you are hiring</h2>
           <p className="mt-3 text-[15px] text-slate-700 leading-relaxed">
-            Post a role with a salary and a working apply link. After review it is on Premium for 24 hours, then on the public board.
+            Post a role with a salary and a working apply link. After review it is on the public board.
             Candidates apply on your link.
           </p>
           <ul className="mt-3 space-y-2.5 text-[15px] text-slate-700 leading-relaxed">

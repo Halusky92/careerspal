@@ -7,6 +7,7 @@ import { claimGuestPosting, postingOwnerKey, readPostingItem, removePostingItem,
 import { Job, PlanType } from '../types';
 import { CATEGORIES, CATEGORY_FILTER_LABELS } from '../constants';
 import { PLAN_PRICES } from '../lib/plans';
+import { showsStartPackOffer } from "../lib/employerOffer";
 import { employerPayCurrency, type EmployerPayCurrency } from "../lib/formatSalary";
 import { employerPlanLabel } from "../lib/featuredListing";
 import CompanyLogo from "./CompanyLogo";
@@ -142,11 +143,16 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   const titleBoxRef = useRef<HTMLDivElement>(null);
   const formatPrice = (value: number) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+  const showStartPack = showsStartPackOffer({
+    planType: selectedPlan.type,
+    price: selectedPlan.price,
+    eligible: Boolean(foundingEligible),
+  });
 
   const steps = [
     { id: 1, title: "Role details", desc: "Title, scope, salary" },
     { id: 2, title: "Company & apply", desc: "Brand + link" },
-    { id: 3, title: "Preview & pay", desc: foundingEligible ? "Start pack — then review" : "Confirm & checkout" },
+    { id: 3, title: "Preview & pay", desc: showStartPack ? "Start pack — then review" : "Confirm & checkout" },
   ] as const;
 
   
@@ -240,7 +246,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   const planHighlights = useMemo(() => {
     const base = [
       "Reviewed before it is published",
-      "Premium for 24 hours, then the public board, for 30 days",
+      "On the public board for 30 days after review",
       "Candidates apply on your link",
       "Views, apply clicks, and where they came from",
     ];
@@ -249,13 +255,6 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
         ...base,
         "Featured zone above the regular list for those 30 days",
         "Violet card with a gold Featured label",
-      ];
-    }
-    if (selectedPlan.type === "Elite Managed") {
-      return [
-        ...base,
-        "First in the featured zone",
-        "Gold card with a gold Elite label",
       ];
     }
     return base;
@@ -583,14 +582,13 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
     reader.readAsDataURL(file);
   };
 
-  const usingStartPack = Boolean(foundingEligible && selectedPlan.type === "Standard" && selectedPlan.price !== 1);
   const otherPlans: { type: PlanType; price: number; label: string; note: string }[] = [];
   if (selectedPlan.type !== "Standard") {
     otherPlans.push({
       type: "Standard",
       price: foundingEligible ? PLAN_PRICES.startPack : PLAN_PRICES.standard,
       label: foundingEligible ? "Start pack · Free" : `Standard · ${formatPrice(PLAN_PRICES.standard)}`,
-      note: "Premium for 24 hours, then the public list",
+      note: "On the public list for 30 days",
     });
   }
   if (selectedPlan.type !== "Featured Pro") {
@@ -599,14 +597,6 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
       price: PLAN_PRICES.pro,
       label: `Featured Pro · ${formatPrice(PLAN_PRICES.pro)}`,
       note: "Violet card, gold Featured label, above the list for 30 days",
-    });
-  }
-  if (selectedPlan.type !== "Elite Managed") {
-    otherPlans.push({
-      type: "Elite Managed",
-      price: PLAN_PRICES.elite,
-      label: `Elite · ${formatPrice(PLAN_PRICES.elite)}`,
-      note: "Gold card, Elite label, first in the featured zone for 30 days",
     });
   }
   const isEmployerAccount = profile?.role === "employer" || profile?.role === "admin";
@@ -658,7 +648,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
       {foundingStatus?.enabled && foundingEligible ? (
         <div className="mb-4">
-          <StartPackMeter status={foundingStatus} pendingUse={usingStartPack} />
+          <StartPackMeter status={foundingStatus} pendingUse={showStartPack} />
         </div>
       ) : null}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1205,7 +1195,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 <div className="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100 inline-block text-[11px] font-semibold uppercase tracking-wide">
                   {selectedPlan.price === 1
                     ? "Admin $1 Stripe test"
-                    : foundingEligible && selectedPlan.type === "Standard"
+                    : showStartPack
                       ? "Ready to send for review"
                       : "Ready for checkout"}
                 </div>
@@ -1245,8 +1235,8 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 </div>
                 <p className="text-xs text-slate-500">
                   {selectedPlan.type === "Standard"
-                    ? "For the first 24 hours the live card is gold and says Premium. Then it looks like this for the rest of the 30 days."
-                    : "This is the card for all 30 days. Elite stays above Featured. A newer listing of the same plan sits above an older one."}
+                    ? "This is the card on the public board for all 30 days."
+                    : "This is the card for all 30 days. A newer listing of the same plan sits above an older one."}
                 </p>
                 <div className="flex flex-col gap-3">
                 {submitError && !(/company name|company mail|jobs@/i.test(submitError) && formData.company.trim()) && (
@@ -1262,7 +1252,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       ? "Submitting…"
                       : selectedPlan.price === 1
                       ? "Pay $1 test (Stripe)"
-                      : foundingEligible && selectedPlan.type === "Standard"
+                      : showStartPack
                       ? "Submit with Start pack"
                       : `Proceed to Payment (${formatPrice(selectedPlan.price)})`}
                   </button>
@@ -1304,7 +1294,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   id="get"
                   openId={openInfoId}
                   onToggle={toggleInfo}
-                  title={`What you get (${usingStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)})`}
+                  title={`What you get (${showStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)})`}
                 >
                   <ul className="space-y-2 text-sm font-medium text-slate-700">
                     {planHighlights.map((x) => (
@@ -1351,12 +1341,15 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   : "border-[#efe6d4] bg-[#fefcf6] text-slate-900",
             ].join(" ")}>
               <p className="text-3xl font-semibold tracking-tight">
-                {usingStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)}
+                {showStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)}
               </p>
               <p className={["mt-1 text-xl font-semibold", selectedPlan.type === "Featured Pro" ? "text-white" : selectedPlan.type === "Elite Managed" ? "text-[#f6edd4]" : "text-slate-800"].join(" ")}>
-                {usingStartPack ? "Free" : formatPrice(selectedPlan.price)}
+                {showStartPack ? "Free" : formatPrice(selectedPlan.price)}
                 <span className={["text-sm font-medium", selectedPlan.type === "Standard" ? "text-slate-500" : selectedPlan.type === "Featured Pro" ? "text-indigo-200" : "text-[#f6edd4]"].join(" ")}> / 30 days</span>
               </p>
+              {showStartPack && !user ? (
+                <p className="mt-2 text-xs font-medium text-slate-600">Free once per company and account.</p>
+              ) : null}
               <div className={["mt-4 flex items-center justify-between gap-3 border-t pt-3", selectedPlan.type === "Featured Pro" ? "border-indigo-400/40" : selectedPlan.type === "Elite Managed" ? "border-[#c6a15b]/40" : "border-[#efe6d4]"].join(" ")}>
                 <button
                   type="button"

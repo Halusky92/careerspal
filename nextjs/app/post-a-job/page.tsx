@@ -7,6 +7,7 @@ import { Job, PlanType } from "../../types";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
 import { PLAN_PRICES } from "../../lib/plans";
+import { employerStandardPrice } from "../../lib/employerOffer";
 import type { StartPackStatus } from "../../lib/founding";
 import type { ListingScreenIssue } from "../../components/PostJob";
 import {
@@ -79,7 +80,11 @@ const PostJobPageInner = () => {
     if (hydratedOwner.current !== owner) {
       const stored = getStoredPlan(owner);
       hydratedOwner.current = owner;
-      if (stored?.type) setSelectedPlan(stored);
+      if (stored?.type === "Elite Managed") {
+        setSelectedPlan({ type: "Standard", price: PLAN_PRICES.standard });
+      } else if (stored?.type) {
+        setSelectedPlan(stored);
+      }
       return;
     }
     writePostingItem(PLAN_KEY, owner, JSON.stringify(selectedPlan));
@@ -156,16 +161,27 @@ const PostJobPageInner = () => {
 
   useEffect(() => {
     if (!foundingLoaded) return;
-    if (selectedPlan.type !== "Standard") return;
-    if (selectedPlan.price === 1) return;
-    if (foundingEligible && selectedPlan.price !== 0) {
-      setSelectedPlan({ type: "Standard", price: 0 });
+    if (selectedPlan.type === "Elite Managed") {
+      setSelectedPlan({
+        type: "Standard",
+        price: employerStandardPrice({
+          signedIn: Boolean(user),
+          eligibilityKnown: true,
+          eligible: foundingEligible,
+          price: PLAN_PRICES.standard,
+        }),
+      });
       return;
     }
-    if (!foundingEligible && selectedPlan.price === 0) {
-      setSelectedPlan({ type: "Standard", price: PLAN_PRICES.standard });
-    }
-  }, [foundingLoaded, foundingEligible, selectedPlan.type, selectedPlan.price]);
+    if (selectedPlan.type !== "Standard") return;
+    const next = employerStandardPrice({
+      signedIn: Boolean(user),
+      eligibilityKnown: true,
+      eligible: foundingEligible,
+      price: selectedPlan.price,
+    });
+    if (next !== selectedPlan.price) setSelectedPlan({ type: "Standard", price: next });
+  }, [foundingLoaded, foundingEligible, selectedPlan.type, selectedPlan.price, user]);
 
   const handleJobSubmission = async (data: Job, meta?: { screenToken?: string | null }) => {
     if (submitting) return;
@@ -362,7 +378,10 @@ const PostJobPageInner = () => {
         key={initialJob?.id || "new"}
         onComplete={handleJobSubmission}
         selectedPlan={selectedPlan}
-        onUpgradePlan={(type, price) => setSelectedPlan({ type, price })}
+        onUpgradePlan={(type, price) => {
+          if (type === "Elite Managed") return;
+          setSelectedPlan({ type, price });
+        }}
         showTestPlan={showTestPlan}
         foundingEligible={foundingEligible}
         foundingStatus={foundingStatus}

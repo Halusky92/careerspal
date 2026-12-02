@@ -19,7 +19,6 @@ import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import BoardStatsStrip from "./BoardStatsStrip";
 import CategoryChips from "./CategoryChips";
-import EmailAlertBar from "./EmailAlertBar";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
@@ -1882,24 +1881,16 @@ const FindJobs: React.FC<FindJobsProps> = ({
   return (
     <div className="overflow-x-clip bg-[#F8F9FD]">
       <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6 sm:py-3">
-        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-stretch">
-          <div className="min-w-0 lg:flex-1">
-            <BoardStatsStrip
-              active={listedCount}
-              companies={companyCount}
-              newThisWeek={newThisWeek}
-              access={boardAccess || "guest"}
-              onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
-              className="h-full"
-            />
-          </div>
-          <div className="min-w-0 lg:w-[32rem] lg:max-w-[46%] lg:shrink-0">
-            <EmailAlertBar
-              href={alertsHref}
-              audience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
-              variant="board"
-            />
-          </div>
+        <div className="mb-3">
+          <BoardStatsStrip
+            active={listedCount}
+            companies={companyCount}
+            newThisWeek={newThisWeek}
+            access={boardAccess || "guest"}
+            onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
+            alertHref={alertsHref}
+            alertAudience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
+          />
         </div>
         <div className="lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4">
         <aside className="hidden lg:col-span-3 lg:block lg:self-stretch">
@@ -2046,7 +2037,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           </div>
         </div>
 
-          <div className="mt-3 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
+          <div className="mt-2 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
