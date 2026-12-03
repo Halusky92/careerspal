@@ -352,6 +352,34 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/owner",
     website: "https://owner.com",
   },
+  {
+    displayName: "Scout AI",
+    sourceType: "ashby" as const,
+    atsIdentifier: "scout-ai",
+    baseUrl: "https://jobs.ashbyhq.com/scout-ai",
+    website: "https://scoutco.ai",
+  },
+  {
+    displayName: "Cerebras Systems",
+    sourceType: "ashby" as const,
+    atsIdentifier: "cerebras",
+    baseUrl: "https://jobs.ashbyhq.com/cerebras",
+    website: "https://cerebras.ai",
+  },
+  {
+    displayName: "DoorDash USA",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "doordashusa",
+    baseUrl: "https://boards.greenhouse.io/doordashusa",
+    website: null,
+  },
+  {
+    displayName: "Auror",
+    sourceType: "ashby" as const,
+    atsIdentifier: "auror",
+    baseUrl: "https://jobs.ashbyhq.com/auror",
+    website: "https://auror.co",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
