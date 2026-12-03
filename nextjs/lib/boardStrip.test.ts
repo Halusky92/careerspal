@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { boardStripStats, countJobsNewThisWeek, NEW_THIS_WEEK_MS } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
@@ -40,6 +41,35 @@ test("a role past the first day still counts inside seven days", () => {
 
 test("an empty set stays at zero", () => {
   assert.deepEqual(boardStripStats([], now), { active: 0, companies: 0, newThisWeek: 0 });
+});
+
+test("the jobs strip stays on the viewer catalog when the list is filtered", () => {
+  const page = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /const strip = boardStripStats\(catalog\)/);
+  assert.equal(page.includes("boardStripStats(jobs)"), false);
+  assert.match(page, /initialActive=\{strip\.active\}/);
+  assert.match(page, /initialTotal=\{total\}/);
+
+  const client = fs.readFileSync(new URL("../app/jobs/JobsClient.tsx", import.meta.url), "utf8");
+  assert.match(client, /const stats = boardStripStats\(catalog\)/);
+  assert.match(client, /setBoardTotal\(filtered\.length\)/);
+  assert.equal(client.includes("boardStripStats(filtered)"), false);
+  assert.match(client, /catalogActive=\{catalogActive\}/);
+
+  const route = fs.readFileSync(new URL("../app/api/jobs/route.ts", import.meta.url), "utf8");
+  assert.match(route, /const strip = boardStripStats\(visible\)/);
+  assert.match(route, /catalogActive: strip\.active/);
+  assert.match(route, /companies: strip\.companies/);
+  assert.match(route, /newThisWeek: strip\.newThisWeek/);
+  assert.match(route, /total: page\.total/);
+  assert.equal(route.includes("boardCompanyCount(filtered)"), false);
+  assert.equal(route.includes("countJobsNewThisWeek(filtered)"), false);
+
+  const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(find, /active=\{stripActive\}/);
+  assert.equal(find.includes("active={listedCount}"), false);
+  assert.match(find, /Show all \$\{boardTotal\} roles/);
+  assert.match(find, /Job category/);
 });
 
 test("counts follow the viewer-visible set", () => {
