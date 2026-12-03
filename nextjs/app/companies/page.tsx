@@ -3,19 +3,12 @@ import Link from "next/link";
 import { Suspense, cache } from "react";
 import EmailAlertBar from "../../components/EmailAlertBar";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
-import type { BoardTier } from "../../lib/boardAccess";
 import { loadCompaniesForTier } from "../../lib/companiesBoard";
 import { viewerTier } from "../../lib/viewerTier";
 import CompaniesClient from "./CompaniesClient";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 const tierForRequest = cache(viewerTier);
-
-function audienceFor(tier: BoardTier): "guest" | "account" | "premium" {
-  if (tier === "paid") return "premium";
-  if (tier === "registered") return "account";
-  return "guest";
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getBaseUrl();
@@ -36,10 +29,6 @@ export const dynamic = "force-dynamic";
 
 function CountFallback() {
   return <div className="mt-0.5 h-4 w-24 rounded bg-slate-200/70" aria-hidden="true" />;
-}
-
-function AlertFallback() {
-  return <div className="mx-auto mt-2.5 h-12 w-full max-w-2xl rounded-xl bg-indigo-50" aria-hidden="true" />;
 }
 
 function ListFallback() {
@@ -66,15 +55,6 @@ async function CompaniesCount() {
     <p className="mt-0.5 text-sm text-slate-600">
       {count} {count === 1 ? "company" : "companies"}
     </p>
-  );
-}
-
-async function CompaniesAlert() {
-  const tier = await tierForRequest();
-  return (
-    <div className="mt-2.5">
-      <EmailAlertBar href="/alerts" audience={audienceFor(tier)} />
-    </div>
   );
 }
 
@@ -109,17 +89,15 @@ export default function CompaniesPage() {
         <Suspense fallback={<CountFallback />}>
           <CompaniesCount />
         </Suspense>
-        <div className="mt-2 flex items-center gap-2">
-          <Link href="/post-a-job" className="inline-flex h-8 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700">
+        <div className="mt-2 flex flex-nowrap items-center gap-2">
+          <Link href="/post-a-job" className="inline-flex h-8 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700">
             Post a job
           </Link>
-          <Link href="/jobs" className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700">
+          <Link href="/jobs" className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700">
             Browse jobs
           </Link>
+          <EmailAlertBar href="/alerts" audience="guest" layout="inline" />
         </div>
-        <Suspense fallback={<AlertFallback />}>
-          <CompaniesAlert />
-        </Suspense>
         <Suspense fallback={<ListFallback />}>
           <CompaniesResults />
         </Suspense>
