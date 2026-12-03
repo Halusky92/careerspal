@@ -26,6 +26,9 @@ const KNOWN_LOGOS: Record<string, string> = {
   canva: "https://logo.clearbit.com/canva.com",
   webflow: "https://logo.clearbit.com/webflow.com",
   ramp: "https://logo.clearbit.com/ramp.com",
+  abnormal: "/logos/abnormal.png",
+  sentinelone: "/logos/sentinelone.png",
+  "obsidian security": "/logos/obsidian-security.png",
 };
 
 const getInitials = (value: string) => {
