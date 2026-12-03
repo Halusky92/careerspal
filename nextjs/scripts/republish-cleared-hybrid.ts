@@ -68,7 +68,7 @@ async function main() {
       }
     }
     for (const [reason, count] of Object.entries(result.skipReasons || {})) {
-      stillSkipped[reason] = (stillSkipped[reason] || 0) + count;
+      stillSkipped[reason] = (stillSkipped[reason] || 0) + Number(count);
     }
   }
 
