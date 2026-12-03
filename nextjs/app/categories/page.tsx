@@ -157,7 +157,7 @@ export default async function CategoriesPage() {
           <div className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-4">
             <h2 className="text-sm font-semibold text-slate-900">Remote roles</h2>
             <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-600">
-              Remote listings from the jobs board, one page per role family.
+              Remote listings from the jobs board. A page is linked here when at least three matching roles are public.
             </p>
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {remotePages.map((entry) => (
