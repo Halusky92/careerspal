@@ -43,6 +43,7 @@ interface FindJobsProps {
   boardAccess?: "guest" | "registered" | "paid";
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
+  catalogActive?: number;
   companyCount?: number;
   newThisWeek?: number;
   categoryTotals?: Record<string, number>;
@@ -150,6 +151,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardAccess,
   boardTotal,
   lockedJobs = [],
+  catalogActive,
   companyCount = 0,
   newThisWeek = 0,
   categoryTotals,
@@ -1863,6 +1865,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
+  const stripActive = typeof catalogActive === "number" ? catalogActive : listedCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
   const alertsHref =
     category && category !== "All Roles"
@@ -1880,7 +1883,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6 sm:py-3">
         <div className="mb-3">
           <BoardStatsStrip
-            active={listedCount}
+            active={stripActive}
             companies={companyCount}
             newThisWeek={newThisWeek}
             access={boardAccess || "guest"}

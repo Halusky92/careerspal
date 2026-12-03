@@ -7,8 +7,8 @@ import { isOnNicheJob, NICHE_REJECT_MESSAGE } from "../../../lib/nicheScope";
 import { formatSalaryForStorage } from "../../../lib/formatSalary";
 import { publicListTierFromRequest } from "../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../lib/listingWindow";
-import { boardCap, boardCompanyCount, lockedBoardPreviews, PAID_JOBS_PAGE_MAX } from "../../../lib/boardAccess";
-import { countJobsNewThisWeek } from "../../../lib/boardStrip";
+import { boardCap, lockedBoardPreviews, PAID_JOBS_PAGE_MAX } from "../../../lib/boardAccess";
+import { boardStripStats } from "../../../lib/boardStrip";
 import { categoryCountsForJobs } from "../../../lib/categories";
 import {
   filterAndSortBoard,
@@ -71,6 +71,7 @@ export const GET = async (request: Request) => {
       }
     }
     const visible = listingsForViewer(await getBoardCatalog(), tier);
+    const strip = boardStripStats(visible);
     let pool = visible;
     if (company) {
       const needle = company.toLowerCase();
@@ -88,8 +89,9 @@ export const GET = async (request: Request) => {
         visible: page.visible,
         access: tier,
         locked: lockedBoardPreviews(filtered, boardCap(tier)),
-        companies: boardCompanyCount(filtered),
-        newThisWeek: countJobsNewThisWeek(filtered),
+        companies: strip.companies,
+        newThisWeek: strip.newThisWeek,
+        catalogActive: strip.active,
         categoryTotals: categoryCountsForJobs(filtered),
         facets: boardFacets(pool, applied),
       },

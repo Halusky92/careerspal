@@ -33,6 +33,7 @@ const setSaved = (ids: string[]) => {
 export default function JobsClient({
   initialJobs,
   initialLocked = [],
+  initialActive = 0,
   initialCompanies = 0,
   initialNewThisWeek = 0,
   initialTotal,
@@ -47,6 +48,7 @@ export default function JobsClient({
 }: {
   initialJobs: Job[];
   initialLocked?: LockedBoardPreview[];
+  initialActive?: number;
   initialCompanies?: number;
   initialNewThisWeek?: number;
   initialTotal: number | null;
@@ -63,6 +65,7 @@ export default function JobsClient({
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
   const [sourceJobs, setSourceJobs] = useState<Job[]>(() => initialJobs || []);
   const [lockedJobs, setLockedJobs] = useState<LockedBoardPreview[]>(() => initialLocked);
+  const [catalogActive, setCatalogActive] = useState(initialActive);
   const [companyCount, setCompanyCount] = useState(initialCompanies);
   const [newThisWeek, setNewThisWeek] = useState(initialNewThisWeek);
   const [boardAccess, setBoardAccess] = useState<"guest" | "registered" | "paid">(initialAccess);
@@ -98,10 +101,11 @@ export default function JobsClient({
     if (!catalog) return false;
     const filtered = filterAndSortBoard(catalog, filters);
     const nextFacets = boardFacets(catalog, filters);
-    const stats = boardStripStats(filtered);
+    const stats = boardStripStats(catalog);
     setJobs(filtered);
-    setBoardTotal(stats.active);
+    setBoardTotal(filtered.length);
     mergeFacets(nextFacets);
+    setCatalogActive(stats.active);
     setCompanyCount(stats.companies);
     setNewThisWeek(stats.newThisWeek);
     return true;
@@ -191,6 +195,7 @@ export default function JobsClient({
       locked?: LockedBoardPreview[];
       companies?: number;
       newThisWeek?: number;
+      catalogActive?: number;
       categoryTotals?: Record<string, number>;
       facets?: BoardFacets;
     };
@@ -213,6 +218,7 @@ export default function JobsClient({
       locked?: LockedBoardPreview[];
       companies?: number;
       newThisWeek?: number;
+      catalogActive?: number;
       categoryTotals?: Record<string, number>;
       facets?: BoardFacets;
     },
@@ -223,8 +229,11 @@ export default function JobsClient({
       if (!catalogRef.current) setSourceJobs(data.jobs);
     }
     if (typeof data.total === "number") setBoardTotal(data.total);
-    if (typeof data.companies === "number") setCompanyCount(data.companies);
-    if (typeof data.newThisWeek === "number") setNewThisWeek(data.newThisWeek);
+    if (typeof data.catalogActive === "number") {
+      setCatalogActive(data.catalogActive);
+      if (typeof data.companies === "number") setCompanyCount(data.companies);
+      if (typeof data.newThisWeek === "number") setNewThisWeek(data.newThisWeek);
+    }
     if (data.categoryTotals) setCategoryTotals(data.categoryTotals);
     if (data.facets) setFacets(data.facets);
     if (Array.isArray(data.locked)) setLockedJobs(data.locked);
@@ -418,6 +427,7 @@ export default function JobsClient({
         boardAccess={boardAccess}
         boardTotal={boardTotal}
         lockedJobs={lockedJobs}
+        catalogActive={catalogActive}
         companyCount={companyCount}
         newThisWeek={newThisWeek}
         categoryTotals={categoryTotals}

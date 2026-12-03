@@ -9,7 +9,7 @@ import { createJobSlug } from "../../../lib/jobs";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import { ApplyClickLink } from "../../../components/JobAnalytics";
-import { boardAccessHeadline, boardCap, lockedBoardPreviews } from "../../../lib/boardAccess";
+import { boardAccessHeadline, boardCap, boardCompanyCount, lockedBoardPreviews } from "../../../lib/boardAccess";
 import { boardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import { listingsForViewer } from "../../../lib/listingWindow";
@@ -52,25 +52,29 @@ async function fetchPublishedJobs(filters: ReturnType<typeof filtersFromSearchPa
 function StaticJobsList({
   jobs,
   total,
+  active,
   companies,
+  listCompanies,
   newThisWeek,
   access,
   alertHref,
 }: {
   jobs: Job[];
   total: number | null;
+  active: number;
   companies: number;
+  listCompanies: number;
   newThisWeek: number;
   access: "guest" | "registered" | "paid";
   alertHref: string;
 }) {
   const preview = jobs;
-  const headline = boardAccessHeadline("guest", total, companies);
+  const headline = boardAccessHeadline("guest", total, listCompanies);
   return (
     <section className="cp-static-jobs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <BoardStatsStrip
-          active={typeof total === "number" ? total : preview.length}
+          active={active}
           companies={companies}
           newThisWeek={newThisWeek}
           access={access}
@@ -174,7 +178,8 @@ export default async function JobsPage({ searchParams }: PageProps) {
   const initialLocked = lockedBoardPreviews(jobs, boardCap(tier));
   const categoryTotals = categoryCountsForJobs(jobs);
   const initialFilterKey = boardFilterKey(filters);
-  const strip = boardStripStats(jobs);
+  const strip = boardStripStats(catalog);
+  const listCompanies = boardCompanyCount(jobs);
 
   return (
     <div className="pt-3">
@@ -188,7 +193,9 @@ export default async function JobsPage({ searchParams }: PageProps) {
         <StaticJobsList
           jobs={initialJobs}
           total={total}
+          active={strip.active}
           companies={strip.companies}
+          listCompanies={listCompanies}
           newThisWeek={strip.newThisWeek}
           access={tier}
           alertHref={
@@ -203,6 +210,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
       <JobsClient
         initialJobs={initialJobs}
         initialLocked={initialLocked}
+        initialActive={strip.active}
         initialCompanies={strip.companies}
         initialNewThisWeek={strip.newThisWeek}
         initialAccess={tier}

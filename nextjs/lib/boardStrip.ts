@@ -22,11 +22,12 @@ export type BoardStripStats = {
 /**
  * Stats for the strip above the /jobs list.
  *
- * Pass the viewer-visible published set (after listingsForViewer and the
- * active board filter). That is the same array as the header role total.
+ * Pass the viewer-visible published catalog (after listingsForViewer).
  * Active jobs is its length. Companies is boardCompanyCount of that set.
  * New this week is roles whose first publish time, listedAtMs, falls in the
  * last 7 days: publishedAt, then createdAt, then timestamp.
+ * The job list and the Show jobs button use the filtered set. This strip
+ * stays on the full catalog under every filter, category chip, and category link.
  * Catalog cards already carry those stamps, so this does not query the DB.
  */
 export function countJobsNewThisWeek(jobs: BoardJob[], now = Date.now()) {
