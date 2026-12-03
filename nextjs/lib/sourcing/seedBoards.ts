@@ -254,6 +254,62 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/airbnb",
     website: "https://www.airbnb.com",
   },
+  {
+    displayName: "Ethena",
+    sourceType: "lever" as const,
+    atsIdentifier: "ethena",
+    baseUrl: "https://jobs.lever.co/ethena",
+    website: null,
+  },
+  {
+    displayName: "PermitFlow",
+    sourceType: "ashby" as const,
+    atsIdentifier: "permitflow",
+    baseUrl: "https://jobs.ashbyhq.com/permitflow",
+    website: "https://permitflow.com",
+  },
+  {
+    displayName: "Verint",
+    sourceType: "ashby" as const,
+    atsIdentifier: "verint",
+    baseUrl: "https://jobs.ashbyhq.com/verint",
+    website: "https://verint.com",
+  },
+  {
+    displayName: "Wellnecity",
+    sourceType: "ashby" as const,
+    atsIdentifier: "wellnecity",
+    baseUrl: "https://jobs.ashbyhq.com/wellnecity",
+    website: "https://wellnecity.com",
+  },
+  {
+    displayName: "MacroHealth",
+    sourceType: "ashby" as const,
+    atsIdentifier: "macrohealth",
+    baseUrl: "https://jobs.ashbyhq.com/macrohealth",
+    website: "https://macrohealth.com",
+  },
+  {
+    displayName: "Tebra",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "tebra",
+    baseUrl: "https://boards.greenhouse.io/tebra",
+    website: null,
+  },
+  {
+    displayName: "Later",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "later",
+    baseUrl: "https://boards.greenhouse.io/later",
+    website: null,
+  },
+  {
+    displayName: "Cin7",
+    sourceType: "lever" as const,
+    atsIdentifier: "cin7",
+    baseUrl: "https://jobs.lever.co/cin7",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
