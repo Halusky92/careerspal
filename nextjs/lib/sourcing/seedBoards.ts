@@ -170,7 +170,37 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/junipersquare",
     website: "https://junipersquare.com",
   },
+  {
+    displayName: "Tailscale",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "tailscale",
+    baseUrl: "https://boards.greenhouse.io/tailscale",
+    website: null,
+  },
+  {
+    displayName: "Brightwheel",
+    sourceType: "ashby" as const,
+    atsIdentifier: "brightwheel",
+    baseUrl: "https://jobs.ashbyhq.com/brightwheel",
+    website: "https://mybrightwheel.com",
+  },
+  {
+    displayName: "Commure",
+    sourceType: "ashby" as const,
+    atsIdentifier: "commure",
+    baseUrl: "https://jobs.ashbyhq.com/commure",
+    website: "https://www.commure.com",
+  },
 ];
+
+function faviconForWebsite(website: string | null) {
+  if (!website) return null;
+  try {
+    return `https://www.google.com/s2/favicons?domain=${new URL(website).hostname}&sz=128`;
+  } catch {
+    return null;
+  }
+}
 
 export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
   const results: Array<{ name: string; action: "inserted" | "updated" | "unchanged"; id: string }> = [];
@@ -190,7 +220,7 @@ export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
           {
             name: board.displayName,
             website: board.website,
-            logo_url: `https://www.google.com/s2/favicons?domain=${new URL(board.website).hostname}&sz=128`,
+            logo_url: faviconForWebsite(board.website),
           },
           { onConflict: "name" },
         )
@@ -199,10 +229,9 @@ export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
       companyId = created?.id || null;
     } else {
       const patch: Record<string, unknown> = {};
-      if (!companyRow?.website) patch.website = board.website;
-      if (!companyRow?.logo_url) {
-        patch.logo_url = `https://www.google.com/s2/favicons?domain=${new URL(board.website).hostname}&sz=128`;
-      }
+      if (!companyRow?.website && board.website) patch.website = board.website;
+      const logo = faviconForWebsite(board.website);
+      if (!companyRow?.logo_url && logo) patch.logo_url = logo;
       if (Object.keys(patch).length > 0) {
         await sb.from("companies").update(patch).eq("id", companyId);
       }
