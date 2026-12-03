@@ -310,6 +310,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.lever.co/cin7",
     website: null,
   },
+  {
+    displayName: "Coupa",
+    sourceType: "lever" as const,
+    atsIdentifier: "coupa",
+    baseUrl: "https://jobs.lever.co/coupa",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
