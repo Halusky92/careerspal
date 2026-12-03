@@ -1886,7 +1886,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
             access={boardAccess || "guest"}
             onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
             alertHref={alertsHref}
-            alertAudience={boardAccess === "paid" ? "premium" : boardAccess === "registered" ? "account" : "guest"}
           />
         </div>
         <div className="lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4">

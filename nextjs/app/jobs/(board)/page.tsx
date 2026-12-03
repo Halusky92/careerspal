@@ -75,7 +75,6 @@ function StaticJobsList({
           newThisWeek={newThisWeek}
           access={access}
           alertHref={alertHref}
-          alertAudience={access === "paid" ? "premium" : access === "registered" ? "account" : "guest"}
         />
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-slate-500">Jobs</div>

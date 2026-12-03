@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { emailAlertCadence, type AlertAudience } from "./EmailAlertBar";
 
 type BoardAccess = "guest" | "registered" | "paid";
 
@@ -55,7 +54,6 @@ export default function BoardStatsStrip({
   access = "guest",
   onPremiumClick,
   alertHref,
-  alertAudience = "guest",
 }: {
   active: number;
   companies: number;
@@ -63,10 +61,8 @@ export default function BoardStatsStrip({
   access?: BoardAccess;
   onPremiumClick?: () => void;
   alertHref?: string;
-  alertAudience?: AlertAudience;
 }) {
   const paid = access === "paid";
-  const cadence = emailAlertCadence(alertAudience);
   return (
     <section
       aria-label="Live board"
@@ -93,21 +89,10 @@ export default function BoardStatsStrip({
       </div>
       {alertHref ? (
         <div className="flex shrink-0 items-center gap-3 lg:border-l lg:border-slate-100 lg:pl-4">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-indigo-950">
-              <MailIcon />
-              Email alert
-            </p>
-            {cadence ? <p className="text-sm leading-5 text-slate-500">{cadence}</p> : null}
-            {alertAudience === "account" ? (
-              <Link
-                href="/upgrade"
-                className="text-sm font-medium leading-5 text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900"
-              >
-                Instant email
-              </Link>
-            ) : null}
-          </div>
+          <p className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-indigo-950">
+            <MailIcon />
+            Email alert
+          </p>
           <Link
             href={alertHref}
             className="inline-flex h-9 shrink-0 items-center rounded-full bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
