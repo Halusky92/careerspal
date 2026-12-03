@@ -1,3 +1,4 @@
+import { parsePlaceText } from "../../placeCatalog";
 import { inferWorkMode } from "../../workMode";
 import { usMarketEligibility } from "../discovery/usMarket";
 
@@ -49,6 +50,15 @@ function geoRestrictionMissingFromLocation(location: string, description: string
   return !/not eligible/i.test(location);
 }
 
+const HYBRID_MARKETS = new Set(["United States", "Canada", "United Kingdom"]);
+
+/** Hybrid publishes only when the location line confirms the US, Canada, or the UK, and no other country. */
+function confirmedHybridMarket(location: string | null | undefined, remotePolicy: string | null | undefined) {
+  const countries = parsePlaceText(`${location || ""} ${remotePolicy || ""}`).countries;
+  const named = countries.some((country) => country === "Canada" || country === "United Kingdom");
+  return named && countries.every((country) => HYBRID_MARKETS.has(country));
+}
+
 /** Shared gate for Greenhouse, Ashby, Lever, and Discovery, including a later reopen. */
 export function discoveryMarketBlockers(job: DiscoveryJob): string[] {
   const description = job.description_clean || "";
@@ -65,12 +75,20 @@ export function discoveryMarketBlockers(job: DiscoveryJob): string[] {
   if (mode === "Remote" && remoteConflictsWithPosting(description)) reasons.push("work_mode_conflict");
   if (mode === "Hybrid") {
     const geo = usMarketEligibility(job.location_text, job.remote_policy, job.description_clean);
-    if (geo !== "us") reasons.push(geo === "outside_us" ? "outside_us" : "geo_unconfirmed");
+    if (geo !== "us" && !confirmedHybridMarket(job.location_text, job.remote_policy)) {
+      reasons.push(geo === "outside_us" ? "outside_us" : "geo_unconfirmed");
+    }
   }
   if ((mode === "Remote" || mode === "Hybrid") && geoRestrictionMissingFromLocation(location, description)) {
     reasons.push("geo_restriction");
   }
   return reasons;
+}
+
+/** A stored skip is waiting on this change when outside_us was the market block and the current gate is clear. */
+export function waitingOnClearedHybridMarket(job: DiscoveryJob & { publish_notes?: string | null }) {
+  if (!/\boutside_us\b/.test(job.publish_notes || "")) return false;
+  return discoveryMarketBlockers(job).length === 0;
 }
 
 export function discoverySourceKey(sourceType: string | null | undefined, identifier: string | null | undefined) {

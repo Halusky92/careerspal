@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inferWorkMode } from "../../workMode";
-import { discoveryMarketBlockers, discoverySourceKey, payBelowBoard } from "./discoveryPublishGate";
+import { detectEmploymentType } from "../normalization/employmentType";
+import { buildSourcedJobContentPatch, sourcedPublishBlockers } from "./syncPublishedJobs";
+import { discoveryMarketBlockers, discoverySourceKey, payBelowBoard, waitingOnClearedHybridMarket } from "./discoveryPublishGate";
 
 const usRemote = "This role is remote for anyone in the United States. ".repeat(8);
 
@@ -103,11 +105,18 @@ test("an explicit US hybrid can publish and stays Hybrid in the public label", (
   );
 });
 
-test("hybrid outside the US, or hybrid without a country, stays unpublished", () => {
+test("hybrid outside Canada, the UK, and the US, or hybrid without a country, stays unpublished", () => {
   assert.ok(
     discoveryMarketBlockers({
       title: "Revenue Operations Manager",
-      location_text: "London",
+      location_text: "Berlin",
+      remote_policy: "Hybrid",
+    }).includes("outside_us"),
+  );
+  assert.ok(
+    discoveryMarketBlockers({
+      title: "Revenue Operations Manager",
+      location_text: "London, United Kingdom or Berlin",
       remote_policy: "Hybrid",
     }).includes("outside_us"),
   );
@@ -120,6 +129,122 @@ test("hybrid outside the US, or hybrid without a country, stays unpublished", ()
     }),
     ["geo_unconfirmed"],
   );
+});
+
+test("confirmed hybrid in Canada or the UK can publish, and Full-time stays the employment type", () => {
+  for (const location of ["Toronto, Canada", "London, United Kingdom", "London", "Calgary, AB", "Manchester, England"]) {
+    const job = {
+      title: "Revenue Operations Manager",
+      location_text: location,
+      remote_policy: "Hybrid",
+      description_clean: "This is a full-time hybrid role. The team is in the office three days a week.",
+    };
+    assert.deepEqual(discoveryMarketBlockers(job), [], location);
+    assert.equal(
+      inferWorkMode({
+        title: job.title,
+        remotePolicy: job.remote_policy,
+        location: job.location_text,
+        description: job.description_clean,
+      }),
+      "Hybrid",
+      location,
+    );
+    assert.equal(
+      detectEmploymentType({
+        title: job.title,
+        description: job.description_clean,
+        locationText: job.location_text,
+        remotePolicy: job.remote_policy,
+        headerText: "Full-time",
+      }).type,
+      "Full-time",
+      location,
+    );
+  }
+
+  const stored = buildSourcedJobContentPatch(
+    {
+      id: "ca-hybrid",
+      source_id: "s1",
+      source_type: "lever",
+      payload_hash: "abc",
+      published_job_id: null,
+      apply_url: "https://jobs.lever.co/acme/ca",
+      title: "Revenue Operations Manager",
+      location_text: "Toronto, Canada",
+      remote_policy: "Hybrid",
+      posted_at: "2026-10-01T00:00:00.000Z",
+      description_clean: "Revenue operations scope for a full-time hybrid role. ".repeat(12),
+      salary_text_raw: "CA$140,000–CA$160,000 a year",
+      salary_amount_min: 140000,
+      salary_amount_max: 160000,
+      salary_currency: "CAD",
+      salary_period: "year",
+      salary_present: true,
+      publish_status: "not_published",
+      provenance: { employment_type: "Full-time" },
+    },
+    { applyUrl: "https://jobs.lever.co/acme/ca", lastSeenAt: "2026-12-03T12:00:00.000Z" },
+  );
+  assert.equal(stored.remote_policy, "Hybrid");
+  assert.equal(stored.type, "Full-time");
+});
+
+test("on-site, unconfirmed remote, missing salary, and unconfirmed currency stay unpublished", () => {
+  assert.deepEqual(
+    discoveryMarketBlockers({
+      title: "Revenue Operations Manager",
+      location_text: "Toronto, Canada",
+      remote_policy: "",
+      description_clean: "The team sits in Toronto.",
+    }),
+    ["onsite_only"],
+  );
+  assert.deepEqual(
+    discoveryMarketBlockers({
+      title: "Revenue Operations Manager",
+      location_text: "London or Remote",
+      remote_policy: "",
+    }),
+    ["remote_unconfirmed"],
+  );
+
+  const desc = "Revenue operations scope. ".repeat(20);
+  const ready = {
+    id: "uk-hybrid",
+    source_id: "s1",
+    source_type: "greenhouse",
+    payload_hash: "abc",
+    published_job_id: null,
+    apply_url: "https://boards.greenhouse.io/acme/jobs/9",
+    title: "Revenue Operations Manager",
+    location_text: "London, United Kingdom",
+    remote_policy: "Hybrid",
+    posted_at: "2026-10-01T00:00:00.000Z",
+    description_clean: desc,
+    salary_text_raw: "£90,000–£110,000 a year",
+    salary_amount_min: 90000,
+    salary_amount_max: 110000,
+    salary_currency: "GBP",
+    salary_period: "year",
+    salary_present: true,
+    publish_status: "not_published",
+    provenance: { employment_type: "Full-time" },
+  };
+  const blockersFor = (job: typeof ready) => {
+    const reasons = sourcedPublishBlockers(job, 90, "auto_publish_candidate");
+    for (const reason of discoveryMarketBlockers(job)) {
+      if (!reasons.includes(reason)) reasons.push(reason);
+    }
+    return reasons;
+  };
+  assert.deepEqual(blockersFor(ready), []);
+  assert.ok(blockersFor({ ...ready, salary_present: false, salary_amount_min: null, salary_amount_max: null }).includes("salary_missing"));
+  assert.ok(blockersFor({ ...ready, salary_currency: null }).includes("salary_currency_unconfirmed"));
+  assert.ok(blockersFor({ ...ready, title: "Account Executive" }).includes("off_niche_title"));
+  assert.equal(payBelowBoard({ salary_amount_min: 140000, salary_amount_max: 160000, salary_period: "year", salary_currency: "CAD" }), false);
+  assert.equal(payBelowBoard({ salary_amount_min: 90000, salary_amount_max: 110000, salary_period: "year", salary_currency: "GBP" }), false);
 });
 
 test("a named remote country can publish, and a low USD rate cannot", () => {
@@ -161,6 +286,25 @@ test("Toast hybrid policy is not labeled Remote, and Twilio exclusions are not d
       description_clean: "This role will be remote, but is not eligible to be hired in CA, CT, NJ, NY, PA, WA.",
     }).includes("geo_restriction"),
   );
+});
+
+test("only a skip that named outside_us is waiting when Canada or UK hybrid now clears", () => {
+  const london = {
+    title: "Revenue Operations Manager",
+    location_text: "London, United Kingdom",
+    remote_policy: "Hybrid",
+    description_clean: "This is a hybrid role based in London.",
+    publish_notes: "Not eligible for auto-publish. outside_us",
+  };
+  assert.equal(waitingOnClearedHybridMarket(london), true);
+  assert.equal(
+    waitingOnClearedHybridMarket({
+      ...london,
+      location_text: "Berlin",
+    }),
+    false,
+  );
+  assert.equal(waitingOnClearedHybridMarket({ ...london, publish_notes: "Not eligible for auto-publish. salary_missing" }), false);
 });
 
 test("only a provider and identifier mark a discovery source", () => {
