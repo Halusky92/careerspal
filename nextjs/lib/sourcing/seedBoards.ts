@@ -248,6 +248,13 @@ export const SOURCING_SEED_BOARDS = [
     website: null,
   },
   {
+    displayName: "Airbnb",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "airbnb",
+    baseUrl: "https://boards.greenhouse.io/airbnb",
+    website: "https://www.airbnb.com",
+  },
+  {
     displayName: "Ethena",
     sourceType: "lever" as const,
     atsIdentifier: "ethena",
