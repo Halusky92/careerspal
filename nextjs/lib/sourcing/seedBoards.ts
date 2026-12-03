@@ -338,6 +338,20 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/qventus",
     website: null,
   },
+  {
+    displayName: "Harvey",
+    sourceType: "ashby" as const,
+    atsIdentifier: "harvey",
+    baseUrl: "https://jobs.ashbyhq.com/harvey",
+    website: "https://harvey.ai",
+  },
+  {
+    displayName: "Owner.com",
+    sourceType: "ashby" as const,
+    atsIdentifier: "owner",
+    baseUrl: "https://jobs.ashbyhq.com/owner",
+    website: "https://owner.com",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
