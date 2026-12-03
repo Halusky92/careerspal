@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { atsBoardFromApplyUrl, boardLogoFromHtml, chooseDisplayedLogo, isAshbyOrgLogo, isDirectoryLogo, isWeakCompanyLogo, officialWebsiteUrl, soleCompanyWebsiteFromText } from "./companyLogoUrl";
+import { atsBoardFromApplyUrl, boardLogoFromHtml, chooseDisplayedLogo, isAshbyOrgLogo, isAtsBoardToken, isDirectoryLogo, isWeakCompanyLogo, officialWebsiteUrl, soleCompanyWebsiteFromText } from "./companyLogoUrl";
 import { preparedLogoRepairs } from "./companyLogoRepair";
 
 test("a directory favicon is not used as the company logo", () => {
@@ -18,6 +18,15 @@ test("a site icon is weaker than the logo on the ATS board", () => {
   );
   assert.equal(boardLogoFromHtml('<meta property="og:image" content="https://example.com/social.png" />'), null);
   assert.equal(atsBoardFromApplyUrl("https://jobs.lever.co/panopto/76fb5055-ea03-41e6-84d7-bdd45bda39f2/apply")?.pageUrl, "https://jobs.lever.co/panopto");
+});
+
+test("an Ashby token may contain a dot, and a path is still rejected", () => {
+  assert.equal(isAtsBoardToken("kraken.com"), true);
+  assert.equal(isAtsBoardToken("far.ai"), true);
+  assert.equal(isAtsBoardToken(".."), false);
+  assert.equal(isAtsBoardToken(".hidden"), false);
+  assert.equal(atsBoardFromApplyUrl("https://jobs.ashbyhq.com/kraken.com/9e974f5d-2389-4a97-94cc-b4f13565a801")?.token, "kraken.com");
+  assert.equal(atsBoardFromApplyUrl("https://jobs.ashbyhq.com/foo..bar/job"), null);
 });
 
 test("an Ashby posting logo is the employer mark, and the board address is not", () => {

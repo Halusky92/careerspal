@@ -14,7 +14,7 @@ async function main() {
     autoPublishEligibleCandidates,
   } = await import("../lib/sourcing/pipeline/greenhouseSteps");
   const { enrichCandidatesSalaryBulk } = await import("../lib/sourcing/pipeline/salaryEnrichment");
-  const { backfillMissingCompanyLogos } = await import("../lib/sourcing/backfillCompanyLogos");
+  const { backfillMissingCompanyLogos, backfillRecentPublishedLogos } = await import("../lib/sourcing/backfillCompanyLogos");
 
   if (!supabaseAdmin) throw new Error("Supabase not configured.");
   await ensureSeedSourcingBoards(supabaseAdmin);
@@ -41,7 +41,7 @@ async function main() {
   console.log(`sources=${eligible.length}`);
 
   const skipIngest = process.env.SOURCING_SKIP_INGEST === "1";
-  const batch = Math.min(400, Math.max(80, Number(process.env.SOURCING_LIMIT) || 250));
+  const batch = Math.min(500, Math.max(80, Number(process.env.SOURCING_LIMIT) || 250));
 
   for (const s of eligible) {
     const type = (s.source_type || "").toLowerCase();
@@ -76,7 +76,8 @@ async function main() {
   }
 
   const logos = await backfillMissingCompanyLogos(supabaseAdmin, 80);
-  console.log("logos", logos);
+  const marks = await backfillRecentPublishedLogos(supabaseAdmin, { fetchLimit: 40 });
+  console.log("logos", logos, marks);
 }
 
 main().catch((error) => {

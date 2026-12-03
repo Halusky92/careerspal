@@ -1,4 +1,4 @@
-import { isAshbyOrgLogo, officialWebsiteUrl } from "../companyLogoUrl";
+import { isAshbyOrgLogo, isAtsBoardToken, officialWebsiteUrl } from "../companyLogoUrl";
 
 export type AshbyBoardBrand = {
   website: string | null;
@@ -29,7 +29,7 @@ export function ashbyBrandFromBoardHtml(html: string): AshbyBoardBrand {
 
 export async function fetchAshbyBoardBrand(token: string): Promise<AshbyBoardBrand> {
   const safe = token.trim();
-  if (!/^[A-Za-z0-9_-]+$/.test(safe)) return { website: null, logoUrl: null };
+  if (!isAtsBoardToken(safe)) return { website: null, logoUrl: null };
   const res = await fetch(`https://jobs.ashbyhq.com/${encodeURIComponent(safe)}`, {
     headers: { Accept: "text/html", "User-Agent": "CareersPalSourcing/1.0" },
     signal: AbortSignal.timeout(15_000),

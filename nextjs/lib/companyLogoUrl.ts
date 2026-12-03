@@ -177,13 +177,20 @@ export function chooseDisplayedLogo(candidates: Array<string | null | undefined>
   return publicLogoUrlForWebsite(website);
 }
 
+/** Greenhouse, Ashby, and Lever board tokens. A dot is a real token (kraken.com, far.ai), not a path. */
+export function isAtsBoardToken(token: string): boolean {
+  const value = token.trim();
+  if (!value || value.includes("..") || value.startsWith(".") || value.endsWith(".")) return false;
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value);
+}
+
 /** The logo image shown on a Greenhouse or Lever board page. Other preview images are ignored. */
 export function atsBoardFromApplyUrl(value: string): { provider: "greenhouse" | "lever" | "ashby"; token: string; pageUrl: string } | null {
   try {
     const url = new URL(value.startsWith("http") ? value : `https://${value}`);
     const host = url.hostname.replace(/^www\./i, "").toLowerCase();
     const token = url.pathname.split("/").filter(Boolean)[0] || "";
-    if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
+    if (!isAtsBoardToken(token)) return null;
     if (host.endsWith("greenhouse.io")) return { provider: "greenhouse", token, pageUrl: `https://job-boards.greenhouse.io/${token}` };
     if (host.endsWith("lever.co")) return { provider: "lever", token, pageUrl: `https://jobs.lever.co/${token}` };
     if (host.endsWith("ashbyhq.com")) return { provider: "ashby", token, pageUrl: `https://jobs.ashbyhq.com/${token}` };

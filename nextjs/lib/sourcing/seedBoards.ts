@@ -86,6 +86,90 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/intercom",
     website: "https://www.intercom.com",
   },
+  {
+    displayName: "Grafana Labs",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "grafanalabs",
+    baseUrl: "https://boards.greenhouse.io/grafanalabs",
+    website: "https://grafana.com",
+  },
+  {
+    displayName: "Navan",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "tripactions",
+    baseUrl: "https://boards.greenhouse.io/tripactions",
+    website: "https://navan.com",
+  },
+  {
+    displayName: "Affirm",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "affirm",
+    baseUrl: "https://boards.greenhouse.io/affirm",
+    website: "https://www.affirm.com",
+  },
+  {
+    displayName: "Kraken",
+    sourceType: "ashby" as const,
+    atsIdentifier: "kraken.com",
+    baseUrl: "https://jobs.ashbyhq.com/kraken.com",
+    website: "https://kraken.com",
+  },
+  {
+    displayName: "Headway",
+    sourceType: "ashby" as const,
+    atsIdentifier: "headway",
+    baseUrl: "https://jobs.ashbyhq.com/headway",
+    website: "https://headway.co",
+  },
+  {
+    displayName: "Payward",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Payward",
+    baseUrl: "https://jobs.ashbyhq.com/Payward",
+    website: "https://payward.com",
+  },
+  {
+    displayName: "ClickHouse",
+    sourceType: "ashby" as const,
+    atsIdentifier: "clickhouse",
+    baseUrl: "https://jobs.ashbyhq.com/clickhouse",
+    website: "https://clickhouse.com",
+  },
+  {
+    displayName: "Snowflake",
+    sourceType: "ashby" as const,
+    atsIdentifier: "snowflake",
+    baseUrl: "https://jobs.ashbyhq.com/snowflake",
+    website: "https://snowflake.com",
+  },
+  {
+    displayName: "The Suite",
+    sourceType: "ashby" as const,
+    atsIdentifier: "the-suite",
+    baseUrl: "https://jobs.ashbyhq.com/the-suite",
+    website: "https://thesuite.com",
+  },
+  {
+    displayName: "FAR.AI",
+    sourceType: "ashby" as const,
+    atsIdentifier: "far.ai",
+    baseUrl: "https://jobs.ashbyhq.com/far.ai",
+    website: "https://far.ai",
+  },
+  {
+    displayName: "NetBox Labs",
+    sourceType: "ashby" as const,
+    atsIdentifier: "netboxlabs",
+    baseUrl: "https://jobs.ashbyhq.com/netboxlabs",
+    website: "https://netboxlabs.com",
+  },
+  {
+    displayName: "Juniper Square",
+    sourceType: "ashby" as const,
+    atsIdentifier: "junipersquare",
+    baseUrl: "https://jobs.ashbyhq.com/junipersquare",
+    website: "https://junipersquare.com",
+  },
 ];
 
 export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
@@ -125,12 +209,17 @@ export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
     }
 
     const normalizedUrl = board.baseUrl.replace(/\/+$/, "");
-    const { data: existing } = await sb
+    const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id";
+    const { data: byToken } = await sb
       .from("sourcing_sources")
-      .select("id,enabled,validation_state,source_type,ats_identifier,company_id")
-      .or(`ats_identifier.eq.${board.atsIdentifier},normalized_url.eq.${normalizedUrl}`)
+      .select(sourceColumns)
+      .eq("ats_identifier", board.atsIdentifier)
       .limit(1)
       .maybeSingle();
+    const { data: byUrl } = byToken?.id
+      ? { data: byToken }
+      : await sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle();
+    const existing = byToken?.id ? byToken : byUrl;
 
     const payload = {
       display_name: board.displayName,
