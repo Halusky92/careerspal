@@ -3,6 +3,15 @@ import { emailAlertCadence, type AlertAudience } from "./EmailAlertBar";
 
 type BoardAccess = "guest" | "registered" | "paid";
 
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-indigo-700" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+      <path d="M4 7.5 12 13l8-5.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function formatCount(value: number) {
   const n = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
   return n.toLocaleString("en-US");
@@ -85,8 +94,11 @@ export default function BoardStatsStrip({
       {alertHref ? (
         <div className="flex shrink-0 items-center gap-3 lg:border-l lg:border-slate-100 lg:pl-4">
           <div className="min-w-0">
-            <p className="text-sm font-semibold leading-5 text-indigo-950">Email alert</p>
-            {cadence ? <p className="text-sm leading-5 text-indigo-800/80">{cadence}</p> : null}
+            <p className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-indigo-950">
+              <MailIcon />
+              Email alert
+            </p>
+            {cadence ? <p className="text-sm leading-5 text-slate-500">{cadence}</p> : null}
             {alertAudience === "account" ? (
               <Link
                 href="/upgrade"
