@@ -600,6 +600,7 @@ export async function autoPublishEligibleCandidates(
     runId?: string | null;
     limit?: number;
     publishStatuses?: string[] | null;
+    candidateIds?: string[] | null;
     deadline?: number | null;
   },
 ) {
@@ -609,7 +610,8 @@ export async function autoPublishEligibleCandidates(
   const actorId = args.actorId;
   const sourceId = (args.sourceId || "").trim();
   const runId = (args.runId || "").trim();
-  const limit = Math.min(300, Math.max(1, Number(args.limit) || 100));
+  const candidateIds = (args.candidateIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 300);
+  const limit = Math.min(300, Math.max(1, Number(args.limit) || candidateIds.length || 100));
 
   let q = sb
     .from("sourcing_sourced_job_candidates")
@@ -628,6 +630,7 @@ export async function autoPublishEligibleCandidates(
 
   if (sourceId) q = q.eq("source_id", sourceId);
   if (runId) q = q.eq("source_run_id", runId);
+  if (candidateIds.length > 0) q = q.in("id", candidateIds);
 
   const { data, error } = await q;
   if (error) throw new Error("Unable to load candidates.");
@@ -1161,7 +1164,15 @@ export async function autoPublishEligibleCandidates(
       });
 
       published += 1;
-      results.push({ candidateId: candidate.id, status: "published", jobId: newJob.id });
+      results.push({
+        candidateId: candidate.id,
+        status: "published",
+        jobId: newJob.id,
+        title: candidate.title,
+        location: candidate.location_text,
+        remotePolicy: jobInsert.remote_policy,
+        type: jobInsert.type,
+      });
     } catch (e) {
       failed += 1;
       await sb
