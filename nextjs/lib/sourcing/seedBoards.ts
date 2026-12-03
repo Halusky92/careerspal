@@ -191,6 +191,62 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/commure",
     website: "https://www.commure.com",
   },
+  {
+    displayName: "Samsara",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "samsara",
+    baseUrl: "https://boards.greenhouse.io/samsara",
+    website: "https://www.samsara.com",
+  },
+  {
+    displayName: "Dropbox",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "dropbox",
+    baseUrl: "https://boards.greenhouse.io/dropbox",
+    website: "https://www.dropbox.com",
+  },
+  {
+    displayName: "Twist Bioscience",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "twistbioscience",
+    baseUrl: "https://boards.greenhouse.io/twistbioscience",
+    website: "https://www.twistbioscience.com",
+  },
+  {
+    displayName: "Instructure",
+    sourceType: "ashby" as const,
+    atsIdentifier: "instructure",
+    baseUrl: "https://jobs.ashbyhq.com/instructure",
+    website: "https://instructure.com",
+  },
+  {
+    displayName: "Revolution Medicines",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "revolutionmedicines",
+    baseUrl: "https://boards.greenhouse.io/revolutionmedicines",
+    website: "https://www.revmed.com",
+  },
+  {
+    displayName: "IonQ",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "ionq",
+    baseUrl: "https://boards.greenhouse.io/ionq",
+    website: "https://ionq.com",
+  },
+  {
+    displayName: "Waymo",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "waymo",
+    baseUrl: "https://boards.greenhouse.io/waymo",
+    website: "https://waymo.com",
+  },
+  {
+    displayName: "Versapay",
+    sourceType: "lever" as const,
+    atsIdentifier: "versapay",
+    baseUrl: "https://jobs.lever.co/versapay",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
