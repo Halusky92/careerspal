@@ -3,9 +3,8 @@ import Link from "next/link";
 export type AlertAudience = "guest" | "account" | "premium";
 
 export function emailAlertCadence(audience: AlertAudience) {
-  return audience === "premium"
-    ? "A new match goes to your email right away."
-    : "Tuesday and Friday, after a role is public.";
+  if (audience === "premium") return null;
+  return "Tuesday and Friday, after a role is public.";
 }
 
 function MailIcon() {
@@ -33,7 +32,7 @@ export default function EmailAlertBar({
             <MailIcon />
             Email alert
           </p>
-          <p className="mt-0.5 text-xs text-indigo-800/80">{line}</p>
+          {line ? <p className="mt-0.5 text-xs text-indigo-800/80">{line}</p> : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {audience === "account" ? (

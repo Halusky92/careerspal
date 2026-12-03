@@ -8,22 +8,13 @@ import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { displayJobTitle } from "../../lib/displayTitle";
 import { getPublicSubscriberCount } from "../../lib/countAlertSubscribers";
-import { listingsForViewer } from "../../lib/listingWindow";
 import { loadHomeCards } from "../../lib/homePreview";
 import { viewerTier } from "../../lib/viewerTier";
-import { topHiringEmployers } from "../../lib/companyBoard";
-import { getBoardCatalog } from "../../lib/publicBoardCatalog";
+import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import EmployerFlipGrid from "../../components/EmployerFlipGrid";
+import type { HiringEmployer } from "../../lib/companyBoard";
 
 export const dynamic = "force-dynamic";
-
-async function fetchPublishedJobs(): Promise<Job[]> {
-  try {
-    return await getBoardCatalog();
-  } catch {
-    return [];
-  }
-}
 
 function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   const top = jobs.slice(0, 4);
@@ -58,12 +49,21 @@ async function HomeSubscriberNote() {
 }
 
 async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }) {
-  const jobs = listingsForViewer(await fetchPublishedJobs(), tier);
-  const companies = new Set(jobs.map((job) => (job.company || "").trim().toLowerCase()).filter(Boolean)).size;
+  let active = 0;
+  let companies = 0;
+  let employers: HiringEmployer[] = [];
+  try {
+    const board = await loadHomeBoardSnapshot(tier);
+    active = board.active;
+    companies = board.companies;
+    employers = board.employers;
+  } catch {
+    active = 0;
+  }
   return (
     <>
-      <PublishHomeLiveTotal total={jobs.length} companies={companies} />
-      <EmployerFlipGrid employers={topHiringEmployers(jobs, 20)} />
+      <PublishHomeLiveTotal total={active} companies={companies} />
+      <EmployerFlipGrid employers={employers} />
     </>
   );
 }
