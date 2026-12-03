@@ -1419,7 +1419,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         "rounded-2xl border border-slate-200 bg-white shadow-sm",
       ].join(" ")}
     >
-      <div className={variant === "sheet" ? "p-3 [&_.cp-field]:mt-1 [&_.cp-field]:h-9" : "p-4"}>
+      <div className="p-3">
         <div className={["flex items-start justify-between gap-3", variant === "sheet" ? "hidden" : ""].join(" ")}>
           <div className="text-sm font-semibold text-slate-900">Search jobs</div>
           <button
@@ -1436,20 +1436,20 @@ const FindJobs: React.FC<FindJobsProps> = ({
           </button>
         </div>
 
-        <div className={variant === "sheet" ? "space-y-2" : "mt-4 space-y-3"}>
+        <div className="mt-2 space-y-2">
           {/* Job Categories */}
           <div className="relative" data-wwr-filter>
             <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2">
               <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h10" />
               </svg>
-              Job Categories
+              Job category
             </div>
-            <div className="relative mt-2">
+            <div className="relative mt-1">
             <button
               type="button"
               onClick={() => setOpenWwrDropdown((prev) => (prev === "category" ? null : "category"))}
-              className={["cp-field w-full h-10 rounded-xl bg-white pl-3 pr-9 text-left text-sm font-medium text-slate-900", variant === "sheet" && category !== "All Roles" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
+              className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && category !== "All Roles" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
             >
               <span className={category !== "All Roles" ? "" : "text-slate-400"}>
                 {category !== "All Roles" ? getCategoryHub(category)?.label || category : "Any category"}
@@ -1531,7 +1531,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
               </svg>
               Location
             </div>
-            <div className="relative mt-2">
+            <div className="relative mt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -1541,7 +1541,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     return next;
                   })
                 }
-                className={["cp-field w-full h-10 rounded-xl bg-white pl-3 pr-9 text-left text-sm font-medium text-slate-900", variant === "sheet" && locationQuery.trim() ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
+                className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && locationQuery.trim() ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
               >
                 <span className={locationQuery.trim() ? "" : "text-slate-400"}>
                   {locationQuery.trim() || "Any location"}
@@ -1622,18 +1622,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
             )}
           </div>
 
-          <div className="relative" data-wwr-filter>
-            <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2">
-              <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h4l3-8 4 16 3-8h4" />
-              </svg>
-              Work mode
-            </div>
-            <div className="relative mt-2">
+          <div className="grid grid-cols-2 items-start gap-2">
+          <div className="relative min-w-0" data-wwr-filter>
+            <div className="text-[11px] font-medium text-slate-700">Work mode</div>
+            <div className="relative mt-1">
             <button
               type="button"
               onClick={() => setOpenWwrDropdown((prev) => (prev === "work" ? null : "work"))}
-              className={["cp-field w-full h-10 rounded-xl bg-white pl-3 pr-9 text-left text-sm font-medium text-slate-900", variant === "sheet" && workMode !== "All" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
+              className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && workMode !== "All" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
             >
               <span className={workMode === "All" ? "text-slate-400" : ""}>
                 {workMode === "All" ? "Any" : workMode}
@@ -1673,13 +1669,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
             )}
           </div>
 
-          <div className="relative" data-wwr-filter>
+          <div className="relative min-w-0" data-wwr-filter>
             <div className="text-[11px] font-medium text-slate-700">Seniority</div>
-            <div className="relative mt-2">
+            <div className="relative mt-1">
               <button
                 type="button"
                 onClick={() => setOpenWwrDropdown((prev) => (prev === "seniority" ? null : "seniority"))}
-                className={["cp-field w-full h-10 rounded-xl bg-white pl-3 pr-9 text-left text-sm font-medium text-slate-900", variant === "sheet" && seniority !== "any" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
+                className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && seniority !== "any" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
               >
                 <span className={seniority === "any" ? "text-slate-400" : ""}>
                   {seniority === "any" ? "Any" : seniority[0].toUpperCase() + seniority.slice(1)}
@@ -1714,6 +1710,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
               </div>
             )}
           </div>
+          </div>
 
           {advancedOk ? (
           <>
@@ -1745,11 +1742,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
               </svg>
               Tools
             </div>
-            <div className="relative mt-2">
+            <div className="relative mt-1">
             <button
               type="button"
               onClick={() => setOpenWwrDropdown((prev) => (prev === "skills" ? null : "skills"))}
-              className={["cp-field w-full h-10 rounded-xl bg-white pl-3 pr-9 text-left text-sm font-medium text-slate-900", variant === "sheet" && selectedTools.length > 0 ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
+              className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && selectedTools.length > 0 ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
             >
               <span className={skillsSummary ? "" : "text-slate-400"}>
                 {skillsSummary || "Any tool"}
@@ -1842,14 +1839,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
             </div>
           ) : null}
 
-          {serverFiltered && panelShowJobsLabel ? (
+          {variant !== "sheet" && serverFiltered && panelShowJobsLabel ? (
             <button
               type="button"
               onClick={applyPanelFilters}
               disabled={applyingPanel}
               aria-busy={applyingPanel}
               className={[
-                "mt-1 w-full rounded-xl px-4 py-3 text-sm font-semibold text-white transition-colors",
+                "h-10 w-full rounded-xl px-4 text-sm font-semibold text-white transition-colors",
                 "bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800",
                 applyingPanel ? "cursor-wait opacity-80" : "",
                 panelDraftDirty ? "ring-2 ring-indigo-300 ring-offset-1" : "",

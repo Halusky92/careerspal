@@ -227,9 +227,7 @@ export default function HomeClient({
                   companyTotal ? ` · ${companyTotal} ${companyTotal === 1 ? "company" : "companies"}` : ""
                 }`}
           </h2>
-          {plan === "premium" ? (
-            <p className="mt-0.5 text-xs text-slate-500">You see a new role as soon as it is published. It joins the public board after 24 hours.</p>
-          ) : plan ? (
+          {plan && plan !== "premium" ? (
             <p className="mt-0.5 text-xs text-slate-500">
               A new role is on Premium for its first 24 hours, then on this list.{" "}
               <Link href="/upgrade" className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900">

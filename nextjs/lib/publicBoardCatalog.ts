@@ -1,13 +1,23 @@
 import { randomUUID } from "crypto";
+import { unstable_cache } from "next/cache";
 import type { Job } from "../types";
+import type { BoardTier } from "./boardAccess";
 import { coordinateBoardBuild } from "./boardIndexCoordinator";
-import { addJobToCompany, type BoardCompany } from "./companyBoard";
+import { addJobToCompany, type BoardCompany, type HiringEmployer } from "./companyBoard";
 import { createCompanySlug } from "./jobs";
+import {
+  countSnapshotFresh,
+  homeBoardFigures,
+  homeEmployersForTier,
+  parseHomeCountSnapshot,
+  snapshotFromCards,
+  type HomeCountSnapshot,
+} from "./homeBoardCounts";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
-import { toBoardCard } from "./boardListQuery";
+import { BOARD_INDEX_REVALIDATE_SECONDS, toBoardCard } from "./boardListQuery";
 
 type AdminSb = NonNullable<typeof supabaseAdmin>;
 
@@ -77,7 +87,9 @@ type SnapshotMeta = {
 };
 
 let leaseMode: "unknown" | "on" | "off" = "unknown";
+let countsColumn: "unknown" | "on" | "off" = "unknown";
 let localCards: { builtAt: number; loadedAt: number; cards: Job[] } | null = null;
+let countMemory: { loadedAt: number; snap: HomeCountSnapshot } | null = null;
 const MEMORY_FRESH_MS = 45_000;
 let localFlight: Promise<Job[]> | null = null;
 
@@ -85,6 +97,12 @@ const missingLease = (error: { code?: string; message?: string } | null) => {
   const code = error?.code || "";
   const message = (error?.message || "").toLowerCase();
   return code === "42P01" || code === "PGRST202" || code === "PGRST205" || message.includes("board_index");
+};
+
+const missingCountsColumn = (error: { code?: string; message?: string } | null) => {
+  const code = error?.code || "";
+  const message = (error?.message || "").toLowerCase();
+  return code === "42703" || code === "PGRST204" || (message.includes("counts") && message.includes("column"));
 };
 
 async function latestJobUpdate(sb: AdminSb) {
@@ -127,7 +145,9 @@ function localSingleFlight(sb: AdminSb) {
   if (!localFlight) {
     localFlight = loadBoardIndex(sb)
       .then((cards) => {
-        localCards = { builtAt: Date.now(), loadedAt: Date.now(), cards };
+        const builtAt = Date.now();
+        localCards = { builtAt, loadedAt: builtAt, cards };
+        rememberBoardCounts(cards, builtAt, null);
         return cards;
       })
       .finally(() => {
@@ -135,6 +155,117 @@ function localSingleFlight(sb: AdminSb) {
       });
   }
   return localFlight;
+}
+
+function projectHomeBoard(snap: HomeCountSnapshot, tier: BoardTier, now: number) {
+  return {
+    ...homeBoardFigures(snap.stamps, tier, now),
+    employers: homeEmployersForTier(snap, tier),
+  };
+}
+
+function rememberBoardCounts(cards: Job[], builtAt: number, sourceUpdatedAt: string | null) {
+  if (!(builtAt > 0)) return;
+  if (countMemory?.snap.builtAt === builtAt && (countMemory.snap.sourceUpdatedAt || "") === (sourceUpdatedAt || "")) return;
+  const snap = snapshotFromCards(cards, builtAt, sourceUpdatedAt, Date.now());
+  countMemory = { loadedAt: Date.now(), snap };
+  if (countsColumn === "off" || !supabaseAdmin) return;
+  void writeBoardCounts(supabaseAdmin, snap);
+}
+
+async function writeBoardCounts(sb: AdminSb, snap: HomeCountSnapshot) {
+  if (countsColumn === "off") return;
+  const { error } = await sb.from("board_index_snapshot").update({ counts: snap }).eq("id", SNAPSHOT_ID);
+  if (!error) {
+    countsColumn = "on";
+    return;
+  }
+  if (missingCountsColumn(error)) {
+    countsColumn = "off";
+    return;
+  }
+}
+
+async function readCountsMeta(sb: AdminSb): Promise<{ builtAt: number; sourceUpdatedAt: string | null; snap: HomeCountSnapshot | null } | "off"> {
+  const select = countsColumn === "off" ? "built_at,source_updated_at" : "built_at,source_updated_at,counts";
+  const { data, error } = await sb.from("board_index_snapshot").select(select).eq("id", SNAPSHOT_ID).maybeSingle();
+  if (error) {
+    if (missingCountsColumn(error) && countsColumn !== "off") {
+      countsColumn = "off";
+      return readCountsMeta(sb);
+    }
+    if (missingLease(error)) {
+      leaseMode = "off";
+      return "off";
+    }
+    throw new Error(error.message);
+  }
+  if (countsColumn !== "off") countsColumn = "on";
+  const row = (data || null) as { built_at?: string | null; source_updated_at?: string | null; counts?: unknown } | null;
+  return {
+    builtAt: row?.built_at ? Date.parse(row.built_at) || 0 : 0,
+    sourceUpdatedAt: row?.source_updated_at || null,
+    snap: countsColumn === "off" ? null : parseHomeCountSnapshot(row?.counts),
+  };
+}
+
+/**
+ * Homepage active-job and company totals.
+ * A fresh `counts` snapshot is one small read. The full catalog is loaded only to fill a missing snapshot.
+ */
+export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
+  active: number;
+  companies: number;
+  employers: HiringEmployer[];
+}> {
+  const now = Date.now();
+  const empty = { active: 0, companies: 0, employers: [] as HiringEmployer[] };
+  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectHomeBoard(countMemory.snap, tier, now);
+  if (!supabaseAdmin) return empty;
+  const sb = supabaseAdmin;
+  let source: string | null = null;
+  let builtAtKey = "0";
+  if (leaseMode !== "off") {
+    try {
+      const [latest, meta] = await Promise.all([latestJobUpdate(sb), readCountsMeta(sb)]);
+      source = latest;
+      if (meta !== "off") {
+        builtAtKey = String(meta.builtAt || 0);
+        const stored = meta.snap;
+        if (
+          stored &&
+          countSnapshotFresh({
+            builtAt: stored.builtAt,
+            sourceUpdatedAt: stored.sourceUpdatedAt,
+            latestSourceUpdatedAt: source,
+            now,
+          })
+        ) {
+          countMemory = { loadedAt: now, snap: stored };
+          return projectHomeBoard(stored, tier, now);
+        }
+        if (
+          countMemory &&
+          countSnapshotFresh({
+            builtAt: countMemory.snap.builtAt,
+            sourceUpdatedAt: countMemory.snap.sourceUpdatedAt,
+            latestSourceUpdatedAt: source,
+            now,
+          })
+        ) {
+          return projectHomeBoard(countMemory.snap, tier, now);
+        }
+      }
+    } catch (error) {
+      if (!missingLease(error as { code?: string; message?: string })) throw error;
+    }
+  }
+  const filled = parseHomeCountSnapshot(await fillHomeCountSnapshot(builtAtKey, source || ""));
+  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectHomeBoard(countMemory.snap, tier, now);
+  if (!filled) return empty;
+  countMemory = { loadedAt: now, snap: filled };
+  void writeBoardCounts(sb, filled);
+  return projectHomeBoard(filled, tier, now);
 }
 
 async function buildSharedIndex(sb: AdminSb, source: string | null) {
@@ -167,6 +298,7 @@ async function buildSharedIndex(sb: AdminSb, source: string | null) {
       if (error) throw new Error(error.message);
       if (!data?.length) throw new Error("Board index lease was lost before the snapshot was saved.");
       localCards = { builtAt, loadedAt: Date.now(), cards };
+      rememberBoardCounts(cards, builtAt, sourceUpdatedAt);
     },
     release: async () => {
       await sb.rpc("board_index_release", { owner });
@@ -195,6 +327,7 @@ export async function getBoardCatalog() {
       const full = await readSnapshot(sb, true);
       const cards = full === "off" ? [] : full.payload || [];
       localCards = { builtAt: meta.builtAt, loadedAt: Date.now(), cards };
+      rememberBoardCounts(cards, meta.builtAt, meta.sourceUpdatedAt);
       return cards;
     }
     return buildSharedIndex(sb, source);
@@ -203,6 +336,18 @@ export async function getBoardCatalog() {
     throw error;
   }
 }
+
+/** One shared fill per index generation. A hit does not read the job payload. */
+const fillHomeCountSnapshot = unstable_cache(
+  async (builtAtKey: string, sourceKey: string) => {
+    const cards = await getBoardCatalog();
+    const parsed = Number(builtAtKey);
+    const builtAt = localCards?.builtAt || (Number.isFinite(parsed) && parsed > 0 ? parsed : Date.now());
+    return snapshotFromCards(cards, builtAt, sourceKey || null, Date.now());
+  },
+  ["home-board-counts-v1"],
+  { revalidate: BOARD_INDEX_REVALIDATE_SECONDS },
+);
 
 /** Description matches for the search route. The board response still omits the posting body. */
 export async function descriptionMatchIds(query: string) {

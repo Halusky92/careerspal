@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import { boardStripStats } from "./boardStrip";
+import {
+  countSnapshotFresh,
+  homeBoardFigures,
+  parseHomeCountSnapshot,
+  resolveHomeBoard,
+  snapshotFromCards,
+  stampsFromBoard,
+} from "./homeBoardCounts";
+import { listingsForViewer } from "./listingWindow";
+
+const now = Date.parse("2026-12-03T12:00:00.000Z");
+const hour = 60 * 60 * 1000;
+const day = 24 * hour;
+
+const early = {
+  company: "Northwind",
+  publishedAt: new Date(now - 2 * hour).toISOString(),
+  origin: "greenhouse",
+  title: "RevOps Lead",
+};
+const employer = {
+  company: "Contoso",
+  publishedAt: new Date(now - hour).toISOString(),
+  origin: "employer",
+  title: "Operations Manager",
+};
+const older = {
+  company: "Northwind",
+  publishedAt: new Date(now - 3 * day).toISOString(),
+  origin: "greenhouse",
+  title: "Systems Ops",
+};
+
+test("homepage figures match the viewer-visible board", () => {
+  const cards = [early, employer, older];
+  const stamps = stampsFromBoard(cards);
+  for (const tier of ["guest", "registered", "paid"] as const) {
+    const visible = listingsForViewer(cards, tier, now);
+    const strip = boardStripStats(visible, now);
+    assert.deepEqual(homeBoardFigures(stamps, tier, now), { active: strip.active, companies: strip.companies });
+  }
+  assert.deepEqual(homeBoardFigures(stamps, "guest", now), { active: 2, companies: 2 });
+  assert.deepEqual(homeBoardFigures(stamps, "paid", now), { active: 3, companies: 2 });
+});
+
+test("company totals use the board's name match", () => {
+  const stamps = stampsFromBoard([{ company: "Acme" }, { company: "acme" }, { company: "  " }]);
+  assert.deepEqual(homeBoardFigures(stamps, "guest", now), { active: 3, companies: 2 });
+});
+
+test("stored stamps still follow the clock after the snapshot is saved", () => {
+  const published = new Date(now - 23 * hour).toISOString();
+  const stamps = stampsFromBoard([{ company: "A", publishedAt: published, origin: "greenhouse" }]);
+  assert.equal(homeBoardFigures(stamps, "guest", now).active, 0);
+  assert.equal(homeBoardFigures(stamps, "paid", now).active, 1);
+  assert.equal(homeBoardFigures(stamps, "guest", now + 2 * hour).active, 1);
+});
+
+test("a fresh snapshot does not load the catalog", async () => {
+  const snapshot = snapshotFromCards([early, employer, older], now - 1000, new Date(now - 60_000).toISOString(), now);
+  let loaded = false;
+  const result = await resolveHomeBoard({
+    now,
+    sourceUpdatedAt: snapshot.sourceUpdatedAt,
+    snapshot,
+    tier: "guest",
+    loadCards: async () => {
+      loaded = true;
+      return { cards: [], builtAt: now, sourceUpdatedAt: null };
+    },
+  });
+  assert.equal(loaded, false);
+  assert.equal(result.loadedCatalog, false);
+  assert.equal(result.active, 2);
+  assert.equal(result.companies, 2);
+});
+
+test("a stale snapshot loads the catalog once and keeps the new totals", async () => {
+  const stale = snapshotFromCards([older], now - 6 * day, new Date(now - 6 * day).toISOString(), now - 6 * day);
+  assert.equal(countSnapshotFresh({
+    builtAt: stale.builtAt,
+    sourceUpdatedAt: stale.sourceUpdatedAt,
+    latestSourceUpdatedAt: new Date(now).toISOString(),
+    now,
+  }), false);
+  let calls = 0;
+  const result = await resolveHomeBoard({
+    now,
+    sourceUpdatedAt: new Date(now).toISOString(),
+    snapshot: stale,
+    tier: "paid",
+    loadCards: async () => {
+      calls += 1;
+      return {
+        cards: [early, employer, older],
+        builtAt: now,
+        sourceUpdatedAt: new Date(now).toISOString(),
+      };
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.loadedCatalog, true);
+  assert.equal(result.active, 3);
+  assert.equal(result.snapshot.stamps.length, 3);
+  assert.equal(parseHomeCountSnapshot(result.snapshot)?.stamps.length, 3);
+});
+
+test("the homepage reads the count snapshot and leaves the early-access reminder off Premium", () => {
+  const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  assert.equal(page.includes("getBoardCatalog"), false);
+  assert.match(page, /loadHomeBoardSnapshot/);
+
+  const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
+  assert.match(catalog, /built_at,source_updated_at,counts/);
+  assert.equal(catalog.includes('select("payload,built_at,source_updated_at,counts")'), false);
+
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.equal(home.includes("You see a new role as soon as it is published."), false);
+  assert.match(home, /A new role is on Premium for its first 24 hours/);
+
+  const strip = fs.readFileSync(new URL("../components/BoardStatsStrip.tsx", import.meta.url), "utf8");
+  assert.equal(strip.includes("You're seeing new roles first."), false);
+  assert.match(strip, /Set alert/);
+  assert.match(strip, /Email alert/);
+
+  const bar = fs.readFileSync(new URL("../components/EmailAlertBar.tsx", import.meta.url), "utf8");
+  assert.equal(bar.includes("A new match goes to your email right away."), false);
+  assert.match(bar, /Set alert/);
+
+  const sql = fs.readFileSync(
+    new URL("../supabase/migrations/20261203180000_board_index_counts.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(sql, /add column if not exists counts jsonb/);
+});

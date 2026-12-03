@@ -105,7 +105,7 @@ export default function SalaryRangeSlider({
         <div className="text-[11px] font-medium text-slate-700">Salary range</div>
         {typeof count === "number" ? <span className="text-xs text-slate-400 tabular-nums">{count}</span> : null}
       </div>
-      <div className={["relative mt-2 pr-9 text-sm font-medium text-slate-900", marked ? "rounded-xl border border-indigo-500 px-3 py-2 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}>
+      <div className={["relative mt-1 pr-8 text-sm font-medium leading-5 text-slate-900", marked ? "rounded-xl border border-indigo-500 px-3 py-1.5 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}>
         {label}
         {onClear ? (
           <button
@@ -122,7 +122,7 @@ export default function SalaryRangeSlider({
       </div>
       <div
         ref={trackRef}
-        className="relative mt-3 h-8 touch-none"
+        className="relative mt-1.5 h-6 touch-none"
         onPointerMove={(event) => {
           if (!dragRef.current) return;
           moveThumb(dragRef.current, event.clientX);
