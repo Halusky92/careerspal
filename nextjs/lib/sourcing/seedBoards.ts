@@ -317,6 +317,27 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.lever.co/coupa",
     website: null,
   },
+  {
+    displayName: "Mural",
+    sourceType: "ashby" as const,
+    atsIdentifier: "mural",
+    baseUrl: "https://jobs.ashbyhq.com/mural",
+    website: "https://mural.co",
+  },
+  {
+    displayName: "Rescale",
+    sourceType: "ashby" as const,
+    atsIdentifier: "rescale",
+    baseUrl: "https://jobs.ashbyhq.com/rescale",
+    website: "https://rescale.com",
+  },
+  {
+    displayName: "Qventus",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "qventus",
+    baseUrl: "https://boards.greenhouse.io/qventus",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
