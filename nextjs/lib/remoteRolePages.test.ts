@@ -39,25 +39,45 @@ const revops = remoteRolePageByPath("/remote-revops-jobs")!;
 const operations = remoteRolePageByPath("/remote-operations-jobs")!;
 const automation = remoteRolePageByPath("/remote-automation-jobs")!;
 const productOps = remoteRolePageByPath("/remote-product-operations-jobs")!;
+const businessOps = remoteRolePageByPath("/remote-business-operations-jobs")!;
+const systems = remoteRolePageByPath("/remote-systems-jobs")!;
+const chiefOfStaff = remoteRolePageByPath("/remote-chief-of-staff-jobs")!;
 
-test("the batch is the four remote role pages and nothing thinner", () => {
+test("profession pages keep the original four and add only whole professions", () => {
   assert.deepEqual(
     REMOTE_ROLE_PAGES.map((page) => page.path),
-    ["/remote-revops-jobs", "/remote-operations-jobs", "/remote-automation-jobs", "/remote-product-operations-jobs"],
+    [
+      "/remote-revops-jobs",
+      "/remote-operations-jobs",
+      "/remote-automation-jobs",
+      "/remote-product-operations-jobs",
+      "/remote-business-operations-jobs",
+      "/remote-systems-jobs",
+      "/remote-chief-of-staff-jobs",
+    ],
   );
   for (const page of REMOTE_ROLE_PAGES) {
     assert.equal(page.path.split("/").length, 2);
     assert.equal(page.path.includes("senior"), false);
     assert.equal(page.path.includes("united"), false);
+    assert.equal(page.path.includes("salary"), false);
   }
   const titles = new Set(REMOTE_ROLE_PAGES.map((page) => page.title));
   const descriptions = new Set(REMOTE_ROLE_PAGES.map((page) => page.description));
   const headings = new Set(REMOTE_ROLE_PAGES.map((page) => page.h1));
   const intros = new Set(REMOTE_ROLE_PAGES.map((page) => page.intro));
-  assert.equal(titles.size, 4);
-  assert.equal(descriptions.size, 4);
-  assert.equal(headings.size, 4);
-  assert.equal(intros.size, 4);
+  assert.equal(titles.size, REMOTE_ROLE_PAGES.length);
+  assert.equal(descriptions.size, REMOTE_ROLE_PAGES.length);
+  assert.equal(headings.size, REMOTE_ROLE_PAGES.length);
+  assert.equal(intros.size, REMOTE_ROLE_PAGES.length);
+  const stem = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/careerspal|remote|jobs|roles|operations|revops|automation|product|systems|chief of staff|business|salary/g, "")
+      .replace(/[^a-z]+/g, " ")
+      .trim();
+  const stems = REMOTE_ROLE_PAGES.map((page) => stem(page.intro));
+  assert.equal(new Set(stems).size, stems.length);
 });
 
 test("a page lists remote roles in that family and leaves the others out", () => {
@@ -99,6 +119,29 @@ test("the first 24 hours stay off the public page, and an employer post does not
   );
 });
 
+test("business operations is the title, not the rest of the operations hub", () => {
+  const jobs = [
+    role({ id: "biz", title: "Director of Business Operations" }),
+    role({ id: "bizops", title: "BizOps Manager", location: "Remote - US" }),
+    role({ id: "short", title: "Business Ops Lead" }),
+    role({ id: "director", title: "Director of Operations" }),
+    role({ id: "strategy", title: "Strategy and Operations Lead", location: "Remote" }),
+    role({ id: "both", title: "Revenue Operations, Business Operations" }),
+    role({ id: "hybrid", title: "Business Operations Analyst", location: "Hybrid • Berlin", remotePolicy: "Hybrid" }),
+    role({ id: "systems", title: "Business Systems Analyst" }),
+    role({ id: "cos", title: "Chief of Staff" }),
+  ];
+  assert.deepEqual(
+    jobsOnRemoteRolePage(jobs, businessOps, now).map((job) => job.id).sort(),
+    ["biz", "bizops", "short"],
+  );
+  assert.deepEqual(jobsOnRemoteRolePage(jobs, systems, now).map((job) => job.id), ["systems"]);
+  assert.deepEqual(jobsOnRemoteRolePage(jobs, chiefOfStaff, now).map((job) => job.id), ["cos"]);
+  const operationsIds = jobsOnRemoteRolePage(jobs, operations, now).map((job) => job.id);
+  assert.equal(operationsIds.includes("director"), true);
+  assert.equal(operationsIds.includes("both"), false);
+});
+
 test("fewer than three public roles is not indexable and stays out of the sitemap set", () => {
   assert.equal(remoteRolePageIsIndexable(2), false);
   assert.equal(remoteRolePageIsIndexable(3), true);
@@ -115,6 +158,11 @@ test("fewer than three public roles is not indexable and stays out of the sitema
     ["/remote-revops-jobs"],
   );
   assert.equal(pages[0].count, 3);
+  const thinBusinessOps = [
+    role({ id: "a", title: "Business Operations Manager" }),
+    role({ id: "b", title: "BizOps Lead" }),
+  ];
+  assert.deepEqual(indexableRemoteRolePages(thinBusinessOps, now), []);
 });
 
 test("salary is shown only when the listing has it", () => {

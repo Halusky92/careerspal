@@ -208,7 +208,7 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
             href={`/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`}
             className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 hover:border-slate-300"
           >
-            Open on the board
+            {page.boardLabel || "Open on the board"}
           </Link>
         </div>
 

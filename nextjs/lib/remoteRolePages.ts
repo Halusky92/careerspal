@@ -1,6 +1,7 @@
 /**
  * Public remote role pages. Listings come from the jobs board.
- * Country and seniority combinations are not generated.
+ * Country, seniority, and salary-stat pages are not generated.
+ * A page is indexable only when at least three matching roles are public.
  */
 
 import type { Job } from "../types";
@@ -20,6 +21,13 @@ export type RemoteRolePage = {
   description: string;
   h1: string;
   intro: string;
+  /**
+   * Narrows a hub to one profession. RevOps and other hubs still win title
+   * matching first, so a revenue-operations title stays off this page.
+   */
+  titlePattern?: RegExp;
+  /** Board link label when the hub is wider than this page. */
+  boardLabel?: string;
 };
 
 export const REMOTE_ROLE_PAGES: RemoteRolePage[] = [
@@ -61,6 +69,38 @@ export const REMOTE_ROLE_PAGES: RemoteRolePage[] = [
     intro:
       "Product operations managers, leads, and directors in remote roles. This page stays on product operations, and links each role through to its CareersPal job page.",
   },
+  {
+    path: "/remote-business-operations-jobs",
+    hub: "operations",
+    title: "Remote business operations jobs — CareersPal",
+    description:
+      "Remote roles whose titles name business operations, BizOps, or business ops. Other operations leadership stays on the operations page. Salary is the figure on each listing.",
+    h1: "Remote business operations jobs",
+    intro:
+      "Only titles that say business operations, BizOps, or business ops, and that the jobs board marks as remote. A director of operations, or a strategy-and-operations role without that wording, is left off. A revenue-operations title stays on the RevOps page even if it also mentions business operations. Open a card for the published listing and its apply link.",
+    titlePattern: /\b(business operations|bizops|biz ops|business ops)\b/i,
+    boardLabel: "All remote operations",
+  },
+  {
+    path: "/remote-systems-jobs",
+    hub: "systems",
+    title: "Remote systems jobs — CareersPal",
+    description:
+      "Remote business systems, systems analyst, and systems architect roles on CareersPal. Workflow automation and business operations are separate pages. Salary appears when that listing has one.",
+    h1: "Remote systems jobs",
+    intro:
+      "Business systems, systems analyst, and systems architect roles filed under Systems and marked remote. The work is the internal operating stack: the tools, records, and handoffs a team runs on. Workflow automation is a different page, and so is business operations.",
+  },
+  {
+    path: "/remote-chief-of-staff-jobs",
+    hub: "chief-of-staff",
+    title: "Remote Chief of Staff jobs — CareersPal",
+    description:
+      "Remote Chief of Staff roles on CareersPal. Titles may name a leader or a team, such as a CTO or GTM. Salary is shown in the currency that listing published.",
+    h1: "Remote Chief of Staff jobs",
+    intro:
+      "Chief of Staff postings the board lists as remote. A title may be the company-wide role, or it may name the leader or group it sits with. The pay line is the one stored on that listing, in the currency the employer used.",
+  },
 ];
 
 export function remoteRolePageByPath(path: string): RemoteRolePage | null {
@@ -85,11 +125,13 @@ export function jobsOnRemoteRolePage(jobs: Job[], page: RemoteRolePage, now = Da
   const hub = getCategoryHub(page.hub);
   if (!hub) return [];
   const published = withoutHiddenStatuses(jobs).filter((job) => !isEarlyAccessListing(job, now));
-  return filterAndSortBoard(
+  const matched = filterAndSortBoard(
     published,
     { ...EMPTY_BOARD_FILTERS, category: page.hub, workMode: "Remote", sort: "relevant" },
     now,
   );
+  if (!page.titlePattern) return matched;
+  return matched.filter((job) => page.titlePattern?.test(job.title || ""));
 }
 
 export function indexableRemoteRolePages(jobs: Job[], now = Date.now()) {
