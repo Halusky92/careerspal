@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Job, UserSession } from '../types';
 import { createCompanySlug } from '../lib/jobs';
-import { CATEGORY_HUBS, getCategoryHub, jobMatchesHub, resolveCategoryParam } from '../lib/categories';
+import { CATEGORY_HUBS, boardCategorySlugs, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
 import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
@@ -213,8 +213,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const showAllLock = useRef(false);
   const [showFilterTopShadow, setShowFilterTopShadow] = useState(false);
   const [showFilterBottomShadow, setShowFilterBottomShadow] = useState(false);
-  const hydratedRef = useRef(false);
-  const [appliedPanel, setAppliedPanel] = useState<PanelFilterSnapshot>(emptyPanelFilters);
+  const [panelReady, setPanelReady] = useState(false);
+  const [appliedPanel, setAppliedPanel] = useState<PanelFilterSnapshot>(() => ({
+    ...emptyPanelFilters(),
+    location: initialLocationQuery.trim(),
+    category: initialCategory || "All Roles",
+  }));
   const [applyingPanel, setApplyingPanel] = useState(false);
   
   // Pagination State
@@ -322,7 +326,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     } else if (typeof urlLocation === "string" && urlLocation !== locationQuery) {
       setLocationQuery(urlLocation);
     }
-    if (urlCategory) setCategory(resolveCategoryParam(urlCategory));
+    if (urlCategory) setCategory(normalizeBoardCategory(urlCategory));
     if (urlWorkMode && workModes.includes(urlWorkMode as any)) setWorkMode(urlWorkMode as any);
     if (urlType && employmentTypes.includes(urlType as any)) setEmploymentType(urlType as any);
     if (urlSort && (urlSort === "newest" || urlSort === "salary" || urlSort === "relevant")) setSortBy(urlSort);
@@ -346,7 +350,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (place && place.visibleCount > JOBS_PER_PAGE) setVisibleCount(place.visibleCount);
 
     const panelLocation = movedPlace ? "" : typeof urlLocation === "string" ? urlLocation : "";
-    const panelCategory = urlCategory ? resolveCategoryParam(urlCategory) : "All Roles";
+    const panelCategory = urlCategory ? normalizeBoardCategory(urlCategory) : "All Roles";
     const panelWork =
       urlWorkMode && workModes.includes(urlWorkMode as (typeof workModes)[number])
         ? (urlWorkMode as PanelFilterSnapshot["workMode"])
@@ -367,7 +371,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       seniority: panelSeniority,
     });
 
-    hydratedRef.current = true;
+    setPanelReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -431,7 +435,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!hydratedRef.current) return;
+    if (!panelReady) return;
     if (suppressUrlUpdateRef.current) {
       pendingUrlUpdateRef.current = true;
       return;
@@ -497,6 +501,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     router,
     serverFiltered,
     appliedPanel,
+    panelReady,
   ]);
 
   const listPanel = serverFiltered ? appliedPanel : null;
@@ -753,13 +758,45 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
   const draftMatchCount = useMemo(() => {
     if (!serverFiltered) return null;
+    const serverCounts = serverFacets?.categories;
+    const toolsMatch = [...appliedPanel.tools].sort().join("\0") === [...selectedTools].sort().join("\0");
+    const categoryOnly =
+      serverCounts &&
+      appliedPanel.category !== category &&
+      appliedPanel.location === locationQuery.trim() &&
+      appliedPanel.workMode === workMode &&
+      appliedPanel.salaryMin === salaryMin &&
+      appliedPanel.salaryMax === salaryMax &&
+      appliedPanel.seniority === seniority &&
+      toolsMatch;
+    if (categoryOnly && serverCounts) {
+      const slugs = boardCategorySlugs(category);
+      if (slugs.length === 0) return serverCounts["All Roles"] || 0;
+      return slugs.reduce((sum, slug) => sum + (serverCounts[slug] || 0), 0);
+    }
     if (!facetCatalogComplete) {
       if (!panelDraftDirty && typeof boardTotal === "number") return boardTotal;
       if (facetCatalog.length === 0) return null;
       return null;
     }
     return filterAndSortBoard(facetCatalog, draftBoardFilters).length;
-  }, [serverFiltered, facetCatalog, facetCatalogComplete, draftBoardFilters, panelDraftDirty, boardTotal]);
+  }, [
+    serverFiltered,
+    serverFacets,
+    appliedPanel,
+    category,
+    locationQuery,
+    workMode,
+    salaryMin,
+    salaryMax,
+    seniority,
+    selectedTools,
+    facetCatalog,
+    facetCatalogComplete,
+    draftBoardFilters,
+    panelDraftDirty,
+    boardTotal,
+  ]);
 
   const applyPanelFilters = useCallback(() => {
     if (!serverFiltered) {
@@ -789,7 +826,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   }, [jobs, applyingPanel]);
 
   useEffect(() => {
-    if (!serverFiltered || !onBoardQuery || !hydratedRef.current) return;
+    if (!serverFiltered || !onBoardQuery || !panelReady) return;
     const handle = window.setTimeout(() => {
       onBoardQuery({
         query,
@@ -820,6 +857,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     verifiedOnly,
     showSavedOnly,
     savedIds,
+    panelReady,
   ]);
   const canUseSaved = user?.role !== "employer";
 
@@ -834,8 +872,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         (j.tags || []).some((t) => t.toLowerCase().includes(q)) ||
         (j.tools || []).some((t) => t.toLowerCase().includes(q));
       const matchesLocation = jobMatchesLocationQuery(j, locationQuery);
-      const hub = category === "All Roles" ? null : getCategoryHub(category);
-      const matchesCat = !hub || jobMatchesHub(j, hub);
+      const matchesCat = jobMatchesBoardCategory(j, category);
       const matchesWorkMode = workMode === 'All' || getWorkMode(j) === workMode;
       const matchesEmployment = employmentType === 'All' || j.type === employmentType;
       const salaryRange = parseSalaryRange(j.salary);
@@ -952,14 +989,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const matchingLocked = useMemo(() => {
     if (searchCap == null) return [];
     const q = query.trim().toLowerCase();
-    const hub = listCategory !== "All Roles" ? getCategoryHub(listCategory) : null;
     return lockedJobs.filter((job) => {
       if (q) {
         const hay = `${job.title} ${job.company} ${job.category}`.toLowerCase();
         if (!q.split(/\s+/).filter(Boolean).every((token) => hay.includes(token))) return false;
       }
       if (listLocation.trim() && !jobMatchesLocationQuery(job, listLocation)) return false;
-      if (hub && !jobMatchesHub(job, hub)) return false;
+      if (!jobMatchesBoardCategory(job, listCategory)) return false;
       return true;
     });
   }, [lockedJobs, searchCap, query, listLocation, listCategory]);
@@ -1137,7 +1173,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
         const display = locationQuery.length > 22 ? `${locationQuery.slice(0, 22)}…` : locationQuery;
         chips.push({ label: `Location: ${display}`, onClear: () => setLocationQuery('') });
       }
-      if (category !== 'All Roles') chips.push({ label: getCategoryHub(category)?.label || category, onClear: () => setCategory('All Roles') });
+      if (category !== 'All Roles') {
+        const labels = boardCategorySlugs(category).map((slug) => getCategoryHub(slug)?.label || slug);
+        chips.push({ label: labels.join(", "), onClear: () => setCategory('All Roles') });
+      }
       if (workMode !== 'All') chips.push({ label: workMode, onClear: () => setWorkMode('All') });
       if (employmentType !== 'All') chips.push({ label: employmentType, onClear: () => setEmploymentType('All') });
       if (salaryMin > 0) chips.push({ label: `Min ${formatSalaryFloor(salaryMin)}`, onClear: () => setSalaryMin(0) });
@@ -1268,8 +1307,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const facet = useMemo(() => {
     if (serverFiltered && facetCatalogComplete && facetCatalog.length > 0) {
       const f = boardFacets(facetCatalog, draftBoardFilters);
+      const localCategories = f.categories;
+      const serverCategories = serverFacets?.categories;
+      const counts =
+        serverCategories && (serverCategories["All Roles"] || 0) > (localCategories["All Roles"] || 0)
+          ? serverCategories
+          : localCategories;
       return {
-        counts: f.categories,
+        counts,
         locations: f.locations,
         locationDepth: f.locationDepth || {},
         locationCounts: f.locationCounts || {},
@@ -1301,10 +1346,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         if (!tokens.every((token) => hay.includes(token))) return false;
       }
       if (skip !== "location" && !jobMatchesLocationQuery(job, locationQuery)) return false;
-      if (skip !== "category") {
-        const hub = category === "All Roles" ? null : getCategoryHub(category);
-        if (hub && !jobMatchesHub(job, hub)) return false;
-      }
+      if (skip !== "category" && !jobMatchesBoardCategory(job, category)) return false;
       if (skip !== "work" && workMode !== "All" && inferWorkMode(job) !== workMode) return false;
       if (employmentType !== "All" && job.type !== employmentType) return false;
       if (showSavedOnly && !savedIds.has(job.id)) return false;
@@ -1369,6 +1411,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
   ]);
 
   const categoryOptions = CATEGORY_HUBS.map((hub) => hub.slug);
+  const selectedCategories = boardCategorySlugs(category);
+  const categorySummary = (() => {
+    if (selectedCategories.length === 0) return "";
+    const first = getCategoryHub(selectedCategories[0])?.label || selectedCategories[0];
+    if (selectedCategories.length === 1) return first;
+    return `${first} +${selectedCategories.length - 1}`;
+  })();
 
   const skillOptions = useMemo(() => {
     if (serverFiltered && facetCatalogComplete && facetCatalog.length > 0) {
@@ -1451,8 +1500,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
               onClick={() => setOpenWwrDropdown((prev) => (prev === "category" ? null : "category"))}
               className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && category !== "All Roles" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
             >
-              <span className={category !== "All Roles" ? "" : "text-slate-400"}>
-                {category !== "All Roles" ? getCategoryHub(category)?.label || category : "Any category"}
+              <span className={["block truncate", category !== "All Roles" ? "" : "text-slate-400"].join(" ")}>
+                {categorySummary || "Any category"}
               </span>
             </button>
             {category !== "All Roles" ? clearField("Clear category", () => setCategory("All Roles")) : null}
@@ -1477,26 +1526,45 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <span className="text-xs text-slate-400">{facet.counts["All Roles"] || 0}</span>
                   </button>
                   {categoryOptions
-                    .filter((c) => (facet.counts[c] || 0) > 0 || c === category)
-                    .map((c) => (
+                    .filter((c) => (facet.counts[c] || 0) > 0 || selectedCategories.includes(c))
+                    .map((c) => {
+                      const active = selectedCategories.includes(c);
+                      return (
                       <button
                         key={c}
                         type="button"
+                        aria-pressed={active}
                         onClick={() =>
                           preserveFilterPosition(() => {
-                            setCategory(c);
-                            setOpenWwrDropdown(null);
+                            setCategory((prev) => {
+                              const next = new Set(boardCategorySlugs(prev));
+                              if (next.has(c)) next.delete(c);
+                              else next.add(c);
+                              return normalizeBoardCategory([...next].join(","));
+                            });
                           })
                         }
                         className={[
-                          "w-full flex items-center justify-between px-3 py-2 text-sm font-medium hover:bg-slate-50",
-                          category === c ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900",
+                          "w-full flex items-center justify-between gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-50",
+                          active ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900",
                         ].join(" ")}
                       >
                         <span>{getCategoryHub(c)?.label || c}</span>
-                        <span className="text-xs text-slate-400">{facet.counts[c] || 0}</span>
+                        <span className="flex items-center gap-2">
+                          <span className="text-xs text-slate-400">{facet.counts[c] || 0}</span>
+                          <span
+                            className={[
+                              "h-5 w-5 rounded border flex items-center justify-center text-xs",
+                              active ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white border-slate-200 text-transparent",
+                            ].join(" ")}
+                            aria-hidden="true"
+                          >
+                            ✓
+                          </span>
+                        </span>
                       </button>
-                    ))}
+                      );
+                    })}
                   {!advancedOk
                     ? categoryOptions
                         .filter((c) => (categoryCounts[c] || 0) === 0 && (lockedCategoryCounts[c] || 0) > 0)

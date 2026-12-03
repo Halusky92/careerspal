@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Job } from "../types";
 import { isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
-import { getCategoryHub, jobMatchesHub, resolveCategoryParam } from "./categories";
+import { jobMatchesBoardCategory, normalizeBoardCategory } from "./categories";
 import { publicLocationLabel } from "./workMode";
 import { boardCap, boardPageForTier, type BoardTier } from "./boardAccess";
 import { getBoardCatalog } from "./publicBoardCatalog";
@@ -30,14 +30,13 @@ export function withPublicLocation(job: Job): Job {
 }
 
 export function applyStoredBoardFilters(jobs: Job[], filters: PublicBoardFilters = {}): Job[] {
-  const categoryParam = resolveCategoryParam(filters.category || undefined);
-  const categoryHub = categoryParam !== "All Roles" ? getCategoryHub(categoryParam) : null;
+  const category = normalizeBoardCategory(filters.category || undefined);
   const company = (filters.company || "").trim().toLowerCase();
   const type = (filters.type || "").trim();
   const planType = (filters.planType || "").trim();
   const remote = (filters.remote || "").trim().toLowerCase();
   return jobs.filter((job) => {
-    if (categoryHub && !jobMatchesHub(job, categoryHub)) return false;
+    if (!jobMatchesBoardCategory(job, category)) return false;
     if (type && job.type !== type) return false;
     if (planType && (job.planType || "") !== planType) return false;
     if (remote && !(job.remotePolicy || "").toLowerCase().includes(remote)) return false;

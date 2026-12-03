@@ -1,7 +1,7 @@
 import type { Job } from "../types";
 import type { BoardTier } from "./boardAccess";
 import { PAID_JOBS_PAGE_MAX } from "./boardAccess";
-import { categoryCountsForJobs, getCategoryHub, jobMatchesHub, resolveCategoryParam } from "./categories";
+import { categoryCountsForJobs, jobMatchesBoardCategory, normalizeBoardCategory } from "./categories";
 import { KNOWN_TOOL_LABELS } from "./postingTools";
 import { spreadCompanies } from "./companySpread";
 import { relevanceLead } from "./listingWindow";
@@ -55,8 +55,13 @@ export function filtersFromSearchParams(
   params: Record<string, string | string[] | undefined> | URLSearchParams,
 ): BoardListFilters {
   const get = (key: string) => {
-    if (params instanceof URLSearchParams) return params.get(key) || "";
-    return read(params[key]);
+    if (params instanceof URLSearchParams) {
+      if (key === "category") return params.getAll(key).join(",");
+      return params.get(key) || "";
+    }
+    const value = params[key];
+    if (key === "category" && Array.isArray(value)) return value.join(",");
+    return read(value);
   };
   const locationRaw = get("location");
   const moved = workModeFromPlaceLabel(locationRaw);
@@ -80,7 +85,7 @@ export function filtersFromSearchParams(
   return {
     query: get("query") || get("q"),
     location: moved ? "" : locationRaw,
-    category: resolveCategoryParam(get("category")),
+    category: normalizeBoardCategory(get("category")),
     workMode,
     type: get("type") || "All",
     sort: sortRaw === "newest" || sortRaw === "salary" || sortRaw === "relevant" ? sortRaw : "relevant",
@@ -222,8 +227,7 @@ export function jobMatchesBoardListFilters(
     (job.tools || []).some((tool) => tool.toLowerCase().includes(q));
   if (!matchesQuery) return false;
   if (!relax.location && !jobMatchesLocationQuery(job, filters.location)) return false;
-  const hub = relax.category || filters.category === "All Roles" ? null : getCategoryHub(filters.category);
-  if (hub && !jobMatchesHub(job, hub)) return false;
+  if (!relax.category && !jobMatchesBoardCategory(job, filters.category)) return false;
   if (!relax.workMode && filters.workMode !== "All" && inferWorkMode(job) !== filters.workMode) return false;
   if (filters.type !== "All" && job.type !== filters.type) return false;
   const salary = parseSalaryRange(job.salary || "");
