@@ -16,7 +16,7 @@ export default function CategoryChips({
   onSelect,
   align = "center",
 }: {
-  /** Hub slug, or "all" for All jobs. */
+  /** Hub slug, comma-separated hub slugs, or "all" for All jobs. */
   active: string;
   onSelect: (slug: string) => void;
   align?: "center" | "start";
@@ -31,7 +31,7 @@ export default function CategoryChips({
       aria-label="Categories"
     >
       {CATEGORY_HUBS.map((hub) => {
-        const on = active === hub.slug;
+        const on = active.split(",").some((slug) => slug.trim() === hub.slug);
         return (
           <button
             key={hub.slug}

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { categoryAvailability, categoryCountsForJobs, publicCategoryLabel, resolveCategoryHub } from "./categories";
+import {
+  boardCategorySlugs,
+  categoryAvailability,
+  categoryCountsForJobs,
+  jobMatchesBoardCategory,
+  normalizeBoardCategory,
+  publicCategoryLabel,
+  resolveCategoryHub,
+} from "./categories";
 
 test("Strategy & Operations is Operations even if the DB says Systems Design", () => {
   const job = { title: "Startup Products Strategy & Operations, Insights", category: "Systems Design" };
@@ -21,6 +29,20 @@ test("category counts follow the full visible board, not a short page", () => {
   assert.equal(counts["All Roles"], 3);
   assert.equal(counts.revops, 2);
   assert.equal(counts["chief-of-staff"], 1);
+});
+
+test("a board category list matches any selected hub", () => {
+  assert.equal(normalizeBoardCategory("chief-of-staff,operations"), "operations,chief-of-staff");
+  assert.equal(normalizeBoardCategory("Operations"), "operations");
+  assert.equal(normalizeBoardCategory("nope"), "All Roles");
+  assert.deepEqual(boardCategorySlugs("revops,operations"), ["operations", "revops"]);
+  const ops = { title: "Business Operations Manager", category: "Operations" };
+  const rev = { title: "RevOps Manager", category: "Marketing & Growth Ops" };
+  const staff = { title: "Chief of Staff", category: "Executive & Staff" };
+  assert.equal(jobMatchesBoardCategory(ops, "operations,chief-of-staff"), true);
+  assert.equal(jobMatchesBoardCategory(rev, "operations,chief-of-staff"), false);
+  assert.equal(jobMatchesBoardCategory(staff, "operations,chief-of-staff"), true);
+  assert.equal(jobMatchesBoardCategory(rev, "All Roles"), true);
 });
 
 test("a guest count leaves the first 24 hours out, and Premium includes them", () => {

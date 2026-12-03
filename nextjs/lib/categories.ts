@@ -173,6 +173,36 @@ export function resolveCategoryParam(raw?: string | null): string {
   return "All Roles";
 }
 
+/** One hub, a comma-separated list, or "All Roles". Slugs stay in hub order so the URL is stable. */
+export function normalizeBoardCategory(raw?: string | null): string {
+  const value = (raw || "").trim();
+  if (!value || value === "All Roles") return "All Roles";
+  const slugs = new Set<string>();
+  for (const part of value.split(/[,|]/)) {
+    const slug = resolveCategoryParam(part.trim());
+    if (slug !== "All Roles") slugs.add(slug);
+  }
+  if (slugs.size === 0) return "All Roles";
+  return CATEGORY_HUBS.map((hub) => hub.slug).filter((slug) => slugs.has(slug)).join(",");
+}
+
+export function boardCategorySlugs(category?: string | null): CategorySlug[] {
+  const normalized = normalizeBoardCategory(category);
+  if (normalized === "All Roles") return [];
+  return normalized.split(",").filter((slug): slug is CategorySlug => Boolean(getCategoryHub(slug)));
+}
+
+/** A job matches when it is in any selected category. No selection matches every job. */
+export function jobMatchesBoardCategory(
+  job: { title?: string | null; category?: string | null },
+  category?: string | null,
+): boolean {
+  const slugs = boardCategorySlugs(category);
+  if (slugs.length === 0) return true;
+  const match = resolveCategoryHub(job)?.slug;
+  return match ? slugs.includes(match) : false;
+}
+
 export function parseAlertQuery(raw?: string | null): string[] {
   const value = (raw || "").trim();
   if (!value || value.toLowerCase() === "all" || value === "All Roles") return ["all"];

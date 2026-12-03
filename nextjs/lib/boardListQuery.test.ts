@@ -218,6 +218,24 @@ test("single-pass facets match full filter passes", () => {
   assert.equal(fast.toolCounts.Notion ?? 0, toolJobs.filter((job) => (job.tools || []).includes("Notion")).length);
 });
 
+test("several categories match a job in any of them", () => {
+  const ops = role({ id: "ops", title: "Business Operations Manager", category: "Operations" });
+  const rev = role({ id: "rev", title: "RevOps Manager", category: "Marketing & Growth Ops" });
+  const staff = role({ id: "cos", title: "Chief of Staff", category: "Executive & Staff" });
+  const jobs = [ops, rev, staff];
+  const selected = filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, category: "chief-of-staff,operations" }, now);
+  assert.deepEqual(selected.map((job) => job.id).sort(), ["cos", "ops"]);
+  const params = filtersFromSearchParams(new URLSearchParams("category=chief-of-staff&category=revops"));
+  assert.equal(params.category, "revops,chief-of-staff");
+  const fromUrl = filterAndSortBoard(jobs, params, now);
+  assert.deepEqual(fromUrl.map((job) => job.id).sort(), ["cos", "rev"]);
+  assert.equal(filtersFromSearchParams({ category: ["operations", "revops"] }).category, "operations,revops");
+  assert.equal(filtersFromSearchParams(new URLSearchParams("category=operations")).category, "operations");
+  const facets = boardFacets(jobs, { ...EMPTY_BOARD_FILTERS, category: "operations,chief-of-staff" }, now);
+  assert.equal(facets.categories["All Roles"], 3);
+  assert.equal(filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, category: "operations" }, now).length, 1);
+});
+
 test("facet counts use the whole catalog, not the first page", () => {
   const jobs = Array.from({ length: 60 }, (_, index) =>
     role({
