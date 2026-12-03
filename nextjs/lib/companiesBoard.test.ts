@@ -89,7 +89,16 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   assert.match(page, /<Suspense/);
   assert.equal(page.includes("getBoardCatalog"), false);
   assert.match(page, /Post a job/);
+  assert.match(page, /Browse jobs/);
   assert.match(page, /EmailAlertBar/);
+  assert.match(page, /layout="inline"/);
+  assert.match(page, /flex flex-nowrap items-center gap-2/);
+  assert.equal(page.includes("Tuesday and Friday"), false);
+  assert.equal(page.includes("Instant email"), false);
+
+  const loading = fs.readFileSync(path.join(process.cwd(), "app/companies/loading.tsx"), "utf8");
+  assert.match(loading, /flex flex-nowrap items-center gap-2/);
+  assert.equal(loading.includes("max-w-2xl"), false);
 
   const jobs = fs.readFileSync(path.join(process.cwd(), "components/FindJobs.tsx"), "utf8");
   assert.equal(jobs.includes("EmailAlertBar"), false);
@@ -107,4 +116,8 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   const bar = fs.readFileSync(path.join(process.cwd(), "components/EmailAlertBar.tsx"), "utf8");
   assert.match(bar, /max-w-2xl/);
   assert.match(bar, /Email alert/);
+  const inline = bar.slice(bar.indexOf("function InlineEmailAlert"), bar.indexOf("export default function EmailAlertBar"));
+  assert.match(inline, /Set alert/);
+  assert.equal(inline.includes("Tuesday and Friday"), false);
+  assert.equal(inline.includes("Instant email"), false);
 });

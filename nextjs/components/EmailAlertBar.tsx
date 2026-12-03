@@ -16,13 +16,33 @@ function MailIcon() {
   );
 }
 
+function InlineEmailAlert({ href }: { href: string }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-indigo-950">
+        <MailIcon />
+        Email alert
+      </p>
+      <Link
+        href={href}
+        className="inline-flex h-8 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700"
+      >
+        Set alert
+      </Link>
+    </div>
+  );
+}
+
 export default function EmailAlertBar({
   href,
   audience,
+  layout = "banner",
 }: {
   href: string;
   audience: AlertAudience;
+  layout?: "banner" | "inline";
 }) {
+  if (layout === "inline") return <InlineEmailAlert href={href} />;
   const line = emailAlertCadence(audience);
   return (
     <div className="mx-auto w-full max-w-2xl">
