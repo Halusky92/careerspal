@@ -247,6 +247,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.lever.co/versapay",
     website: null,
   },
+  {
+    displayName: "Airbnb",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "airbnb",
+    baseUrl: "https://boards.greenhouse.io/airbnb",
+    website: "https://www.airbnb.com",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {

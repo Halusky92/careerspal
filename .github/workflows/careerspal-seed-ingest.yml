@@ -10,7 +10,7 @@ on:
         description: Comma-separated ATS identifiers to ingest
         required: true
         type: string
-        default: samsara,dropbox,twistbioscience,instructure,revolutionmedicines,ionq,waymo,versapay
+        default: airbnb
   push:
     branches: [main]
     paths:
@@ -40,6 +40,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
-          SOURCING_ONLY: ${{ github.event.inputs.only || 'samsara,dropbox,twistbioscience,instructure,revolutionmedicines,ionq,waymo,versapay' }}
+          SOURCING_ONLY: ${{ github.event.inputs.only || 'airbnb' }}
           SOURCING_LIMIT: "500"
         run: npx tsx scripts/run-greenhouse-local.ts
