@@ -18,6 +18,7 @@ import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import BoardStatsStrip from "./BoardStatsStrip";
+import PremiumPlanChoices from "./PremiumPlanChoices";
 import CategoryChips from "./CategoryChips";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -2255,15 +2256,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       ? "Premium adds more than one saved search, an email after each search, and roles from the first 24 hours."
                       : "More than one saved search and an email after each search are on Premium."}
                   </p>
-                  <Link
-                    href={boardAccess === "guest" ? "/auth?from=%2Fjobs" : "/upgrade"}
-                    onClick={() =>
-                      trackFunnel(boardAccess === "guest" ? "signup_started" : "premium_click", { from: "search_limit" })
-                    }
-                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
-                  >
-                    {boardAccess === "guest" ? "Create a free account" : "Unlock all live jobs"}
-                  </Link>
+                  {boardAccess === "guest" ? (
+                    <Link
+                      href="/auth?from=%2Fjobs"
+                      onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
+                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
+                    >
+                      Create a free account
+                    </Link>
+                  ) : (
+                    <PremiumPlanChoices from="search_limit" layout="priced" className="mx-auto mt-3 max-w-md text-left" />
+                  )}
                 </div>
               </div>
             ) : showSearchLimitCta ? (
@@ -2273,15 +2276,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     ? "More live jobs are on the board. Create a free account to unlock more roles."
                     : "More live jobs are available with Premium."}
                 </p>
-                <Link
-                  href={boardAccess === "guest" ? "/auth?from=%2Fjobs" : "/upgrade"}
-                  onClick={() =>
-                    trackFunnel(boardAccess === "guest" ? "signup_started" : "premium_click", { from: "search_limit" })
-                  }
-                  className="mt-3 inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
-                >
-                  {boardAccess === "guest" ? "Create a free account" : "Unlock all live jobs"}
-                </Link>
+                {boardAccess === "guest" ? (
+                  <Link
+                    href="/auth?from=%2Fjobs"
+                    onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
+                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
+                  >
+                    Create a free account
+                  </Link>
+                ) : (
+                  <PremiumPlanChoices from="search_limit" layout="priced" className="mt-3 max-w-md" />
+                )}
               </div>
             ) : null}
 

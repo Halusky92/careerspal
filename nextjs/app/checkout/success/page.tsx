@@ -7,6 +7,7 @@ import { useSupabaseAuth } from "../../../components/Providers";
 import { authFetch } from "../../../lib/authFetch";
 import { trackFunnelOnce } from "../../../lib/funnelTrack";
 import { trackPublicEvent } from "../../../lib/publicEvents";
+import { premiumPaidConfirmation, premiumPendingConfirmation, type PremiumInterval } from "../../../lib/boardAccess";
 
 type SessionPayload = {
   paid?: boolean;
@@ -14,6 +15,7 @@ type SessionPayload = {
   listingStatus?: string;
   planType?: string;
   amount?: number;
+  interval?: PremiumInterval;
   boardAccess?: boolean;
   error?: string;
 };
@@ -62,8 +64,8 @@ function CheckoutSuccessInner() {
         <p className="mt-3 text-sm text-slate-600 leading-relaxed">
           {payload?.boardAccess
             ? paid
-              ? "Payment received. Premium is $11.99 per month and renews automatically. If you cancel, it stays on until the end of this paid period."
-              : "Stripe will confirm this payment, then Premium renews monthly until you cancel."
+              ? premiumPaidConfirmation({ interval: payload.interval === "year" ? "year" : "month", amount: payload.amount })
+              : premiumPendingConfirmation(payload.interval === "year" ? "year" : "month")
             : paid
               ? `${title ? `“${title}”` : "Your listing"} is paid. An admin approves it before it goes live. That is not a timed SLA.`
               : "Stripe will confirm, then an admin approves the listing before it goes live. You also get an email. That is not a timed SLA."}

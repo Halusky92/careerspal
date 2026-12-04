@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PremiumPlanChoices from "../../../components/PremiumPlanChoices";
 import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -21,6 +22,7 @@ import { visiblePostingTools } from "../../../lib/postingTools";
 import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
 import { applyLiveBoardFilter, isLiveBoardJob } from "../../../lib/liveBoard";
 import { isEarlyAccessListing, listingsForViewer } from "../../../lib/listingWindow";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../../lib/boardAccess";
 import { viewerTier } from "../../../lib/viewerTier";
 import NewListingBadge from "../../../components/NewListingBadge";
 import PremiumWindowBadge from "../../../components/PremiumWindowBadge";
@@ -428,12 +430,10 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           <h1 className="text-2xl font-semibold text-slate-900">This role is on Premium for its first 24 hours.</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             After that it joins the public board, including Google, and stays at the top of Most relevant for the rest of its first week.
-            Premium is $11.99 a month.
+            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
           </p>
-          <div className="mt-6 flex gap-3">
-            <Link href="/upgrade" className="inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white">
-              See Premium
-            </Link>
+          <PremiumPlanChoices from="job_early_access" layout="priced" className="mt-6 max-w-md" />
+          <div className="mt-4">
             <Link href="/jobs" className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700">
               Back to jobs
             </Link>

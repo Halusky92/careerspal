@@ -1,3 +1,8 @@
+"use client";
+
+import PremiumPlanChoices from "./PremiumPlanChoices";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+
 type PlanId = "guest" | "account" | "premium";
 
 const CARDS: {
@@ -38,7 +43,7 @@ const CARDS: {
   {
     id: "premium",
     title: "Premium",
-    price: "$11.99",
+    price: formatPremiumUsd(BOARD_PREMIUM_PRICE),
     note: " / month",
     lines: [
       { ok: true, text: "Public board" },
@@ -54,12 +59,10 @@ const CARDS: {
 export default function PlanComparison({
   current = "guest",
   onCreateAccount,
-  onGetPremium,
   memberName,
 }: {
   current?: PlanId;
   onCreateAccount?: () => void;
-  onGetPremium?: () => void;
   memberName?: string | null;
 }) {
   if (current === "premium") {
@@ -112,20 +115,29 @@ export default function PlanComparison({
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-3xl font-semibold tracking-tight">
-              {card.price}
-              {card.note ? <span className={`text-base font-medium ${premium ? "text-indigo-200" : "text-slate-500"}`}>{card.note}</span> : null}
-            </p>
+            {premium ? (
+              <div className="mt-5 space-y-1">
+                <p className="text-white">
+                  <span className="text-3xl font-semibold tracking-tight">{formatPremiumUsd(BOARD_PREMIUM_PRICE)}</span>
+                  <span className="text-base font-medium text-indigo-200"> / month</span>
+                </p>
+                <p className="text-white">
+                  <span className="text-3xl font-semibold tracking-tight">{formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)}</span>
+                  <span className="text-base font-medium text-indigo-200"> / year</span>
+                </p>
+              </div>
+            ) : (
+              <p className="mt-5 text-3xl font-semibold tracking-tight">
+                {card.price}
+                {card.note ? <span className="text-base font-medium text-slate-500">{card.note}</span> : null}
+              </p>
+            )}
             {card.id === "account" && current === "guest" && onCreateAccount ? (
               <button type="button" onClick={onCreateAccount} className="mt-4 h-10 w-full rounded-lg bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700">
                 Create account
               </button>
             ) : null}
-            {card.id === "premium" && onGetPremium ? (
-              <button type="button" onClick={onGetPremium} className="mt-4 h-10 w-full rounded-lg bg-white text-sm font-medium text-indigo-700 hover:bg-indigo-50">
-                Get Premium
-              </button>
-            ) : null}
+            {premium ? <PremiumPlanChoices from="home_card" layout="priced" tone="inverse" columns={1} className="mt-4" /> : null}
           </article>
         );
       })}

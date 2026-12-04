@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { BOARD_PREMIUM_PRICE } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import PremiumPlanChoices from "./PremiumPlanChoices";
 import { PLAN_PRICES } from "../lib/plans";
 
 const AboutUs: React.FC = () => {
@@ -42,9 +43,10 @@ const AboutUs: React.FC = () => {
             <li>No account is required. That email goes out Tuesday and Friday, after a role is public.</li>
             <li>A free account saves one of those searches and uses the same Tuesday and Friday email.</li>
             <li>
-              Premium is ${BOARD_PREMIUM_PRICE} a month. It sends that search after each search, lets you save more than one, and includes roles in their first 24 hours.
+              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, lets you save more than one, and includes roles in their first 24 hours.
             </li>
           </ul>
+          <PremiumPlanChoices from="about" layout="priced" className="mt-4 max-w-md" />
           <p className="mt-3 text-[15px] text-slate-700 leading-relaxed">
             A new role stays with Premium for 24 hours, then its page is public.
           </p>

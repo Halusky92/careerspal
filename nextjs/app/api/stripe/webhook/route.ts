@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import type { StripeScopeReader } from "../../../../lib/stripeWebhookInbox";
-import { stripeKeyForEventMode } from "../../../../lib/boardAccess";
+import { premiumIntervalFromCheckout, stripeKeyForEventMode } from "../../../../lib/boardAccess";
 
 type StripeEmailJobRow = {
   id: string;
@@ -155,9 +155,14 @@ export async function POST(request: Request) {
             items?: { data?: Array<{ current_period_end?: number }> };
           };
           const periodEnd = periodSource.current_period_end || periodSource.items?.data?.[0]?.current_period_end;
+          const interval = premiumIntervalFromCheckout({
+            interval: session.metadata?.premiumInterval,
+            amountCents: typeof session.amount_total === "number" ? session.amount_total : null,
+          });
           await sendPremiumReceipt({
             to: session.customer_details?.email || session.customer_email || null,
             until: typeof periodEnd === "number" ? new Date(periodEnd * 1000).toISOString() : null,
+            interval,
           });
           await db.from("audit_logs").insert({
             action: "board_access_paid",
@@ -167,6 +172,7 @@ export async function POST(request: Request) {
               subscriptionId: subId,
               amountTotal: session.amount_total,
               currency: session.currency,
+              premiumInterval: interval,
               renews: true,
             },
           });
