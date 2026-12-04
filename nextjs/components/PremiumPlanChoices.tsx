@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSupabaseAuth } from "./Providers";
+import { authFetch } from "../lib/authFetch";
+import { trackFunnel } from "../lib/funnelTrack";
+import {
+  BOARD_PREMIUM_PRICE,
+  BOARD_PREMIUM_YEARLY_PRICE,
+  formatPremiumUsd,
+  type PremiumInterval,
+} from "../lib/boardAccess";
+import { primaryPress } from "../lib/sitePress";
+
+const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
+  { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed each month." },
+  { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
+];
+
+export default function PremiumPlanChoices({
+  from,
+  layout = "priced",
+  tone = "default",
+  columns = 2,
+  className = "",
+}: {
+  from: string;
+  layout?: "cards" | "priced" | "inline";
+  tone?: "default" | "inverse";
+  columns?: 1 | 2;
+  className?: string;
+}) {
+  const router = useRouter();
+  const { accessToken, loading } = useSupabaseAuth();
+  const [busy, setBusy] = useState<PremiumInterval | null>(null);
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState<boolean | null>(null);
+  const inverse = tone === "inverse";
+
+  useEffect(() => {
+    let cancelled = false;
+    authFetch("/api/stripe/checkout", {}, accessToken)
+      .then((response) => response.json())
+      .then((data: { available?: boolean }) => {
+        if (!cancelled) setOpen(data.available === true);
+      })
+      .catch(() => {
+        if (!cancelled) setOpen(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken]);
+
+  const startCheckout = async (interval: PremiumInterval) => {
+    trackFunnel("premium_click", { from });
+    if (!accessToken) {
+      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
+      return;
+    }
+    setBusy(interval);
+    setError("");
+    try {
+      const response = await authFetch(
+        "/api/stripe/checkout",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ purpose: "board_access", interval }),
+        },
+        accessToken,
+      );
+      const data = (await response.json()) as { url?: string; error?: string };
+      if (!response.ok || !data.url) {
+        setError(data.error || "Checkout is not available.");
+        setBusy(null);
+        return;
+      }
+      trackFunnel("checkout_started", { purpose: "board_access" });
+      window.location.href = data.url;
+    } catch {
+      setError("Checkout is not available.");
+      setBusy(null);
+    }
+  };
+
+  const disabled = busy !== null || loading || open !== true;
+  const grid = columns === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
+  const inline = layout === "inline";
+
+  const Root = inline ? "span" : "div";
+  const Group = inline ? "span" : "div";
+  return (
+    <Root className={inline ? `inline-flex flex-wrap items-center gap-2 ${className}` : className}>
+      <Group className={inline ? "contents" : `grid ${grid} gap-3`}>
+        {PLANS.map((plan) => {
+          const label =
+            busy === plan.interval
+              ? "Redirecting…"
+              : layout === "cards"
+                ? `Continue ${plan.label.toLowerCase()}`
+                : `${formatPremiumUsd(plan.amount)} / ${plan.cadence}`;
+          const buttonClass = inline
+            ? inverse
+              ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+              : "inline-flex h-8 items-center justify-center rounded-full border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+            : inverse
+            ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-indigo-700 transition-colors duration-200 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+            : `inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`;
+          const Item = layout === "cards" ? "div" : inline ? "span" : "div";
+          return (
+            <Item
+              key={plan.interval}
+              className={layout === "cards" ? "flex flex-col rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left" : ""}
+            >
+              {layout === "cards" ? (
+                <>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">{plan.label}</p>
+                  <p className="mt-2 text-slate-950">
+                    <span className="text-4xl font-semibold tracking-tight">{formatPremiumUsd(plan.amount)}</span>
+                    <span className="text-sm text-slate-500"> / {plan.cadence}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">{plan.billed}</p>
+                </>
+              ) : null}
+              <button
+                type="button"
+                data-premium-plan={plan.interval}
+                disabled={disabled}
+                aria-busy={busy === plan.interval}
+                onClick={() => void startCheckout(plan.interval)}
+                className={`${buttonClass} ${layout === "cards" ? "mt-4" : ""}`}
+              >
+                {label}
+              </button>
+            </Item>
+          );
+        })}
+      </Group>
+      {open === false ? (
+        <span className={inline ? "text-xs text-slate-500" : `mt-3 block text-sm ${inverse ? "text-indigo-100" : "text-slate-600"}`}>
+          Premium checkout is not open.
+        </span>
+      ) : null}
+      {error ? (
+        <span className={inline ? "text-xs text-rose-600" : `mt-3 block text-sm ${inverse ? "text-rose-100" : "text-rose-600"}`}>
+          {error}
+        </span>
+      ) : null}
+    </Root>
+  );
+}

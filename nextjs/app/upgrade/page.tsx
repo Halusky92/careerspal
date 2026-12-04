@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
-import { trackFunnel } from "../../lib/funnelTrack";
-import { BOARD_PREMIUM_PRICE } from "../../lib/boardAccess";
-import { primaryPress } from "../../lib/sitePress";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 
 const EXAMPLES = [
   {
@@ -55,55 +54,7 @@ export default function UpgradePage() {
   const { accessToken, profile, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState<boolean | null>(null);
   const subscriber = subscriberFrom(profile);
-
-  useEffect(() => {
-    if (loading) return;
-    let cancelled = false;
-    authFetch("/api/stripe/checkout", {}, accessToken)
-      .then((response) => response.json())
-      .then((data: { available?: boolean }) => {
-        if (!cancelled) setOpen(data.available === true);
-      })
-      .catch(() => {
-        if (!cancelled) setOpen(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, loading]);
-
-  const startCheckout = async () => {
-    if (!accessToken) {
-      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const response = await authFetch(
-        "/api/stripe/checkout",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ purpose: "board_access" }),
-        },
-        accessToken,
-      );
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        setError(data.error || "Checkout is not available.");
-        setBusy(false);
-        return;
-      }
-      trackFunnel("checkout_started", { purpose: "board_access" });
-      window.location.href = data.url;
-    } catch {
-      setError("Checkout is not available.");
-      setBusy(false);
-    }
-  };
 
   const openPortal = async () => {
     if (!accessToken) {
@@ -127,19 +78,6 @@ export default function UpgradePage() {
     }
   };
 
-  const unlockButton = (key: string) => (
-    <button
-      key={key}
-      type="button"
-      disabled={busy || loading || open !== true}
-      onClick={() => void startCheckout()}
-      className={`inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`}
-      aria-busy={busy}
-    >
-      {busy ? "Redirecting…" : "Unlock Premium"}
-    </button>
-  );
-
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
       <div className="text-center">
@@ -150,11 +88,7 @@ export default function UpgradePage() {
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
           New roles for the first 24 hours, and an email after each search when a role matches your saved search.
         </p>
-        <p className="mt-6 text-slate-950">
-          <span className="text-5xl font-semibold tracking-tight">${BOARD_PREMIUM_PRICE}</span>
-          <span className="text-sm text-slate-500"> / month</span>
-        </p>
-        <div className="mx-auto mt-5 max-w-sm">{open === false ? <p className="text-sm text-slate-600">Premium checkout is not open.</p> : unlockButton("top")}</div>
+        <PremiumPlanChoices from="upgrade" layout="cards" className="mx-auto mt-6 max-w-lg text-left" />
         <p className="mt-3 text-xs text-slate-500">Payment via Stripe · Cancel anytime</p>
         {subscriber ? (
           <button type="button" disabled={busy || loading} onClick={() => void openPortal()} className="mt-2 text-sm font-medium text-indigo-700 disabled:opacity-50">
@@ -212,7 +146,8 @@ export default function UpgradePage() {
               ["Saved searches", "1", "More than one"],
               ["Email alerts", "Tue & Fri", "After each search"],
               ["24h early access", "no", "yes"],
-              ["Monthly price", "$0", `$${BOARD_PREMIUM_PRICE}`],
+              ["Monthly price", "$0", formatPremiumUsd(BOARD_PREMIUM_PRICE)],
+              ["Yearly price", "$0", formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)],
             ].map(([label, free, paid]) => (
               <tr key={label} className="border-t border-slate-100">
                 <th className="py-2.5 text-left text-sm font-medium text-slate-800">{label}</th>
@@ -222,11 +157,11 @@ export default function UpgradePage() {
             ))}
           </tbody>
         </table>
-        <div className="mt-5">{open === false ? null : unlockButton("bottom")}</div>
+        <PremiumPlanChoices from="upgrade_table" layout="cards" className="mt-5" />
       </div>
 
       <p className="mt-8 text-center text-xs leading-5 text-slate-500">
-        Monthly subscription. It renews automatically until you cancel. Canceling keeps Premium until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends Premium immediately.
+        Monthly Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} and renews each month. Yearly Premium is {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} and renews each year. Either plan renews automatically until you cancel. Canceling keeps Premium until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends Premium immediately.
       </p>
     </div>
   );

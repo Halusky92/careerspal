@@ -119,7 +119,8 @@ export function applyUrlLooksSourcedAts(raw?: string | null) {
     value.includes("greenhouse.io") ||
     value.includes("ashbyhq.com") ||
     value.includes("jobs.lever.co") ||
-    value.includes("lever.co/")
+    value.includes("lever.co/") ||
+    value.includes("jobs.smartrecruiters.com")
   );
 }
 

@@ -16,7 +16,7 @@ export function applyLiveBoardFilter<T extends { or: (filter: string) => T }>(qu
   // Sourced roles stay while the pipeline still has them published.
   // Employer listings leave the query after 30 days.
   return query.or(
-    `origin.in.(greenhouse,ashby,lever,sourced),timestamp.gte.${ms},published_at.gte.${iso},created_at.gte.${iso}`,
+    `origin.in.(greenhouse,ashby,lever,smartrecruiters,sourced),timestamp.gte.${ms},published_at.gte.${iso},created_at.gte.${iso}`,
   );
 }
 

@@ -17,8 +17,19 @@ import {
   premiumCheckoutAllowed,
   premiumCheckoutOpen,
   premiumLiveBuyerAllowed,
+  formatPremiumUsd,
+  premiumCheckoutAmount,
+  premiumIntervalFromBody,
+  premiumIntervalFromCheckout,
+  premiumPaidConfirmation,
+  premiumPendingConfirmation,
+  premiumPriceIdForInterval,
   premiumPriceIsCurrentMonthly,
+  premiumPriceIsCurrentYearly,
+  premiumPublicPlans,
   premiumSubscriptionBlocksNewCheckout,
+  BOARD_PREMIUM_PRICE,
+  BOARD_PREMIUM_YEARLY_PRICE,
   resolvePremiumStripeKey,
   stripeKeyForEventMode,
   resolveBoardTier,
@@ -134,6 +145,48 @@ test("live Premium checkout is open to every signed-in account and blocks a seco
   assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "month" } }), true);
   assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "eur", active: true, recurring: { interval: "month" } }), false);
   assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "year" } }), false);
+});
+
+test("yearly Premium is 74.99 USD and does not replace the monthly price", () => {
+  assert.equal(BOARD_PREMIUM_PRICE, 11.99);
+  assert.equal(BOARD_PREMIUM_YEARLY_PRICE, 74.99);
+  assert.equal(formatPremiumUsd(BOARD_PREMIUM_PRICE), "$11.99");
+  assert.equal(formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE), "$74.99");
+  const plans = premiumPublicPlans();
+  assert.deepEqual(plans, [
+    { interval: "month", currency: "usd", unitAmount: 1199 },
+    { interval: "year", currency: "usd", unitAmount: 7499 },
+  ]);
+  assert.equal(plans[0].currency, plans[1].currency);
+  assert.equal(premiumCheckoutAmount("month").unitAmount, 1199);
+  assert.equal(premiumCheckoutAmount("year").unitAmount, 7499);
+  assert.equal(premiumCheckoutAmount("month").currency, premiumCheckoutAmount("year").currency);
+  assert.equal(premiumIntervalFromBody(undefined), "month");
+  assert.equal(premiumIntervalFromBody(""), "month");
+  assert.equal(premiumIntervalFromBody("month"), "month");
+  assert.equal(premiumIntervalFromBody("year"), "year");
+  assert.equal(premiumIntervalFromBody("week"), null);
+  assert.equal(premiumIntervalFromCheckout({}), "month");
+  assert.equal(premiumIntervalFromCheckout({ amountCents: 7499 }), "year");
+  assert.equal(premiumIntervalFromCheckout({ interval: "year", amountCents: 1199 }), "year");
+  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 7499, currency: "usd", active: true, recurring: { interval: "year" } }), true);
+  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "year" } }), false);
+  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 7499, currency: "eur", active: true, recurring: { interval: "year" } }), false);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 7499, currency: "usd", active: true, recurring: { interval: "month" } }), false);
+  const env = {
+    STRIPE_PREMIUM_PRICE_ID: "price_live_month",
+    STRIPE_PREMIUM_YEARLY_PRICE_ID: "price_live_year",
+    STRIPE_BOARD_PRICE_ID: "price_test_month",
+    STRIPE_BOARD_YEARLY_PRICE_ID: "price_test_year",
+  };
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", env), "price_live_month");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "year", env), "price_live_year");
+  assert.equal(premiumPriceIdForInterval("sk_test_premium", "month", env), "price_test_month");
+  assert.equal(premiumPriceIdForInterval("sk_test_premium", "year", env), "price_test_year");
+  assert.equal(premiumPaidConfirmation({ interval: "month" }), "Payment received. Premium is $11.99 per month and renews automatically. If you cancel, it stays on until the end of this paid period.");
+  assert.equal(premiumPaidConfirmation({ interval: "year", amount: 74.99 }), "Payment received. Premium is $74.99 per year and renews automatically. If you cancel, it stays on until the end of this paid period.");
+  assert.equal(premiumPendingConfirmation("month"), "Stripe will confirm this payment, then Premium renews each month until you cancel.");
+  assert.equal(premiumPendingConfirmation("year"), "Stripe will confirm this payment, then Premium renews each year until you cancel.");
 });
 
 test("locked previews keep titles and drop everything past the cap", () => {

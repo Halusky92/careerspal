@@ -1,8 +1,9 @@
 name: CareersPal - Seed board ingest
 
 # One-shot ingest for boards added to SOURCING_SEED_BOARDS.
-# Ensures those companies and sources, then runs the same Greenhouse, Ashby, and Lever pipeline as a local pass.
+# Ensures those companies and sources, then runs the same Greenhouse, Ashby, Lever, and SmartRecruiters pipeline as a local pass.
 # SOURCING_ONLY limits the run to the identifiers passed in. An empty value ingests every enabled board.
+# A push of this file or seedBoards.ts runs the default identifier. The integration token cannot dispatch this workflow.
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +11,7 @@ on:
         description: Comma-separated ATS identifiers to ingest
         required: true
         type: string
-        default: dandelionhealth,practicebetter,assetwatch,imvtcorporation,lyrahealth,newsela,plancraft,merceradvisors,omnidian
+        default: gainsight
   push:
     branches: [main]
     paths:
@@ -40,6 +41,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
-          SOURCING_ONLY: ${{ github.event.inputs.only || 'dandelionhealth,practicebetter,assetwatch,imvtcorporation,lyrahealth,newsela,plancraft,merceradvisors,omnidian' }}
+          SOURCING_ONLY: ${{ github.event.inputs.only || 'gainsight' }}
           SOURCING_LIMIT: "500"
         run: npx tsx scripts/run-greenhouse-local.ts

@@ -251,7 +251,7 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
 
   const logo = (job.logo || "").trim();
   const website = (job.companyWebsite || "").trim();
-  const atsHost = /greenhouse\.io|lever\.co|ashbyhq\.com/i.test(website);
+  const atsHost = /greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com/i.test(website);
 
   const ld: Record<string, unknown> = {
     "@context": "https://schema.org",

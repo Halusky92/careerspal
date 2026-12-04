@@ -1,9 +1,9 @@
-export const SOURCED_JOB_ORIGINS = ["greenhouse", "ashby", "lever", "sourced"] as const;
+export const SOURCED_JOB_ORIGINS = ["greenhouse", "ashby", "lever", "smartrecruiters", "sourced"] as const;
 export type SourcedJobOrigin = (typeof SOURCED_JOB_ORIGINS)[number];
 
 export function sourcedOriginFromSourceType(sourceType?: string | null): SourcedJobOrigin {
   const value = (sourceType || "").trim().toLowerCase();
-  if (value === "ashby" || value === "lever" || value === "greenhouse") return value;
+  if (value === "ashby" || value === "lever" || value === "greenhouse" || value === "smartrecruiters") return value;
   return "sourced";
 }
 

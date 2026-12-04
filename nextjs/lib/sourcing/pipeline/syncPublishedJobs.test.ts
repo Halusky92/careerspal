@@ -177,7 +177,7 @@ test("content patch updates salary, location, remote and apply without touching 
 });
 
 test("ATS source types keep distinct origins", () => {
-  for (const type of ["greenhouse", "ashby", "lever"] as const) {
+  for (const type of ["greenhouse", "ashby", "lever", "smartrecruiters"] as const) {
     const patch = buildSourcedJobContentPatch(
       { ...base, source_type: type },
       { applyUrl: base.apply_url || "", lastSeenAt: "2026-11-09T12:00:00.000Z" },

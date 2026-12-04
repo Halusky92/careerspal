@@ -457,6 +457,20 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.lever.co/omnidian",
     website: null,
   },
+  {
+    displayName: "Acumatica",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "Acumatica",
+    baseUrl: "https://jobs.smartrecruiters.com/Acumatica",
+    website: null,
+  },
+  {
+    displayName: "Gainsight",
+    sourceType: "ashby" as const,
+    atsIdentifier: "gainsight",
+    baseUrl: "https://jobs.ashbyhq.com/gainsight",
+    website: "https://gainsight.com",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {

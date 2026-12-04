@@ -2,6 +2,7 @@ export type SourcingSourceType =
   | "greenhouse"
   | "lever"
   | "ashby"
+  | "smartrecruiters"
   | "workable"
   | "direct_custom"
   | "unknown";

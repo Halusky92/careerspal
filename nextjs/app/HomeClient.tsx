@@ -12,7 +12,7 @@ import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { trackFunnel } from "../lib/funnelTrack";
-import { homeSeeAllLabel } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import CatalogWindowBar from "../components/CatalogWindowBar";
@@ -279,7 +279,9 @@ export default function HomeClient({
       <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
         <CatalogWindowBar visible={liveTotal} premium={premiumTotal} />
         {plan !== "premium" ? (
-          <p className="mt-2 text-xs text-slate-600">A new role is on Premium for its first 24 hours, then on this list.</p>
+          <p className="mt-2 text-xs text-slate-600">
+            A new role is on Premium for its first 24 hours, then on this list. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
+          </p>
         ) : null}
         <div className="mt-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
           <CompactBoardFilters
@@ -415,10 +417,6 @@ export default function HomeClient({
               onCreateAccount={() => {
                 trackFunnel("signup_started", { from: "home_card" });
                 router.push(`/auth?from=${encodeURIComponent("/")}`);
-              }}
-              onGetPremium={() => {
-                trackFunnel("premium_click", { from: "home_card" });
-                router.push(accessToken ? "/upgrade" : `/auth?from=${encodeURIComponent("/upgrade")}`);
               }}
             />
           )}

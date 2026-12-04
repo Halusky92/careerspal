@@ -1,3 +1,4 @@
+import { PUBLIC_ATS_SOURCE_TYPES } from "../config";
 import type { ReasonCode } from "./reasonCodes";
 import { detectNotionSignal } from "../signals/notion";
 import { isOnNicheJob } from "../../nicheScope";
@@ -260,7 +261,7 @@ export function scoreCandidate(c: CandidateForScoring): {
 
   // Source trust 0-15 (conservative)
   let sourceTrust = 5;
-  if (["greenhouse", "lever", "ashby", "workable"].includes((c.source_type || "").toLowerCase())) sourceTrust = 15;
+  if ([...PUBLIC_ATS_SOURCE_TYPES, "workable"].includes((c.source_type || "").toLowerCase())) sourceTrust = 15;
   else if ((c.source_type || "").toLowerCase() === "direct_custom") sourceTrust = 10;
   else sourceTrust = 5;
 
@@ -281,7 +282,7 @@ export function scoreCandidate(c: CandidateForScoring): {
 
   // Direct employer confidence 0-10
   let employer = 0;
-  if (["greenhouse", "lever", "ashby", "workable"].includes((c.source_type || "").toLowerCase())) employer = 10;
+  if ([...PUBLIC_ATS_SOURCE_TYPES, "workable"].includes((c.source_type || "").toLowerCase())) employer = 10;
   else if ((c.source_type || "").toLowerCase() === "direct_custom") employer = 6;
   else employer = 2;
 

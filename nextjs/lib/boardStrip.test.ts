@@ -66,10 +66,11 @@ test("the jobs strip stays on the viewer catalog when the list is filtered", () 
   assert.equal(route.includes("countJobsNewThisWeek(filtered)"), false);
 
   const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
-  assert.match(find, /active=\{stripActive\}/);
+  assert.match(find, /CatalogWindowBar/);
+  assert.match(find, /catalogActive/);
   assert.equal(find.includes("active={listedCount}"), false);
   assert.match(find, /Show all \$\{boardTotal\} roles/);
-  assert.match(find, /Job category/);
+  assert.match(find, /CompactBoardFilters/);
 });
 
 test("counts follow the viewer-visible set", () => {
