@@ -1,6 +1,7 @@
 name: CareersPal - Greenhouse daily pipeline
 
 # 00:30, 01:30 and 02:30 Europe/Bratislava. Each run refreshes at most 20 unfinished boards, then salary.
+# Greenhouse, Ashby, Lever, and SmartRecruiters share this queue. A seed-list board is inserted at the start of a refresh slice. There is no separate SmartRecruiters schedule.
 # After the search alerts, a separate logo pass retries any published company that is still missing a logo or site.
 # A new Ashby company is also read at publish time: the logo above the posting and the site that logo opens. Greenhouse still uses a site already stored or written once on the board. Names are not turned into domains.
 # A board already fetched on this Bratislava day is not fetched again. An empty queue returns immediately.

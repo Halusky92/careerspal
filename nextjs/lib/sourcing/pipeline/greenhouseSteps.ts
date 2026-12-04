@@ -5,10 +5,11 @@ import { countPublishOutcomes, shouldReopenUnpublishedCandidate, sliceExpired } 
 import { normalizeGreenhouseRawPayload } from "../normalization/greenhouse";
 import { normalizeAshbyRawPayload } from "../normalization/ashby";
 import { normalizeLeverRawPayload } from "../normalization/lever";
+import { normalizeSmartRecruitersRawPayload } from "../normalization/smartrecruiters";
 import { scoreCandidate } from "../evaluation/scoring";
 import { dedupeAgainst, type CandidateForDedupe } from "../evaluation/dedupe";
 import { prepareDecision } from "../evaluation/decision";
-import { getSourcingAutoPublishMinScore, getSourcingAutoPublishSupportedSourceTypes } from "../config";
+import { getSourcingAutoPublishMinScore, getSourcingAutoPublishSupportedSourceTypes, PUBLIC_ATS_SOURCE_TYPES } from "../config";
 import { stripHtmlToText } from "../normalization/text";
 import { formatSourcedDescription } from "../normalization/description";
 import { detectEmploymentType } from "../normalization/employmentType";
@@ -16,7 +17,7 @@ import { employmentTypeFromProvenance, employmentTypesConflict } from "../normal
 import { detectNotionSignal } from "../signals/notion";
 import { createCompanySlug } from "../../jobs";
 import { enrichCompanyFromWebsite } from "../../companyEnrichment";
-import { isNotCompanyWebsiteHost, isWeakCompanyLogo, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../../companyLogoUrl";
+import { isAtsHostname, isNotCompanyWebsiteHost, isWeakCompanyLogo, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../../companyLogoUrl";
 import { fetchPublicBoardLogo } from "../boardLogo";
 import { fetchAshbyBoardBrand, type AshbyBoardBrand } from "../ashbyBrand";
 import { inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
@@ -210,7 +211,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   let q = sb
     .from("sourcing_sourced_jobs_raw")
     .select("id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,title,raw_payload,payload_hash")
-    .in("source_type", ["greenhouse", "ashby", "lever"])
+    .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
     .order("external_job_id", { ascending: true })
     .limit(scanLimit);
 
@@ -267,12 +268,19 @@ export async function normalizeGreenhouseRawJobsToCandidates(
                 companyName: null,
                 rawPayload: row.raw_payload,
               })
-            : normalizeGreenhouseRawPayload({
-                sourceUrl: row.source_url,
-                externalJobId: row.external_job_id,
-                companyName: null,
-                rawPayload: row.raw_payload,
-              });
+            : row.source_type === "smartrecruiters"
+              ? normalizeSmartRecruitersRawPayload({
+                  sourceUrl: row.source_url,
+                  externalJobId: row.external_job_id,
+                  companyName: null,
+                  rawPayload: row.raw_payload,
+                })
+              : normalizeGreenhouseRawPayload({
+                  sourceUrl: row.source_url,
+                  externalJobId: row.external_job_id,
+                  companyName: null,
+                  rawPayload: row.raw_payload,
+                });
 
       if (
         !isOnNicheJob({
@@ -666,16 +674,7 @@ export async function autoPublishEligibleCandidates(
     return "";
   };
 
-  const isAtsHost = (hostname: string) => {
-    const h = hostname.replace(/^www\./, "").toLowerCase();
-    return (
-      h.endsWith("greenhouse.io") ||
-      h.endsWith("lever.co") ||
-      h.endsWith("ashbyhq.com") ||
-      h.endsWith("myworkdayjobs.com") ||
-      h.endsWith("workable.com")
-    );
-  };
+  const isAtsHost = (hostname: string) => isAtsHostname(hostname);
 
   const deriveCompanyWebsite = (candidate: AutoPublishCandidateRow, src?: SourceRowForPublish) => {
     const tryUrl = (value?: string | null) => {

@@ -6,9 +6,10 @@ const ATS_CANONICAL = {
   greenhouse: new Set(["boards.greenhouse.io", "boards.eu.greenhouse.io"]),
   lever: new Set(["jobs.lever.co"]),
   ashby: new Set(["jobs.ashbyhq.com"]),
+  smartrecruiters: new Set(["jobs.smartrecruiters.com", "api.smartrecruiters.com"]),
 } as const;
 
-type DetectedAts = "greenhouse" | "lever" | "ashby" | "workable" | "unknown";
+type DetectedAts = "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workable" | "unknown";
 
 function detectAtsFromHost(host: string): { type: DetectedAts; confidence: DetectionConfidence } {
   const h = normalizeHost(host);
@@ -17,6 +18,7 @@ function detectAtsFromHost(host: string): { type: DetectedAts; confidence: Detec
   if (ATS_CANONICAL.greenhouse.has(h)) return { type: "greenhouse", confidence: "high" };
   if (ATS_CANONICAL.lever.has(h)) return { type: "lever", confidence: "high" };
   if (ATS_CANONICAL.ashby.has(h)) return { type: "ashby", confidence: "high" };
+  if (ATS_CANONICAL.smartrecruiters.has(h)) return { type: "smartrecruiters", confidence: "high" };
 
   if (h === "apply.workable.com" || h.endsWith(".workable.com")) {
     return { type: "workable", confidence: "high" };
@@ -33,6 +35,15 @@ function extractAtsIdentifier(type: Exclude<DetectedAts, "unknown">, normalizedU
     if (type === "lever" && parts.length >= 1) return parts[0];
     if (type === "workable" && url.host === "apply.workable.com" && parts.length >= 1) return parts[0];
     if (type === "ashby" && url.host === "jobs.ashbyhq.com" && parts.length >= 1) return parts[0];
+    if (type === "smartrecruiters") {
+      if (url.host === "api.smartrecruiters.com") {
+        const at = parts.indexOf("companies");
+        return at >= 0 ? parts[at + 1] || null : null;
+      }
+      const token = parts[0] || "";
+      if (!token || token === "external-referrals" || token === "oneclick-ui") return null;
+      return token;
+    }
     return null;
   } catch {
     return null;

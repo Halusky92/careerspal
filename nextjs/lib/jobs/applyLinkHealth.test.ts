@@ -64,6 +64,8 @@ test("greenhouse and ashby origins count as sourced", () => {
   assert.equal(isSourcedOrigin("employer"), false);
   assert.equal(isSourcedOrigin(null), false);
   assert.equal(applyUrlLooksSourcedAts("https://boards.greenhouse.io/acme/jobs/1"), true);
+  assert.equal(applyUrlLooksSourcedAts("https://jobs.smartrecruiters.com/Xplor/744000159941074-product-operations-leader"), true);
+  assert.equal(isSourcedOrigin("smartrecruiters"), true);
   assert.equal(
     isSourcedListing({ apply_url: "https://jobs.ashbyhq.com/acme/abc", plan_price: null }),
     true,

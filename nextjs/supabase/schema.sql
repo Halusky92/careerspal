@@ -665,7 +665,7 @@ create table if not exists public.sourcing_sources (
   base_url text not null,
   normalized_url text not null,
   source_type text not null default 'unknown'
-    check (source_type in ('greenhouse', 'lever', 'ashby', 'workable', 'direct_custom', 'unknown')),
+    check (source_type in ('greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workable', 'direct_custom', 'unknown')),
   validation_state text not null default 'allowed_needs_review'
     check (validation_state in ('allowed', 'allowed_needs_review', 'denied', 'hold')),
   validation_confidence text

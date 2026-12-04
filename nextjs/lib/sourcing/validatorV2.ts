@@ -2,12 +2,13 @@ import { matchDenylistHost } from "./denylist";
 import { getRegistrableDomain, normalizeHost, normalizeUrlForRegistry } from "./domain";
 import type { DetectionConfidence, SourceManualReviewReason, SourceValidatorOutput } from "./types";
 
-type AtsType = "greenhouse" | "lever" | "ashby" | "workable" | "unknown";
+type AtsType = "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workable" | "unknown";
 
 const ATS_CANONICAL_HOSTS: Record<Exclude<AtsType, "unknown">, (host: string) => boolean> = {
   greenhouse: (h) => h === "boards.greenhouse.io" || h === "boards.eu.greenhouse.io",
   lever: (h) => h === "jobs.lever.co",
   ashby: (h) => h === "jobs.ashbyhq.com",
+  smartrecruiters: (h) => h === "jobs.smartrecruiters.com" || h === "api.smartrecruiters.com",
   workable: (h) => h === "apply.workable.com" || h.endsWith(".workable.com"),
 };
 
@@ -17,6 +18,7 @@ const ATS_CLUE_PATTERNS: Array<{ type: Exclude<AtsType, "unknown">; clue: string
   { type: "lever", clue: "html:api.lever.co", test: (h) => h.includes("api.lever.co/v0/postings") || h.includes("api.lever.co") },
   { type: "lever", clue: "html:jobs.lever.co", test: (h) => h.includes("jobs.lever.co") },
   { type: "ashby", clue: "html:ashbyhq.com", test: (h) => h.includes("ashbyhq.com") },
+  { type: "smartrecruiters", clue: "html:jobs.smartrecruiters.com", test: (h) => h.includes("jobs.smartrecruiters.com") || h.includes("api.smartrecruiters.com/v1/companies") },
   { type: "workable", clue: "html:workable.com", test: (h) => h.includes("workable.com") || h.includes("apply.workable.com") },
 ];
 
@@ -54,6 +56,15 @@ function extractAtsIdentifierFromUrl(type: Exclude<AtsType, "unknown">, normaliz
     if (type === "lever" && parts.length >= 1) return parts[0];
     if (type === "workable" && url.host === "apply.workable.com" && parts.length >= 1) return parts[0];
     if (type === "ashby" && url.host === "jobs.ashbyhq.com" && parts.length >= 1) return parts[0];
+    if (type === "smartrecruiters") {
+      if (url.host === "api.smartrecruiters.com") {
+        const at = parts.indexOf("companies");
+        return at >= 0 ? parts[at + 1] || null : null;
+      }
+      const token = parts[0] || "";
+      if (!token || token === "external-referrals" || token === "oneclick-ui") return null;
+      return token;
+    }
     return null;
   } catch {
     return null;
@@ -70,6 +81,9 @@ function extractAtsIdentifierFromHtml(html: string): { type: Exclude<AtsType, "u
   if (lever?.[1]) return { type: "lever", identifier: lever[1] };
 
   // Ashby: jobs.ashbyhq.com/{company}
+  const smartrecruiters = html.match(/api\.smartrecruiters\.com\/v1\/companies\/([A-Za-z0-9._-]+)/i);
+  if (smartrecruiters?.[1]) return { type: "smartrecruiters", identifier: smartrecruiters[1] };
+
   const ashby = html.match(/jobs\.ashbyhq\.com\/([a-z0-9_-]+)/i);
   if (ashby?.[1]) return { type: "ashby", identifier: ashby[1] };
 

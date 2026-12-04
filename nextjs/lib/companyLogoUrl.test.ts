@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { atsBoardFromApplyUrl, boardLogoFromHtml, chooseDisplayedLogo, isAshbyOrgLogo, isAtsBoardToken, isDirectoryLogo, isWeakCompanyLogo, officialWebsiteUrl, soleCompanyWebsiteFromText } from "./companyLogoUrl";
+import { atsBoardFromApplyUrl, boardLogoFromHtml, chooseDisplayedLogo, isAshbyOrgLogo, isAtsBoardToken, isDirectoryLogo, isSmartRecruitersCompanyLogo, isWeakCompanyLogo, officialWebsiteUrl, soleCompanyWebsiteFromText } from "./companyLogoUrl";
 import { preparedLogoRepairs } from "./companyLogoRepair";
 
 test("a directory favicon is not used as the company logo", () => {
@@ -18,6 +18,18 @@ test("a site icon is weaker than the logo on the ATS board", () => {
   );
   assert.equal(boardLogoFromHtml('<meta property="og:image" content="https://example.com/social.png" />'), null);
   assert.equal(atsBoardFromApplyUrl("https://jobs.lever.co/panopto/76fb5055-ea03-41e6-84d7-bdd45bda39f2/apply")?.pageUrl, "https://jobs.lever.co/panopto");
+  const srLogo = "https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/5135d6c4e4b0b42dcb45d094/huge?r=s3";
+  assert.equal(isSmartRecruitersCompanyLogo(srLogo), true);
+  assert.equal(isDirectoryLogo(srLogo), false);
+  assert.equal(
+    boardLogoFromHtml(`<img src="${srLogo.replace("&", "&amp;")}" alt="Xplor logo">`),
+    srLogo,
+  );
+  assert.equal(
+    atsBoardFromApplyUrl("https://jobs.smartrecruiters.com/Xplor/744000159941074-product-operations-leader?oga=true")?.pageUrl,
+    "https://jobs.smartrecruiters.com/Xplor/744000159941074-product-operations-leader",
+  );
+  assert.equal(soleCompanyWebsiteFromText("Apply at https://jobs.smartrecruiters.com/Xplor"), null);
 });
 
 test("an Ashby token may contain a dot, and a path is still rejected", () => {
