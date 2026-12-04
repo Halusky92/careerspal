@@ -40,7 +40,7 @@ const COMMANDS = [
   { href: "/dashboard/admin?tab=people", label: "Inbox" },
   { href: "/dashboard/admin?tab=more", label: "Traffic desk" },
   { href: "/dashboard/employer", label: "My listings" },
-  { href: "/pricing", label: "Post a job" },
+  { href: "/post-a-job", label: "Post a job" },
   { href: "/jobs", label: "Public board" },
 ];
 

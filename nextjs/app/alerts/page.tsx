@@ -33,15 +33,8 @@ export default async function AlertsPage({ searchParams }: PageProps) {
   const subscriberCount = await getPublicSubscriberCount();
 
   return (
-    <div className="bg-[#E4E1EE]">
-      <section className="bg-[#2A2344] px-4 pb-20 pt-12 text-center text-white sm:pt-16">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200">Job alerts</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">New Ops roles by email.</h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-indigo-100/80">
-          Tuesday and Friday, after a role is public. No account required.
-        </p>
-      </section>
-      <div className="mx-auto -mt-12 max-w-lg px-4 pb-16">
+    <div className="bg-[#F8F9FD] pb-12">
+      <div className="mx-auto max-w-2xl px-4 pt-8 sm:px-6">
         <AlertsClient initialCategory={initialCategory} subscriberCount={subscriberCount} />
       </div>
     </div>

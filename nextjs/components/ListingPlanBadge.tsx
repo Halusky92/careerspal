@@ -23,7 +23,7 @@ export default function ListingPlanBadge({
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone} ${className}`.trim()}
-      title={info.label}
+      title={info.kind === "free" ? "Start pack listings used by this company" : info.label}
     >
       {info.label}
     </span>

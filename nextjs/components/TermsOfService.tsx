@@ -57,9 +57,10 @@ const TermsOfService: React.FC = () => {
         <section>
           <h2 className="text-base font-semibold text-slate-900">6. Employer fees and billing</h2>
           <p className="mt-2">
-            Standard is $79 / 30 days. Featured Pro is $149 and stays in the zone above the regular list, with a Featured label, for those 30 days.
-            Elite is $249 and sits above Featured in that zone, with an Elite label, for the same 30 days.
-            Paid listings go through Stripe. Stripe emails the receipt for that payment.
+            The first Standard listing per employer is free (Start pack). After that: Standard $79 / 30 days,
+            Featured Pro $149 (USD). Featured Pro is the zone above the regular list, with a Pro label, for those 30 days.
+            Elite is not offered right now. Paid listings go through Stripe. Stripe emails the receipt
+            for that payment.
           </p>
           <p className="mt-2">
             Paused, closed, or archived listings can be renewed at the Standard price within 90 days. After that they

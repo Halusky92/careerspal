@@ -7,6 +7,7 @@ import { Job, PlanType } from "../../types";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
 import { PLAN_PRICES } from "../../lib/plans";
+import { employerStandardPrice } from "../../lib/employerOffer";
 import type { StartPackStatus } from "../../lib/founding";
 import type { ListingScreenIssue } from "../../components/PostJob";
 import {
@@ -38,6 +39,7 @@ const PostJobPageInner = () => {
   const { user, profile, accessToken, loading: authLoading, refreshProfile } = useSupabaseAuth();
   const owner = postingOwnerKey(user?.id, profile?.email);
   const [foundingEligible, setFoundingEligible] = useState(false);
+  const [foundingLoaded, setFoundingLoaded] = useState(false);
   const [foundingStatus, setFoundingStatus] = useState<StartPackStatus | null>(null);
   const [initialJob, setInitialJob] = useState<Partial<Job> | undefined>(undefined);
   const [selectedPlan, setSelectedPlan] = useState<{ type: PlanType; price: number }>({
@@ -54,18 +56,22 @@ const PostJobPageInner = () => {
     setFoundingEligible(Boolean(data.eligible));
   };
 
-  // The $1 plan is the admin Stripe test. It is not a public price.
+  // Ensure the admin-only $1 plan never leaks to non-admins via sessionStorage.
+  // Price 0 is Start pack, not the $1 test plan.
   useEffect(() => {
     const isInternalPrice = selectedPlan.type === "Standard" && selectedPlan.price === 1;
     if (!isInternalPrice) return;
     if (!showTestPlan) {
-      setSelectedPlan({ type: "Standard", price: PLAN_PRICES.standard });
+      setSelectedPlan(
+        foundingEligible
+          ? { type: "Standard", price: 0 }
+          : { type: "Standard", price: PLAN_PRICES.standard },
+      );
       removePostingItem("cp_admin_internal_plan", owner);
     }
-  }, [selectedPlan.price, selectedPlan.type, showTestPlan, owner]);
+  }, [selectedPlan.price, selectedPlan.type, showTestPlan, foundingEligible, owner]);
 
   const hydratedOwner = useRef<string | null>(null);
-  const planFromPricing = useRef(false);
 
   // Read the plan chosen on pricing before the default Standard is written back over it.
   useEffect(() => {
@@ -74,25 +80,13 @@ const PostJobPageInner = () => {
     if (hydratedOwner.current !== owner) {
       const stored = getStoredPlan(owner);
       hydratedOwner.current = owner;
-      if (
-        stored &&
-        stored.price !== 0 &&
-        (stored.type === "Standard" || stored.type === "Featured Pro" || stored.type === "Elite Managed")
-      ) {
-        planFromPricing.current = true;
-        const price =
-          stored.type === "Elite Managed"
-            ? PLAN_PRICES.elite
-            : stored.type === "Featured Pro"
-              ? PLAN_PRICES.pro
-              : stored.price === PLAN_PRICES.test
-                ? PLAN_PRICES.test
-                : PLAN_PRICES.standard;
-        setSelectedPlan({ type: stored.type, price });
+      if (stored?.type === "Elite Managed") {
+        setSelectedPlan({ type: "Standard", price: PLAN_PRICES.standard });
+      } else if (stored?.type) {
+        setSelectedPlan(stored);
       }
       return;
     }
-    if (!planFromPricing.current) return;
     writePostingItem(PLAN_KEY, owner, JSON.stringify(selectedPlan));
     removePostingItem("cp_test_plan_price", owner);
     if (showTestPlan && selectedPlan.type === "Standard" && selectedPlan.price === 1) {
@@ -132,8 +126,10 @@ const PostJobPageInner = () => {
       if (!accessToken) {
         setFoundingEligible(false);
         setFoundingStatus(null);
+        setFoundingLoaded(true);
         return;
       }
+      setFoundingLoaded(false);
       try {
         const foundingRes = await authFetch("/api/employer/founding", {}, accessToken);
         if (foundingRes.ok) {
@@ -156,40 +152,46 @@ const PostJobPageInner = () => {
         }
       } catch {
         setFoundingEligible(false);
+      } finally {
+        setFoundingLoaded(true);
       }
     };
     load();
   }, [accessToken, editJobId, profile?.email, router]);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (editJobId) {
-      if (!accessToken) {
-        router.replace(`/auth?role=employer&from=${encodeURIComponent(`/post-a-job?jobId=${editJobId}`)}`);
-      }
+    if (!foundingLoaded) return;
+    if (selectedPlan.type === "Elite Managed") {
+      setSelectedPlan({
+        type: "Standard",
+        price: employerStandardPrice({
+          signedIn: Boolean(user),
+          eligibilityKnown: true,
+          eligible: foundingEligible,
+          price: PLAN_PRICES.standard,
+        }),
+      });
       return;
     }
-    if (!planFromPricing.current) {
-      removePostingItem(PLAN_KEY, owner);
-      router.replace("/pricing");
-      return;
-    }
-    if (!accessToken) {
-      router.replace(`/auth?role=employer&from=${encodeURIComponent("/post-a-job")}`);
-    }
-  }, [authLoading, accessToken, editJobId, owner, router]);
+    if (selectedPlan.type !== "Standard") return;
+    const next = employerStandardPrice({
+      signedIn: Boolean(user),
+      eligibilityKnown: true,
+      eligible: foundingEligible,
+      price: selectedPlan.price,
+    });
+    if (next !== selectedPlan.price) setSelectedPlan({ type: "Standard", price: next });
+  }, [foundingLoaded, foundingEligible, selectedPlan.type, selectedPlan.price, user]);
 
   const handleJobSubmission = async (data: Job, meta?: { screenToken?: string | null }) => {
     if (submitting) return;
     setSubmitting(true);
-    const storagePlanPrice =
-      selectedPlan.price === PLAN_PRICES.test
-        ? PLAN_PRICES.test
-        : selectedPlan.type === "Elite Managed"
-          ? PLAN_PRICES.elite
-          : selectedPlan.type === "Featured Pro"
-            ? PLAN_PRICES.pro
-            : PLAN_PRICES.standard;
+    const useStartPack = Boolean(foundingEligible && selectedPlan.type === "Standard" && selectedPlan.price !== 1);
+    const storagePlanPrice = useStartPack
+      ? 0
+      : Number.isFinite(selectedPlan.price)
+        ? Math.max(0, Math.round(selectedPlan.price))
+        : 79;
     const finalJobData = { ...data, plan: selectedPlan, planType: selectedPlan.type, status: "draft" };
     writePostingItem("cp_pending_job", owner, JSON.stringify(finalJobData));
     if (meta?.screenToken) writePostingItem("cp_screen_token", owner, meta.screenToken);
@@ -353,7 +355,7 @@ const PostJobPageInner = () => {
           }
         }
         if (storagePlanPrice === 0) {
-          setSubmitError("This listing has no price. Choose a plan and try again.");
+          setSubmitError("Start pack could not be applied. Choose a paid plan or try again.");
           setSubmitting(false);
           return;
         }
@@ -377,15 +379,8 @@ const PostJobPageInner = () => {
         onComplete={handleJobSubmission}
         selectedPlan={selectedPlan}
         onUpgradePlan={(type, price) => {
-          const catalog =
-            type === "Elite Managed"
-              ? PLAN_PRICES.elite
-              : type === "Featured Pro"
-                ? PLAN_PRICES.pro
-                : price === PLAN_PRICES.test
-                  ? PLAN_PRICES.test
-                  : PLAN_PRICES.standard;
-          setSelectedPlan({ type, price: catalog });
+          if (type === "Elite Managed") return;
+          setSelectedPlan({ type, price });
         }}
         showTestPlan={showTestPlan}
         foundingEligible={foundingEligible}

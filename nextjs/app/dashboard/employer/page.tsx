@@ -31,7 +31,7 @@ const EmployerDashboardPage = () => {
   return (
     <EmployerDashboard
       onUpgrade={() => router.push("/pricing")}
-      onPostJob={() => router.push("/pricing")}
+      onPostJob={() => router.push("/post-a-job")}
     />
   );
 };

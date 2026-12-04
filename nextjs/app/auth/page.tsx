@@ -99,21 +99,16 @@ const AuthPage = () => {
     };
   }, [router, accessToken, loading, profile, refreshProfile, desiredRole, desiredFrom, user?.id]);
 
-  const stage = "relative flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-[#1b1730] bg-cover bg-center px-4 py-12";
-  const photo = {
-    backgroundImage: "linear-gradient(to bottom, rgba(22,16,40,0.28), rgba(22,16,40,0.38)), url(/auth-city-dusk.jpg)",
-  };
-
   if (loading) {
     return (
-      <div className={stage} style={photo}>
-        <p className="text-sm text-white/80">Checking session…</p>
+      <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4">
+        <p className="text-sm text-slate-500">Checking session…</p>
       </div>
     );
   }
 
   return (
-    <div className={stage} style={photo}>
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-10">
       <Auth />
     </div>
   );

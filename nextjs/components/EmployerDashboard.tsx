@@ -8,6 +8,7 @@ import { formatShortPostedDate } from "../lib/formatPosted";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import { primaryPress, quietPress } from "../lib/sitePress";
+import StartPackMeter from "./StartPackMeter";
 import type { StartPackStatus } from "../lib/founding";
 import type { PublicPerson } from "../lib/publicPerson";
 import Link from "next/link";
@@ -799,6 +800,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
 
           {tab === "billing" ? (
             <div className="space-y-3 text-sm text-slate-700">
+              {founding?.enabled ? <StartPackMeter status={founding} /> : null}
               <p>A listing stays on the board for 30 days. Renew is Standard, $79, then review.</p>
               <p>Featured Pro is chosen when you post. Renew does not change that plan.</p>
               <Link href="/pricing" className="inline-flex text-sm font-medium text-indigo-700">
