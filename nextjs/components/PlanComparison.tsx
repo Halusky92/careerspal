@@ -97,27 +97,27 @@ export default function PlanComparison({
         const yours = current !== "guest" && current === card.id;
         const body = (
           <>
-            <h3 className="text-base font-semibold">{card.title}</h3>
-            {yours ? <p className={`text-[11px] font-medium ${premium ? "text-indigo-100" : "text-indigo-700"}`}>Your plan</p> : null}
-            <ul className="mt-3 flex-1 space-y-1.5 text-sm">
+            <h3 className={`text-lg font-semibold ${premium ? "text-white" : "text-slate-950"}`}>{card.title}</h3>
+            {yours ? <p className={`text-xs font-semibold ${premium ? "text-white" : "text-indigo-800"}`}>Your plan</p> : null}
+            <ul className="mt-3 w-full flex-1 space-y-2 text-base font-semibold leading-6">
               {card.lines.map((line) => (
-                <li key={line.text} className="flex gap-2">
+                <li key={line.text} className="flex items-center justify-center gap-2">
                   <span
                     aria-hidden="true"
-                    className={line.ok ? (premium ? "text-white" : "text-emerald-600") : premium ? "text-red-200" : "text-red-600"}
+                    className={line.ok ? (premium ? "text-white" : "text-emerald-700") : premium ? "text-red-100" : "text-red-700"}
                   >
                     {line.ok ? "✓" : "×"}
                   </span>
-                  <span className={premium ? "text-indigo-50" : "text-slate-700"}>{line.text}</span>
+                  <span className={premium ? "text-white" : "text-slate-950"}>{line.text}</span>
                 </li>
               ))}
             </ul>
             {premium ? (
-              <span className="mt-4 text-sm font-semibold text-white">See Premium</span>
+              <span className="mt-4 text-base font-semibold text-white">See Premium</span>
             ) : (
-              <p className="mt-4 text-3xl font-semibold tracking-tight">
+              <p className="mt-4 text-3xl font-semibold tracking-tight text-slate-950">
                 {card.price}
-                {card.note ? <span className="text-base font-medium text-slate-500">{card.note}</span> : null}
+                {card.note ? <span className="text-base font-medium text-slate-600">{card.note}</span> : null}
               </p>
             )}
             {card.id === "account" && current === "guest" && onCreateAccount ? (
@@ -127,7 +127,7 @@ export default function PlanComparison({
             ) : null}
           </>
         );
-        const shell = `flex h-full flex-col rounded-xl border p-4 ${premium ? "border-indigo-500 bg-indigo-500 text-white hover:bg-indigo-400" : "border-[#c8c2dc] bg-white"}`;
+        const shell = `flex h-full flex-col items-center rounded-xl border p-4 text-center ${premium ? "border-indigo-500 bg-indigo-500 text-white hover:bg-indigo-400" : "border-[#c8c2dc] bg-white"}`;
         if (premium) {
           return (
             <Link

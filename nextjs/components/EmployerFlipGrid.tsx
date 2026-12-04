@@ -13,7 +13,7 @@ export default function EmployerFlipGrid({ employers }: { employers: HiringEmplo
   return (
     <section className="mt-6" aria-label="Most relevant companies">
       <h2 className="text-base font-semibold text-slate-900">Most relevant companies</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="mt-3 flex flex-wrap gap-2">
         {employers.map((employer, index) => {
           const roleLabel = `${employer.roles} open ${employer.roles === 1 ? "role" : "roles"}`;
           return (
@@ -21,16 +21,16 @@ export default function EmployerFlipGrid({ employers }: { employers: HiringEmplo
               <Link
                 href={`/companies/${employer.slug}`}
                 aria-label={`${employer.name}, ${roleLabel}`}
-                className="group block h-24 [perspective:800px]"
+                className="group block size-[6.5rem] [perspective:800px]"
               >
                 <span className="pointer-events-none relative block h-full w-full rounded-xl transition-transform duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)] group-focus-visible:[transform:rotateY(180deg)] motion-reduce:transition-none motion-reduce:group-hover:[transform:none]">
-                  <span className="absolute inset-0 flex items-center justify-center rounded-xl border border-slate-200 bg-white p-3 [backface-visibility:hidden]">
+                  <span className="absolute inset-0 flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 [backface-visibility:hidden]">
                     <CompanyLogo
                       name={employer.name}
                       logoUrl={employer.logo}
                       website={employer.website}
-                      className="h-10 w-full"
-                      imageClassName="mx-auto h-10 max-w-[6.25rem] object-contain"
+                      className="h-full w-full"
+                      imageClassName="mx-auto h-full w-full object-contain"
                       fallbackClassName="text-sm"
                     />
                   </span>
