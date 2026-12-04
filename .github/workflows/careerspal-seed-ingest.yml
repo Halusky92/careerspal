@@ -11,7 +11,7 @@ on:
         description: Comma-separated ATS identifiers to ingest
         required: true
         type: string
-        default: acumatica
+        default: gainsight
   push:
     branches: [main]
     paths:
@@ -41,6 +41,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
-          SOURCING_ONLY: ${{ github.event.inputs.only || 'acumatica' }}
+          SOURCING_ONLY: ${{ github.event.inputs.only || 'gainsight' }}
           SOURCING_LIMIT: "500"
         run: npx tsx scripts/run-greenhouse-local.ts
