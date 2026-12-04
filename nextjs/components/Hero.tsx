@@ -34,13 +34,13 @@ const Hero: React.FC = () => {
         <div className="mt-8 flex flex-wrap gap-2 sm:mt-9">
           <Link
             href="/jobs"
-            className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-[#2A2344] hover:bg-indigo-50"
+            className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-[#2A2344] hover:bg-slate-100"
           >
             Find a job
           </Link>
           <Link
             href="/pricing"
-            className="inline-flex h-10 items-center rounded-md bg-indigo-500 px-4 text-sm font-semibold text-white hover:bg-indigo-400"
+            className="inline-flex h-10 items-center rounded-md bg-indigo-500 px-4 text-sm font-semibold text-white hover:bg-indigo-600"
           >
             Post a job
           </Link>

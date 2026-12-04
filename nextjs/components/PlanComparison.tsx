@@ -121,13 +121,13 @@ export default function PlanComparison({
               </p>
             )}
             {card.id === "account" && current === "guest" && onCreateAccount ? (
-              <button type="button" onClick={onCreateAccount} className="mt-4 h-10 w-full rounded-lg bg-indigo-500 text-sm font-medium text-white hover:bg-indigo-400">
+              <button type="button" onClick={onCreateAccount} className="mt-4 h-10 w-full rounded-lg bg-indigo-500 text-sm font-medium text-white hover:bg-indigo-600">
                 Create account
               </button>
             ) : null}
           </>
         );
-        const shell = `flex h-full flex-col items-center rounded-xl border p-4 text-center ${premium ? "border-indigo-500 bg-indigo-500 text-white hover:bg-indigo-400" : "border-[#c8c2dc] bg-white"}`;
+        const shell = `flex h-full flex-col items-center rounded-xl border p-4 text-center ${premium ? "border-indigo-500 bg-indigo-500 text-white hover:bg-indigo-600" : "border-[#c8c2dc] bg-white"}`;
         if (premium) {
           return (
             <Link
