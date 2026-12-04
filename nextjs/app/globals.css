@@ -88,6 +88,38 @@ textarea::placeholder {
   font-weight: 700;
 }
 
+.cp-hero-map {
+  mask-image: linear-gradient(180deg, transparent 8%, #000 48%);
+}
+
+@media (min-width: 640px) {
+  .cp-hero-map {
+    mask-image: linear-gradient(90deg, transparent, #000 30%);
+  }
+}
+
+@keyframes cp-city-pulse {
+  0%,
+  100% {
+    fill: #d5d2de;
+  }
+  50% {
+    fill: #6ee7b7;
+  }
+}
+
+.cp-city-pulse {
+  fill: #d5d2de;
+  animation: cp-city-pulse 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-city-pulse {
+    animation: none;
+    fill: #d5d2de;
+  }
+}
+
 .cp-job-stack {
   display: flex;
   flex-direction: column;

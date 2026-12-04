@@ -36,6 +36,20 @@ test("homepage cards keep Elite ahead of Featured and leave the fourth place to 
   );
 });
 
+test("the homepage stacks 10 roles when the board has them", () => {
+  const many = Array.from({ length: 12 }, (_, index) =>
+    role({
+      id: `r${index}`,
+      title: "Business Operations Manager",
+      planType: "Standard",
+      timestamp: now - (index + 3) * 86_400_000,
+      publishedAt: new Date(now - (index + 3) * 86_400_000).toISOString(),
+    }),
+  );
+  assert.equal(selectHomeCards(many, "guest", now).length, 10);
+  assert.equal(selectHomeCards(many, "paid", now).length, 10);
+});
+
 test("a guest does not see a role from the last 24 hours", () => {
   assert.deepEqual(
     selectHomeCards(jobs, "guest", now).map((job) => job.id),

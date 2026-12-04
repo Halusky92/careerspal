@@ -84,7 +84,7 @@ export default function BoardStatsStrip({
             <Link
               href="/upgrade"
               onClick={onPremiumClick}
-              className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900"
+              className="font-medium text-indigo-500 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-400"
             >
               See Premium
             </Link>

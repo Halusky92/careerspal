@@ -11,8 +11,6 @@ import {
   formatPremiumUsd,
   type PremiumInterval,
 } from "../lib/boardAccess";
-import { primaryPress } from "../lib/sitePress";
-
 const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
   { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed each month." },
   { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
@@ -103,11 +101,11 @@ export default function PremiumPlanChoices({
                 : `${formatPremiumUsd(plan.amount)} / ${plan.cadence}`;
           const buttonClass = inline
             ? inverse
-              ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
-              : "inline-flex h-8 items-center justify-center rounded-full border border-indigo-200 bg-white px-3 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+              ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-indigo-500 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+              : "inline-flex h-8 items-center justify-center rounded-full bg-indigo-500 px-3 text-xs font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
             : inverse
-            ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-indigo-700 transition-colors duration-200 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
-            : `inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`;
+            ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-indigo-500 transition-colors duration-200 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+            : "inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-500 text-sm font-semibold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60";
           const Item = layout === "cards" ? "div" : inline ? "span" : "div";
           return (
             <Item
@@ -116,7 +114,7 @@ export default function PremiumPlanChoices({
             >
               {layout === "cards" ? (
                 <>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">{plan.label}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-500">{plan.label}</p>
                   <p className="mt-2 text-slate-950">
                     <span className="text-4xl font-semibold tracking-tight">{formatPremiumUsd(plan.amount)}</span>
                     <span className="text-sm text-slate-500"> / {plan.cadence}</span>

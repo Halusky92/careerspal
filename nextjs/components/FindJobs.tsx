@@ -1700,7 +1700,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <Link
                       href="/upgrade"
                       onClick={() => trackFunnel("premium_click", { from: "list_end_count" })}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700"
+                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-indigo-500 px-3 text-sm font-semibold text-white hover:bg-indigo-400"
                     >
                       Join Premium
                     </Link>
