@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import SalaryInsights from "../../components/SalaryInsights";
-import { salaryBucketsForBoard } from "../../lib/salaryBoardCache";
+import SalaryBoard from "../../components/SalaryBoard";
+import { salaryIndexForBoard } from "../../lib/salaryBoardCache";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
+import type { SalaryIndex } from "../../lib/salaryBoardSummary";
 
 export const dynamic = "force-dynamic";
 
+const EMPTY: SalaryIndex = { postings: 0, companies: 0, median: 0, newestAt: null, categories: [] };
+
 export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${getCanonicalSiteUrl()}/salary-insights`;
-  const title = "Pay on the board — CareersPal";
+  const title = "Pay on the board by role — CareersPal";
   const description =
-    "Observed listing midpoints for Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles on CareersPal. USD roles only. Not a market-wide salary survey.";
+    "Listing midpoints for Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles on CareersPal. USD roles only. Not a market-wide salary survey.";
   return {
     title,
     description,
@@ -20,15 +23,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SalaryInsightsPage() {
-  let buckets: Awaited<ReturnType<typeof salaryBucketsForBoard>> = [];
+  let index = EMPTY;
   try {
-    buckets = await salaryBucketsForBoard();
+    index = await salaryIndexForBoard();
   } catch {
-    buckets = [];
+    index = EMPTY;
   }
-  return (
-    <div className="pt-6">
-      <SalaryInsights buckets={buckets} />
-    </div>
-  );
+  return <SalaryBoard index={index} />;
 }
