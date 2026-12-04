@@ -242,7 +242,7 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                       isPrivate
                         ? 'bg-slate-900 text-white hover:bg-slate-950'
                         : hasApplyUrl
-                          ? 'bg-indigo-500 text-white hover:bg-indigo-600 shadow-[0_20px_60px_rgba(79,70,229,0.35)]'
+                          ? 'bg-teal-600 text-white hover:bg-teal-700 shadow-[0_20px_60px_rgba(13,148,136,0.35)]'
                           : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
                     }`}
                   >

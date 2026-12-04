@@ -100,7 +100,7 @@ export default function PlanComparison({
           <>
             <div>
               <h3 className={`text-lg font-semibold ${premium ? "text-white" : "text-slate-950"}`}>{card.title}</h3>
-              <p className={`text-xs font-semibold ${yours ? (premium ? "text-white" : "text-indigo-800") : "invisible"}`}>Your plan</p>
+              <p className={`text-xs font-semibold ${yours ? (premium ? "text-white" : "text-teal-800") : "invisible"}`}>Your plan</p>
             </div>
             <ul className="mt-3 w-full space-y-2 text-base font-semibold leading-6">
               {card.lines.map((line) => (
@@ -125,14 +125,14 @@ export default function PlanComparison({
                   See Premium
                 </span>
               ) : card.id === "account" && current === "guest" && onCreateAccount ? (
-                <button type="button" onClick={onCreateAccount} className="h-10 w-full rounded-lg bg-indigo-500 text-sm font-medium text-white hover:bg-indigo-600">
+                <button type="button" onClick={onCreateAccount} className="h-10 w-full rounded-lg bg-teal-600 text-sm font-medium text-white hover:bg-teal-700">
                   Create account
                 </button>
               ) : null}
             </div>
           </>
         );
-        const shell = `grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto] rounded-xl border p-4 text-center ${premium ? "border-indigo-500 bg-indigo-500 text-white hover:bg-indigo-600" : "border-[#c8c2dc] bg-white"}`;
+        const shell = `grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto] rounded-xl border p-4 text-center ${premium ? "border-teal-600 bg-teal-600 text-white hover:bg-teal-700" : "border-[#c8c2dc] bg-white"}`;
         if (premium) {
           return (
             <Link

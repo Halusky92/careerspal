@@ -311,7 +311,7 @@ export default function JobRow({
                   e.stopPropagation();
                   onApply();
                 }}
-                className="h-9 flex-shrink-0 whitespace-nowrap rounded-lg bg-indigo-500 px-3.5 text-sm font-medium text-white transition-colors hover:bg-indigo-600 active:bg-indigo-700 lg:h-10 lg:px-4"
+                className="h-9 flex-shrink-0 whitespace-nowrap rounded-lg bg-teal-600 px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-700 active:bg-teal-800 lg:h-10 lg:px-4"
               >
                 Apply
               </button>

@@ -1576,7 +1576,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   onClick={() => setShowSavedOnly((prev) => !prev)}
                   disabled={savedCount === 0}
                   aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-indigo-600 bg-indigo-600 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-indigo-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
                 </button>
@@ -1687,7 +1687,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <Link
                   href="/upgrade"
                   onClick={() => trackFunnel("premium_click", { from: "list_end" })}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-500 px-4 text-sm font-semibold text-white hover:bg-indigo-600"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                     <rect x="5" y="11" width="14" height="9" rx="2" />
@@ -1764,7 +1764,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <Link
                       href="/auth?from=%2Fjobs"
                       onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
-                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
+                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                     >
                       Create a free account
                     </Link>
@@ -1784,7 +1784,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <Link
                     href="/auth?from=%2Fjobs"
                     onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
-                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
+                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Create a free account
                   </Link>

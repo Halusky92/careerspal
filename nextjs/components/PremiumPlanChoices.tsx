@@ -102,10 +102,10 @@ export default function PremiumPlanChoices({
           const buttonClass = inline
             ? inverse
               ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-[#2A2344] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-              : "inline-flex h-8 items-center justify-center rounded-full bg-indigo-500 px-3 text-xs font-semibold text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+              : "inline-flex h-8 items-center justify-center rounded-full bg-teal-600 px-3 text-xs font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
             : inverse
             ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-[#2A2344] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
-            : "inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-500 text-sm font-semibold text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60";
+            : "inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60";
           const Item = layout === "cards" ? "div" : inline ? "span" : "div";
           return (
             <Item
@@ -114,7 +114,7 @@ export default function PremiumPlanChoices({
             >
               {layout === "cards" ? (
                 <>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-500">{plan.label}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-700">{plan.label}</p>
                   <p className="mt-2 text-slate-950">
                     <span className="text-4xl font-semibold tracking-tight">{formatPremiumUsd(plan.amount)}</span>
                     <span className="text-sm text-slate-500"> / {plan.cadence}</span>

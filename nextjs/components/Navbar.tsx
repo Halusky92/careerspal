@@ -262,7 +262,7 @@ const Navbar: React.FC = () => {
               <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
               <Link
                 href="/jobs"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-indigo-400/20 font-medium text-indigo-100" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-teal-400/25 hover:text-teal-50 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-teal-400/25 font-medium text-teal-50" : ""}`}
               >
                 Jobs
               </Link>
@@ -281,7 +281,7 @@ const Navbar: React.FC = () => {
               {showPeopleNav && isEmployer ? (
                 <Link
                   href="/people"
-                  className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "font-medium text-indigo-100" : ""}`}
+                  className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-teal-400/25 hover:text-teal-50 ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "font-medium text-teal-50" : ""}`}
                 >
                   People
                 </Link>
@@ -290,7 +290,7 @@ const Navbar: React.FC = () => {
 
             <div className="hidden items-center justify-end md:flex">
               {!profile?.email ? (
-                <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} className="inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white">
+                <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} className="inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-teal-50 hover:bg-white/10 hover:text-white">
                   Log in
                 </Link>
               ) : (
@@ -358,7 +358,7 @@ const Navbar: React.FC = () => {
                           <span className="text-slate-400"><NavIcon name="help" /></span>
                           Help
                         </Link>
-                        <button type="button" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-indigo-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
+                        <button type="button" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-teal-800 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
                           <NavIcon name="sign-out" />
                           Sign out
                         </button>
@@ -374,7 +374,7 @@ const Navbar: React.FC = () => {
                 <Link
                   href={`/auth?from=${encodeURIComponent(pathname || "/")}`}
                   prefetch={false}
-                  className="text-sm font-medium text-indigo-100"
+                  className="text-sm font-medium text-teal-50"
                 >
                   Log in
                 </Link>
@@ -438,8 +438,8 @@ const Navbar: React.FC = () => {
             { href: "/categories", label: "Categories", icon: "categories" },
             { href: "/companies", label: "Companies", icon: "companies" },
           ].map((item) => (
-            <Link key={item.href} href={item.href} onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-indigo-600" : "text-slate-800"}`}>
-              <span className={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-indigo-600" : "text-slate-400"}><NavIcon name={item.icon} /></span>
+            <Link key={item.href} href={item.href} onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-teal-700" : "text-slate-800"}`}>
+              <span className={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-teal-700" : "text-slate-400"}><NavIcon name={item.icon} /></span>
               {item.label}
             </Link>
           ))}
