@@ -1,4 +1,3 @@
-import { FOUNDING_JOBS_PER_COMPANY } from "./founding";
 import { normalizeCompanyKey } from "./workEmailDomain";
 import type { Job } from "../types";
 
@@ -35,17 +34,13 @@ export function countCompanyPackUsage(jobs: Job[]) {
   return used;
 }
 
-export function listingPlanInfo(
-  job: Job,
-  packUsedByCompany?: Map<string, number>,
-  quota = FOUNDING_JOBS_PER_COMPANY,
-): ListingPlanInfo | null {
+export function listingPlanInfo(job: Job, packUsedByCompany?: Map<string, number>): ListingPlanInfo | null {
+  void packUsedByCompany;
   if ((job.origin || "") === "greenhouse") {
     return { kind: "sourced", label: "Sourced" };
   }
   if (isStartPackListing(job)) {
-    const used = Math.min(quota, Math.max(packUsedByCompany?.get(companyPackKey(job)) ?? 1, 1));
-    return { kind: "free", label: `Free ${used}/${quota}`, used, quota };
+    return { kind: "free", label: "Listed" };
   }
   const amount = typeof job.plan?.price === "number" ? job.plan.price : null;
   if (amount && amount > 0) {

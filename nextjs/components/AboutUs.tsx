@@ -58,7 +58,7 @@ const AboutUs: React.FC = () => {
           </p>
           <ul className="mt-3 space-y-2.5 text-[15px] text-slate-700 leading-relaxed">
             <li>
-              The first Standard listing per company and account is free, then Standard ${PLAN_PRICES.standard} or Featured Pro ${PLAN_PRICES.pro} for 30 days.
+              Standard ${PLAN_PRICES.standard}, Featured Pro ${PLAN_PRICES.pro}, or Elite ${PLAN_PRICES.elite}, each for 30 days.
             </li>
             <li>Featured Pro stays in the featured zone above the list for those 30 days, with a Pro label.</li>
             <li>On the listing you can see views, apply clicks, and where they came from.</li>

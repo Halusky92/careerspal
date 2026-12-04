@@ -37,20 +37,20 @@ export default function HomePreviewCard({
   return (
     <div
       className={[
-        "group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 hover:shadow-sm transition-all overflow-hidden",
+        "cp-job-card group relative flex items-center gap-3.5 border px-3.5 py-3.5 overflow-hidden sm:px-4 sm:py-4",
         featured
           ? elite
             ? "border-[#c6a15b] bg-[#fbf8f2]"
-            : "border-[#ddd4ee] bg-[#f6f3fb]"
+            : "border-[#cfc6e4] bg-[#f6f3fb]"
           : isEarly
             ? "border-[#c6a15b] bg-[#fbf8f2]"
             : isNew
-              ? "border-[#efe6d4] bg-[#fefcf6]"
-              : "border-slate-200 bg-white hover:border-slate-300",
+              ? "border-[#e4d7b8] bg-[#fefcf6]"
+              : "border-[#c8c2dc] bg-[#fffdf8]",
       ].join(" ")}
     >
       <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+        <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
           <CompanyLogo
             name={job.company}
             logoUrl={job.logo}
@@ -62,7 +62,7 @@ export default function HomePreviewCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 min-w-0">
-            <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+            <h3 className="truncate text-[15px] font-semibold text-slate-900 group-hover:text-indigo-700 sm:text-base">
               {displayJobTitle(job.title)}
             </h3>
             {featured ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}

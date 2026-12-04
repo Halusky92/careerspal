@@ -99,7 +99,7 @@ function CheckoutSuccessInner() {
             Employer dashboard
           </Link>
           <Link
-            href="/post-a-job"
+            href="/pricing"
             className="inline-flex h-11 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
           >
             Post another

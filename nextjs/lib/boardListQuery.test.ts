@@ -218,6 +218,17 @@ test("single-pass facets match full filter passes", () => {
   assert.equal(fast.toolCounts.Notion ?? 0, toolJobs.filter((job) => (job.tools || []).includes("Notion")).length);
 });
 
+test("posted date keeps roles inside the chosen window", () => {
+  const today = role({ id: "today", timestamp: now - 3 * 60 * 60 * 1000 });
+  const recent = role({ id: "recent", timestamp: now - 2 * 24 * 60 * 60 * 1000 });
+  const older = role({ id: "older", timestamp: now - 10 * 24 * 60 * 60 * 1000 });
+  const jobs = [today, recent, older];
+  assert.deepEqual(filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, posted: "1" }, now).map((job) => job.id), ["today"]);
+  assert.deepEqual(filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, posted: "3" }, now).map((job) => job.id), ["today", "recent"]);
+  assert.deepEqual(filtersFromSearchParams(new URLSearchParams("posted=7")).posted, "7");
+  assert.equal(filtersFromSearchParams(new URLSearchParams("posted=month")).posted, "any");
+});
+
 test("several categories match a job in any of them", () => {
   const ops = role({ id: "ops", title: "Business Operations Manager", category: "Operations" });
   const rev = role({ id: "rev", title: "RevOps Manager", category: "Marketing & Growth Ops" });

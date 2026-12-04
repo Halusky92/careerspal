@@ -109,7 +109,7 @@ export async function sendListingOutcomeEmails(input: {
   const jobLine = `${input.title || "Listing"}${input.companyName ? ` at ${input.companyName}` : ""}`;
   const testLabel = adminTestPlanLabel(input.planPrice);
   const planLine = input.startPack
-    ? "Start pack ($0)"
+    ? "Standard ($0)"
     : testLabel || `${input.planType || "Standard"}${typeof input.planPrice === "number" ? ` ($${input.planPrice})` : ""}`;
   const baseUrl = getBaseUrl();
   const jobUrl = `${baseUrl}/jobs/${createJobSlug({ id: input.jobId, title: input.title || "role" })}`;
@@ -117,7 +117,7 @@ export async function sendListingOutcomeEmails(input: {
   const adminUrl = input.live ? `${baseUrl}/dashboard/admin?tab=jobs` : `${baseUrl}/dashboard/admin?tab=review`;
 
   const buyerLive = input.startPack
-    ? "Your Start pack listing is live"
+    ? "Your listing is live"
     : testLabel
       ? "Test payment received — listing is live"
       : "Payment received — listing is live";
@@ -127,12 +127,12 @@ export async function sendListingOutcomeEmails(input: {
       ? "Test payment received — listing is in review"
       : "Payment received — listing is in review";
   const adminLive = input.startPack
-    ? "Start pack listing is live ($0)"
+    ? "Listing is live ($0)"
     : testLabel
       ? "Admin $1 test listing is live"
       : "Paid listing is live";
   const adminPending = input.startPack
-    ? "Start pack listing waiting for confirm"
+    ? "Listing waiting for confirm"
     : testLabel
       ? "Admin $1 test waiting for confirm"
       : "Paid listing waiting for confirm";
@@ -229,13 +229,11 @@ export async function maybeNotifyStartPackTwoLeft(input: {
     await resend.emails.send({
       from,
       to: input.email,
-      subject: "2 Start pack listings left — then $79",
+      subject: "Listing update",
       html: wrapLocal(
-        "2 free listings left",
-        `<p>You have <strong>2 free Standard listings</strong> left on the Start pack.</p>
-         <p>Used: ${input.usedAfter} of ${input.quota}. After those 2, the next listing is Standard <strong>$${input.nextPrice}</strong> / 30 days.</p>
-         <p>A listing counts once you send it for review.</p>`,
-        `${baseUrl}/post-a-job`,
+        "Listing update",
+        `<p>Used: ${input.usedAfter} of ${input.quota}. The next listing is Standard <strong>$${input.nextPrice}</strong> / 30 days.</p>`,
+        `${baseUrl}/pricing`,
         "Post the next role",
       ),
     });

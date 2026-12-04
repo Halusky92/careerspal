@@ -45,7 +45,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
 
           <div className="mt-8 flex flex-col items-center">
             <Link
-              href="/post-a-job"
+              href="/pricing"
               className="inline-flex h-12 items-center px-10 rounded-lg bg-amber-400 text-slate-900 text-base font-semibold hover:bg-amber-300"
             >
               Post a job
@@ -97,7 +97,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
 
         <div className="mt-8 flex flex-col items-center">
           <Link
-            href="/post-a-job"
+            href="/pricing"
             className="inline-flex h-11 items-center px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
           >
             Post a job

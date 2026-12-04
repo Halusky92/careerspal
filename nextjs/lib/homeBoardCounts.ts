@@ -57,6 +57,14 @@ export function homeBoardFigures(stamps: BoardCountStamp[], tier: BoardTier, now
   return { active: stats.active, companies: stats.companies };
 }
 
+/** Jobs this visitor can open, and the live catalog Premium opens. Both counts use the same stamps. */
+export function catalogWindow(stamps: BoardCountStamp[], tier: BoardTier, now = Date.now()) {
+  return {
+    visible: homeBoardFigures(stamps, tier, now).active,
+    premium: homeBoardFigures(stamps, "paid", now).active,
+  };
+}
+
 export function snapshotFromCards(
   cards: CountCard[],
   builtAt: number,

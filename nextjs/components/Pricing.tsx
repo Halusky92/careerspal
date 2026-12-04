@@ -1,81 +1,114 @@
 import React from "react";
 import { PlanType } from "../types";
-import { PLAN_PRICES, PLAN_PRICE_LINE } from "../lib/plans";
+import { PLAN_PRICES } from "../lib/plans";
 
 interface PricingProps {
   onSelectPlan: (type: PlanType, price: number) => void;
 }
 
-const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
+const PLANS: {
+  type: PlanType;
+  name: string;
+  price: number;
+  points: string[];
+  action: string;
+}[] = [
+  {
+    type: "Standard",
+    name: "Standard",
+    price: PLAN_PRICES.standard,
+    points: [
+      "On the public board for 30 days after review",
+      "Candidates apply on your link",
+      "Views, apply clicks, and where they came from",
+    ],
+    action: "Get started",
+  },
+  {
+    type: "Featured Pro",
+    name: "Featured Pro",
+    price: PLAN_PRICES.pro,
+    points: [
+      "Everything on Standard",
+      "Featured zone above the list for 30 days",
+      "Featured label on the listing",
+    ],
+    action: "Get started",
+  },
+  {
+    type: "Elite Managed",
+    name: "Elite",
+    price: PLAN_PRICES.elite,
+    points: [
+      "Everything on Featured Pro",
+      "Sits above Featured in that zone for 30 days",
+      "Elite label on the listing",
+    ],
+    action: "Get started",
+  },
+];
+
+const PROOF = [
+  { title: "Reviewed before publish", text: "Salary, scope, and a working apply link are checked before a listing goes live." },
+  { title: "30 days on the board", text: "After review the listing stays on the public board for 30 days." },
+  { title: "Apply on your link", text: "Candidates leave CareersPal and apply on your page." },
+  { title: "Views and apply clicks", text: "The listing shows views, apply clicks, and where they came from." },
+];
+
+export default function Pricing({ onSelectPlan }: PricingProps) {
   return (
-    <div className="max-w-6xl mx-auto px-4 pb-8">
-      <div className="text-center mb-5">
-        <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Post a role on the board</h1>
-        <p className="mt-1 text-sm text-slate-600">Post → review → the public board. Candidates apply on your link. Prices in USD.</p>
-        <p className="mt-2 text-sm text-slate-600">{PLAN_PRICE_LINE}</p>
-      </div>
+    <div className="bg-[#E4E1EE]">
+      <section className="bg-[#2A2344] px-4 pb-28 pt-14 text-center text-white sm:pt-16">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          Hire <span className="text-indigo-300">RevOps</span> talent
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-indigo-100/80">
+          Post → review → the public board. Candidates apply on your link. Prices in USD.
+        </p>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-col">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">Start pack</p>
-          <h2 className="mt-1 text-base font-semibold text-slate-900">First listing</h2>
-          <p className="mt-2 text-3xl font-semibold text-emerald-800">
-            Free <span className="text-sm font-medium text-emerald-700">/ 1 Standard</span>
-          </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-slate-700 flex-1">
-            <li>The same Standard listing, free once</li>
-            <li>On the public board for 30 days after review</li>
-            <li>Your apply link, views, and apply clicks</li>
-          </ul>
-          <button
-            type="button"
-            onClick={() => onSelectPlan("Standard", PLAN_PRICES.startPack)}
-            className="mt-4 h-10 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
-          >
-            Use Start pack
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col">
-          <h2 className="text-base font-semibold text-slate-900">Standard</h2>
-          <p className="mt-2 text-3xl font-semibold text-slate-900">
-            ${PLAN_PRICES.standard} <span className="text-sm font-medium text-slate-500">/ 30 days</span>
-          </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-slate-700 flex-1">
-            <li>On the public board for 30 days after review</li>
-            <li>Your apply link</li>
-            <li>Views, apply clicks, and where they came from</li>
-          </ul>
-          <button
-            type="button"
-            onClick={() => onSelectPlan("Standard", PLAN_PRICES.standard)}
-            className="mt-4 h-10 rounded-lg border border-slate-200 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            Select Standard
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-indigo-600 bg-indigo-600 p-4 flex flex-col text-white sm:col-span-2 lg:col-span-1">
-          <h2 className="text-base font-semibold">Featured Pro</h2>
-          <p className="mt-2 text-3xl font-semibold">
-            ${PLAN_PRICES.pro} <span className="text-sm font-medium text-indigo-100">/ 30 days</span>
-          </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-indigo-50 flex-1">
-            <li>Everything on Standard</li>
-            <li>Featured zone above the list for 30 days</li>
-            <li>Pro label on the listing</li>
-          </ul>
-          <button
-            type="button"
-            onClick={() => onSelectPlan("Featured Pro", PLAN_PRICES.pro)}
-            className="mt-4 h-10 rounded-lg bg-white text-indigo-700 text-sm font-semibold hover:bg-indigo-50"
-          >
-            Select Pro
-          </button>
+      <div className="mx-auto -mt-16 max-w-5xl px-4 pb-8">
+        <div className="grid items-stretch gap-5 sm:grid-cols-3">
+          {PLANS.map((plan) => (
+            <article
+              key={plan.type}
+              className="flex h-full flex-col rounded-lg border border-[#c8c2dc] bg-white p-6 shadow-sm transition duration-150 hover:-translate-y-1 hover:border-indigo-400 hover:shadow-[0_16px_36px_rgba(42,35,68,0.12)]"
+            >
+              <h2 className="text-center text-lg font-semibold text-slate-900">{plan.name}</h2>
+              <p className="mt-3 text-center text-4xl font-semibold tracking-tight text-slate-900">
+                ${plan.price}
+                <span className="ml-1 text-sm font-medium text-slate-500">/ 30 days</span>
+              </p>
+              <ul className="mt-6 flex-1 space-y-3 text-sm leading-5 text-slate-700">
+                {plan.points.map((point) => (
+                  <li key={point} className="flex items-start gap-2">
+                    <span className="mt-0.5 text-indigo-600" aria-hidden>
+                      ✓
+                    </span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => onSelectPlan(plan.type, plan.price)}
+                className="mt-8 h-11 w-full rounded-md bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                {plan.action}
+              </button>
+            </article>
+          ))}
         </div>
       </div>
+
+      <section className="mx-auto grid max-w-5xl gap-6 px-4 pb-16 sm:grid-cols-2 lg:grid-cols-4">
+        {PROOF.map((item) => (
+          <div key={item.title} className="text-center">
+            <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">{item.text}</p>
+          </div>
+        ))}
+      </section>
     </div>
   );
-};
-
-export default Pricing;
+}

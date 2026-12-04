@@ -24,7 +24,7 @@ html {
 }
 
 body {
-  background: var(--background);
+  background: #e4e1ee;
   color: #0f172a;
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -86,6 +86,34 @@ textarea::placeholder {
 
 .font-extrabold {
   font-weight: 700;
+}
+
+.cp-job-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cp-job-slot {
+  transition: margin 180ms ease;
+}
+
+.cp-job-slot:hover {
+  margin-top: 3px;
+  margin-bottom: 3px;
+}
+
+.cp-job-card {
+  border-radius: 6px;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.cp-job-slot:hover .cp-job-card,
+.cp-job-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(42, 35, 68, 0.14);
+  position: relative;
+  z-index: 2;
 }
 
 .no-scrollbar::-webkit-scrollbar {

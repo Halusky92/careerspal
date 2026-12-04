@@ -104,18 +104,18 @@ export default function JobRow({
   return (
     <div
       className={[
-        "group relative rounded-xl border transition-all",
+        "cp-job-card group relative border",
         menuOpen ? "z-30 overflow-visible" : "overflow-hidden",
         isBoosted
           ? isElite
-            ? "bg-[#fbf8f2] border-[#c6a15b] shadow-sm"
-            : "bg-[#f6f3fb] border-[#ddd4ee] shadow-sm"
+            ? "bg-[#fbf8f2] border-[#c6a15b]"
+            : "bg-[#f6f3fb] border-[#cfc6e4]"
           : isEarly
             ? "bg-[#fbf8f2] border-[#c6a15b]"
             : isNew
-              ? "bg-[#fefcf6] border-[#efe6d4]"
-              : "bg-white border-slate-200",
-        selected ? "ring-2 ring-indigo-600 ring-offset-2 ring-offset-[#F8F9FD]" : "hover:shadow-sm",
+              ? "bg-[#fefcf6] border-[#e4d7b8]"
+              : "bg-[#fffdf8] border-[#c8c2dc]",
+        selected ? "ring-2 ring-indigo-600 ring-offset-2 ring-offset-[#E4E1EE]" : "",
         isPrivate ? "opacity-80" : "",
       ].join(" ")}
       role="button"
@@ -138,7 +138,7 @@ export default function JobRow({
           {isBoosted ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
         </span>
       ) : null}
-      <div className="flex items-start gap-2 px-3 py-1.5 lg:gap-2.5 lg:py-2">
+      <div className="flex items-start gap-3 px-3.5 py-3 lg:gap-3.5 lg:px-4 lg:py-3.5">
         <div
           className={[
             "rounded-xl overflow-hidden bg-white border border-slate-200/70 p-0.5 flex-shrink-0 lg:rounded-2xl lg:p-1",

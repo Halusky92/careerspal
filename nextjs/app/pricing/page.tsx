@@ -12,6 +12,10 @@ const PricingPage = () => {
 
   const handleSelectPlan = (type: PlanType, price: number) => {
     writePostingItem("cp_selected_plan", postingOwnerKey(user?.id, profile?.email), JSON.stringify({ type, price }));
+    if (!profile?.email) {
+      router.push(`/auth?role=employer&from=${encodeURIComponent("/post-a-job")}`);
+      return;
+    }
     router.push("/post-a-job");
   };
 

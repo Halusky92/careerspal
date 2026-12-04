@@ -90,7 +90,7 @@ export default function CompaniesPage() {
           <CompaniesCount />
         </Suspense>
         <div className="mt-2 flex flex-nowrap items-center gap-2">
-          <Link href="/post-a-job" className="inline-flex h-8 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700">
+          <Link href="/pricing" className="inline-flex h-8 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700">
             Post a job
           </Link>
           <Link href="/jobs" className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700">

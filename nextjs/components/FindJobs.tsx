@@ -2,7 +2,6 @@
 
 
 import React, { startTransition, useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Job, UserSession } from '../types';
@@ -13,19 +12,17 @@ import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import JobRow from "./JobRow";
 import JobDetailPanel from "./JobDetailPanel";
-import PredictiveField from "./PredictiveField";
 import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
-import BoardStatsStrip from "./BoardStatsStrip";
-import CategoryChips from "./CategoryChips";
+import CatalogWindowBar from "./CatalogWindowBar";
+import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
 import { spreadCompanies } from "../lib/companySpread";
 import { displayJobTitle } from "../lib/displayTitle";
-import { relevanceLead } from "../lib/listingWindow";
-import SalaryRangeSlider from "./SalaryRangeSlider";
+import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { KNOWN_TOOL_LABELS } from "../lib/postingTools";
 import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
@@ -44,6 +41,7 @@ interface FindJobsProps {
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
   catalogActive?: number;
+  catalogPremium?: number | null;
   companyCount?: number;
   newThisWeek?: number;
   categoryTotals?: Record<string, number>;
@@ -152,6 +150,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardTotal,
   lockedJobs = [],
   catalogActive,
+  catalogPremium = null,
   companyCount = 0,
   newThisWeek = 0,
   categoryTotals,
@@ -187,6 +186,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [timezone, setTimezone] = useState<TzOption>("any");
   const [seniority, setSeniority] = useState<SeniorityOption>("any");
+  const [posted, setPosted] = useState<CompactFilterValue["posted"]>("any");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -316,6 +316,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     const urlTools = params.get("tools");
     const urlTz = params.get("tz");
     const urlSeniority = params.get("seniority");
+    const urlPosted = params.get("posted");
     const urlVerified = params.get("verified");
     const urlSaved = params.get("saved");
     const urlJobId = params.get("jobId");
@@ -337,6 +338,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setSelectedTools(parseCsvParam(urlTools).slice(0, 8));
     if (urlTz && (urlTz === "any" || urlTz === "eu" || urlTz === "us")) setTimezone(urlTz);
     if (urlSeniority && SENIORITY_OPTIONS.includes(urlSeniority as any)) setSeniority(urlSeniority as any);
+    if (urlPosted === "1" || urlPosted === "3" || urlPosted === "7") setPosted(urlPosted);
     setVerifiedOnly(urlVerified === "1");
     setShowSavedOnly(urlSaved === "1");
     let storedReturn: string | null = null;
@@ -467,6 +469,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setOrDelete("tools", urlTools.length > 0 ? urlTools.join(",") : null);
       setOrDelete("tz", timezone !== "any" ? timezone : null);
       setOrDelete("seniority", urlSeniority !== "any" ? urlSeniority : null);
+      setOrDelete("posted", posted !== "any" ? posted : null);
       setOrDelete("verified", verifiedOnly ? "1" : null);
       setOrDelete("saved", showSavedOnly ? "1" : null);
       const activeJobId = (isDesktop ? selectedJobId : expandedJobId) || initialJobIdRef.current;
@@ -494,6 +497,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     selectedTools,
     timezone,
     seniority,
+    posted,
     verifiedOnly,
     showSavedOnly,
     selectedJobId,
@@ -725,6 +729,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       tools: selectedTools,
       tz: timezone,
       seniority,
+      posted,
       verified: verifiedOnly,
       saved: showSavedOnly,
       savedIds: showSavedOnly ? Array.from(savedIds) : [],
@@ -741,6 +746,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       selectedTools,
       timezone,
       seniority,
+      posted,
       verifiedOnly,
       showSavedOnly,
       savedIds,
@@ -842,6 +848,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         tools: appliedPanel.tools,
         tz: timezone,
         seniority: appliedPanel.seniority,
+        posted,
         verified: verifiedOnly,
         saved: showSavedOnly,
         savedIds: showSavedOnly ? Array.from(savedIds) : [],
@@ -856,6 +863,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     employmentType,
     sortBy,
     timezone,
+    posted,
     verifiedOnly,
     showSavedOnly,
     savedIds,
@@ -893,6 +901,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const inferredSeniority = inferSeniority(j);
       const matchesSeniority =
         useSeniority === "any" ? true : inferredSeniority === useSeniority || inferredSeniority === "unknown";
+      const postedAt = shownPostedAtMs(j);
+      const postedDays = posted === "any" ? 0 : Number(posted);
+      const matchesPosted =
+        posted === "any" ||
+        (postedAt != null && Date.now() - postedAt >= 0 && Date.now() - postedAt < postedDays * 24 * 60 * 60 * 1000);
       const matchesVerified = !useVerified || Boolean(j.companyVerified);
 
       return (
@@ -907,6 +920,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         matchesTools &&
         matchesTz &&
         matchesSeniority &&
+        matchesPosted &&
         matchesVerified
       );
     });
@@ -960,6 +974,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     selectedTools,
     timezone,
     seniority,
+    posted,
     verifiedOnly,
     showSavedOnly,
     advancedOk,
@@ -1155,6 +1170,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setSelectedTools([]);
     setTimezone("any");
     setSeniority("any");
+    setPosted("any");
     setVerifiedOnly(false);
     setShowSavedOnly(false);
     setShowTitleSuggestions(false);
@@ -1186,11 +1202,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (selectedTools.length > 0) chips.push({ label: `Tools: ${selectedTools.join(", ")}`, onClear: () => setSelectedTools([]) });
       if (timezone !== "any") chips.push({ label: timezone === "eu" ? "EU-friendly" : "US-friendly", onClear: () => setTimezone("any") });
       if (seniority !== "any") chips.push({ label: `Seniority: ${seniority}`, onClear: () => setSeniority("any") });
+      if (posted !== "any") {
+        const postedLabel = posted === "1" ? "Today" : posted === "3" ? "Last 3 days" : "Last 7 days";
+        chips.push({ label: postedLabel, onClear: () => setPosted("any") });
+      }
       if (verifiedOnly) chips.push({ label: "Verified only", onClear: () => setVerifiedOnly(false) });
       if (showSavedOnly) chips.push({ label: 'Saved', onClear: () => setShowSavedOnly(false) });
       return chips;
     },
-    [query, locationQuery, category, workMode, employmentType, salaryMin, salaryMax, selectedTools, timezone, seniority, verifiedOnly, showSavedOnly],
+    [query, locationQuery, category, workMode, employmentType, salaryMin, salaryMax, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
   );
 
   const scrollToJob = (jobId: string, behavior: ScrollBehavior = "smooth") => {
@@ -1262,15 +1282,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setSelectedJobId(null);
       return;
     }
-    const fallbackId = featuredJobs[0]?.id || boardJobs[0]?.id;
-    if (!selectedJobId) {
-      if (fallbackId) setSelectedJobId(fallbackId);
-      return;
-    }
+    if (!selectedJobId) return;
     const stillVisible = filteredAndSorted.some((j) => j.id === selectedJobId);
-    if (!stillVisible && fallbackId) {
-      setSelectedJobId(fallbackId);
-    }
+    if (!stillVisible) setSelectedJobId(null);
   }, [filteredAndSorted, featuredJobs, boardJobs, isDesktop, selectedJobId]);
 
   const selectedJob = useMemo(
@@ -1460,475 +1474,53 @@ const FindJobs: React.FC<FindJobsProps> = ({
       : "Show jobs"
     : null;
 
-  const FilterContent = ({ variant }: { variant: "sidebar" | "sheet" }) => (
-    <div
-      ref={variant === "sidebar" ? filterScrollRef : undefined}
-      className={[
-        variant === "sidebar"
-          ? `sticky top-16 z-30 max-h-[calc(100vh-5rem)] ${openWwrDropdown ? "overflow-visible" : "overflow-y-auto"}`
-          : "",
-        "rounded-2xl border border-slate-200 bg-white shadow-sm",
-      ].join(" ")}
-    >
-      <div className="p-3">
-        <div className={["flex items-start justify-between gap-3", variant === "sheet" ? "hidden" : ""].join(" ")}>
-          <div className="text-sm font-semibold text-slate-900">Search jobs</div>
-          <button
-            type="button"
-            onClick={() =>
-              preserveFilterPosition(() => {
-                clearAllFilters();
-                setOpenWwrDropdown(null);
-              })
-            }
-            className="text-xs font-medium text-slate-500 hover:text-slate-900"
-          >
-            Clear
-          </button>
-        </div>
+  const compactValue: CompactFilterValue = {
+    query,
+    location: locationQuery,
+    category,
+    workMode,
+    seniority,
+    salaryMin,
+    salaryMax,
+    posted,
+  };
 
-        <div className="mt-2 space-y-2">
-          {/* Job Categories */}
-          <div className="relative" data-wwr-filter>
-            <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2">
-              <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h10" />
-              </svg>
-              Job category
-            </div>
-            <div className="relative mt-1">
-            <button
-              type="button"
-              onClick={() => setOpenWwrDropdown((prev) => (prev === "category" ? null : "category"))}
-              className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && category !== "All Roles" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
-            >
-              <span className={["block truncate", category !== "All Roles" ? "" : "text-slate-400"].join(" ")}>
-                {categorySummary || "Any category"}
-              </span>
-            </button>
-            {category !== "All Roles" ? clearField("Clear category", () => setCategory("All Roles")) : null}
-            </div>
-            {openWwrDropdown === "category" && (
-              <div className="absolute left-0 right-0 z-40 mt-2 rounded-xl border border-slate-200 bg-white shadow-lg">
-                <div className="py-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      preserveFilterPosition(() => {
-                        setCategory("All Roles");
-                        setOpenWwrDropdown(null);
-                      })
-                    }
-                    className={[
-                      "w-full flex items-center justify-between px-3 py-2 text-sm font-medium hover:bg-slate-50",
-                      category === "All Roles" ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900",
-                    ].join(" ")}
-                  >
-                    <span>All categories</span>
-                    <span className="text-xs text-slate-400">{facet.counts["All Roles"] || 0}</span>
-                  </button>
-                  {categoryOptions
-                    .filter((c) => (facet.counts[c] || 0) > 0 || selectedCategories.includes(c))
-                    .map((c) => {
-                      const active = selectedCategories.includes(c);
-                      return (
-                      <button
-                        key={c}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          preserveFilterPosition(() => {
-                            setCategory((prev) => {
-                              const next = new Set(boardCategorySlugs(prev));
-                              if (next.has(c)) next.delete(c);
-                              else next.add(c);
-                              return normalizeBoardCategory([...next].join(","));
-                            });
-                          })
-                        }
-                        className={[
-                          "w-full flex items-center justify-between gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-50",
-                          active ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900",
-                        ].join(" ")}
-                      >
-                        <span>{getCategoryHub(c)?.label || c}</span>
-                        <span className="flex items-center gap-2">
-                          <span className="text-xs text-slate-400">{facet.counts[c] || 0}</span>
-                          <span
-                            className={[
-                              "h-5 w-5 rounded border flex items-center justify-center text-xs",
-                              active ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white border-slate-200 text-transparent",
-                            ].join(" ")}
-                            aria-hidden="true"
-                          >
-                            ✓
-                          </span>
-                        </span>
-                      </button>
-                      );
-                    })}
-                  {!advancedOk
-                    ? categoryOptions
-                        .filter((c) => (categoryCounts[c] || 0) === 0 && (lockedCategoryCounts[c] || 0) > 0)
-                        .map((c) => (
-                          <Link
-                            key={c}
-                            href={boardAccess === "registered" ? "/upgrade" : "/auth?from=%2Fjobs"}
-                            className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-slate-400 hover:bg-slate-50"
-                          >
-                            <span>{getCategoryHub(c)?.label || c}</span>
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium">
-                              <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                                <rect x="5" y="11" width="14" height="9" rx="2" strokeWidth="2" />
-                                <path strokeLinecap="round" strokeWidth="2" d="M8 11V8a4 4 0 018 0v3" />
-                              </svg>
-                              Locked
-                            </span>
-                          </Link>
-                        ))
-                    : null}
-                </div>
-              </div>
-            )}
-          </div>
+  const applyCompact = (next: CompactFilterValue) => {
+    preserveFilterPosition(() => {
+      const nextCategory = normalizeBoardCategory(next.category);
+      setQuery(next.query);
+      setLocationQuery(next.location);
+      setCategory(nextCategory);
+      setWorkMode(next.workMode);
+      setSeniority(next.seniority);
+      setSalaryMin(next.salaryMin);
+      setSalaryMax(next.salaryMax);
+      setPosted(next.posted);
+      if (serverFiltered) {
+        setAppliedPanel((current) => ({
+          ...current,
+          location: next.location.trim(),
+          category: nextCategory,
+          workMode: next.workMode,
+          salaryMin: next.salaryMin,
+          salaryMax: next.salaryMax,
+          seniority: next.seniority,
+        }));
+      }
+    });
+  };
 
-          {/* Location */}
-          <div className="relative" data-wwr-filter>
-            <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2">
-              <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 21s7-4.35 7-11a7 7 0 10-14 0c0 6.65 7 11 7 11z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-              Location
-            </div>
-            <div className="relative mt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setOpenWwrDropdown((prev) => {
-                    const next = prev === "country" ? null : "country";
-                    if (next === "country") setWwrLocationQuery("");
-                    return next;
-                  })
-                }
-                className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && locationQuery.trim() ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
-              >
-                <span className={locationQuery.trim() ? "" : "text-slate-400"}>
-                  {locationQuery.trim() || "Any location"}
-                </span>
-              </button>
-              {locationQuery.trim() ? (
-                <button
-                  type="button"
-                  aria-label="Clear location"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    preserveFilterPosition(() => {
-                      setLocationQuery("");
-                      setWwrLocationQuery("");
-                      setOpenWwrDropdown(null);
-                    });
-                  }}
-                  className="cp-hitbox absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
-                    <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
-                </button>
-              ) : null}
-            </div>
-            {openWwrDropdown === "country" && (
-              <div className="absolute left-0 right-0 top-full z-30 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-                <div className="p-2 border-b border-slate-100">
-                  <input
-                    value={wwrLocationQuery}
-                    onChange={(e) => setWwrLocationQuery(e.target.value)}
-                    placeholder="City or country"
-                    className="w-full h-10 rounded-lg border border-slate-200 px-3 text-[16px] font-medium text-slate-900 outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-300 placeholder:text-slate-400"
-                  />
-                </div>
-                <div className="max-h-[9rem] overflow-y-auto overscroll-contain py-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      preserveFilterPosition(() => {
-                        setLocationQuery("");
-                        setWwrLocationQuery("");
-                        setOpenWwrDropdown(null);
-                      })
-                    }
-                    className={["w-full text-left px-3 py-2 text-sm font-medium hover:bg-slate-50", locationQuery.trim() ? "text-slate-500" : "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200"].join(" ")}
-                  >
-                    Any location
-                  </button>
-                  {facet.locations
-                    .filter((c) => c.toLowerCase().includes(wwrLocationQuery.trim().toLowerCase()))
-                    .map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() =>
-                          preserveFilterPosition(() => {
-                            setLocationQuery(c);
-                            setWwrLocationQuery("");
-                            setOpenWwrDropdown(null);
-                          })
-                        }
-                        className={[
-                          "w-full flex items-center justify-between px-3 py-2 text-sm font-medium hover:bg-slate-50",
-                          locationQuery === c ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900",
-                        ].join(" ")}
-                      >
-                        <span className={facet.locationDepth[c] === 2 ? "pl-6" : facet.locationDepth[c] === 1 ? "pl-3" : ""}>{c}</span>
-                        <span className="text-xs text-slate-400 tabular-nums">{facet.locationCounts[c] || 0}</span>
-                      </button>
-                    ))}
-                  {facet.locations.filter((c) => c.toLowerCase().includes(wwrLocationQuery.trim().toLowerCase())).length === 0 && (
-                    <div className="px-3 py-2 text-sm text-slate-500">No matching locations on the board.</div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 items-start gap-2">
-          <div className="relative min-w-0" data-wwr-filter>
-            <div className="text-[11px] font-medium text-slate-700">Work mode</div>
-            <div className="relative mt-1">
-            <button
-              type="button"
-              onClick={() => setOpenWwrDropdown((prev) => (prev === "work" ? null : "work"))}
-              className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && workMode !== "All" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
-            >
-              <span className={workMode === "All" ? "text-slate-400" : ""}>
-                {workMode === "All" ? "Any" : workMode}
-              </span>
-            </button>
-            {workMode !== "All" ? clearField("Clear work mode", () => setWorkMode("All")) : null}
-            </div>
-            {openWwrDropdown === "work" && (
-              <div className="absolute z-30 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-                <div className="py-1">
-                  {workModes
-                    .filter((mode) => {
-                      if (mode === "All" || mode === workMode) return true;
-                      return facet.workCounts[mode] > 0;
-                    })
-                    .map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() =>
-                        preserveFilterPosition(() => {
-                          setWorkMode(mode);
-                          setOpenWwrDropdown(null);
-                        })
-                      }
-                      className={[
-                        "w-full flex items-center justify-between px-3 py-2 text-sm font-medium hover:bg-slate-50",
-                        workMode === mode ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : mode === "All" ? "text-slate-500" : "text-slate-900",
-                      ].join(" ")}
-                    >
-                      <span>{mode === "All" ? "Any" : mode}</span>
-                      {mode !== "All" ? <span className="text-xs text-slate-400 tabular-nums">{facet.workCounts[mode] || 0}</span> : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="relative min-w-0" data-wwr-filter>
-            <div className="text-[11px] font-medium text-slate-700">Seniority</div>
-            <div className="relative mt-1">
-              <button
-                type="button"
-                onClick={() => setOpenWwrDropdown((prev) => (prev === "seniority" ? null : "seniority"))}
-                className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && seniority !== "any" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
-              >
-                <span className={seniority === "any" ? "text-slate-400" : ""}>
-                  {seniority === "any" ? "Any" : seniority[0].toUpperCase() + seniority.slice(1)}
-                </span>
-              </button>
-              {seniority !== "any" ? clearField("Clear seniority", () => setSeniority("any")) : null}
-            </div>
-            {openWwrDropdown === "seniority" && (
-              <div className="absolute z-30 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-                <div className="py-1">
-                  <button
-                    type="button"
-                    onClick={() => preserveFilterPosition(() => { setSeniority("any"); setOpenWwrDropdown(null); })}
-                    className={["flex w-full items-center px-3 py-2 text-sm font-medium hover:bg-slate-50", seniority === "any" ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-500"].join(" ")}
-                  >
-                    Any
-                  </button>
-                  {(["junior", "mid", "senior", "lead"] as const)
-                    .filter((level) => level === seniority || (facet.seniority[level] || 0) > 0)
-                    .map((level) => (
-                      <button
-                        key={level}
-                        type="button"
-                        onClick={() => preserveFilterPosition(() => { setSeniority(level); setOpenWwrDropdown(null); })}
-                        className={["flex w-full items-center justify-between px-3 py-2 text-sm font-medium hover:bg-slate-50", seniority === level ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-900"].join(" ")}
-                      >
-                        <span>{level[0].toUpperCase() + level.slice(1)}</span>
-                        <span className="text-xs text-slate-400 tabular-nums">{facet.seniority[level] || 0}</span>
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
-          </div>
-          </div>
-
-          {advancedOk ? (
-          <>
-          <SalaryRangeSlider
-            min={salaryMin}
-            max={salaryMax}
-            count={serverFiltered ? facet.salaryInRange : undefined}
-            onChange={(nextMin, nextMax) => {
-              setSalaryMin(nextMin);
-              setSalaryMax(nextMax);
-            }}
-            marked={variant === "sheet" && (salaryMin > 0 || salaryMax > 0)}
-            onClear={
-              salaryMin > 0 || salaryMax > 0
-                ? () =>
-                    preserveFilterPosition(() => {
-                      setSalaryMin(0);
-                      setSalaryMax(0);
-                    })
-                : undefined
-            }
-          />
-
-          {/* Skills */}
-          <div className="relative" data-wwr-filter>
-            <div className="text-[11px] font-medium text-slate-700 flex items-center gap-2">
-              <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-7 4h8m2 5H6a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v14a2 2 0 01-2 2z" />
-              </svg>
-              Tools
-            </div>
-            <div className="relative mt-1">
-            <button
-              type="button"
-              onClick={() => setOpenWwrDropdown((prev) => (prev === "skills" ? null : "skills"))}
-              className={["cp-field w-full h-9 rounded-xl bg-white pl-3 pr-8 text-left text-sm font-medium text-slate-900", variant === "sheet" && selectedTools.length > 0 ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
-            >
-              <span className={skillsSummary ? "" : "text-slate-400"}>
-                {skillsSummary || "Any tool"}
-              </span>
-            </button>
-            {selectedTools.length > 0 ? clearField("Clear tools", () => setSelectedTools([])) : null}
-            </div>
-            {openWwrDropdown === "skills" && (
-              <div className="absolute left-0 right-0 bottom-full z-30 mb-1 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-                <div className="p-2 border-b border-slate-100">
-                  <input
-                    value={wwrSkillQuery}
-                    onChange={(e) => setWwrSkillQuery(e.target.value)}
-                    placeholder="Search tools..."
-                    className="w-full h-10 rounded-lg border border-slate-200 px-3 text-[16px] font-medium text-slate-900 outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-300 placeholder:text-slate-400"
-                  />
-                </div>
-                <div className="max-h-[9rem] overflow-y-auto overscroll-contain py-1">
-                  {skillOptions.filter((t) => t.toLowerCase().includes(wwrSkillQuery.trim().toLowerCase())).length === 0 && (
-                    <div className="px-3 py-2 text-sm text-slate-500">No matching tools on the board.</div>
-                  )}
-                  {skillOptions.filter((t) => t.toLowerCase().includes(wwrSkillQuery.trim().toLowerCase())).map((tool) => {
-                    const active = selectedTools.includes(tool);
-                    return (
-                      <button
-                        key={tool}
-                        type="button"
-                        onClick={() =>
-                          preserveFilterPosition(() => {
-                            setSelectedTools((prev) =>
-                              prev.includes(tool) ? prev.filter((x) => x !== tool) : [...prev, tool],
-                            );
-                          })
-                        }
-                        className={["w-full flex items-center justify-between gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-50", active ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : ""].join(" ")}
-                      >
-                        <span className="text-slate-900">{tool}</span>
-                        <span className="flex items-center gap-2">
-                          <span className="text-xs text-slate-400 tabular-nums">{facet.toolCounts[tool] || 0}</span>
-                          <span
-                            className={[
-                              "h-5 w-5 rounded border flex items-center justify-center text-xs",
-                              active ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white border-slate-200 text-transparent",
-                            ].join(" ")}
-                            aria-hidden="true"
-                          >
-                            ✓
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-          </>
-          ) : null}
-
-          {variant !== "sheet" && activeFilterChips.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {activeFilterChips.map((chip, index) => (
-                <button
-                  key={`${chip.label}-${index}`}
-                  type="button"
-                  onClick={() => preserveFilterPosition(chip.onClear)}
-                  className="cp-hit relative inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
-                >
-                  {chip.label}
-                  <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
-                    <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {variant === "sheet" ? (
-            <div>
-              <div className="text-[11px] font-medium text-slate-700">Sort</div>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className={["cp-field mt-2 w-full h-10 rounded-xl bg-white px-3 text-sm font-medium text-slate-900 outline-none", sortBy !== "relevant" ? "border-indigo-500 shadow-[0_0_0_3px_rgba(79,70,229,0.14)]" : ""].join(" ")}
-              >
-                <option value="relevant">Most relevant</option>
-                <option value="newest">Newest</option>
-                <option value="salary">Highest salary</option>
-              </select>
-            </div>
-          ) : null}
-
-          {variant !== "sheet" && serverFiltered && panelShowJobsLabel ? (
-            <button
-              type="button"
-              onClick={applyPanelFilters}
-              disabled={applyingPanel}
-              aria-busy={applyingPanel}
-              className={[
-                "h-10 w-full rounded-xl px-4 text-sm font-semibold text-white transition-colors",
-                "bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800",
-                applyingPanel ? "cursor-wait opacity-80" : "",
-                panelDraftDirty ? "ring-2 ring-indigo-300 ring-offset-1" : "",
-              ].join(" ")}
-            >
-              {applyingPanel ? "Updating…" : panelShowJobsLabel}
-            </button>
-          ) : null}
-
-        </div>
-      </div>
-    </div>
+  const FilterContent = (_props: { variant: "sidebar" | "sheet" }) => (
+    <CompactBoardFilters
+      value={compactValue}
+      onChange={applyCompact}
+      locations={facet.locations}
+      locationDepth={facet.locationDepth}
+      categoryCounts={facet.counts}
+      workCounts={facet.workCounts}
+      seniorityCounts={facet.seniority}
+      onClear={clearAllFilters}
+    />
   );
 
   const matchingCount = filteredAndSorted.length;
@@ -1947,164 +1539,45 @@ const FindJobs: React.FC<FindJobsProps> = ({
     .join(" · ");
 
   return (
-    <div className="overflow-x-clip bg-[#F8F9FD]">
-      <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6 sm:py-3">
-        <div className="mb-3">
-          <BoardStatsStrip
-            active={stripActive}
-            companies={companyCount}
-            newThisWeek={newThisWeek}
-            access={boardAccess || "guest"}
-            onPremiumClick={() => trackFunnel("premium_click", { from: "board_strip" })}
-            alertHref={alertsHref}
-          />
-        </div>
-        <div className="lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4">
-        <aside className="hidden lg:col-span-3 lg:block lg:self-stretch">
-          {isDesktop ? FilterContent({ variant: "sidebar" }) : null}
+    <div className="overflow-x-clip bg-[#E4E1EE]">
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
+          {FilterContent({ variant: "sidebar" })}
         </aside>
-        <div className="lg:col-span-9 lg:grid lg:grid-cols-9 lg:items-start lg:gap-4">
-        <div className="lg:col-span-9">
-          <div className="cp-search rounded-xl px-3 sm:px-4 py-2">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_auto] lg:items-end lg:gap-3">
-              <div ref={titleRef} className="relative">
-                  <label className="text-[10px] font-medium text-slate-500">
-                    Search
-                  </label>
-                  <div className="relative mt-1">
-                    <PredictiveField
-                      value={query}
-                      onChange={setQuery}
-                      localItems={localSearchItems}
-                      placeholder="Role, company, tool…"
-                      ariaLabel="Role, company, tool…"
-                      inputClassName="cp-field w-full h-10 rounded-lg px-3 pr-9 text-[16px] sm:text-sm text-slate-900 outline-none bg-white"
-                    />
-                    {query && (
-                      <button
-                        type="button"
-                        onClick={() => setQuery("")}
-                        className="cp-hitbox absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-slate-500 hover:text-slate-900"
-                        aria-label="Clear search"
-                      >
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="hidden lg:block">
-                  <label className="text-[10px] font-medium text-slate-500">
-                    Sort
-                  </label>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                    className="cp-field mt-1 w-full h-10 rounded-lg bg-white px-3 text-sm text-slate-800 outline-none"
-                  >
-                    <option value="relevant">Most relevant</option>
-                    <option value="newest">Newest</option>
-                    <option value="salary">Highest salary</option>
-                  </select>
-                </div>
-
-              <div>
-                <label className="hidden lg:block text-[10px] font-medium text-slate-500">&nbsp;</label>
-                <div className="mt-1 flex items-center gap-2">
-                  {canUseSaved && (
-                    <button
-                      onClick={() => setShowSavedOnly((prev) => !prev)}
-                      disabled={savedCount === 0}
-                      aria-pressed={showSavedOnly}
-                      className={`hidden lg:inline-flex h-10 px-3 items-center justify-center whitespace-nowrap rounded-lg border text-sm font-medium leading-none transition-colors ${
-                        showSavedOnly
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-white text-slate-600 border-slate-300 hover:border-indigo-200 hover:text-indigo-700"
-                      } ${savedCount === 0 ? "opacity-50 cursor-not-allowed" : ""}`}
-                    >
-                      {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
-                    </button>
-                  )}
-                  <button
-                    onClick={clearAllFilters}
-                    className="hidden lg:inline-flex h-10 px-3 items-center justify-center rounded-lg border border-slate-300 bg-white text-sm font-medium leading-none text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
-                  >
-                    Reset
-                  </button>
-                  {activeFilterChips.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={clearAllFilters}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700 lg:hidden"
-                    >
-                      Clear
-                    </button>
-                  ) : null}
-                  <button
-                    onClick={() => setIsFilterOpen(true)}
-                    className="lg:hidden inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-black"
-                  >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M7 12h10M10 18h4" />
-                    </svg>
-                    Filters
-                    {activeFilterChips.length > 0 ? (
-                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-semibold text-slate-900">
-                        {activeFilterChips.length}
-                      </span>
-                    ) : null}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-2">
-              <CategoryChips
-                active={category === "All Roles" ? "all" : category}
-                align="start"
-                onSelect={(slug) => {
-                  const next = slug === "all" ? "All Roles" : slug;
-                  if (next === category) return;
-                  preserveFilterPosition(() => {
-                    setCategory(next);
-                    setOpenWwrDropdown(null);
-                  });
-                }}
-              />
-              {activeSummary || hiddenSentences ? (
-              <div className="mt-2 min-w-0">
-                {activeSummary ? <p className="truncate text-[12px] text-slate-500 lg:hidden">{activeSummary}</p> : null}
-                {hiddenSentences ? (
-                  <p className="mt-0.5 hidden text-[12px] font-medium leading-5 text-slate-500 lg:block">
-                    {hiddenSentences.free ? (
-                      <Link
-                        href="/auth?from=%2Fjobs"
-                        onClick={() => trackFunnel("signup_started", { from: "hidden_jobs" })}
-                        className="hover:text-indigo-700"
-                      >
-                        {hiddenSentences.free}
-                      </Link>
-                    ) : null}
-                    {hiddenSentences.free ? " " : null}
-                    <Link
-                      href={boardAccess === "guest" ? "/auth?from=%2Fupgrade" : "/upgrade"}
-                      onClick={() => trackFunnel("premium_click", { from: "hidden_jobs" })}
-                      className="hover:text-indigo-700"
-                    >
-                      {hiddenSentences.premium}
-                    </Link>
-                  </p>
-                ) : null}
-              </div>
+        <div className="min-w-0">
+          <CatalogWindowBar visible={typeof catalogActive === "number" ? catalogActive : null} premium={catalogPremium} />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
+            <div className="flex items-center gap-2">
+              <label className="sr-only" htmlFor="board-sort">Sort</label>
+              <select
+                id="board-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
+                className="h-9 rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-2 text-sm text-slate-800"
+              >
+                <option value="relevant">Most relevant</option>
+                <option value="newest">Newest</option>
+                <option value="salary">Highest salary</option>
+              </select>
+              {canUseSaved ? (
+                <button
+                  type="button"
+                  onClick={() => setShowSavedOnly((prev) => !prev)}
+                  disabled={savedCount === 0}
+                  aria-pressed={showSavedOnly}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-indigo-600 bg-indigo-600 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-indigo-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                >
+                  {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
+                </button>
               ) : null}
             </div>
-
           </div>
-        </div>
+          {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
 
-          <div className="mt-2 space-y-2 lg:col-span-5 lg:mt-0 lg:space-y-3 [overflow-anchor:none]">
+          <div className="cp-job-stack mt-3 [overflow-anchor:none]">
+
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
@@ -2116,6 +1589,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         rowRefs.current[job.id] = el;
                       }}
                       data-job-id={job.id}
+                      className="cp-job-slot"
                     >
                       <JobRow
                         job={job}
@@ -2168,6 +1642,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     rowRefs.current[job.id] = el;
                   }}
                   data-job-id={job.id}
+                  className="cp-job-slot"
                 >
                   <JobRow
                     job={job}
@@ -2323,7 +1798,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             )}
           </div>
 
-          <aside className="hidden lg:col-span-4 lg:block lg:self-stretch">
+          <aside className={selectedJob ? "mt-4 hidden lg:block" : "hidden"}>
             <JobDetailPanel
               job={selectedJob}
               allJobs={filteredAndSorted}
@@ -2338,118 +1813,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </div>
       </div>
 
-      {showMobileFilterBar ? (
-        <div className="fixed inset-x-0 top-14 z-40 border-b border-slate-200 bg-[#F8F9FD] px-4 py-2 lg:hidden">
-          <div className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-800">{activeSummary || "Browse jobs"}</p>
-            {activeFilterChips.length > 0 ? (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700"
-              >
-                Clear
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setIsFilterOpen(true)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white"
-            >
-              Filters
-              {activeFilterChips.length > 0 ? (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-semibold text-slate-900">
-                  {activeFilterChips.length}
-                </span>
-              ) : null}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {isFilterOpen && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              className="fixed inset-x-0 z-[120] flex items-start justify-center px-3"
-              style={{
-                top: filterFrame?.top ?? 0,
-                height: filterFrame?.height ?? "100svh",
-                paddingTop: "max(8px, env(safe-area-inset-top))",
-                paddingBottom: "max(8px, env(safe-area-inset-bottom))",
-              }}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Filters"
-              onClick={() => setIsFilterOpen(false)}
-            >
-              <div className="absolute inset-0 bg-slate-900/40" />
-              <div
-                className="relative flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#F8F9FD] shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
-                  <div>
-                    <div className="text-sm font-semibold leading-5 text-slate-900">Filters</div>
-                    {activeSummary ? <div className="mt-0.5 text-xs text-slate-500">{activeSummary}</div> : null}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsFilterOpen(false)}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
-                    aria-label="Close filters"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-                <div data-filter-scroll className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-                  {FilterContent({ variant: "sheet" })}
-                </div>
-                <div className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-[#F8F9FD] px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearAllFilters();
-                      setOpenWwrDropdown(null);
-                    }}
-                    disabled={activeFilterChips.length === 0}
-                    className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:border-slate-400 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
-                  >
-                    Clear all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (serverFiltered) {
-                        applyPanelFilters();
-                        return;
-                      }
-                      setOpenWwrDropdown(null);
-                      setIsFilterOpen(false);
-                    }}
-                    disabled={serverFiltered ? applyingPanel : false}
-                    aria-busy={serverFiltered ? applyingPanel : undefined}
-                    className={[
-                      "h-11 min-w-0 flex-1 rounded-lg text-sm font-semibold text-white transition-colors",
-                      serverFiltered
-                        ? "bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800"
-                        : "bg-slate-900 hover:bg-black",
-                      serverFiltered && applyingPanel ? "cursor-wait opacity-80" : "",
-                    ].join(" ")}
-                  >
-                    {serverFiltered && panelShowJobsLabel
-                      ? applyingPanel
-                        ? "Updating…"
-                        : panelShowJobsLabel
-                      : showRolesLabel}
-                  </button>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
     </div>
   );
 };

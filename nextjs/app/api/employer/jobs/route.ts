@@ -6,7 +6,6 @@ import {
   EMPLOYER_JOB_SELECT,
   EMPLOYER_JOB_SELECT_FALLBACK,
   EMPLOYER_STATUSES,
-  getFoundingStatus,
   requireEmployer,
   resolveEmployerCompany,
 } from "../../../../lib/employer";
@@ -149,14 +148,10 @@ export const POST = async (request: Request) => {
   if (wantsAdminTest && !canUseAdminTestPlan({ role: auth.role, email: auth.email })) {
     return NextResponse.json({ error: "The $1 test plan is for admins." }, { status: 403 });
   }
-  const founding =
-    requestedType === "Standard" && !wantsAdminTest
-      ? await getFoundingStatus(auth.profileId, { email: auth.email, companyName: body.company || null })
-      : null;
   const storedPlan = resolveStoredEmployerPlan({
     requestedType,
     adminTest: wantsAdminTest,
-    startPack: Boolean(founding?.eligible),
+    startPack: false,
   });
   if ("error" in storedPlan) {
     return NextResponse.json({ error: storedPlan.error }, { status: 400 });

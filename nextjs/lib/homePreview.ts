@@ -31,7 +31,7 @@ export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) 
   const restRanked = spreadCompanies(live.filter((job) => !featuredIds.has(job.id)));
   const fresh = restRanked.filter((job) => !featuredKeys.has(companySpreadKey(job)));
   const again = restRanked.filter((job) => featuredKeys.has(companySpreadKey(job)));
-  const rest = [...fresh, ...again].slice(0, Math.max(0, 4 - featured.length));
+  const rest = [...fresh, ...again].slice(0, Math.max(0, 10 - featured.length));
   return [...featured, ...rest];
 }
 

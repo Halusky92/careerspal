@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
@@ -9,7 +8,6 @@ import { isOnNicheJob } from "../lib/nicheScope";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import { isPriorityListing } from "../lib/listingWindow";
 import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, type HomeSync } from "../lib/homeBoardSync";
-import FeaturedBoardZone from "../components/FeaturedBoardZone";
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
@@ -17,16 +15,29 @@ import { trackFunnel } from "../lib/funnelTrack";
 import { homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
-import EmailAlertBar from "../components/EmailAlertBar";
+import CatalogWindowBar from "../components/CatalogWindowBar";
+import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
+import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
 
-const HomeLiveTotalContext = createContext<(counts: { roles: number; companies: number }) => void>(() => {});
+const EMPTY_HOME_FILTERS: CompactFilterValue = {
+  query: "",
+  location: "",
+  category: "All Roles",
+  workMode: "All",
+  seniority: "any",
+  salaryMin: 0,
+  salaryMax: 0,
+  posted: "any",
+};
 
-export function PublishHomeLiveTotal({ total, companies }: { total: number; companies: number }) {
+const HomeLiveTotalContext = createContext<(counts: { roles: number; companies: number; premium?: number }) => void>(() => {});
+
+export function PublishHomeLiveTotal({ total, companies, premium }: { total: number; companies: number; premium?: number }) {
   const publish = useContext(HomeLiveTotalContext);
   useEffect(() => {
-    publish({ roles: total, companies });
-  }, [publish, total, companies]);
+    publish({ roles: total, companies, premium });
+  }, [publish, total, companies, premium]);
   return null;
 }
 
@@ -76,13 +87,27 @@ export default function HomeClient({
   const [liveTotal, setLiveTotal] = useState<number | null>(
     typeof initialLiveTotal === "number" && Number.isFinite(initialLiveTotal) ? initialLiveTotal : null,
   );
-  const [companyTotal, setCompanyTotal] = useState<number | null>(null);
+  const [premiumTotal, setPremiumTotal] = useState<number | null>(null);
+  const [filters, setFilters] = useState<CompactFilterValue>(EMPTY_HOME_FILTERS);
+  const [filteredJobs, setFilteredJobs] = useState<Job[] | null>(null);
+  const [filterFacets, setFilterFacets] = useState<BoardFacets | null>(null);
+  const [filterLoading, setFilterLoading] = useState(false);
   const publishCounts = useMemo(
-    () => (counts: { roles: number; companies: number }) => {
+    () => (counts: { roles: number; companies: number; premium?: number }) => {
       setLiveTotal(counts.roles);
-      setCompanyTotal(counts.companies);
+      if (typeof counts.premium === "number" && Number.isFinite(counts.premium)) setPremiumTotal(counts.premium);
     },
     [],
+  );
+  const filtersActive = Boolean(
+    filters.query.trim() ||
+      filters.location.trim() ||
+      (filters.category && filters.category !== "All Roles") ||
+      filters.workMode !== "All" ||
+      filters.seniority !== "any" ||
+      filters.salaryMin > 0 ||
+      filters.salaryMax > 0 ||
+      filters.posted !== "any",
   );
   const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
   const syncRef = useRef<HomeSync>({ tier: null, request: 0 });
@@ -172,18 +197,55 @@ export default function HomeClient({
       ),
     [jobs, tier],
   );
-  const featuredPreview = useMemo(() => {
-    const take = tier === "paid" ? 3 : Math.min(3, liveJobs.length);
-    return sortFeaturedJobs(liveJobs.filter(isPaidFeaturedListing)).slice(0, take);
-  }, [liveJobs, tier]);
-  const previewJobs = useMemo(() => {
-    const rest = liveJobs.filter((job) => !isPaidFeaturedListing(job));
-    const take = 4;
-    const room = Math.max(0, take - featuredPreview.length);
-    return rest.slice(0, room);
-  }, [liveJobs, featuredPreview.length]);
+  useEffect(() => {
+    if (authLoading) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const boardFilters = {
+        ...EMPTY_BOARD_FILTERS,
+        query: filters.query,
+        location: filters.location.trim(),
+        category: filters.category || "All Roles",
+        workMode: filters.workMode,
+        seniority: filters.seniority,
+        salaryMin: filters.salaryMin,
+        salaryMax: filters.salaryMax,
+        posted: filters.posted,
+      };
+      const qs = boardQueryString(boardFilters, 0, filtersActive ? 12 : 1);
+      try {
+        if (filtersActive) setFilterLoading(true);
+        const response =
+          tier === "guest"
+            ? await fetch(`/api/jobs?${qs}`, { signal: controller.signal, credentials: "omit", cache: "no-store" })
+            : await authFetch(`/api/jobs?${qs}`, { signal: controller.signal }, accessToken);
+        if (!response.ok) return;
+        const data = (await response.json()) as { jobs?: Job[]; facets?: BoardFacets };
+        if (data.facets) setFilterFacets(data.facets);
+        if (filtersActive) setFilteredJobs(Array.isArray(data.jobs) ? data.jobs : []);
+        else setFilteredJobs(null);
+      } catch {
+        // A newer filter owns the list.
+      } finally {
+        if (!controller.signal.aborted) setFilterLoading(false);
+      }
+    }, filtersActive ? 280 : 0);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [accessToken, authLoading, filters, filtersActive, tier]);
 
-  const hasJobs = liveJobs.length > 0;
+  const shownJobs = useMemo(() => {
+    const source = filteredJobs ?? liveJobs;
+    const featured = sortFeaturedJobs(source.filter(isPaidFeaturedListing));
+    const featuredIds = new Set(featured.map((job) => job.id));
+    const rest = source.filter((job) => !featuredIds.has(job.id));
+    const merged = [...featured, ...rest];
+    return filteredJobs ? merged : merged.slice(0, 12);
+  }, [filteredJobs, liveJobs]);
+
+  const hasJobs = shownJobs.length > 0;
   const plan = homePlan(authLoading, Boolean(accessToken), profile, tier);
 
   const handleToggleSave = (jobId: string) => {
@@ -214,88 +276,96 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
-        <EmailAlertBar
-          href="/alerts"
-          audience={tier === "paid" ? "premium" : tier === "registered" ? "account" : "guest"}
-        />
-        <div className="mb-3 mt-4">
-          <h2 className="text-sm font-semibold text-slate-900">
-            {liveTotal == null
-              ? "A few live roles"
-              : `${liveTotal} ${liveTotal === 1 ? "role" : "roles"}${
-                  companyTotal ? ` · ${companyTotal} ${companyTotal === 1 ? "company" : "companies"}` : ""
-                }`}
-          </h2>
-          {plan && plan !== "premium" ? (
-            <p className="mt-0.5 text-xs text-slate-500">
-              A new role is on Premium for its first 24 hours, then on this list.{" "}
-              <Link href="/upgrade" className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900">
-                See Premium
-              </Link>
-            </p>
-          ) : null}
-        </div>
-
-        {jobsLoading && (
-          <div className="space-y-2">
-            <div className="h-14 rounded-xl bg-slate-100" />
-            <div className="h-14 rounded-xl bg-slate-100" />
-            <div className="h-14 rounded-xl bg-slate-100" />
-          </div>
-        )}
-
-        {!jobsLoading && !hasJobs && (
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center">
-            <p className="text-sm font-medium text-slate-900">No live roles right now.</p>
-            <p className="mt-1 text-sm text-slate-500">Get an email when a new one is published.</p>
-            <button
-              type="button"
-              onClick={() => router.push("/alerts")}
-              className="mt-4 h-10 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium"
-            >
-              Get alerts
-            </button>
-          </div>
-        )}
-
-        {!jobsLoading && hasJobs && (
-          <div className="space-y-3">
-            <FeaturedBoardZone count={featuredPreview.length}>
-              {featuredPreview.map((job) => (
-                <HomePreviewCard
-                  key={job.id}
-                  job={job}
-                  isSaved={savedJobIds.includes(job.id)}
-                  onToggleSave={() => handleToggleSave(job.id)}
-                />
-              ))}
-            </FeaturedBoardZone>
-            {previewJobs.length > 0 && (
-              <div className="space-y-2">
-                {featuredPreview.length > 0 && (
-                  <p className="px-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">Latest roles</p>
+      <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
+        <CatalogWindowBar visible={liveTotal} premium={premiumTotal} />
+        {plan !== "premium" ? (
+          <p className="mt-2 text-xs text-slate-600">A new role is on Premium for its first 24 hours, then on this list.</p>
+        ) : null}
+        <div className="mt-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+          <CompactBoardFilters
+            value={filters}
+            onChange={setFilters}
+            locations={filterFacets?.locations || []}
+            locationDepth={filterFacets?.locationDepth}
+            categoryCounts={filterFacets?.categories}
+            workCounts={filterFacets?.work}
+            seniorityCounts={filterFacets?.seniority}
+            onClear={() => setFilters(EMPTY_HOME_FILTERS)}
+          />
+          <div className="mt-4 min-w-0 lg:mt-0">
+            <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
+            {jobsLoading || filterLoading ? (
+              <div className="cp-job-stack mt-3">
+                <div className="h-16 rounded-md bg-white/70" />
+                <div className="h-16 rounded-md bg-white/70" />
+                <div className="h-16 rounded-md bg-white/70" />
+              </div>
+            ) : null}
+            {!jobsLoading && !filterLoading && !hasJobs ? (
+              <div className="mt-3 rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
+                <p className="text-sm font-medium text-slate-900">
+                  {filtersActive ? "No roles match these filters." : "No live roles right now."}
+                </p>
+                {filtersActive ? (
+                  <button
+                    type="button"
+                    onClick={() => setFilters(EMPTY_HOME_FILTERS)}
+                    className="mt-4 h-10 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white"
+                  >
+                    Clear filters
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => router.push("/alerts")}
+                    className="mt-4 h-10 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white"
+                  >
+                    Get alerts
+                  </button>
                 )}
-                {previewJobs.map((job) => (
-                  <HomePreviewCard
-                  key={job.id}
-                  job={job}
-                  isSaved={savedJobIds.includes(job.id)}
-                  onToggleSave={() => handleToggleSave(job.id)}
-                />
+              </div>
+            ) : null}
+            {!jobsLoading && !filterLoading && hasJobs ? (
+              <div className="cp-job-stack mt-3">
+                {shownJobs.map((job) => (
+                  <div key={job.id} className="cp-job-slot">
+                    <HomePreviewCard
+                      job={job}
+                      isSaved={savedJobIds.includes(job.id)}
+                      onToggleSave={() => handleToggleSave(job.id)}
+                    />
+                  </div>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
-        )}
+        </div>
 
         <div className="mt-5 flex justify-center">
           <button
             type="button"
-            onClick={() => router.push("/jobs")}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+            onClick={() => {
+              const params = new URLSearchParams(
+                boardQueryString({
+                  ...EMPTY_BOARD_FILTERS,
+                  query: filters.query,
+                  location: filters.location.trim(),
+                  category: filters.category || "All Roles",
+                  workMode: filters.workMode,
+                  seniority: filters.seniority,
+                  salaryMin: filters.salaryMin,
+                  salaryMax: filters.salaryMax,
+                  posted: filters.posted,
+                }),
+              );
+              params.delete("limit");
+              params.delete("skip");
+              const qs = params.toString();
+              router.push(qs ? `/jobs?${qs}` : "/jobs");
+            }}
+            className="inline-flex h-11 items-center gap-2 rounded-md bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
           >
-            {homeSeeAllLabel(hasJobs, liveTotal)}
+            {homeSeeAllLabel(hasJobs || !filtersActive, liveTotal)}
             <span aria-hidden="true">→</span>
           </button>
         </div>

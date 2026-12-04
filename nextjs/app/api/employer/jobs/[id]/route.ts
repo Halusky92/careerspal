@@ -5,7 +5,6 @@ import {
   EMPLOYER_JOB_SELECT,
   EMPLOYER_JOB_SELECT_FALLBACK,
   EMPLOYER_STATUSES,
-  getFoundingStatus,
   loadEmployerOwnedJob,
   requireEmployer,
   resolveEmployerCompany,
@@ -88,12 +87,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const updateData: Record<string, unknown> = {};
   const requestedPlan = body.planType || body.plan?.type;
   if (requestedPlan && unpaidPlanCanChange(current, owned.job.stripe_payment_status)) {
-    const founding = requestedPlan === "Standard"
-      ? await getFoundingStatus(auth.profileId, { email: auth.email, companyName: body.company || owned.job.company_description || null })
-      : null;
     const storedPlan = resolveStoredEmployerPlan({
       requestedType: requestedPlan,
-      startPack: Boolean(founding?.eligible),
+      startPack: false,
     });
     if ("error" in storedPlan) {
       return NextResponse.json({ error: storedPlan.error }, { status: 400 });

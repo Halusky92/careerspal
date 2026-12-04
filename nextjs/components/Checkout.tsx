@@ -390,7 +390,7 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
                     <div>
                        <p className="font-semibold text-white">{jobData?.title || "New Listing"}</p>
                        <p className="text-[10px] text-slate-300 font-medium uppercase tracking-wide">
-                         {price === 0 ? "Start pack · Standard" : `${planName} · 30-day listing · USD`}
+                         {`${planName} · 30-day listing · USD`}
                        </p>
                     </div>
                     <span className="font-semibold">{formatPrice(price)}</span>

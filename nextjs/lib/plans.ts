@@ -9,7 +9,6 @@ export const PLAN_PRICES = {
 export const formatUsd = (amount: number) => `$${amount}`;
 
 export const PLAN_PRICE_LINE =
-  `First Standard listing per company and account is free, then Standard ${formatUsd(PLAN_PRICES.standard)} / Featured Pro ${formatUsd(PLAN_PRICES.pro)}.`;
+  `Standard ${formatUsd(PLAN_PRICES.standard)} / Featured Pro ${formatUsd(PLAN_PRICES.pro)} / Elite ${formatUsd(PLAN_PRICES.elite)}, each for 30 days.`;
 
-export const PLAN_PRICE_SHORT =
-  `Start pack: 1 free Standard listing per company and account, then ${formatUsd(PLAN_PRICES.standard)} / ${formatUsd(PLAN_PRICES.pro)}.`;
+export const PLAN_PRICE_SHORT = PLAN_PRICE_LINE;
