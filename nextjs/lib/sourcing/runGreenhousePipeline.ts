@@ -5,7 +5,9 @@ import {
   ingestGreenhouseRawJobs,
   normalizeGreenhouseRawJobsToCandidates,
 } from "./pipeline/greenhouseSteps";
-import { ingestAshbyRawJobs, ingestLeverRawJobs } from "./pipeline/atsIngest";
+import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs } from "./pipeline/atsIngest";
+import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
+import { ensureSeedSourcingBoards } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
 import { closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
@@ -44,7 +46,7 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
   const { data: sources, error } = await supabaseAdmin
     .from("sourcing_sources")
     .select("id,source_type,validation_state,enabled")
-    .in("source_type", ["greenhouse", "ashby", "lever"])
+    .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
     .eq("validation_state", "allowed")
     .eq("enabled", true)
     .order("created_at", { ascending: false });
@@ -82,7 +84,7 @@ async function pickSalarySource(): Promise<SourceRow | null> {
   const { data: sources, error } = await supabaseAdmin
     .from("sourcing_sources")
     .select("id,source_type,validation_state,enabled")
-    .in("source_type", ["greenhouse", "ashby", "lever"])
+    .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
     .eq("validation_state", "allowed")
     .eq("enabled", true);
   if (error) throw new Error("Unable to load sources.");
@@ -128,6 +130,15 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   const deadline = Date.now() + (args.timeBudgetMs && args.timeBudgetMs > 0 ? args.timeBudgetMs : sliceBudgetMs(mode));
   const trigger = args.trigger || (args.actorId ? "manual" : "cron");
 
+  let seedError: string | null = null;
+  if (!sourceId && mode !== "salary") {
+    try {
+      await ensureSeedSourcingBoards(supabaseAdmin);
+    } catch (error) {
+      seedError = error instanceof Error ? error.message : "seed failed";
+    }
+  }
+
   let eligibleSources: SourceRow[] = [];
   if (mode === "salary" && !sourceId) {
     const salarySource = await pickSalarySource();
@@ -145,7 +156,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     const { data: sources, error: srcErr } = await supabaseAdmin
       .from("sourcing_sources")
       .select("id,source_type,validation_state,enabled")
-      .in("source_type", ["greenhouse", "ashby", "lever"])
+      .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
       .eq("validation_state", "allowed")
       .eq("enabled", true)
       .order("created_at", { ascending: false });
@@ -157,6 +168,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     trigger,
     mode,
     done: false,
+    seed_error: seedError,
     sources_processed: eligibleSources.length,
     timed_out: false,
     failed_step: null as string | null,
@@ -196,7 +208,9 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
         ? await ingestAshbyRawJobs(supabaseAdmin, { sourceId: s.id })
         : type === "lever"
           ? await ingestLeverRawJobs(supabaseAdmin, { sourceId: s.id })
-          : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
+          : type === "smartrecruiters"
+            ? await ingestSmartRecruitersRawJobs(supabaseAdmin, { sourceId: s.id })
+            : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
     pipeSummary.ingestion.ran += Number(out.ran || 0) || 0;
     pipeSummary.ingestion.results.push(...(out.results || []));
   }

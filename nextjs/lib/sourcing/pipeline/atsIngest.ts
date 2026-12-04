@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAshbyJobBoard, inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
 import { fetchLeverPostings, inferLeverBoardTokenFromUrl } from "../connectors/lever";
+import { fetchSmartRecruitersPostings, inferSmartRecruitersBoardTokenFromUrl } from "../connectors/smartrecruiters";
 import { sha256Json } from "../connectors/greenhouse";
 import { upsertRawJobsByHash } from "./rawIngest";
 
@@ -35,6 +36,23 @@ export async function ingestAshbyRawJobs(sb: AdminSb, args: { sourceId?: string 
   });
 }
 
+export async function ingestSmartRecruitersRawJobs(sb: AdminSb, args: { sourceId?: string | null }) {
+  return ingestBoardList(sb, {
+    sourceType: "smartrecruiters",
+    sourceId: args.sourceId,
+    resolveToken: (s) => (s.ats_identifier || "").trim() || inferSmartRecruitersBoardTokenFromUrl(s.normalized_url) || null,
+    fetchJobs: async (token) => {
+      const jobs = await fetchSmartRecruitersPostings(token);
+      return jobs.map((job) => ({
+        externalId: String(job.id),
+        title: job.name || null,
+        jobUrl: job.postingUrl || job.applyUrl || null,
+        payload: job,
+      }));
+    },
+  });
+}
+
 export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string | null }) {
   return ingestBoardList(sb, {
     sourceType: "lever",
@@ -55,7 +73,7 @@ export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string 
 async function ingestBoardList(
   sb: AdminSb,
   args: {
-    sourceType: "ashby" | "lever";
+    sourceType: "ashby" | "lever" | "smartrecruiters";
     sourceId?: string | null;
     resolveToken: (source: SourceRow) => string | null;
     fetchJobs: (token: string) => Promise<Array<{ externalId: string; title: string | null; jobUrl: string | null; payload: unknown }>>;

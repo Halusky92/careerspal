@@ -6,6 +6,7 @@ export function isAtsHostname(hostname: string): boolean {
     h.endsWith("greenhouse.io") ||
     h.endsWith("lever.co") ||
     h.endsWith("ashbyhq.com") ||
+    h.endsWith("smartrecruiters.com") ||
     h.endsWith("myworkdayjobs.com") ||
     h.endsWith("workable.com")
   );
@@ -104,6 +105,19 @@ export function publicLogoUrlForWebsite(website?: string | null): string | null 
   return googleFaviconUrl(host);
 }
 
+/** The company mark SmartRecruiters serves on the live posting, not a social preview. */
+export function isSmartRecruitersCompanyLogo(url?: string | null): boolean {
+  const raw = (url || "").trim();
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+    return host === "c.smartrecruiters.com" && parsed.pathname.includes("company-logo");
+  } catch {
+    return false;
+  }
+}
+
 /** The square mark or wordmark Ashby shows above the employer's own posting. */
 export function isAshbyOrgLogo(url?: string | null): boolean {
   const raw = (url || "").trim();
@@ -140,7 +154,7 @@ export function isGenericHostedIcon(url?: string | null): boolean {
 /** A favicon or image that points at G2, LinkedIn, or another directory is not the company logo. */
 export function isDirectoryLogo(url?: string | null): boolean {
   const raw = (url || "").trim();
-  if (!raw || isAshbyOrgLogo(raw)) return false;
+  if (!raw || isAshbyOrgLogo(raw) || isSmartRecruitersCompanyLogo(raw)) return false;
   try {
     const parsed = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
     const domain = parsed.searchParams.get("domain") || "";
@@ -185,7 +199,7 @@ export function isAtsBoardToken(token: string): boolean {
 }
 
 /** The logo image shown on a Greenhouse or Lever board page. Other preview images are ignored. */
-export function atsBoardFromApplyUrl(value: string): { provider: "greenhouse" | "lever" | "ashby"; token: string; pageUrl: string } | null {
+export function atsBoardFromApplyUrl(value: string): { provider: "greenhouse" | "lever" | "ashby" | "smartrecruiters"; token: string; pageUrl: string } | null {
   try {
     const url = new URL(value.startsWith("http") ? value : `https://${value}`);
     const host = url.hostname.replace(/^www\./i, "").toLowerCase();
@@ -194,6 +208,9 @@ export function atsBoardFromApplyUrl(value: string): { provider: "greenhouse" | 
     if (host.endsWith("greenhouse.io")) return { provider: "greenhouse", token, pageUrl: `https://job-boards.greenhouse.io/${token}` };
     if (host.endsWith("lever.co")) return { provider: "lever", token, pageUrl: `https://jobs.lever.co/${token}` };
     if (host.endsWith("ashbyhq.com")) return { provider: "ashby", token, pageUrl: `https://jobs.ashbyhq.com/${token}` };
+    if (host === "jobs.smartrecruiters.com" && token !== "external-referrals" && token !== "oneclick-ui") {
+      return { provider: "smartrecruiters", token, pageUrl: `${url.origin}${url.pathname}`.replace(/\/+$/, "") };
+    }
     return null;
   } catch {
     return null;
@@ -210,6 +227,7 @@ export function boardLogoFromHtml(html: string): string | null {
     try {
       const host = new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
       if (host.endsWith("greenhouse.io") || host.startsWith("lever-client-logos.")) return value;
+      if (isSmartRecruitersCompanyLogo(value.replace(/&amp;/g, "&"))) return value.replace(/&amp;/g, "&");
     } catch {
       continue;
     }

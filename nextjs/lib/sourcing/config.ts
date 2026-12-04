@@ -1,3 +1,6 @@
+/** Boards the morning pipeline refreshes and the seed ingest can publish. */
+export const PUBLIC_ATS_SOURCE_TYPES = ["greenhouse", "ashby", "lever", "smartrecruiters"] as const;
+
 export function getSourcingAutoPublishMinScore(): number {
   const raw = Number.parseInt(process.env.SOURCING_AUTO_PUBLISH_SCORE || "85", 10);
   const n = Number.isFinite(raw) ? raw : 85;
@@ -5,7 +8,7 @@ export function getSourcingAutoPublishMinScore(): number {
 }
 
 export function getSourcingAutoPublishSupportedSourceTypes(): Set<string> {
-  const list = (process.env.SOURCING_AUTO_PUBLISH_SOURCES || "greenhouse,ashby,lever")
+  const list = (process.env.SOURCING_AUTO_PUBLISH_SOURCES || PUBLIC_ATS_SOURCE_TYPES.join(","))
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);

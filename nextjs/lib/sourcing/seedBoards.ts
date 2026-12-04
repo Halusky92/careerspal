@@ -457,6 +457,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.lever.co/omnidian",
     website: null,
   },
+  {
+    displayName: "Acumatica",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "Acumatica",
+    baseUrl: "https://jobs.smartrecruiters.com/Acumatica",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {

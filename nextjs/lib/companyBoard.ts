@@ -310,7 +310,7 @@ type HiringJob = {
 function employerPlacement(job: HiringJob): number {
   const sourced =
     isSourcedJobOrigin(job.origin) ||
-    (!job.origin && /greenhouse\.io|ashbyhq\.com|lever\.co/i.test(job.applyUrl || ""));
+    (!job.origin && /greenhouse\.io|ashbyhq\.com|lever\.co|jobs\.smartrecruiters\.com/i.test(job.applyUrl || ""));
   if (sourced) return 0;
   const plan = job.planType || job.plan?.type || "";
   const price = job.plan?.price;
