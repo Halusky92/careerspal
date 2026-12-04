@@ -9,7 +9,15 @@ import { isOnNicheJob } from "../lib/nicheScope";
 import type { Job } from "../types";
 import AdminInbox from "./AdminInbox";
 
-type Stats = { users: number; jobs: number; savedJobs: number; files: number };
+type IndexingStats = {
+  sent: number;
+  confirmed: number;
+  failed: number;
+  remainingQuota: number;
+  lastRunAt: string | null;
+  dailyQuota: number;
+};
+type Stats = { users: number; jobs: number; savedJobs: number; files: number; indexing?: IndexingStats | null };
 type Period = { totalViews: number; uniqueVisitors: number; newVisitors?: number; returningVisitors?: number };
 type PageRow = { path: string; label: string; views: number };
 type DailyPoint = { date: string; count: number };
@@ -187,6 +195,24 @@ const OpsConsole = () => {
             <div key={item.label} className={card}>
               <div className="text-[10px] uppercase tracking-widest text-zinc-500">{item.label}</div>
               <div className="text-2xl text-emerald-300 mt-1">{item.value}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { label: "Index sent", value: stats?.indexing?.sent ?? "—" },
+            { label: "Index confirmed", value: stats?.indexing?.confirmed ?? "—" },
+            { label: "Index failed", value: stats?.indexing?.failed ?? "—" },
+            { label: "Index remaining", value: stats?.indexing?.remainingQuota ?? "—" },
+            {
+              label: "Index last run",
+              value: stats?.indexing?.lastRunAt ? new Date(stats.indexing.lastRunAt).toLocaleString() : "—",
+            },
+          ].map((item) => (
+            <div key={item.label} className={card}>
+              <div className="text-[10px] uppercase tracking-widest text-zinc-500">{item.label}</div>
+              <div className="text-lg text-emerald-300 mt-1">{item.value}</div>
             </div>
           ))}
         </div>

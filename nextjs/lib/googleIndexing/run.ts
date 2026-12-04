@@ -37,6 +37,8 @@ export async function executeIndexingRun(input: {
   dailyQuota: number;
   perRunCap: number;
   live: boolean;
+  includeDeletes?: boolean;
+  autoApproveUpdates?: boolean;
   approved?: ApprovalItem[] | null;
   claim?: () => Promise<boolean>;
   release?: () => Promise<void>;
@@ -52,6 +54,7 @@ export async function executeIndexingRun(input: {
     sentToday: input.quotaUsed,
     dailyQuota: input.dailyQuota,
     perRunCap: input.perRunCap,
+    includeDeletes: input.includeDeletes,
   });
   const empty = {
     dryRun: !input.live,
@@ -66,8 +69,12 @@ export async function executeIndexingRun(input: {
     attempts: 0,
   };
   if (!input.live || plan.aborted) return { ...empty, dryRun: true };
-  const approved = input.approved || [];
-  if (approved.length === 0) return { ...empty, dryRun: true, aborted: "approval_required" };
+  const approved = input.autoApproveUpdates
+    ? plan.updated.map((item) => ({ url: item.url, fingerprint: item.fingerprint, type: "URL_UPDATED" as const }))
+    : input.approved || [];
+  if (approved.length === 0) {
+    return { ...empty, dryRun: true, aborted: input.autoApproveUpdates ? null : "approval_required" };
+  }
   const eligible = new Map<string, PlannedNotice>();
   for (const item of plan.candidates) eligible.set(`${item.url}\nURL_UPDATED\n${item.fingerprint}`, { ...item, type: "URL_UPDATED" });
   for (const item of plan.deleted) eligible.set(`${item.url}\nURL_DELETED\n${item.fingerprint}`, { ...item, type: "URL_DELETED" });

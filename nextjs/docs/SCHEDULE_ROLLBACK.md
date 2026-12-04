@@ -7,6 +7,7 @@ Production wall-clock times (Europe/Bratislava):
 | 00:30, 01:30, 02:30 | Greenhouse pipeline (`mode=nightly`) |
 | 03:00 | Discovery |
 | 03:30 | Guest/account alerts |
+| 04:15 | Google Indexing URL_UPDATED batch (`google-indexing-0415` → `/api/cron/google-indexing?live=1&daily=1`). Not a sourcing workflow. Does not send URL_DELETED. |
 
 Vercel owns the clock via `nextjs/vercel.json` → `/api/cron/dispatch-github/*`. GitHub Actions still runs all business logic.
 

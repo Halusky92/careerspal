@@ -52,13 +52,13 @@ test("descriptions are skipped for early roles and fresh digests", () => {
   assert.deepEqual(ids, ["stale"]);
 });
 
-test("description reads follow the oldest published role", () => {
+test("description reads follow the newest published role", () => {
   const ids = descriptionIdsForRun([
     row({ id: "newer", published_at: "2026-11-20T00:00:00.000Z" }),
     row({ id: "older", published_at: "2026-11-01T00:00:00.000Z" }),
     row({ id: "same", published_at: "2026-11-01T00:00:00.000Z" }),
   ], new Map(), now, 10);
-  assert.deepEqual(ids, ["older", "same", "newer"]);
+  assert.deepEqual(ids, ["newer", "older", "same"]);
 });
 
 test("a role without a real JobPosting is not indexed", () => {
@@ -75,8 +75,8 @@ test("a role without a real JobPosting is not indexed", () => {
   assert.equal(noCountry.visibility, "public_without_posting");
   const early = toIndexSnapshot({
     ...row(),
-    published_at: new Date(now - 60 * 60 * 1000).toISOString(),
-    timestamp: now,
+    published_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    timestamp: Date.now(),
     description: "Own RevOps systems and reporting.",
   });
   assert.equal(early.visibility, "noindex");

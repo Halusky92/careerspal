@@ -31,6 +31,12 @@
       "timezone": "Europe/Bratislava",
       "path": "/api/cron/dispatch-github/alerts",
       "requestMethod": "POST"
+    },
+    "google-indexing-0415": {
+      "schedule": "15 4 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/google-indexing?live=1&daily=1",
+      "requestMethod": "POST"
     }
   }
 }

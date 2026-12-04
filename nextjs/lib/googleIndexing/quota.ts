@@ -46,3 +46,45 @@ export function batchCap(input: { live: boolean; requested?: number | null }): n
 export function descriptionReadCap(batch: number): number {
   return Math.min(DESCRIPTION_READ_CAP, Math.max(batch * 4, batch));
 }
+
+export type IndexingNoticeStat = {
+  state?: string | null;
+  confirmed?: boolean | null;
+  attempts?: number | null;
+  createdAt?: string | null;
+  sentAt?: string | null;
+};
+
+export type IndexingAdminStats = {
+  sent: number;
+  confirmed: number;
+  failed: number;
+  remainingQuota: number;
+  lastRunAt: string | null;
+};
+
+export function summarizeIndexingNotifications(
+  rows: IndexingNoticeStat[],
+  now: Date,
+  dailyQuota: number,
+): IndexingAdminStats {
+  const quota = dailyQuota > 0 ? Math.floor(dailyQuota) : 0;
+  let sent = 0;
+  let confirmed = 0;
+  let failed = 0;
+  let lastRunAt: string | null = null;
+  for (const row of rows) {
+    if (row.state === "sent") sent += 1;
+    if (row.confirmed) confirmed += 1;
+    if (row.state === "failed") failed += 1;
+    const stamp = row.sentAt || row.createdAt || "";
+    if (stamp && (!lastRunAt || stamp > lastRunAt)) lastRunAt = stamp;
+  }
+  return {
+    sent,
+    confirmed,
+    failed,
+    remainingQuota: Math.max(0, quota - quotaAttempts(rows, now)),
+    lastRunAt,
+  };
+}

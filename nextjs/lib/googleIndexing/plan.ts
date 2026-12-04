@@ -4,8 +4,17 @@ import { indexingLiveEnabled } from "./credentials";
 import { createJobSlug } from "../jobs";
 import { compareIndexQueue } from "./select";
 
-export const GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA = 200;
+/** Documented Indexing API default: DefaultPublishRequestsPerDayPerProject is 200. */
+export const GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING = 200;
+/** Intended daily cap when GOOGLE_INDEXING_DAILY_QUOTA is unset. Production env overrides this. */
+export const GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA = 20;
 export const GOOGLE_INDEXING_PER_RUN_CAP = 40;
+
+export function resolveIndexingDailyQuota(raw: string | null | undefined): number {
+  const parsed = Number(String(raw ?? "").trim());
+  if (!Number.isFinite(parsed) || parsed < 1) return GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA;
+  return Math.min(GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING, Math.floor(parsed));
+}
 
 export type NoticeType = "URL_UPDATED" | "URL_DELETED";
 export type IndexVisibility = "job_posting" | "noindex" | "gone" | "public_without_posting";
@@ -168,6 +177,7 @@ export function planIndexNotifications(input: {
   sentToday: number;
   dailyQuota?: number;
   perRunCap?: number;
+  includeDeletes?: boolean;
 }): IndexPlan {
   const dailyQuota = input.dailyQuota && input.dailyQuota > 0 ? input.dailyQuota : GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA;
   const perRunCap = input.perRunCap && input.perRunCap > 0 ? input.perRunCap : GOOGLE_INDEXING_PER_RUN_CAP;
@@ -202,7 +212,7 @@ export function planIndexNotifications(input: {
 
   const history = input.historyReadOk && input.history ? input.history : [];
   const queuedJobs = [...input.jobs].sort(compareIndexQueue);
-  const deletesAllowed = input.historyReadOk && input.scanComplete;
+  const deletesAllowed = input.includeDeletes !== false && input.historyReadOk && input.scanComplete;
   const latest = latestByUrl(history);
   const updatedUrls = new Map<string, { url: string; jobId: string; fingerprint: string }>();
   let skippedUnchanged = 0;
@@ -237,16 +247,23 @@ export function planIndexNotifications(input: {
     }
   }
 
+  const announced = new Set(
+    history.filter((notice) => notice.type === "URL_UPDATED").map((notice) => notice.url),
+  );
   const allUpdated = [...updatedUrls.values()];
+  const orderedUpdates = [
+    ...allUpdated.filter((item) => !announced.has(item.url)),
+    ...allUpdated.filter((item) => announced.has(item.url)),
+  ];
   const ordered = [
-    ...allUpdated.map((item) => ({ kind: "updated" as const, item })),
+    ...orderedUpdates.map((item) => ({ kind: "updated" as const, item })),
     ...deleted.map((item) => ({ kind: "deleted" as const, item })),
   ];
   const batch = ordered.slice(0, room);
   return {
     aborted: null,
     liveSending: false,
-    totalUpdated: allUpdated.length,
+    totalUpdated: orderedUpdates.length,
     totalDeleted: deleted.length,
     batchUpdated: batch.filter((item) => item.kind === "updated").length,
     batchDeleted: batch.filter((item) => item.kind === "deleted").length,
@@ -256,7 +273,7 @@ export function planIndexNotifications(input: {
     dailyQuota,
     remainingQuota,
     updated: batch.filter((item) => item.kind === "updated").map((item) => item.item),
-    candidates: allUpdated,
+    candidates: orderedUpdates,
     deleted: batch.filter((item) => item.kind === "deleted").map((item) => item.item),
   };
 }

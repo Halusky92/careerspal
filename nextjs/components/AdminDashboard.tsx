@@ -96,7 +96,20 @@ const statusTone = (status?: string) => {
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [jobs, setJobs] = useState<Job[]>(() => getLocalJson<Job[]>("cp_my_jobs", []));
-  const [adminStats, setAdminStats] = useState({ users: 0, jobs: 0, savedJobs: 0, files: 0 });
+  const [adminStats, setAdminStats] = useState<{
+    users: number;
+    jobs: number;
+    savedJobs: number;
+    files: number;
+    indexing: {
+      sent: number;
+      confirmed: number;
+      failed: number;
+      remainingQuota: number;
+      lastRunAt: string | null;
+      dailyQuota: number;
+    } | null;
+  }>({ users: 0, jobs: 0, savedJobs: 0, files: 0, indexing: null });
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [jobQuery, setJobQuery] = useState("");
   const [showJobSuggestions, setShowJobSuggestions] = useState(false);
@@ -251,12 +264,26 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       if (!accessToken) return;
       try {
         const response = await authFetch("/api/admin/stats", {}, accessToken);
-        const data = (await response.json()) as { users?: number; jobs?: number; savedJobs?: number; files?: number };
+        const data = (await response.json()) as {
+          users?: number;
+          jobs?: number;
+          savedJobs?: number;
+          files?: number;
+          indexing?: {
+            sent: number;
+            confirmed: number;
+            failed: number;
+            remainingQuota: number;
+            lastRunAt: string | null;
+            dailyQuota: number;
+          } | null;
+        };
         setAdminStats({
           users: data.users || 0,
           jobs: data.jobs || 0,
           savedJobs: data.savedJobs || 0,
           files: data.files || 0,
+          indexing: data.indexing ?? null,
         });
       } catch {
         // noop
@@ -1080,7 +1107,31 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </div>
               </div>
             </div>
-            <p className="mt-3 text-xs text-slate-400">Page views from the site tracker. Job listing, company, and people URLs are grouped. Not a marketing claim.</p>
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
+              <div>
+                <div className="text-slate-400">Index sent</div>
+                <div className="font-semibold text-slate-900">{adminStats.indexing?.sent ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Index confirmed</div>
+                <div className="font-semibold text-slate-900">{adminStats.indexing?.confirmed ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Index failed</div>
+                <div className="font-semibold text-slate-900">{adminStats.indexing?.failed ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Index remaining</div>
+                <div className="font-semibold text-slate-900">{adminStats.indexing?.remainingQuota ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Index last run</div>
+                <div className="font-semibold text-slate-900">
+                  {adminStats.indexing?.lastRunAt ? new Date(adminStats.indexing.lastRunAt).toLocaleString() : "—"}
+                </div>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-slate-400">Page views from the site tracker. Job listing, company, and people URLs are grouped. Index counts are stored Google Indexing notices. Remaining is today's cap after attempts. Not a marketing claim.</p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4">
