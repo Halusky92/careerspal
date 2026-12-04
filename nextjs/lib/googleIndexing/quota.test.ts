@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { batchCap, descriptionReadCap, pacificDayStart, quotaAttempts } from "./quota";
+import { batchCap, descriptionReadCap, pacificDayStart, quotaAttempts, summarizeIndexingNotifications } from "./quota";
 
 test("the quota day starts at Pacific midnight", () => {
   const winter = pacificDayStart(new Date("2026-11-27T07:30:00.000Z"));
@@ -17,6 +17,22 @@ test("successful and failed attempts inside the Pacific day count", () => {
     { attempts: 3, createdAt: "2026-11-27T01:00:00.000Z" },
   ], now);
   assert.equal(used, 5);
+});
+
+test("admin indexing stats count sent, confirmed, failed, remaining quota, and last run", () => {
+  const stats = summarizeIndexingNotifications([
+    { state: "sent", confirmed: false, attempts: 1, createdAt: "2026-11-26T09:00:00.000Z", sentAt: "2026-11-26T09:00:00.000Z" },
+    { state: "sent", confirmed: true, attempts: 1, createdAt: "2026-11-26T10:00:00.000Z", sentAt: "2026-11-26T10:00:00.000Z" },
+    { state: "failed", confirmed: false, attempts: 2, createdAt: "2026-11-26T11:00:00.000Z", sentAt: null },
+    { state: "sent", confirmed: false, attempts: 1, createdAt: "2026-11-25T09:00:00.000Z", sentAt: "2026-11-25T09:00:00.000Z" },
+  ], new Date("2026-11-27T07:30:00.000Z"), 20);
+  assert.deepEqual(stats, {
+    sent: 3,
+    confirmed: 1,
+    failed: 1,
+    remainingQuota: 16,
+    lastRunAt: "2026-11-26T11:00:00.000Z",
+  });
 });
 
 test("a manual batch cannot exceed 5 until live sending is on", () => {

@@ -40,6 +40,12 @@ Pipeline endpoints:
 
 Admin dashboard → Sourcing shows last cron health (ok / failed / overdue) without opening Vercel logs.
 
+## Google Indexing (daily)
+
+Vercel Schedule `google-indexing-0415` POSTs `/api/cron/google-indexing?live=1&daily=1` at 04:15 Europe/Bratislava. That is one `URL_UPDATED` batch, capped by `GOOGLE_INDEXING_DAILY_QUOTA` (intended 20 when unset in code). It does not send `URL_DELETED`. GET on the same route stays a dry-run. The schedule is separate from the Greenhouse, discovery, and alerts workflows.
+
+Production currently overrides the code default. Set `GOOGLE_INDEXING_DAILY_QUOTA` to `20` in Vercel → Project → Settings → Environment Variables → Production. A code change alone does not replace that value. Admin → More and the ops console show sent, confirmed, failed, remaining quota, and last run from `/api/admin/stats`.
+
 ## Alerts automation (Tuesday / Friday emails)
 
 The alerts **workflow** is still GitHub Actions; Vercel only dispatches it on schedule (same as sourcing).

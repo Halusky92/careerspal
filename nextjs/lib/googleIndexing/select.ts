@@ -71,7 +71,7 @@ export function digestIsCurrent(row: SlimIndexRow, digest: IndexDigest | undefin
   return true;
 }
 
-/** Oldest public role first, then id. Empty dates wait behind dated roles. */
+/** Newest public role first, then id. Empty dates wait behind dated roles. */
 export function compareIndexQueue(
   a: { id: string; publishedAt?: string | null; published_at?: string | null },
   b: { id: string; publishedAt?: string | null; published_at?: string | null },
@@ -81,7 +81,7 @@ export function compareIndexQueue(
   if (aAt !== bAt) {
     if (!aAt) return 1;
     if (!bAt) return -1;
-    return aAt < bAt ? -1 : 1;
+    return aAt > bAt ? -1 : 1;
   }
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }

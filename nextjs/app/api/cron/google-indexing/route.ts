@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { publishIndexNotification } from "../../../../lib/googleIndexing/client";
 import { indexingCredentials, indexingLiveEnabled } from "../../../../lib/googleIndexing/credentials";
-import { GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA, parseApproval, type ApprovalItem } from "../../../../lib/googleIndexing/plan";
+import { parseApproval, resolveIndexingDailyQuota, type ApprovalItem } from "../../../../lib/googleIndexing/plan";
 import { prepareIndexing } from "../../../../lib/googleIndexing/prepare";
 import { batchCap, descriptionReadCap } from "../../../../lib/googleIndexing/quota";
 import { executeIndexingRun } from "../../../../lib/googleIndexing/run";
@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 function dailyQuota(request: Request): number {
-  const raw = Number(new URL(request.url).searchParams.get("dailyQuota") || process.env.GOOGLE_INDEXING_DAILY_QUOTA || "");
-  if (!Number.isFinite(raw) || raw < 1) return GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA;
-  return Math.min(10_000, Math.floor(raw));
+  const fromQuery = new URL(request.url).searchParams.get("dailyQuota");
+  const raw = fromQuery != null && fromQuery.trim() !== "" ? fromQuery : process.env.GOOGLE_INDEXING_DAILY_QUOTA;
+  return resolveIndexingDailyQuota(raw);
 }
 
 function requestedBatch(request: Request): number | null {
@@ -29,14 +29,15 @@ function approvalPayload(items: ApprovalItem[]) {
   return items.map((item) => ({ url: item.url, fingerprint: item.fingerprint, type: item.type }));
 }
 
-async function runIndexing(request: Request, approved: ApprovalItem[] | null) {
+async function runIndexing(request: Request, approved: ApprovalItem[] | null, daily = false) {
   const url = new URL(request.url);
-  const live = approved != null && indexingLiveEnabled() && url.searchParams.get("live") === "1";
+  const live = (approved != null || daily) && indexingLiveEnabled() && url.searchParams.get("live") === "1";
   const credentials = indexingCredentials();
   if (live && !credentials) {
     return NextResponse.json({ ok: false, dryRun: true, liveSending: false, aborted: "credentials_missing" }, { status: 503 });
   }
-  const cap = batchCap({ live, requested: requestedBatch(request) });
+  const quota = dailyQuota(request);
+  const cap = batchCap({ live, requested: requestedBatch(request) ?? (daily ? quota : null) });
   const prepared = await prepareIndexing({
     now: new Date(),
     descriptionCap: descriptionReadCap(cap),
@@ -63,10 +64,12 @@ async function runIndexing(request: Request, approved: ApprovalItem[] | null) {
     history: prepared.history,
     historyReadOk: prepared.historyReadOk,
     quotaUsed: prepared.quotaUsed,
-    dailyQuota: dailyQuota(request),
+    dailyQuota: quota,
     perRunCap: cap,
     live,
-    approved,
+    includeDeletes: daily ? false : true,
+    autoApproveUpdates: daily,
+    approved: daily ? null : approved,
     claim: () => claimIndexingLock(owner),
     release: () => releaseIndexingLock(owner),
     publish: async (notice, canAttempt, noteAttempt) => {
@@ -133,9 +136,11 @@ export async function POST(request: Request) {
   }
   const url = new URL(request.url);
   const liveRequested = indexingLiveEnabled() && url.searchParams.get("live") === "1";
+  const daily = url.searchParams.get("daily") === "1";
   if (!liveRequested) {
     return NextResponse.json({ ok: false, dryRun: true, liveSending: false, aborted: "live_disabled", hourlyAutomation: HOURLY_EARLY_ACCESS_AUTOMATION }, { status: 409 });
   }
+  if (daily) return runIndexing(request, null, true);
   const body = await request.json().catch(() => null);
   const approved = parseApproval(body);
   if (!approved) {

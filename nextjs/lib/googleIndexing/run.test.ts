@@ -125,6 +125,66 @@ test("history retries and then reports the failure", async () => {
   assert.equal(url.startsWith("https://www.careerspal.com/jobs/"), true);
 });
 
+test("a daily update batch publishes URL_UPDATED only", async () => {
+  const live = job();
+  const gone = { ...job(), id: "gone", title: "Closed role", visibility: "gone" as const };
+  const published: string[] = [];
+  const run = await executeIndexingRun({
+    ...base,
+    jobs: [live, gone],
+    history: [{
+      url: canonicalJobUrl(gone),
+      jobId: gone.id,
+      type: "URL_UPDATED",
+      fingerprint: "a".repeat(64),
+      sentAt: "2026-11-01T00:00:00.000Z",
+    }],
+    live: true,
+    autoApproveUpdates: true,
+    includeDeletes: false,
+    dailyQuota: 20,
+    perRunCap: 20,
+    claim: async () => true,
+    release: async () => {},
+    publish: async (notice) => {
+      published.push(notice.type);
+      return { ok: true, status: 200, attempts: 1, retryable: false, error: null, notifyTime: null, confirmed: false };
+    },
+    record: async () => true,
+  });
+  assert.deepEqual(published, ["URL_UPDATED"]);
+  assert.equal(run.plan.totalDeleted, 0);
+  assert.equal(run.sent.length, 1);
+  assert.equal(run.plan.deleted.length, 0);
+});
+
+test("a daily batch with nothing new does not call Google", async () => {
+  let published = 0;
+  const current = job();
+  const run = await executeIndexingRun({
+    ...base,
+    live: true,
+    autoApproveUpdates: true,
+    includeDeletes: false,
+    history: [{
+      url: canonicalJobUrl(current),
+      jobId: current.id,
+      type: "URL_UPDATED",
+      fingerprint: indexFingerprint(current),
+      sentAt: "2026-11-26T21:55:40.125Z",
+    }],
+    claim: async () => true,
+    publish: async () => {
+      published += 1;
+      return { ok: true, status: 200, attempts: 1, retryable: false, error: null, notifyTime: null, confirmed: false };
+    },
+    record: async () => true,
+  });
+  assert.equal(published, 0);
+  assert.equal(run.dryRun, true);
+  assert.equal(run.aborted, null);
+});
+
 test("live sending without an approved list does not publish", async () => {
   let published = 0;
   const run = await executeIndexingRun({

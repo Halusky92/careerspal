@@ -3,11 +3,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   canonicalJobUrl,
+  GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA,
+  GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING,
   googleIndexingLiveEnabled,
   indexFingerprint,
   indexVisibility,
   planIndexNotifications,
   parseApproval,
+  resolveIndexingDailyQuota,
   type IndexJobSnapshot,
   type SentNotice,
 } from "./plan";
@@ -115,7 +118,7 @@ test("an unchanged posting is not queued again", () => {
   assert.equal(plan.skippedUnchanged, 1);
 });
 
-test("the queue follows published_at and then id", () => {
+test("the queue follows newest published_at and then id", () => {
   const plan = planIndexNotifications({
     jobs: [
       job({ id: "newer", title: "Newer role", publishedAt: "2026-11-20T00:00:00.000Z" }),
@@ -129,7 +132,104 @@ test("the queue follows published_at and then id", () => {
     sentToday: 0,
     perRunCap: 10,
   });
-  assert.deepEqual(plan.updated.map((item) => item.jobId), ["a", "b", "newer"]);
+  assert.deepEqual(plan.updated.map((item) => item.jobId), ["newer", "a", "b"]);
+});
+
+test("new public listings are queued before older never-sent listings", () => {
+  const plan = planIndexNotifications({
+    jobs: [
+      job({ id: "older", title: "Older role", publishedAt: "2026-10-01T00:00:00.000Z" }),
+      job({ id: "newer", title: "Newer role", publishedAt: "2026-11-20T00:00:00.000Z" }),
+      job({ id: "middle", title: "Middle role", publishedAt: "2026-11-01T00:00:00.000Z" }),
+      job({ id: "early", title: "Still premium", publishedAt: "2026-11-26T00:00:00.000Z", visibility: "noindex" }),
+    ],
+    jobsReadOk: true,
+    scanComplete: true,
+    history: [],
+    historyReadOk: true,
+    sentToday: 0,
+    perRunCap: 10,
+  });
+  assert.deepEqual(plan.updated.map((item) => item.jobId), ["newer", "middle", "older"]);
+  assert.equal(plan.totalDeleted, 0);
+});
+
+test("a changed listing waits behind listings that were never sent", () => {
+  const previous = job({ id: "changed", title: "Changed role", publishedAt: "2026-11-28T00:00:00.000Z" });
+  const changed = job({
+    id: "changed",
+    title: "Changed role",
+    publishedAt: "2026-11-28T00:00:00.000Z",
+    salaryMax: 180000,
+    salaryLabel: "$140k–$180k a year",
+  });
+  const plan = planIndexNotifications({
+    jobs: [
+      changed,
+      job({ id: "older", title: "Older role", publishedAt: "2026-10-01T00:00:00.000Z" }),
+      job({ id: "newer", title: "Newer role", publishedAt: "2026-11-20T00:00:00.000Z" }),
+    ],
+    jobsReadOk: true,
+    scanComplete: true,
+    history: [{
+      url: canonicalJobUrl(previous),
+      jobId: previous.id,
+      type: "URL_UPDATED",
+      fingerprint: indexFingerprint(previous),
+      sentAt: "2026-11-13T00:00:00.000Z",
+    }],
+    historyReadOk: true,
+    sentToday: 1,
+    perRunCap: 10,
+  });
+  assert.deepEqual(plan.candidates.map((item) => item.jobId), ["newer", "older", "changed"]);
+  assert.equal(plan.skippedUnchanged, 0);
+});
+
+test("the default daily cap is 20 and stays within the documented Google quota", () => {
+  assert.equal(GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA, 20);
+  assert.equal(GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING, 200);
+  assert.equal(GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA <= GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING, true);
+  assert.equal(resolveIndexingDailyQuota(undefined), 20);
+  assert.equal(resolveIndexingDailyQuota(""), 20);
+  assert.equal(resolveIndexingDailyQuota("5"), 5);
+  assert.equal(resolveIndexingDailyQuota("20"), 20);
+  assert.equal(resolveIndexingDailyQuota("500"), 200);
+  const jobs = Array.from({ length: 30 }, (_item, index) => job({
+    id: `job-${String(index).padStart(2, "0")}`,
+    title: `Role ${index}`,
+    publishedAt: new Date(Date.parse("2026-11-01T00:00:00.000Z") + index * 24 * 60 * 60 * 1000).toISOString(),
+  }));
+  const plan = planIndexNotifications({
+    jobs,
+    jobsReadOk: true,
+    scanComplete: true,
+    history: [],
+    historyReadOk: true,
+    sentToday: 0,
+    perRunCap: 40,
+  });
+  assert.equal(plan.dailyQuota, 20);
+  assert.equal(plan.batchUpdated, 20);
+  assert.equal(plan.remainingQuota, 20);
+  assert.equal(plan.updated[0]?.jobId, "job-29");
+  assert.equal(plan.updated[19]?.jobId, "job-10");
+});
+
+test("a daily run does not queue URL_DELETED", () => {
+  const closed = job({ id: "closed", title: "Closed role", visibility: "gone" });
+  const plan = planIndexNotifications({
+    jobs: [job({ id: "live", title: "Live role" }), closed],
+    jobsReadOk: true,
+    scanComplete: true,
+    history: [sent({ jobId: closed.id, url: canonicalJobUrl(closed) })],
+    historyReadOk: true,
+    sentToday: 0,
+    includeDeletes: false,
+  });
+  assert.equal(plan.totalDeleted, 0);
+  assert.equal(plan.batchDeleted, 0);
+  assert.equal(plan.totalUpdated, 1);
 });
 
 test("approval accepts only canonical job URLs and fingerprints", () => {
@@ -320,4 +420,18 @@ test("the batch stays inside the daily quota and the per-run cap", () => {
   });
   assert.equal(nearQuota.batchUpdated, 10);
   assert.equal(nearQuota.deferred, 40);
+});
+
+test("the daily indexing schedule is a separate URL_UPDATED post", () => {
+  const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as {
+    schedules: Record<string, { schedule: string; timezone: string; path: string; requestMethod: string }>;
+  };
+  const schedule = config.schedules["google-indexing-0415"];
+  assert.equal(schedule.schedule, "15 4 * * *");
+  assert.equal(schedule.timezone, "Europe/Bratislava");
+  assert.equal(schedule.requestMethod, "POST");
+  assert.equal(schedule.path, "/api/cron/google-indexing?live=1&daily=1");
+  const workflow = readFileSync(new URL("../../../.github/workflows/careerspal-greenhouse-daily.yml", import.meta.url), "utf8");
+  assert.equal(workflow.includes("google-indexing-0415"), false);
+  assert.equal(workflow.includes("live=1"), false);
 });
