@@ -1,65 +1,112 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import BrandMark from "./BrandMark";
+import { CATEGORY_HUBS } from "../lib/categories";
+import { BROWSE_COUNTRIES, BROWSE_REGIONS } from "../lib/placeCatalog";
+import { POSTING_TOOLS } from "../lib/postingTools";
 
-const Footer = () => {
+const linkClass = "text-sm text-indigo-100/75 hover:text-white";
+
+function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <footer data-site-footer className="bg-white border-t border-slate-200 mt-6">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-sm text-slate-700">
-            Ops and Systems roles. Search, save, apply on the company site.
-          </p>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Link href="/jobs" className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 sm:h-9 sm:w-auto">
-              Browse jobs
-            </Link>
-            <Link href="/hire-talent" className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 hover:border-slate-300 hover:bg-slate-50 sm:h-9 sm:w-auto">
-              For employers
-            </Link>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
-          <div className="col-span-2 md:col-span-1 space-y-2">
-            <div className="flex items-center gap-2 font-semibold text-slate-900">
-              <BrandMark size={28} className="h-7 w-7" />
-              CareersPal
+    <div>
+      <h2 className="text-sm font-semibold text-white">{title}</h2>
+      <ul className="mt-3 space-y-2">{children}</ul>
+    </div>
+  );
+}
+
+function Item({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className={linkClass}>
+        {children}
+      </Link>
+    </li>
+  );
+}
+
+export default function Footer() {
+  return (
+    <footer data-site-footer className="mt-8 bg-[#2A2344] text-indigo-100">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))]">
+          <div>
+            <div className="flex items-center gap-2">
+              <BrandMark size={32} className="h-8 w-8" />
+              <span className="text-base font-semibold text-white">CareersPal</span>
             </div>
-            <p className="text-slate-600">Ops, Systems, Automation, RevOps, Product Ops, Chief of Staff. Remote and hybrid.</p>
+            <p className="mt-3 max-w-xs text-sm leading-6 text-indigo-100/75">
+              Salary-first Ops roles. Remote and hybrid. Apply on the company site.
+            </p>
           </div>
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Jobs</h4>
-            <ul className="space-y-1.5 text-slate-600">
-              <li><Link href="/jobs" className="hover:text-indigo-600">Browse jobs</Link></li>
-              <li><Link href="/companies" className="hover:text-indigo-600">Companies</Link></li>
-              <li><Link href="/alerts" className="hover:text-indigo-600">Email alerts</Link></li>
-              <li><Link href="/salary-insights" className="hover:text-indigo-600">Salary ranges</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Employers</h4>
-            <ul className="space-y-1.5 text-slate-600">
-              <li><Link href="/post-a-job" className="hover:text-indigo-600">Post a job</Link></li>
-              <li><Link href="/pricing" className="hover:text-indigo-600">Pricing</Link></li>
-              <li><Link href="/about" className="hover:text-indigo-600">About</Link></li>
-              <li><Link href="/support" className="hover:text-indigo-600">Support</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Legal</h4>
-            <ul className="space-y-1.5 text-slate-600">
-              <li><Link href="/privacy" className="hover:text-indigo-600">Privacy</Link></li>
-              <li><Link href="/terms" className="hover:text-indigo-600">Terms</Link></li>
-              <li><Link href="/accessibility" className="hover:text-indigo-600">Accessibility</Link></li>
-            </ul>
+          <Column title="Jobs">
+            <Item href="/alerts">Job alerts</Item>
+            <Item href="/jobs">Jobs</Item>
+            <Item href="/categories">Categories</Item>
+            <Item href="/companies">Companies</Item>
+            <Item href="/salary-insights">Salaries</Item>
+            <Item href="/jobs?workMode=Remote">Remote</Item>
+            <Item href="/jobs?workMode=Hybrid">Hybrid</Item>
+          </Column>
+          <Column title="Products">
+            <Item href="/upgrade">Premium</Item>
+            <Item href="/pricing">Post a job</Item>
+          </Column>
+          <Column title="Company">
+            <Item href="/about">About</Item>
+            <Item href="/faq">FAQ</Item>
+            <Item href="/support">Contact</Item>
+            <Item href="/scam-alert">Scam alert</Item>
+          </Column>
+          <Column title="Legal">
+            <Item href="/privacy">Privacy</Item>
+            <Item href="/terms">Terms</Item>
+            <Item href="/accessibility">Accessibility</Item>
+          </Column>
+        </div>
+
+        <div className="mt-10 border-t border-white/10 pt-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200/70">Browse jobs</p>
+          <div className="mt-5 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <Column title="By category">
+              {CATEGORY_HUBS.map((hub) => (
+                <Item key={hub.slug} href={`/categories/${hub.slug}`}>
+                  {hub.label}
+                </Item>
+              ))}
+            </Column>
+            <Column title="By region">
+              {BROWSE_REGIONS.map((label) => (
+                <Item key={label} href={`/jobs?location=${encodeURIComponent(label)}`}>
+                  {label}
+                </Item>
+              ))}
+            </Column>
+            <Column title="By skill">
+              {POSTING_TOOLS.map((tool) => (
+                <Item key={tool} href={`/jobs?tools=${encodeURIComponent(tool)}`}>
+                  {tool}
+                </Item>
+              ))}
+            </Column>
+            <Column title="By country">
+              {BROWSE_COUNTRIES.map((label) => (
+                <Item key={label} href={`/jobs?location=${encodeURIComponent(label)}`}>
+                  {label}
+                </Item>
+              ))}
+            </Column>
           </div>
         </div>
-        <div className="pt-5 mt-6 border-t border-slate-100 text-xs text-slate-500">
-          © 2026 CareersPal. Independent platform, not affiliated with similarly named entities.{" "}
-          <a href="mailto:info@careerspal.com" className="text-slate-700 hover:text-indigo-600">info@careerspal.com</a>
-        </div>
+
+        <p className="mt-8 border-t border-white/10 pt-5 text-xs text-indigo-100/60">
+          © 2026 CareersPal.{" "}
+          <a href="mailto:info@careerspal.com" className="hover:text-white">
+            info@careerspal.com
+          </a>
+        </p>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}
