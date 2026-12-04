@@ -1678,34 +1678,23 @@ const FindJobs: React.FC<FindJobsProps> = ({
             })}
 
             {boardAccess !== "paid" ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-[11.5rem_minmax(0,1fr)]">
-                <div className="flex flex-col justify-between rounded-md bg-[#2A2344] p-4 text-white">
-                  <p className="text-sm font-semibold">Premium</p>
-                  <Link
-                    href="/upgrade"
-                    onClick={() => trackFunnel("premium_click", { from: "list_end" })}
-                    className="mt-4 inline-flex h-10 items-center justify-center rounded-md bg-indigo-500 px-3 text-sm font-semibold text-white hover:bg-indigo-600"
-                  >
-                    Join Premium
-                  </Link>
-                </div>
+              <div className="mt-4 flex flex-col items-stretch justify-between gap-3 rounded-md border border-[#e4d7b0] bg-[#fff6df] px-4 py-3 sm:flex-row sm:items-center">
                 {hiddenOnPremium > 0 ? (
-                  <div className="flex flex-col justify-between gap-3 rounded-md border border-[#e4d7b0] bg-[#fff6df] px-4 py-4 sm:flex-row sm:items-center">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        Unlock {hiddenOnPremium.toLocaleString("en-US")} {hiddenOnPremium === 1 ? "job" : "jobs"} from the first 24 hours
-                      </p>
-                      <p className="mt-1 text-sm text-slate-600">They join this list after that.</p>
-                    </div>
-                    <Link
-                      href="/upgrade"
-                      onClick={() => trackFunnel("premium_click", { from: "list_end_count" })}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-indigo-500 px-3 text-sm font-semibold text-white hover:bg-indigo-600"
-                    >
-                      Join Premium
-                    </Link>
-                  </div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {hiddenOnPremium.toLocaleString("en-US")} {hiddenOnPremium === 1 ? "job" : "jobs"} from the first 24 hours
+                  </p>
                 ) : null}
+                <Link
+                  href="/upgrade"
+                  onClick={() => trackFunnel("premium_click", { from: "list_end" })}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-500 px-4 text-sm font-semibold text-white hover:bg-indigo-600"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 7.4-2" strokeLinecap="round" />
+                  </svg>
+                  Unlock
+                </Link>
               </div>
             ) : null}
 

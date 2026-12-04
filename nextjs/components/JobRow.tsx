@@ -135,15 +135,15 @@ export default function JobRow({
     >
       {isBoosted || isEarly || isNew ? (
         <span className="absolute top-2 left-2 z-10">
-          {isBoosted ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
+          {isBoosted ? <FeaturedBadge job={job} size="md" /> : isEarly ? <PremiumWindowBadge job={job} size="md" /> : <NewListingBadge job={job} size="md" />}
         </span>
       ) : null}
-      <div className="flex items-start gap-3 px-3.5 py-2.5 lg:gap-3 lg:px-4 lg:py-2.5">
+      <div className="flex items-start gap-3 px-3.5 py-3 lg:gap-3.5 lg:px-4 lg:py-3.5">
         <div
           className={[
             "rounded-xl overflow-hidden bg-white border border-slate-200/70 p-0.5 flex-shrink-0 lg:rounded-2xl lg:p-1",
             isBoosted || isEarly || isNew ? "mt-4 lg:mt-5" : "mt-0.5",
-            isHome ? "w-9 h-9 lg:w-10 lg:h-10" : "w-9 h-9 lg:w-10 lg:h-10",
+            isHome ? "w-11 h-11 lg:w-12 lg:h-12" : "w-11 h-11 lg:w-12 lg:h-12",
           ].join(" ")}
         >
           <CompanyLogo
@@ -152,14 +152,14 @@ export default function JobRow({
             website={job.companyWebsite || job.applyUrl}
             className="w-full h-full rounded-xl overflow-hidden bg-white"
             imageClassName="w-full h-full object-contain"
-            fallbackClassName="text-[10px]"
+            fallbackClassName="text-xs"
           />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900 leading-snug line-clamp-2">
+              <h3 className="text-base sm:text-[17px] font-bold text-slate-900 leading-snug line-clamp-2">
                 <Link
                   href={detailHref}
                   onClick={(e) => {
@@ -173,7 +173,7 @@ export default function JobRow({
                 </Link>
               </h3>
 
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-semibold text-slate-700">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-700">
                 <a
                   className="hover:text-indigo-600 hover:underline decoration-indigo-300 underline-offset-2 truncate"
                   onClick={(e) => {
@@ -197,8 +197,8 @@ export default function JobRow({
                 )}
               </div>
 
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-slate-600">
-                {workMode ? <WorkModeMark mode={workMode} type={job.type} /> : null}
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-600">
+                {workMode ? <WorkModeMark mode={workMode} type={job.type} className="px-2 py-0.5 text-xs" /> : null}
                 {place ? <span className="truncate">{place}</span> : null}
                 {timeAgo && (
                   <span className="inline-flex items-center gap-1">
@@ -287,12 +287,12 @@ export default function JobRow({
               {chips.slice(0, 3).map((chip) => (
                 <span
                   key={chip}
-                  className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-2 py-0.5 text-[11px] font-bold text-slate-700 lg:py-1"
+                  className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-2.5 py-1 text-xs font-bold text-slate-700"
                 >
                   {chip}
                 </span>
               ))}
-              <span className="truncate text-[12px] font-bold text-slate-900 lg:hidden">
+              <span className="truncate text-sm font-bold text-slate-900 lg:hidden">
                 {formatJobSalary(job)}
               </span>
               {variant !== "board" && toolList.length > 2 && (
@@ -303,7 +303,7 @@ export default function JobRow({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden truncate text-sm font-bold text-slate-900 lg:block">
+              <span className="hidden truncate text-base font-bold text-slate-900 lg:block">
                 {formatJobSalary(job)}
               </span>
               <button
@@ -311,7 +311,7 @@ export default function JobRow({
                   e.stopPropagation();
                   onApply();
                 }}
-                className="h-8 flex-shrink-0 whitespace-nowrap rounded-lg bg-indigo-500 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-600 active:bg-indigo-700 lg:h-9 lg:px-4"
+                className="h-9 flex-shrink-0 whitespace-nowrap rounded-lg bg-indigo-500 px-3.5 text-sm font-medium text-white transition-colors hover:bg-indigo-600 active:bg-indigo-700 lg:h-10 lg:px-4"
               >
                 Apply
               </button>
