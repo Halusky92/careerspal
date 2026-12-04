@@ -471,6 +471,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/gainsight",
     website: "https://gainsight.com",
   },
+  {
+    displayName: "Credo.AI",
+    sourceType: "ashby" as const,
+    atsIdentifier: "credo.ai",
+    baseUrl: "https://jobs.ashbyhq.com/credo.ai",
+    website: "https://credo.ai",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
