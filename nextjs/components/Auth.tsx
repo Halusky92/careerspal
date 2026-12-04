@@ -127,7 +127,7 @@ const Auth: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading || !email.trim()}
-            className="h-11 w-full rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+            className="h-11 w-full rounded-md bg-blue-500 text-sm font-semibold text-white hover:bg-blue-600 disabled:opacity-60"
           >
             {isLoading ? "Sending…" : "Email me a sign-in link"}
           </button>

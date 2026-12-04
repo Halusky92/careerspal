@@ -24,7 +24,7 @@ const Hero: React.FC = () => {
         </div>
       </div>
       <div className="relative mx-auto flex min-h-[220px] max-w-6xl flex-col justify-end px-4 pb-8 pt-8 sm:min-h-[248px] sm:px-6 sm:pb-9 sm:pt-10">
-        {firstName ? <p className="text-sm font-medium text-teal-100">Hello, {firstName}</p> : null}
+        {firstName ? <p className="text-sm font-medium text-blue-100">Hello, {firstName}</p> : null}
         <h1 className="max-w-2xl text-[1.75rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl">
           Find your next Ops role
         </h1>
@@ -40,7 +40,7 @@ const Hero: React.FC = () => {
           </Link>
           <Link
             href="/pricing"
-            className="inline-flex h-10 items-center rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
+            className="inline-flex h-10 items-center rounded-md bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-600"
           >
             Post a job
           </Link>

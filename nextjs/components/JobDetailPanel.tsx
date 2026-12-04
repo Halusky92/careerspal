@@ -221,7 +221,7 @@ export default function JobDetailPanel({
             </div>
             <button
               onClick={() => onApply(job)}
-              className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors"
+              className="h-9 px-4 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 active:bg-blue-700 transition-colors"
             >
               Apply
             </button>

@@ -115,7 +115,7 @@ export default function JobRow({
             : isNew
               ? "bg-[#fefcf6] border-[#e4d7b8]"
               : "bg-[#fffdf8] border-[#c8c2dc]",
-        selected ? "ring-2 ring-indigo-600 ring-offset-2 ring-offset-[#E4E1EE]" : "",
+        selected ? "ring-2 ring-indigo-600 ring-offset-2 ring-offset-[#f4f6f8]" : "",
         isPrivate ? "opacity-80" : "",
       ].join(" ")}
       role="button"
@@ -210,7 +210,7 @@ export default function JobRow({
                   </span>
                 )}
                 {job.companyVerified && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
                     Verified
                   </span>
                 )}
@@ -222,7 +222,8 @@ export default function JobRow({
                 <SaveRoleButton
                   isSaved={isSaved}
                   onToggle={onToggleSave}
-                  className="h-8 w-8 lg:h-9 lg:w-9"
+                  className="h-9 w-9"
+                  iconClassName="h-4 w-4"
                 />
               )}
 
@@ -311,7 +312,7 @@ export default function JobRow({
                   e.stopPropagation();
                   onApply();
                 }}
-                className="h-9 flex-shrink-0 whitespace-nowrap rounded-lg bg-teal-600 px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-700 active:bg-teal-800 lg:h-10 lg:px-4"
+                className="h-9 flex-shrink-0 whitespace-nowrap rounded-lg bg-blue-500 px-3.5 text-sm font-medium text-white transition-colors hover:bg-blue-600 active:bg-blue-700 lg:h-10 lg:px-4"
               >
                 Apply
               </button>

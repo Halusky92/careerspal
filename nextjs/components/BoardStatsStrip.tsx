@@ -84,7 +84,7 @@ export default function BoardStatsStrip({
             <Link
               href="/upgrade"
               onClick={onPremiumClick}
-              className="font-medium text-teal-700 underline decoration-teal-200 underline-offset-2 hover:text-teal-800"
+              className="font-medium text-blue-600 underline decoration-blue-200 underline-offset-2 hover:text-blue-700"
             >
               See Premium
             </Link>
@@ -99,7 +99,7 @@ export default function BoardStatsStrip({
           </p>
           <Link
             href={alertHref}
-            className="inline-flex h-9 shrink-0 items-center rounded-full bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
+            className="inline-flex h-9 shrink-0 items-center rounded-full bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-600"
           >
             Set alert
           </Link>
