@@ -45,7 +45,7 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
 
 async function HomeSubscriberNote() {
   const count = await getPublicSubscriberCount();
-  return <PublicSubscriberNote count={count} className="mt-1.5 text-xs text-slate-500" />;
+  return <PublicSubscriberNote count={count} className="truncate text-[11px] leading-4 text-slate-500" />;
 }
 
 async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }) {

@@ -36,7 +36,7 @@ const BENEFITS = [
 
 function Check() {
   return (
-    <svg viewBox="0 0 16 16" className="mx-auto h-4 w-4 text-indigo-600" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+    <svg viewBox="0 0 16 16" className="mx-auto h-4 w-4 text-indigo-500" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
       <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -81,7 +81,7 @@ export default function UpgradePage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
       <div className="text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-700">CareersPal Premium</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-500">CareersPal Premium</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
           Your next opportunity. Before everyone else on CareersPal.
         </h1>
@@ -91,7 +91,7 @@ export default function UpgradePage() {
         <PremiumPlanChoices from="upgrade" layout="cards" className="mx-auto mt-6 max-w-lg text-left" />
         <p className="mt-3 text-xs text-slate-500">Payment via Stripe · Cancel anytime</p>
         {subscriber ? (
-          <button type="button" disabled={busy || loading} onClick={() => void openPortal()} className="mt-2 text-sm font-medium text-indigo-700 disabled:opacity-50">
+          <button type="button" disabled={busy || loading} onClick={() => void openPortal()} className="mt-2 text-sm font-medium text-indigo-500 disabled:opacity-50">
             Manage subscription
           </button>
         ) : null}

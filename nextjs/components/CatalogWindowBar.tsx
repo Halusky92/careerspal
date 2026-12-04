@@ -26,7 +26,7 @@ export default function CatalogWindowBar({
           <span className="font-semibold tabular-nums text-slate-900">{formatCount(total)}</span> live jobs
         </p>
         {seen < total ? (
-          <Link href="/upgrade" className="shrink-0 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+          <Link href="/upgrade" className="shrink-0 text-sm font-medium text-indigo-500 hover:text-indigo-400">
             See Premium
           </Link>
         ) : null}

@@ -12,6 +12,9 @@ import type { Job } from "../types";
 
 export type HomeAudience = "public" | "paid";
 
+/** Homepage stack. Featured cards count toward this, and the rest fills it. */
+export const HOME_STACK_COUNT = 10;
+
 /** Card fields only. The posting body stays out of the homepage read. */
 const HOME_CARD_SELECT =
   "id,title,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_website,logo_url,tags,tools,keywords,is_featured,status,plan_type,plan_price,origin,company_id,companies(name,slug,logo_url,website,verified)";
@@ -31,7 +34,7 @@ export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) 
   const restRanked = spreadCompanies(live.filter((job) => !featuredIds.has(job.id)));
   const fresh = restRanked.filter((job) => !featuredKeys.has(companySpreadKey(job)));
   const again = restRanked.filter((job) => featuredKeys.has(companySpreadKey(job)));
-  const rest = [...fresh, ...again].slice(0, Math.max(0, 10 - featured.length));
+  const rest = [...fresh, ...again].slice(0, Math.max(0, HOME_STACK_COUNT - featured.length));
   return [...featured, ...rest];
 }
 

@@ -249,39 +249,39 @@ const Navbar: React.FC = () => {
             <div className="hidden items-center justify-center gap-1 md:flex">
               <Link
                 href="/alerts"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-amber-400/15 hover:text-amber-200 ${pathname === "/alerts" ? "bg-amber-400/15 font-medium text-amber-200" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-amber-400/15 hover:text-amber-200 ${pathname === "/alerts" ? "bg-amber-400/15 font-medium text-amber-200" : ""}`}
               >
                 Get alert
               </Link>
               <Link
                 href="/salary-insights"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-emerald-400/15 hover:text-emerald-200 ${pathname.startsWith("/salary-insights") ? "bg-emerald-400/15 font-medium text-emerald-200" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-emerald-400/15 hover:text-emerald-200 ${pathname.startsWith("/salary-insights") ? "bg-emerald-400/15 font-medium text-emerald-200" : ""}`}
               >
                 Salaries
               </Link>
               <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
               <Link
                 href="/jobs"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-indigo-400/20 font-medium text-indigo-100" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-indigo-400/20 font-medium text-indigo-100" : ""}`}
               >
                 Jobs
               </Link>
               <Link
                 href="/categories"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-violet-400/20 hover:text-violet-200 ${pathname.startsWith("/categories") ? "bg-violet-400/20 font-medium text-violet-200" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-violet-400/20 hover:text-violet-200 ${pathname.startsWith("/categories") ? "bg-violet-400/20 font-medium text-violet-200" : ""}`}
               >
                 Categories
               </Link>
               <Link
                 href="/companies"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-sky-400/15 hover:text-sky-200 ${pathname.startsWith("/companies") ? "bg-sky-400/15 font-medium text-sky-200" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-sky-400/15 hover:text-sky-200 ${pathname.startsWith("/companies") ? "bg-sky-400/15 font-medium text-sky-200" : ""}`}
               >
                 Companies
               </Link>
               {showPeopleNav && isEmployer ? (
                 <Link
                   href="/people"
-                  className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "font-medium text-indigo-100" : ""}`}
+                  className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "font-medium text-indigo-100" : ""}`}
                 >
                   People
                 </Link>

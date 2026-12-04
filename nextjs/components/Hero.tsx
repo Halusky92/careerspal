@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
+import HeroAtlas from "./HeroAtlas";
 import { useSupabaseAuth } from "./Providers";
 
 const Hero: React.FC = () => {
@@ -16,8 +17,13 @@ const Hero: React.FC = () => {
   }, [profile?.name]);
 
   return (
-    <section className="bg-[#2A2344] text-white">
-      <div className="mx-auto flex min-h-[220px] max-w-6xl flex-col justify-end px-4 pb-8 pt-8 sm:min-h-[248px] sm:px-6 sm:pb-9 sm:pt-10">
+    <section className="relative overflow-hidden bg-[#2A2344] text-white">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div className="cp-hero-map absolute inset-y-0 right-0 w-full sm:w-[70%]">
+          <HeroAtlas />
+        </div>
+      </div>
+      <div className="relative mx-auto flex min-h-[220px] max-w-6xl flex-col justify-end px-4 pb-8 pt-8 sm:min-h-[248px] sm:px-6 sm:pb-9 sm:pt-10">
         {firstName ? <p className="text-sm font-medium text-indigo-200">Hello, {firstName}</p> : null}
         <h1 className="max-w-2xl text-[1.75rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl">
           Find your next Ops role

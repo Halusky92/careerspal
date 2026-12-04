@@ -7,6 +7,7 @@ import { Job } from "../types";
 import { isOnNicheJob } from "../lib/nicheScope";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import { isPriorityListing } from "../lib/listingWindow";
+import { HOME_STACK_COUNT } from "../lib/homePreview";
 import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, type HomeSync } from "../lib/homeBoardSync";
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
@@ -242,7 +243,7 @@ export default function HomeClient({
     const featuredIds = new Set(featured.map((job) => job.id));
     const rest = source.filter((job) => !featuredIds.has(job.id));
     const merged = [...featured, ...rest];
-    return filteredJobs ? merged : merged.slice(0, 12);
+    return filteredJobs ? merged : merged.slice(0, HOME_STACK_COUNT);
   }, [filteredJobs, liveJobs]);
 
   const hasJobs = shownJobs.length > 0;
@@ -284,6 +285,7 @@ export default function HomeClient({
           </p>
         ) : null}
         <div className="mt-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+          <div className="lg:sticky lg:top-14 lg:z-30 lg:self-start">
           <CompactBoardFilters
             value={filters}
             onChange={setFilters}
@@ -294,6 +296,7 @@ export default function HomeClient({
             seniorityCounts={filterFacets?.seniority}
             onClear={() => setFilters(EMPTY_HOME_FILTERS)}
           />
+          </div>
           <div className="mt-4 min-w-0 lg:mt-0">
             <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
             {jobsLoading || filterLoading ? (
@@ -343,7 +346,7 @@ export default function HomeClient({
           </div>
         </div>
 
-        <div className="mt-5 flex justify-center">
+        <div className="mt-4 flex justify-center">
           <button
             type="button"
             onClick={() => {
@@ -365,49 +368,50 @@ export default function HomeClient({
               const qs = params.toString();
               router.push(qs ? `/jobs?${qs}` : "/jobs");
             }}
-            className="inline-flex h-11 items-center gap-2 rounded-md bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-indigo-200 bg-white px-3 text-xs font-medium text-indigo-800 hover:border-indigo-300 hover:bg-indigo-50"
           >
             {homeSeeAllLabel(hasJobs || !filtersActive, liveTotal)}
             <span aria-hidden="true">→</span>
           </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => router.push("/alerts")}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-left shadow-sm hover:border-slate-400 hover:bg-slate-50"
+            className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
           >
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                  <circle cx="12" cy="8" r="3.25" />
-                  <path d="M5.5 19.25v-.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v.5" strokeLinecap="round" />
-                </svg>
-              </span>
-              <div className="text-sm font-semibold text-slate-900">For candidates</div>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.25" />
+                <path d="M5.5 19.25v-.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v.5" strokeLinecap="round" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-slate-800">For candidates</div>
+              {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-slate-500" />}
             </div>
-            {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="mt-2 text-xs text-slate-500" />}
           </button>
           <button
             type="button"
             onClick={() => router.push("/hire-talent")}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-left shadow-sm hover:border-slate-400 hover:bg-slate-50"
+            className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
           >
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                  <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
-                  <path d="M9 7.5V6.25A2.25 2.25 0 0 1 11.25 4h1.5A2.25 2.25 0 0 1 15 6.25V7.5" strokeLinecap="round" />
-                  <path d="M3.5 12.5h17" />
-                </svg>
-              </span>
-              <div className="text-sm font-semibold text-slate-900">For employers</div>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+                <path d="M9 7.5V6.25A2.25 2.25 0 0 1 11.25 4h1.5A2.25 2.25 0 0 1 15 6.25V7.5" strokeLinecap="round" />
+                <path d="M3.5 12.5h17" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-slate-800">For employers</div>
+              <div className="truncate text-[11px] leading-4 text-slate-500">Post a role</div>
             </div>
           </button>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-4">
           {plan === null ? (
             <div className="h-28 animate-pulse rounded-2xl bg-slate-100" />
           ) : (
