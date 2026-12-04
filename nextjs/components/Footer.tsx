@@ -16,6 +16,16 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** About six text-sm rows, then a scroll for the rest. Shorter lists stay as they are. */
+function BrowseColumn({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h2 className="text-sm font-semibold text-white">{title}</h2>
+      <ul className="cp-footer-browse mt-3 space-y-2">{children}</ul>
+    </div>
+  );
+}
+
 function Item({ href, children }: { href: string; children: ReactNode }) {
   return (
     <li>
@@ -69,34 +79,34 @@ export default function Footer() {
         <div className="mt-10 border-t border-white/10 pt-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200/70">Browse jobs</p>
           <div className="mt-5 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <Column title="By category">
+            <BrowseColumn title="By category">
               {CATEGORY_HUBS.map((hub) => (
                 <Item key={hub.slug} href={`/categories/${hub.slug}`}>
                   {hub.label}
                 </Item>
               ))}
-            </Column>
-            <Column title="By region">
+            </BrowseColumn>
+            <BrowseColumn title="By region">
               {BROWSE_REGIONS.map((label) => (
                 <Item key={label} href={`/jobs?location=${encodeURIComponent(label)}`}>
                   {label}
                 </Item>
               ))}
-            </Column>
-            <Column title="By skill">
+            </BrowseColumn>
+            <BrowseColumn title="By skill">
               {POSTING_TOOLS.map((tool) => (
                 <Item key={tool} href={`/jobs?tools=${encodeURIComponent(tool)}`}>
                   {tool}
                 </Item>
               ))}
-            </Column>
-            <Column title="By country">
+            </BrowseColumn>
+            <BrowseColumn title="By country">
               {BROWSE_COUNTRIES.map((label) => (
                 <Item key={label} href={`/jobs?location=${encodeURIComponent(label)}`}>
                   {label}
                 </Item>
               ))}
-            </Column>
+            </BrowseColumn>
           </div>
         </div>
 

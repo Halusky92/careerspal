@@ -138,12 +138,12 @@ export default function JobRow({
           {isBoosted ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
         </span>
       ) : null}
-      <div className="flex items-start gap-3 px-3.5 py-3 lg:gap-3.5 lg:px-4 lg:py-3.5">
+      <div className="flex items-start gap-3 px-3.5 py-2.5 lg:gap-3 lg:px-4 lg:py-2.5">
         <div
           className={[
             "rounded-xl overflow-hidden bg-white border border-slate-200/70 p-0.5 flex-shrink-0 lg:rounded-2xl lg:p-1",
             isBoosted || isEarly || isNew ? "mt-4 lg:mt-5" : "mt-0.5",
-            isHome ? "w-9 h-9 lg:w-10 lg:h-10" : "w-9 h-9 lg:w-11 lg:h-11",
+            isHome ? "w-9 h-9 lg:w-10 lg:h-10" : "w-9 h-9 lg:w-10 lg:h-10",
           ].join(" ")}
         >
           <CompanyLogo
@@ -222,7 +222,7 @@ export default function JobRow({
                 <SaveRoleButton
                   isSaved={isSaved}
                   onToggle={onToggleSave}
-                  className="h-8 w-8 lg:h-11 lg:w-11"
+                  className="h-8 w-8 lg:h-9 lg:w-9"
                 />
               )}
 
@@ -233,7 +233,7 @@ export default function JobRow({
                     e.stopPropagation();
                     setMenuOpen((prev) => !prev);
                   }}
-                  className="cp-hitbox relative flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:text-indigo-600 lg:h-11 lg:w-11 lg:rounded-2xl"
+                  className="cp-hitbox relative flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:text-indigo-600 lg:h-9 lg:w-9 lg:rounded-xl"
                   aria-haspopup="menu"
                   aria-expanded={menuOpen ? "true" : "false"}
                   aria-label="More actions"

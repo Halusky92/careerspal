@@ -51,29 +51,38 @@ function cardsFromRows(rows: SupabaseJobRow[]) {
 
 async function readHomeCards(audience: HomeAudience) {
   if (!supabaseAdmin) return [] as Job[];
-  const featuredQuery = applyLiveBoardFilter(
+  const byId = new Map<string, SupabaseJobRow>();
+  const add = (rows: SupabaseJobRow[]) => {
+    for (const row of rows) {
+      if (row?.id) byId.set(row.id, row);
+    }
+  };
+  const tier = audience === "paid" ? "paid" : "guest";
+  const featured = await applyLiveBoardFilter(
     supabaseAdmin
       .from("jobs")
       .select(HOME_CARD_SELECT)
       .eq("status", "published")
       .in("plan_type", ["Elite Managed", "Featured Pro"]),
   ).limit(20);
-  const newestQuery = applyLiveBoardFilter(
-    supabaseAdmin.from("jobs").select(HOME_CARD_SELECT).eq("status", "published").order("timestamp", { ascending: false }),
-  ).limit(48);
-  const [featured, newest] = await Promise.all([featuredQuery, newestQuery]);
   if (featured.error) throw new Error(featured.error.message);
-  if (newest.error) throw new Error(newest.error.message);
-  const byId = new Map<string, SupabaseJobRow>();
-  const featuredRows = (featured.data || []) as unknown as SupabaseJobRow[];
-  const newestRows = (newest.data || []) as unknown as SupabaseJobRow[];
-  for (const row of [...featuredRows, ...newestRows]) {
-    if (row?.id) byId.set(row.id, row);
+  add((featured.data || []) as unknown as SupabaseJobRow[]);
+
+  const pageSize = 80;
+  for (let offset = 0; offset < 640; offset += pageSize) {
+    const page = await applyLiveBoardFilter(
+      supabaseAdmin.from("jobs").select(HOME_CARD_SELECT).eq("status", "published").order("timestamp", { ascending: false }),
+    ).range(offset, offset + pageSize - 1);
+    if (page.error) throw new Error(page.error.message);
+    const batch = (page.data || []) as unknown as SupabaseJobRow[];
+    add(batch);
+    const picked = selectHomeCards(cardsFromRows([...byId.values()]), tier);
+    if (picked.length >= HOME_STACK_COUNT || batch.length < pageSize) return picked;
   }
-  return selectHomeCards(cardsFromRows([...byId.values()]), audience === "paid" ? "paid" : "guest");
+  return selectHomeCards(cardsFromRows([...byId.values()]), tier);
 }
 
 /** Public visitors share one cache. Premium has its own, so a 24-hour role never lands in the guest list. */
-export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v1"], {
+export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v2"], {
   revalidate: 60,
 });
