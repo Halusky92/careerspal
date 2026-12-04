@@ -380,6 +380,20 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/auror",
     website: "https://auror.co",
   },
+  {
+    displayName: "OpenRouter",
+    sourceType: "ashby" as const,
+    atsIdentifier: "openrouter",
+    baseUrl: "https://jobs.ashbyhq.com/openrouter",
+    website: "https://openrouter.ai",
+  },
+  {
+    displayName: "Stitch Fix",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "stitchfix",
+    baseUrl: "https://boards.greenhouse.io/stitchfix",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
