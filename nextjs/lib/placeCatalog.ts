@@ -18,12 +18,46 @@ type StateDef = { country: string; names: string[] };
 
 type CityDef = { label: string; country: string; names: string[] };
 
+export const BROWSE_REGIONS = ["North America", "Europe", "Asia", "Oceania"] as const;
+
 const REGIONS: { id: string; label: string }[] = [
   { id: "north-america", label: "North America" },
   { id: "europe", label: "Europe" },
   { id: "asia", label: "Asia" },
   { id: "oceania", label: "Oceania" },
 ];
+
+export const BROWSE_COUNTRIES = [
+  "United States",
+  "Canada",
+  "United Kingdom",
+  "Ireland",
+  "Germany",
+  "France",
+  "Netherlands",
+  "Spain",
+  "Italy",
+  "Sweden",
+  "Norway",
+  "Denmark",
+  "Finland",
+  "Poland",
+  "Portugal",
+  "Belgium",
+  "Austria",
+  "Switzerland",
+  "Czech Republic",
+  "Romania",
+  "India",
+  "Singapore",
+  "Japan",
+  "China",
+  "Hong Kong",
+  "South Korea",
+  "Taiwan",
+  "Australia",
+  "New Zealand",
+] as const;
 
 const COUNTRIES: CountryDef[] = [
   { id: "us", label: "United States", region: "north-america", names: ["united states", "usa", "u.s.a", "u.s", "us", "america"] },

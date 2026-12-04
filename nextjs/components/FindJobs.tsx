@@ -1524,6 +1524,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
     />
   );
 
+  const hiddenOnPremium =
+    boardAccess !== "paid" &&
+    typeof catalogActive === "number" &&
+    typeof catalogPremium === "number" &&
+    Number.isFinite(catalogActive) &&
+    Number.isFinite(catalogPremium) &&
+    catalogPremium > catalogActive
+      ? Math.floor(catalogPremium) - Math.floor(catalogActive)
+      : 0;
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
@@ -1668,13 +1677,45 @@ const FindJobs: React.FC<FindJobsProps> = ({
               );
             })}
 
+            {boardAccess !== "paid" ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-[11.5rem_minmax(0,1fr)]">
+                <div className="flex flex-col justify-between rounded-md bg-[#2A2344] p-4 text-white">
+                  <p className="text-sm font-semibold">Premium</p>
+                  <Link
+                    href="/upgrade"
+                    onClick={() => trackFunnel("premium_click", { from: "list_end" })}
+                    className="mt-4 inline-flex h-10 items-center justify-center rounded-md bg-indigo-500 px-3 text-sm font-semibold text-white hover:bg-indigo-400"
+                  >
+                    Join Premium
+                  </Link>
+                </div>
+                {hiddenOnPremium > 0 ? (
+                  <div className="flex flex-col justify-between gap-3 rounded-md border border-[#e4d7b0] bg-[#fff6df] px-4 py-4 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Unlock {hiddenOnPremium.toLocaleString("en-US")} {hiddenOnPremium === 1 ? "job" : "jobs"} from the first 24 hours
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">They join this list after that.</p>
+                    </div>
+                    <Link
+                      href="/upgrade"
+                      onClick={() => trackFunnel("premium_click", { from: "list_end_count" })}
+                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700"
+                    >
+                      Join Premium
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             {(!filtersNarrow || serverFiltered) && (boardJobs.length > visibleCount || canLoadMore) && (
               <div className="pt-3 pb-2">
                 <button
                   type="button"
                   onClick={showAllRoles}
                   disabled={loadingMore}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700 disabled:opacity-60"
+                  className="h-11 w-full rounded-md border border-[#c8c2dc] bg-white text-sm font-medium text-slate-800 hover:border-indigo-300 hover:text-indigo-800 disabled:opacity-60"
                 >
                   {loadingMore ? "Loading roles" : typeof boardTotal === "number" ? `Show all ${boardTotal} roles` : "Show all roles"}
                 </button>
