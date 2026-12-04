@@ -136,14 +136,14 @@ function RoleCard({ job }: { job: Job }) {
                   jobId={job.id}
                   href={applyUrl}
                   external={external}
-                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-indigo-500 px-3 text-sm font-medium text-white hover:bg-indigo-600 lg:h-9 lg:px-4"
+                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
                 >
                   Apply
                 </ApplyClickLink>
               ) : (
                 <Link
                   href={href}
-                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-indigo-500 px-3 text-sm font-medium text-white hover:bg-indigo-600 lg:h-9 lg:px-4"
+                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
                 >
                   View role
                 </Link>

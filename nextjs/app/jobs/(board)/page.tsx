@@ -137,7 +137,7 @@ function StaticJobsList({
                         jobId={job.id}
                         href={applyUrl}
                         external={isExternal}
-                        className="h-9 px-4 rounded-lg bg-indigo-500 text-white text-sm font-medium hover:bg-indigo-600 active:bg-indigo-700 transition-colors whitespace-nowrap inline-flex items-center"
+                        className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors whitespace-nowrap inline-flex items-center"
                       >
                         Apply
                       </ApplyClickLink>

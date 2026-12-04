@@ -37,7 +37,7 @@ function RangeBar({ role, axisMax }: { role: SalaryRoleSummary; axisMax: number 
     <div className="relative h-8" title={range} aria-label={`${role.label}. ${range}. Median ${money(role.median)}.`}>
       <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-slate-200" />
       <span
-        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-indigo-500"
+        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-teal-600"
         style={{ left: `${left}%`, width: `${Math.max(right - left, 0.6)}%` }}
       />
       <span className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-slate-900" style={{ left: `${mark}%` }} />
@@ -58,7 +58,7 @@ function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
   return (
     <section className="overflow-hidden rounded-lg border border-[#c8c2dc] bg-white shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 sm:px-5">
-        <Link href={`/jobs?category=${block.slug}`} className="text-base font-semibold text-indigo-700 hover:text-indigo-900">
+        <Link href={`/jobs?category=${block.slug}`} className="text-base font-semibold text-teal-800 hover:text-teal-950">
           {block.label} →
         </Link>
         <p className="text-xs text-slate-500">
@@ -69,7 +69,7 @@ function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
         {block.roles.map((role) => (
           <li key={role.slug} className="grid grid-cols-1 items-center gap-1 border-t border-slate-100 px-4 py-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
             <Link href={`/salary-insights/${role.slug}`} className="min-w-0">
-              <span className="block truncate text-sm font-medium text-indigo-700 hover:text-indigo-900">{role.label}</span>
+              <span className="block truncate text-sm font-medium text-teal-800 hover:text-teal-950">{role.label}</span>
               <span className="block text-xs text-slate-500">
                 {role.count} {role.count === 1 ? "posting" : "postings"}
               </span>
@@ -109,14 +109,14 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
   const roleCount = index.categories.reduce((sum, block) => sum + block.roles.length, 0);
   const shown = hub === "all" ? index.categories : index.categories.filter((block) => block.slug === hub);
   const chipClass = (on: boolean) =>
-    `h-8 rounded-full border px-3 text-xs font-medium ${on ? "border-indigo-600 bg-indigo-600 text-white" : "border-[#c8c2dc] bg-white text-slate-700 hover:border-indigo-300"}`;
+    `h-8 rounded-full border px-3 text-xs font-medium ${on ? "border-teal-700 bg-teal-600 text-white" : "border-[#c8c2dc] bg-white text-slate-700 hover:border-teal-300"}`;
 
   return (
     <div className="bg-[#E4E1EE]">
       <section className="bg-[#2A2344] px-4 pb-24 pt-12 text-center text-white sm:pt-16">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200">Salary data</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">Salary data</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Pay on the board by role</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-indigo-100/80">
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/80">
           {index.postings > 0
             ? `Listing midpoints from ${index.postings.toLocaleString("en-US")} ${index.postings === 1 ? "posting" : "postings"} with a published USD pay range${index.companies > 0 ? ` at ${index.companies.toLocaleString("en-US")} ${index.companies === 1 ? "company" : "companies"}` : ""}. Not a market-wide salary survey.`
             : "Listing midpoints from published USD pay ranges on the live board. Not a market-wide salary survey."}
@@ -137,7 +137,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
         {roleCount === 0 ? (
           <div className="mt-4 rounded-lg border border-dashed border-[#c8c2dc] bg-white px-4 py-8 text-center">
             <p className="text-sm text-slate-700">No role has three listings with a USD range yet.</p>
-            <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-indigo-700 hover:underline">
+            <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-teal-800 hover:underline">
               Browse jobs
             </Link>
           </div>
@@ -155,7 +155,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
             </div>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
               <span className="inline-flex items-center gap-2">
-                <span className="inline-block h-1.5 w-8 rounded-full bg-indigo-500" />
+                <span className="inline-block h-1.5 w-8 rounded-full bg-teal-600" />
                 Middle half when a role has at least 4 listings. Otherwise the bar is the observed midpoints.
               </span>
               <span className="inline-flex items-center gap-2">

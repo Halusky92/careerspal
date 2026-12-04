@@ -315,7 +315,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => setFilters(EMPTY_HOME_FILTERS)}
-                    className="mt-4 h-10 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white"
+                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Clear filters
                   </button>
@@ -323,7 +323,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => router.push("/alerts")}
-                    className="mt-4 h-10 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white"
+                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Get alerts
                   </button>

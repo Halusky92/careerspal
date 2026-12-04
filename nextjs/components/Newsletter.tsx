@@ -69,7 +69,7 @@ const Newsletter: React.FC = () => {
                   ? "bg-emerald-600 text-white"
                   : status === "error"
                     ? "bg-rose-600 text-white"
-                    : "bg-indigo-600 text-white hover:bg-indigo-700"
+                    : "bg-teal-600 text-white hover:bg-teal-700"
               }`}
             >
               {status === "success" ? "Subscribed" : status === "error" ? "Try again" : "Get alerts"}

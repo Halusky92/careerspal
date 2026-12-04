@@ -209,7 +209,7 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
           <button
             type="submit"
             disabled={saving || (!hasSession && !email.trim())}
-            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-500 text-sm font-semibold text-white hover:bg-indigo-600 disabled:opacity-60"
+            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
           >
             {saving ? "Saving…" : hasSession ? "Save alert" : "Create alert"}
           </button>

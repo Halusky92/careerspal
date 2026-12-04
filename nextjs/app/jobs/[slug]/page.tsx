@@ -229,7 +229,7 @@ async function RoleAlerts({
         <div className="w-full sm:w-auto">
           <Link
             href={alertsHref}
-            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-5 text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto"
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700 sm:w-auto"
           >
             Get alerts →
           </Link>
@@ -410,7 +410,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
               <div className="mt-6">
                 <Link
                   href="/jobs"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-indigo-600 text-white font-black shadow-xl shadow-indigo-100"
+                  className="inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-teal-600 text-white font-black shadow-xl shadow-teal-100"
                 >
                   Back to jobs
                 </Link>
@@ -559,7 +559,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                       jobId={job.id}
                       href={job.applyUrl}
                       external={applyExternal}
-                      className="hidden lg:inline-flex flex-1 items-center justify-center rounded-xl bg-indigo-500 text-white px-6 py-3.5 text-sm font-medium hover:bg-indigo-600"
+                      className="hidden lg:inline-flex flex-1 items-center justify-center rounded-xl bg-teal-600 text-white px-6 py-3.5 text-sm font-medium hover:bg-teal-700"
                     >
                       Apply now
                     </ApplyClickLink>
@@ -647,7 +647,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
               jobId={job.id}
               href={job.applyUrl}
               external={applyExternal}
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-indigo-500 px-5 text-sm font-medium text-white hover:bg-indigo-600"
+              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700"
             >
               Apply now
             </ApplyClickLink>

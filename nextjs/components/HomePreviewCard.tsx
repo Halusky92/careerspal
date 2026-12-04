@@ -37,7 +37,7 @@ export default function HomePreviewCard({
   return (
     <div
       className={[
-        "cp-job-card group relative flex items-center gap-3 border px-3.5 py-2.5 overflow-hidden sm:px-4 sm:py-3",
+        "cp-job-card group relative flex items-center gap-3.5 border px-3.5 py-3 overflow-hidden sm:px-4 sm:py-3.5",
         featured
           ? elite
             ? "border-[#c6a15b] bg-[#fbf8f2]"
@@ -50,7 +50,7 @@ export default function HomePreviewCard({
       ].join(" ")}
     >
       <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+        <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100 sm:h-14 sm:w-14">
           <CompanyLogo
             name={job.company}
             logoUrl={job.logo}
@@ -62,22 +62,22 @@ export default function HomePreviewCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 min-w-0">
-            <h3 className="truncate text-[15px] font-semibold text-slate-900 group-hover:text-indigo-700 sm:text-base">
+            <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-indigo-700 sm:text-lg">
               {displayJobTitle(job.title)}
             </h3>
-            {featured ? <FeaturedBadge job={job} /> : isEarly ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
+            {featured ? <FeaturedBadge job={job} size="md" /> : isEarly ? <PremiumWindowBadge job={job} size="md" /> : <NewListingBadge job={job} size="md" />}
           </div>
-          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
-            {mode ? <WorkModeMark mode={mode} type={job.type} /> : null}
+          <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+            {mode ? <WorkModeMark mode={mode} type={job.type} className="px-2 py-0.5 text-xs" /> : null}
             <span className="truncate">{job.company}</span>
             {place ? <span className="truncate text-slate-600">{place}</span> : null}
             {timeAgo ? <span className="shrink-0">· {timeAgo}</span> : null}
           </p>
-          <p className="sm:hidden mt-0.5 text-xs font-semibold tabular-nums text-slate-900">
+          <p className="sm:hidden mt-1 text-sm font-semibold tabular-nums text-slate-900">
             {formatJobSalary(job)}
           </p>
         </div>
-        <p className="hidden sm:block flex-shrink-0 text-sm font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+        <p className="hidden sm:block flex-shrink-0 text-base font-semibold tabular-nums text-slate-900 whitespace-nowrap">
           {formatJobSalary(job)}
         </p>
       </Link>

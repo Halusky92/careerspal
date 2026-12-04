@@ -2,12 +2,19 @@ import { isNewListing } from "../lib/listingWindow";
 
 export default function NewListingBadge({
   job,
+  size = "sm",
 }: {
   job: { timestamp?: number | null; publishedAt?: string | null; createdAt?: string | null };
+  size?: "sm" | "md";
 }) {
   if (!isNewListing(job)) return null;
   return (
-    <span className="inline-flex items-center rounded bg-[#f3e4bc] px-1 py-px text-[9px] font-normal uppercase tracking-wide text-slate-900">
+    <span
+      className={[
+        "inline-flex items-center rounded bg-[#f3e4bc] uppercase tracking-wide text-slate-900",
+        size === "md" ? "px-2 py-0.5 text-[11px] font-semibold" : "px-1 py-px text-[9px] font-normal",
+      ].join(" ")}
+    >
       New
     </span>
   );
