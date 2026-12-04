@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
 import { hasPendingPosting, postingOwnerKey } from "../lib/postingSession";
-import BrandMark from "./BrandMark";
 
 const Auth: React.FC = () => {
   const { signInWithGoogle, signInWithEmail } = useSupabaseAuth();
@@ -63,28 +62,27 @@ const Auth: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[400px] mx-auto">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="text-center mb-7">
-          <BrandMark size={40} className="h-10 w-10 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-        </div>
-
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => setRole("candidate")}
-            className={`h-9 rounded-md text-sm font-medium ${role === "candidate" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-          >
-            Candidate
-          </button>
-          <button
-            type="button"
-            onClick={() => setRole("employer")}
-            className={`h-9 rounded-md text-sm font-medium ${role === "employer" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-          >
-            Employer
-          </button>
+    <div className="mx-auto w-full max-w-[400px]">
+      <div className="rounded-lg border border-white/70 bg-white px-7 py-8 shadow-[0_18px_50px_rgba(12,10,28,0.28)]">
+        <div className="mb-6 text-center">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Welcome back</h1>
+          <p className="mt-1 text-sm text-slate-500">Sign in to pick up where you left off.</p>
+          <div className="mt-4 inline-flex rounded-md bg-slate-100 p-0.5 text-sm">
+            <button
+              type="button"
+              onClick={() => setRole("candidate")}
+              className={`h-8 rounded px-3 font-medium ${role === "candidate" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+            >
+              Candidate
+            </button>
+            <button
+              type="button"
+              onClick={() => setRole("employer")}
+              className={`h-8 rounded px-3 font-medium ${role === "employer" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+            >
+              Employer
+            </button>
+          </div>
         </div>
 
         <button
@@ -92,7 +90,7 @@ const Auth: React.FC = () => {
           onClick={handleGoogleSignIn}
           disabled={isLoading}
           aria-busy={isLoading}
-          className="w-full h-11 flex items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
         >
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
@@ -108,20 +106,20 @@ const Auth: React.FC = () => {
             <div className="w-full border-t border-slate-200" />
           </div>
           <div className="relative flex justify-center">
-            <span className="bg-white px-2 text-xs text-slate-500">or</span>
+            <span className="bg-white px-2 text-xs text-slate-400">or</span>
           </div>
         </div>
 
         <form onSubmit={handleEmailSignIn} className="space-y-3">
           <label className="block">
-            <span className="sr-only">Email</span>
+            <span className="text-sm font-medium text-slate-800">Email</span>
             <input
               type="email"
               inputMode="email"
               autoComplete="email"
               required
-              placeholder="Email"
-              className="cp-field w-full h-11 px-3 rounded-lg bg-white text-sm text-slate-900 outline-none placeholder:text-slate-400"
+              placeholder="you@example.com"
+              className="mt-1.5 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -129,24 +127,21 @@ const Auth: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading || !email.trim()}
-            className="w-full h-11 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-black disabled:opacity-60"
+            className="h-11 w-full rounded-md bg-indigo-500 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-60"
           >
-            {isLoading ? "Sending…" : "Send sign-in link"}
+            {isLoading ? "Sending…" : "Email me a sign-in link"}
           </button>
         </form>
 
         {emailMessage ? (
-          <p
-            className={`mt-3 text-center text-sm ${
-              emailStatus === "error" ? "text-red-600" : "text-emerald-700"
-            }`}
-          >
-            {emailMessage}
-          </p>
+          <p className={`mt-3 text-center text-sm ${emailStatus === "error" ? "text-red-600" : "text-emerald-700"}`}>{emailMessage}</p>
         ) : null}
 
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Saving jobs and alerts need an account. By continuing you agree to our{" "}
+        <p className="mt-6 text-center text-sm text-slate-600">
+          New here? Google or the email link opens an account.
+        </p>
+        <p className="mt-2 text-center text-xs text-slate-500">
+          By continuing you agree to our{" "}
           <a className="text-slate-700 hover:underline" href="/privacy">
             Privacy
           </a>{" "}
