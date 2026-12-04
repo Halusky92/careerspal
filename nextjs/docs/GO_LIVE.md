@@ -28,6 +28,16 @@ Test checkout (no real card):
 
 Live keys (`sk_live_` / live `whsec_`) only after that path works. Do not reuse the test webhook secret on live.
 
+### Candidate Premium
+
+Monthly stays **$11.99 USD**. Yearly is **$74.99 USD**, billed once a year. Do not edit the monthly Price.
+
+Checkout uses a catalog Price only when that Price is active, USD, and the matching amount and interval. Otherwise it charges the same amount with an inline Stripe price on the existing Premium secret key. No new API key.
+
+In the live Stripe Dashboard, open the Premium product and add a recurring Price: **$74.99 USD, yearly, active**. Copy its `price_...` id into Vercel as `STRIPE_PREMIUM_YEARLY_PRICE_ID`. The monthly id stays `STRIPE_PREMIUM_PRICE_ID`.
+
+Test mode uses `STRIPE_BOARD_PRICE_ID` (monthly) and `STRIPE_BOARD_YEARLY_PRICE_ID` (yearly, $74.99 USD). Live checkout also needs `PREMIUM_CHECKOUT=1`, `PREMIUM_LIVE=1`, and `STRIPE_PREMIUM_SECRET_KEY`.
+
 ## 2) Resend (custom domain)
 
 Vercel / `.env.local`:

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import PremiumPlanChoices from "./PremiumPlanChoices";
 
 type BoardAccess = "guest" | "registered" | "paid";
 
@@ -77,6 +80,7 @@ export default function BoardStatsStrip({
         {paid ? null : (
           <p className="text-sm leading-5 text-slate-500">
             New roles are on Premium for 24 hours.{" "}
+            <PremiumPlanChoices from="board_strip" layout="inline" />{" "}
             <Link
               href="/upgrade"
               onClick={onPremiumClick}

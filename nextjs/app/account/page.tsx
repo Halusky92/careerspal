@@ -14,8 +14,8 @@ import AlertToolPicker from "../../components/AlertToolPicker";
 import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertPrefs, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
 import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
-import { trackFunnel } from "../../lib/funnelTrack";
-import { BOARD_PREMIUM_PRICE } from "../../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { primaryPress } from "../../lib/sitePress";
 import { cardPlaceLabel, shownWorkMode } from "../../lib/workMode";
 import WorkModeMark from "../../components/WorkModeMark";
@@ -631,20 +631,7 @@ const AccountPageInner = () => {
                       ) : null
                     ) : (
                       <>
-                        <p className="mt-4 text-slate-950">
-                          <span className="text-2xl font-semibold">${BOARD_PREMIUM_PRICE}</span>
-                          <span className="text-sm text-slate-500"> / month</span>
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            trackFunnel("premium_click", { from: "account_plan" });
-                            router.push("/upgrade");
-                          }}
-                          className={`mt-3 inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`}
-                        >
-                          Unlock Premium
-                        </button>
+                        <PremiumPlanChoices from="account_plan" layout="cards" className="mt-4" />
                         <p className="mt-2 text-center text-xs text-slate-500">Cancel anytime.</p>
                       </>
                     )}
@@ -1012,14 +999,12 @@ const AccountPageInner = () => {
                       {user?.role === "admin"
                         ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                         : user?.subscriptionStatus
-                        ? `Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}. $11.99 renews each month until you cancel. Canceling keeps Premium until the end of the paid period.`
-                        : "Premium is $11.99 a month and renews until you cancel. The email goes out after each search, uses the same category, salary floor, and stored tools, and includes roles from the first 24 hours. Canceling keeps it until the end of the paid period."}
+                        ? `Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}. It renews at ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} each month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} each year, whichever price is on that subscription, until you cancel. Canceling keeps Premium until the end of the paid period.`
+                        : `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and renews until you cancel. The email goes out after each search, uses the same category, salary floor, and stored tools, and includes roles from the first 24 hours. Canceling keeps it until the end of the paid period.`}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {!seesPremium(user) ? (
-                      <Link href="/upgrade" className={`inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium ${primaryPress}`}>
-                        Get Premium
-                      </Link>
+                      <PremiumPlanChoices from="account_settings" layout="priced" className="min-w-64" />
                       ) : null}
                       {user?.hasStripeCustomer ? (
                         <button

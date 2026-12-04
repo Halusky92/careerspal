@@ -1,4 +1,5 @@
 import React from "react";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import { publicOperator } from "../lib/operator";
 
 const TermsOfService: React.FC = () => {
@@ -48,8 +49,8 @@ const TermsOfService: React.FC = () => {
         <section>
           <h2 className="text-base font-semibold text-slate-900">5. Candidate Premium</h2>
           <p className="mt-2">
-            Premium is $11.99 per month (USD). It adds more than one saved search, an email after each search when a role matches
-            the category, salary floor, and tools stored on the role, and the new roles from the last 24 hours. Those roles join the public board after 24 hours. It renews each month until you cancel. Canceling keeps Premium
+            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). It adds more than one saved search, an email after each search when a role matches
+            the category, salary floor, and tools stored on the role, and the new roles from the last 24 hours. Those roles join the public board after 24 hours. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
             until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends
             Premium immediately.
           </p>

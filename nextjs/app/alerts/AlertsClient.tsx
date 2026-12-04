@@ -9,6 +9,8 @@ import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, type AlertRegion, 
 import AlertCategoryPicker from "../../components/AlertCategoryPicker";
 import AlertToolPicker from "../../components/AlertToolPicker";
 import PublicSubscriberNote from "../../components/PublicSubscriberNote";
+import PremiumPlanChoices from "../../components/PremiumPlanChoices";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
@@ -18,7 +20,7 @@ type AlertsClientProps = {
 const FACTS = [
   "Tuesday and Friday, after a role is public.",
   "No account required.",
-  "Premium: an email after each search, including the first 24 hours.",
+  `Premium: ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. An email after each search, including the first 24 hours.`,
 ];
 
 function Fact({ children }: { children: React.ReactNode }) {
@@ -124,6 +126,7 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
           </Fact>
         ))}
       </ul>
+      <PremiumPlanChoices from="alerts" layout="priced" className="mt-4 max-w-md" />
       <PublicSubscriberNote count={subscriberCount} className="mt-3 text-xs text-slate-500" />
 
       <div className="mt-6 space-y-5">

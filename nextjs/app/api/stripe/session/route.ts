@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
-import { stripeKeyForCheckoutSession } from "../../../../lib/boardAccess";
+import { premiumCheckoutAmount, premiumIntervalFromCheckout, stripeKeyForCheckoutSession } from "../../../../lib/boardAccess";
 
 export const runtime = "nodejs";
 
@@ -40,12 +40,18 @@ export async function GET(request: Request) {
         allowExtend: true,
       });
     }
+    const interval = premiumIntervalFromCheckout({
+      interval: session.metadata?.premiumInterval,
+      amountCents: typeof session.amount_total === "number" ? session.amount_total : null,
+    });
+    const catalog = premiumCheckoutAmount(interval);
     return NextResponse.json({
       paid,
       paymentStatus: session.payment_status,
       boardAccess: true,
       title: "Premium",
-      amount: typeof session.amount_total === "number" ? session.amount_total / 100 : 11.99,
+      interval,
+      amount: typeof session.amount_total === "number" ? session.amount_total / 100 : catalog.unitAmount / 100,
     });
   }
   const jobId = session.metadata?.jobId || "";

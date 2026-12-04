@@ -14,6 +14,8 @@ type PremiumEnv = {
   PREMIUM_LIVE_EMAIL?: string;
   STRIPE_PREMIUM_PRICE_ID?: string;
   STRIPE_BOARD_PRICE_ID?: string;
+  STRIPE_PREMIUM_YEARLY_PRICE_ID?: string;
+  STRIPE_BOARD_YEARLY_PRICE_ID?: string;
 };
 
 function premiumEnv(env?: PremiumEnv): PremiumEnv {
@@ -26,6 +28,8 @@ function premiumEnv(env?: PremiumEnv): PremiumEnv {
     PREMIUM_LIVE_EMAIL: process.env.PREMIUM_LIVE_EMAIL,
     STRIPE_PREMIUM_PRICE_ID: process.env.STRIPE_PREMIUM_PRICE_ID,
     STRIPE_BOARD_PRICE_ID: process.env.STRIPE_BOARD_PRICE_ID,
+    STRIPE_PREMIUM_YEARLY_PRICE_ID: process.env.STRIPE_PREMIUM_YEARLY_PRICE_ID,
+    STRIPE_BOARD_YEARLY_PRICE_ID: process.env.STRIPE_BOARD_YEARLY_PRICE_ID,
   };
 }
 
@@ -66,26 +70,101 @@ export function premiumSubscriptionBlocksNewCheckout(statuses: Array<string | nu
   return statuses.some((status) => ACTIVE_PREMIUM_SUBSCRIPTION.has((status || "").trim()));
 }
 
-export function premiumPriceIdForKey(stripeKey: string, env?: PremiumEnv) {
-  env = premiumEnv(env);
-  if (stripeKey.startsWith("sk_live_")) return (env.STRIPE_PREMIUM_PRICE_ID || "").trim();
-  return (env.STRIPE_BOARD_PRICE_ID || "").trim();
-}
+export type PremiumInterval = "month" | "year";
 
 export const PREMIUM_UNIT_AMOUNT = 1199;
+export const PREMIUM_YEARLY_UNIT_AMOUNT = 7499;
+export const PREMIUM_CURRENCY = "usd";
 
-export function premiumPriceIsCurrentMonthly(price: {
+/** Missing interval stays monthly. Anything else is rejected so a yearly checkout cannot be repriced by accident. */
+export function premiumIntervalFromBody(value: unknown): PremiumInterval | null {
+  if (value == null || value === "") return "month";
+  if (value === "month" || value === "year") return value;
+  return null;
+}
+
+export function premiumIntervalFromCheckout(input: {
+  interval?: string | null;
+  amountCents?: number | null;
+}): PremiumInterval {
+  if (input.interval === "year" || input.interval === "month") return input.interval;
+  if (input.amountCents === PREMIUM_YEARLY_UNIT_AMOUNT) return "year";
+  return "month";
+}
+
+export function premiumCheckoutAmount(interval: PremiumInterval) {
+  return {
+    currency: PREMIUM_CURRENCY,
+    unitAmount: interval === "year" ? PREMIUM_YEARLY_UNIT_AMOUNT : PREMIUM_UNIT_AMOUNT,
+    interval,
+  };
+}
+
+export function premiumPublicPlans() {
+  return (["month", "year"] as const).map((interval) => {
+    const price = premiumCheckoutAmount(interval);
+    return { interval, currency: price.currency, unitAmount: price.unitAmount };
+  });
+}
+
+export function formatPremiumUsd(amount: number) {
+  return `$${amount.toFixed(2)}`;
+}
+
+export function premiumPriceIdForInterval(stripeKey: string, interval: PremiumInterval, env?: PremiumEnv) {
+  env = premiumEnv(env);
+  const live = stripeKey.startsWith("sk_live_");
+  const id =
+    interval === "year"
+      ? live
+        ? env.STRIPE_PREMIUM_YEARLY_PRICE_ID
+        : env.STRIPE_BOARD_YEARLY_PRICE_ID
+      : live
+        ? env.STRIPE_PREMIUM_PRICE_ID
+        : env.STRIPE_BOARD_PRICE_ID;
+  return (id || "").trim();
+}
+
+export function premiumPriceIdForKey(stripeKey: string, env?: PremiumEnv) {
+  return premiumPriceIdForInterval(stripeKey, "month", env);
+}
+
+type PremiumPriceShape = {
   unit_amount?: number | null;
   currency?: string | null;
   active?: boolean | null;
   recurring?: { interval?: string | null } | null;
-}) {
+};
+
+export function premiumPriceIsCurrent(price: PremiumPriceShape, interval: PremiumInterval) {
+  const expected = premiumCheckoutAmount(interval);
   return (
-    price.unit_amount === PREMIUM_UNIT_AMOUNT &&
-    price.currency === "usd" &&
-    price.recurring?.interval === "month" &&
+    price.unit_amount === expected.unitAmount &&
+    price.currency === expected.currency &&
+    price.recurring?.interval === interval &&
     price.active !== false
   );
+}
+
+export function premiumPriceIsCurrentMonthly(price: PremiumPriceShape) {
+  return premiumPriceIsCurrent(price, "month");
+}
+
+export function premiumPriceIsCurrentYearly(price: PremiumPriceShape) {
+  return premiumPriceIsCurrent(price, "year");
+}
+
+export function premiumPaidConfirmation(input: { interval: PremiumInterval; amount?: number | null }) {
+  const catalog = premiumCheckoutAmount(input.interval);
+  const amount =
+    typeof input.amount === "number" && Number.isFinite(input.amount) ? input.amount : catalog.unitAmount / 100;
+  const period = input.interval === "year" ? "year" : "month";
+  return `Payment received. Premium is ${formatPremiumUsd(amount)} per ${period} and renews automatically. If you cancel, it stays on until the end of this paid period.`;
+}
+
+export function premiumPendingConfirmation(interval: PremiumInterval) {
+  const period = interval === "year" ? "each year" : "each month";
+  return `Stripe will confirm this payment, then Premium renews ${period} until you cancel.`;
 }
 
 export function stripeKeyForEventMode(livemode: boolean, env?: PremiumEnv) {
@@ -108,6 +187,7 @@ export const GUEST_VISIBLE_JOBS = 4;
 export const REGISTERED_VISIBLE_JOBS = 14;
 export const REGISTERED_SAVED_SEARCHES = 1;
 export const BOARD_PREMIUM_PRICE = 11.99;
+export const BOARD_PREMIUM_YEARLY_PRICE = 74.99;
 
 export type BoardTier = "guest" | "registered" | "paid";
 

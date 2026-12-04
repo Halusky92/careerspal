@@ -14,7 +14,7 @@ import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { trackFunnel } from "../lib/funnelTrack";
-import { homeSeeAllLabel } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import EmailAlertBar from "../components/EmailAlertBar";
@@ -229,7 +229,7 @@ export default function HomeClient({
           </h2>
           {plan && plan !== "premium" ? (
             <p className="mt-0.5 text-xs text-slate-500">
-              A new role is on Premium for its first 24 hours, then on this list.{" "}
+              A new role is on Premium for its first 24 hours, then on this list. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.{" "}
               <Link href="/upgrade" className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900">
                 See Premium
               </Link>
@@ -345,10 +345,6 @@ export default function HomeClient({
               onCreateAccount={() => {
                 trackFunnel("signup_started", { from: "home_card" });
                 router.push(`/auth?from=${encodeURIComponent("/")}`);
-              }}
-              onGetPremium={() => {
-                trackFunnel("premium_click", { from: "home_card" });
-                router.push(accessToken ? "/upgrade" : `/auth?from=${encodeURIComponent("/upgrade")}`);
               }}
             />
           )}

@@ -10,11 +10,13 @@ import { screenListingForBoard } from "../../../../lib/jobs/autoReviewListing";
 import { verifyScreenPass } from "../../../../lib/jobs/screenPass";
 import { canUseAdminTestPlan } from "../../../../lib/adminTestPlan";
 import {
+  premiumCheckoutAmount,
   premiumCheckoutOpen,
+  premiumIntervalFromBody,
   premiumLiveBuyerAllowed,
-  PREMIUM_UNIT_AMOUNT,
-  premiumPriceIdForKey,
-  premiumPriceIsCurrentMonthly,
+  premiumPriceIdForInterval,
+  premiumPriceIsCurrent,
+  premiumPublicPlans,
   premiumSubscriptionBlocksNewCheckout,
   resolvePremiumStripeKey,
 } from "../../../../lib/boardAccess";
@@ -46,7 +48,10 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const premiumKey = resolvePremiumStripeKey();
-  return NextResponse.json({ available: premiumCheckoutOpen(undefined, premiumKey) });
+  return NextResponse.json({
+    available: premiumCheckoutOpen(undefined, premiumKey),
+    plans: premiumPublicPlans(),
+  });
 }
 
 /** Premium returns to the site that started checkout. Production stays on the public URL. */
@@ -89,21 +94,31 @@ export async function POST(request: Request) {
     planName?: string;
     adminInternalPlan?: boolean;
     purpose?: string;
+    interval?: string;
     screenToken?: string;
   };
   if (body.purpose === "board_access") {
+    const interval = premiumIntervalFromBody(body.interval);
+    if (!interval) {
+      return NextResponse.json({ error: "Choose monthly or yearly Premium." }, { status: 400 });
+    }
     const premiumKey = resolvePremiumStripeKey();
     if (!premiumCheckoutOpen(undefined, premiumKey) || !premiumLiveBuyerAllowed(auth.user.email, premiumKey)) {
       return NextResponse.json({ error: "Premium checkout is not open." }, { status: 403 });
     }
     const origin = boardReturnOrigin(request);
+    const charge = premiumCheckoutAmount(interval);
     try {
       const stripe = new Stripe(premiumKey, { apiVersion: "2026-01-28.clover" });
-      const priceId = premiumPriceIdForKey(premiumKey);
+      const priceId = premiumPriceIdForInterval(premiumKey, interval);
       let catalogPriceId = "";
       if (priceId) {
-        const price = await stripe.prices.retrieve(priceId);
-        if (premiumPriceIsCurrentMonthly(price)) catalogPriceId = priceId;
+        try {
+          const price = await stripe.prices.retrieve(priceId);
+          if (premiumPriceIsCurrent(price, interval)) catalogPriceId = priceId;
+        } catch {
+          catalogPriceId = "";
+        }
       }
       const { data: billing } = await supabaseAdmin
         .from("profiles")
@@ -129,13 +144,13 @@ export async function POST(request: Request) {
             ? { price: catalogPriceId, quantity: 1 }
             : {
                 price_data: {
-                  currency: "usd",
+                  currency: charge.currency,
                   product_data: {
-                    name: "CareersPal Premium",
+                    name: interval === "year" ? "CareersPal Premium yearly" : "CareersPal Premium",
                     description: "An email after each search, and new roles for the first 24 hours",
                   },
-                  unit_amount: PREMIUM_UNIT_AMOUNT,
-                  recurring: { interval: "month" },
+                  unit_amount: charge.unitAmount,
+                  recurring: { interval: charge.interval },
                 },
                 quantity: 1,
               },
@@ -148,11 +163,13 @@ export async function POST(request: Request) {
         metadata: stripeScopeMetadata({
           purpose: "board_access",
           profileId: auth.profile.id,
+          premiumInterval: interval,
         }),
         subscription_data: {
           metadata: stripeScopeMetadata({
             purpose: "board_access",
             profileId: auth.profile.id,
+            premiumInterval: interval,
           }),
         },
       });

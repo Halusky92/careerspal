@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import PremiumPlanChoices from "./PremiumPlanChoices";
 
 export type AlertAudience = "guest" | "account" | "premium";
 
@@ -54,15 +57,8 @@ export default function EmailAlertBar({
           </p>
           {line ? <p className="mt-0.5 text-xs text-indigo-800/80">{line}</p> : null}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {audience === "account" ? (
-            <Link
-              href="/upgrade"
-              className="inline-flex h-9 items-center rounded-full border border-indigo-300 bg-white px-3.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100"
-            >
-              Instant email
-            </Link>
-          ) : null}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {audience === "account" ? <PremiumPlanChoices from="alert_bar" layout="inline" /> : null}
           <Link
             href={href}
             className="inline-flex h-9 items-center rounded-full bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
