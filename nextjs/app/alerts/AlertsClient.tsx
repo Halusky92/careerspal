@@ -4,10 +4,9 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
-import { parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
-import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
-import AlertCategoryPicker from "../../components/AlertCategoryPicker";
-import AlertToolPicker from "../../components/AlertToolPicker";
+import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
+import { ALERT_MIN_SALARIES, ALERT_REGIONS, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
+import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import PublicSubscriberNote from "../../components/PublicSubscriberNote";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
@@ -17,22 +16,21 @@ type AlertsClientProps = {
   subscriberCount?: number | null;
 };
 
-const FACTS = [
-  "Tuesday and Friday, after a role is public.",
-  "No account required.",
-  `Premium: ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. An email after each search, including the first 24 hours.`,
-];
-
-function Fact({ children }: { children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2.5">
-      <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white" aria-hidden>
-        <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-      <span>{children}</span>
-    </li>
+    <section>
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</h2>
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+function Check({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+  return (
+    <label className="flex items-center gap-2.5 py-1 text-sm text-slate-800">
+      <input type="checkbox" checked={checked} onChange={onChange} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
+      {label}
+    </label>
   );
 }
 
@@ -42,15 +40,25 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
   const [minSalary, setMinSalary] = useState(0);
   const [region, setRegion] = useState<AlertRegion>("anywhere");
-  const [workMode, setWorkMode] = useState<AlertWorkMode>("any");
+  const [remoteOn, setRemoteOn] = useState(false);
+  const [hybridOn, setHybridOn] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
 
+  const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
   const hasSession = Boolean(profile?.email);
-  const selectClass = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800";
+  const allOn = selected.includes("all") || selected.length >= CATEGORY_HUBS.length;
+  const salaryIndex = Math.max(0, ALERT_MIN_SALARIES.indexOf(minSalary as (typeof ALERT_MIN_SALARIES)[number]));
+
+  const toggleCategory = (slug: string) => {
+    const current = allOn ? CATEGORY_HUBS.map((hub) => hub.slug) : selected.filter((item) => item !== "all");
+    const next = current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug];
+    if (next.length === 0 || next.length >= CATEGORY_HUBS.length) setSelected(["all"]);
+    else setSelected(next);
+  };
 
   const handleSubscribe = async () => {
     setSaving(true);
@@ -105,112 +113,122 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-5 py-6 shadow-sm sm:px-7 sm:py-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">Email alerts</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">New roles by email</h1>
-      <ul className="mt-4 space-y-2 text-sm text-slate-700">
-        {FACTS.map((fact) => (
-          <Fact key={fact}>
-            {fact}
-            {fact.startsWith("Premium:") ? (
-              <>
-                {" "}
-                <Link
-                  href="/upgrade"
-                  className="font-medium text-indigo-700 underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900"
-                >
-                  See Premium
-                </Link>
-              </>
-            ) : null}
-          </Fact>
-        ))}
-      </ul>
-      <PremiumPlanChoices from="alerts" layout="priced" className="mt-4 max-w-md" />
-      <PublicSubscriberNote count={subscriberCount} className="mt-3 text-xs text-slate-500" />
+    <div className="rounded-lg border border-[#c8c2dc] bg-white px-5 py-6 shadow-[0_16px_40px_rgba(28,23,51,0.12)] sm:px-7">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSubscribe();
+        }}
+        className="space-y-6"
+      >
+        <label className="block">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Email address</span>
+          {loading ? (
+            <p className="mt-2 text-sm text-slate-600">Loading…</p>
+          ) : hasSession ? (
+            <p className="mt-2 text-sm text-slate-800">{profile?.email}</p>
+          ) : (
+            <input
+              id="alert-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400"
+            />
+          )}
+        </label>
 
-      <div className="mt-6 space-y-5">
-        <AlertCategoryPicker selected={selected} onChange={setSelected} />
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="block">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Minimum salary</span>
-            <select value={minSalary} onChange={(event) => setMinSalary(Number(event.target.value))} className={selectClass}>
-              {ALERT_MIN_SALARIES.map((amount) => (
-                <option key={amount} value={amount}>
-                  {amount === 0 ? "Any listed salary" : `$${Math.round(amount / 1000)}k+ a year`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Region</span>
-            <select value={region} onChange={(event) => setRegion(event.target.value as AlertRegion)} className={selectClass}>
-              {ALERT_REGIONS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Work mode</span>
-            <select
-              value={workMode}
-              onChange={(event) => setWorkMode(event.target.value as AlertWorkMode)}
-              className={selectClass}
-            >
-              {ALERT_WORK_MODES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <AlertToolPicker selected={tools} onChange={setTools} label="Tools, optional" />
-
-        {loading ? (
-          <p className="text-sm text-slate-600">Loading…</p>
-        ) : (
-          <div className="space-y-3">
-            {hasSession ? (
-              <p className="text-sm text-slate-600">Goes to {profile?.email}.</p>
-            ) : (
-              <input
-                id="alert-email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="Your email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-              />
-            )}
-            <button
-              type="button"
-              onClick={handleSubscribe}
-              disabled={saving || (!hasSession && !email.trim())}
-              className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-            >
-              {saving ? "Saving…" : hasSession ? "Save alert" : "Get email alerts"}
-            </button>
-            {hasSession ? (
-              <Link href="/account?tab=alerts" className="block text-center text-sm font-medium text-indigo-700 hover:text-indigo-800">
-                Manage in account
-              </Link>
-            ) : null}
+        <Section title="Locations">
+          <p className="mb-2 text-xs leading-5 text-slate-500">Anywhere, Europe / EMEA, or the United States. One region per alert.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2">
+            {ALERT_REGIONS.map((item) => (
+              <Check key={item.id} checked={region === item.id} onChange={() => setRegion(item.id)} label={item.label} />
+            ))}
           </div>
-        )}
+        </Section>
 
-        {saveMsg ? (
-          <p className={`text-sm ${status === "error" ? "text-rose-700" : "text-emerald-800"}`}>{saveMsg}</p>
-        ) : null}
+        <Section title="Work mode">
+          <div className="grid grid-cols-2">
+            <Check checked={remoteOn} onChange={() => setRemoteOn((on) => !on)} label="Remote" />
+            <Check checked={hybridOn} onChange={() => setHybridOn((on) => !on)} label="Hybrid" />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Leave both clear to include remote and hybrid.</p>
+        </Section>
 
-        <p className="text-center text-xs text-slate-500">Unsubscribe anytime from the email.</p>
-      </div>
+        <Section title="Salary">
+          <p className="text-sm font-medium text-slate-800">
+            {minSalary > 0 ? `$${Math.round(minSalary / 1000)}k+ a year` : "Any listed salary"}
+          </p>
+          <input
+            type="range"
+            min={0}
+            max={ALERT_MIN_SALARIES.length - 1}
+            step={1}
+            value={salaryIndex}
+            onChange={(event) => setMinSalary(ALERT_MIN_SALARIES[Number(event.target.value)] ?? 0)}
+            aria-label="Minimum salary"
+            className="mt-2 w-full accent-indigo-600"
+          />
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            Optional. A role is included when its listed yearly pay reaches this floor. USD.
+          </p>
+        </Section>
+
+        <Section title="Categories">
+          <div className="grid grid-cols-1 sm:grid-cols-2">
+            {CATEGORY_HUBS.map((hub) => (
+              <Check
+                key={hub.slug}
+                checked={allOn || selected.includes(hub.slug)}
+                onChange={() => toggleCategory(hub.slug)}
+                label={hub.label}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Tools">
+          <p className="mb-1 text-xs text-slate-500">Optional. The role must already list every tool you check.</p>
+          <div className="grid max-h-40 grid-cols-1 overflow-y-auto pr-1 sm:grid-cols-2">
+            {POSTING_TOOLS.map((tool) => (
+              <Check
+                key={tool}
+                checked={tools.some((item) => item.toLowerCase() === tool.toLowerCase())}
+                onChange={() => setTools(toggleTool(tools, tool))}
+                label={tool}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <div>
+          <button
+            type="submit"
+            disabled={saving || (!hasSession && !email.trim())}
+            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-indigo-500 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-60"
+          >
+            {saving ? "Saving…" : hasSession ? "Save alert" : "Create alert"}
+          </button>
+          <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+            Tuesday and Friday, after a role is public. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, including the first 24 hours.
+          </p>
+          <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
+          <PublicSubscriberNote count={subscriberCount} className="mt-2 text-center text-xs text-slate-500" />
+          {hasSession ? (
+            <Link href="/account?tab=alerts" className="mt-2 block text-center text-sm font-medium text-indigo-700 hover:text-indigo-800">
+              Manage in account
+            </Link>
+          ) : null}
+          {saveMsg ? (
+            <p className={`mt-3 text-center text-sm ${status === "error" ? "text-rose-700" : "text-emerald-800"}`}>{saveMsg}</p>
+          ) : null}
+          <p className="mt-3 text-center text-xs text-slate-500">Unsubscribe anytime from the email.</p>
+        </div>
+      </form>
     </div>
   );
 }
