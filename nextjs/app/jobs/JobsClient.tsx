@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import FindJobs from "../../components/FindJobs";
 import { Job, UserSession } from "../../types";
 import type { LockedBoardPreview } from "../../lib/boardAccess";
@@ -14,6 +15,7 @@ import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 
 const STORAGE_KEY = "cp_saved_jobs";
+const PENDING_SAVE_KEY = "cp_pending_save_job";
 
 const getSaved = () => {
   if (typeof window === "undefined") return [];
@@ -63,6 +65,7 @@ export default function JobsClient({
   initialFilterKey?: string;
   children?: React.ReactNode;
 }) {
+  const router = useRouter();
   const { profile, accessToken, loading: authLoading } = useSupabaseAuth();
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
   const [sourceJobs, setSourceJobs] = useState<Job[]>(() => initialJobs || []);
@@ -133,9 +136,18 @@ export default function JobsClient({
         const data = (await response.json()) as { savedJobs?: { jobId: string }[] };
         const serverSaved = data.savedJobs?.map((item) => item.jobId) || [];
         const localSaved = getSaved();
-        const merged = Array.from(new Set([...serverSaved, ...localSaved]));
+        let pending = "";
+        try {
+          pending = sessionStorage.getItem(PENDING_SAVE_KEY) || "";
+          sessionStorage.removeItem(PENDING_SAVE_KEY);
+        } catch {
+          pending = "";
+        }
+        const merged = Array.from(new Set([...serverSaved, ...localSaved, ...(pending ? [pending] : [])]));
         setSavedJobIds(merged);
-        const missing = localSaved.filter((id) => !serverSaved.includes(id));
+        const missing = [...localSaved, ...(pending && !serverSaved.includes(pending) ? [pending] : [])].filter(
+          (id) => !serverSaved.includes(id),
+        );
         if (missing.length > 0) {
           await Promise.all(
             missing.map((jobId) =>
@@ -406,14 +418,19 @@ export default function JobsClient({
   }, [applyCatalog, readPage, savedJobIds]);
 
   const handleToggleBookmark = (jobId: string) => {
+    if (!accessToken) {
+      try {
+        sessionStorage.setItem(PENDING_SAVE_KEY, jobId);
+      } catch {
+        // ignore
+      }
+      router.push(`/auth?from=${encodeURIComponent("/jobs")}`);
+      return;
+    }
     setSavedJobIds((prev) => {
       const isSaved = prev.includes(jobId);
       const next = isSaved ? prev.filter((id) => id !== jobId) : [...prev, jobId];
-      if (!accessToken) {
-        setSaved(next);
-      } else {
-        syncSaved(jobId, isSaved, prev);
-      }
+      syncSaved(jobId, isSaved, prev);
       return next;
     });
   };

@@ -120,7 +120,7 @@ function StaticJobsList({
                       {job.companyVerified && (
                         <>
                           <span className="text-slate-300">•</span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-blue-700">
                             Verified
                           </span>
                         </>
@@ -137,7 +137,7 @@ function StaticJobsList({
                         jobId={job.id}
                         href={applyUrl}
                         external={isExternal}
-                        className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors whitespace-nowrap inline-flex items-center"
+                        className="h-9 px-4 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 active:bg-blue-700 transition-colors whitespace-nowrap inline-flex items-center"
                       >
                         Apply
                       </ApplyClickLink>
@@ -182,7 +182,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
   const listCompanies = boardCompanyCount(jobs);
 
   return (
-    <div className="pt-3">
+    <div className="pt-1">
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
       <script
         dangerouslySetInnerHTML={{

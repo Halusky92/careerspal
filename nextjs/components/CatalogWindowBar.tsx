@@ -26,13 +26,13 @@ export default function CatalogWindowBar({
           <span className="font-semibold tabular-nums text-slate-900">{formatCount(total)}</span> live jobs
         </p>
         {seen < total ? (
-          <Link href="/upgrade" className="shrink-0 text-sm font-medium text-teal-700 hover:text-teal-800">
+          <Link href="/upgrade" className="shrink-0 text-sm font-medium text-blue-600 hover:text-blue-700">
             See Premium
           </Link>
         ) : null}
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#ddd6f3]" aria-hidden="true">
-        <div className="h-full rounded-full bg-[#c4b5fd]" style={{ width: `${width}%` }} />
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+        <div className="h-full rounded-full bg-[#1877F2]" style={{ width: `${width}%` }} />
       </div>
     </div>
   );

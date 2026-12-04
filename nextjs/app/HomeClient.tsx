@@ -315,7 +315,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => setFilters(EMPTY_HOME_FILTERS)}
-                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                    className="mt-4 h-10 rounded-md bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
                   >
                     Clear filters
                   </button>
@@ -323,7 +323,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => router.push("/alerts")}
-                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                    className="mt-4 h-10 rounded-md bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
                   >
                     Get alerts
                   </button>
@@ -346,7 +346,7 @@ export default function HomeClient({
           </div>
         </div>
 
-        <div className="mt-4 flex justify-center">
+        <div className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={() => {
@@ -368,14 +368,15 @@ export default function HomeClient({
               const qs = params.toString();
               router.push(qs ? `/jobs?${qs}` : "/jobs");
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-indigo-200 bg-white px-3 text-xs font-medium text-indigo-800 hover:border-indigo-300 hover:bg-indigo-50"
+            className="inline-flex h-12 items-center gap-2 rounded-md bg-blue-500 px-6 text-base font-semibold text-white hover:bg-blue-600"
           >
             {homeSeeAllLabel(hasJobs || !filtersActive, liveTotal)}
             <span aria-hidden="true">→</span>
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="mx-auto mt-4 max-w-3xl">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => router.push("/alerts")}
@@ -411,9 +412,9 @@ export default function HomeClient({
           </button>
         </div>
 
-        <div className="mt-4">
+        <div className="mt-3">
           {plan === null ? (
-            <div className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+            <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
           ) : (
             <PlanComparison
               current={plan}
@@ -424,8 +425,9 @@ export default function HomeClient({
               }}
             />
           )}
-          {boardRest ?? <EmployerFlipGrid employers={employers} />}
         </div>
+        </div>
+        {boardRest ?? <EmployerFlipGrid employers={employers} />}
       </section>
     </HomeLiveTotalContext.Provider>
   );

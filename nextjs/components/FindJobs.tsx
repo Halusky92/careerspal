@@ -1548,8 +1548,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     .join(" · ");
 
   return (
-    <div className="overflow-x-clip bg-[#E4E1EE]">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+    <div className="overflow-x-clip bg-[#f4f6f8]">
+      <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
           {FilterContent({ variant: "sidebar" })}
@@ -1576,7 +1576,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   onClick={() => setShowSavedOnly((prev) => !prev)}
                   disabled={savedCount === 0}
                   aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-blue-600 bg-blue-500 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-blue-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
                 </button>
@@ -1585,7 +1585,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
           </div>
           {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
 
-          <div className="cp-job-stack mt-3 max-w-2xl [overflow-anchor:none]">
+          <div className="mt-1.5 lg:grid lg:grid-cols-[minmax(0,37.8rem)_minmax(14rem,1fr)] lg:items-start lg:gap-4">
+          <div className="cp-job-stack min-w-0 [overflow-anchor:none]">
 
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
@@ -1606,7 +1607,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         selected={selected}
                         expanded={!isDesktop && expandedJobId === job.id}
                         isSaved={Boolean(isSaved)}
-                        showSave={Boolean(canUseSaved)}
+                        showSave
                         showMenu={true}
                         onToggleSave={() => onToggleBookmark(job.id)}
                         onSelect={() => {
@@ -1659,7 +1660,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     selected={selected}
                     expanded={!isDesktop && expandedJobId === job.id}
                     isSaved={Boolean(isSaved)}
-                    showSave={Boolean(canUseSaved)}
+                    showSave
                     showMenu={true}
                     onToggleSave={() => onToggleBookmark(job.id)}
                     onSelect={() => {
@@ -1687,7 +1688,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <Link
                   href="/upgrade"
                   onClick={() => trackFunnel("premium_click", { from: "list_end" })}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-600"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                     <rect x="5" y="11" width="14" height="9" rx="2" />
@@ -1764,7 +1765,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <Link
                       href="/auth?from=%2Fjobs"
                       onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
-                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
                     >
                       Create a free account
                     </Link>
@@ -1784,7 +1785,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <Link
                     href="/auth?from=%2Fjobs"
                     onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
-                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
                   >
                     Create a free account
                   </Link>
@@ -1832,14 +1833,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
             )}
           </div>
 
-          <aside className={selectedJob ? "mt-4 hidden lg:block" : "hidden"}>
+          <aside className="mt-4 hidden lg:sticky lg:top-16 lg:z-20 lg:mt-0 lg:block lg:max-h-[calc(100vh-4.5rem)] lg:self-start lg:overflow-y-auto">
             <JobDetailPanel
               job={selectedJob}
               allJobs={filteredAndSorted}
               onClose={() => setSelectedJobId(null)}
               onApply={handleApply}
               onSelectJobId={handleSelectJobId}
-              onToggleSave={canUseSaved ? onToggleBookmark : undefined}
+              onToggleSave={onToggleBookmark}
               isSaved={(jobId) => Boolean(user?.savedJobIds?.includes(jobId))}
             />
           </aside>
