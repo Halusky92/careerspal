@@ -160,6 +160,7 @@ function localSingleFlight(sb: AdminSb) {
 function projectHomeBoard(snap: HomeCountSnapshot, tier: BoardTier, now: number) {
   return {
     ...homeBoardFigures(snap.stamps, tier, now),
+    premium: homeBoardFigures(snap.stamps, "paid", now).active,
     employers: homeEmployersForTier(snap, tier),
   };
 }
@@ -216,10 +217,11 @@ async function readCountsMeta(sb: AdminSb): Promise<{ builtAt: number; sourceUpd
 export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   active: number;
   companies: number;
+  premium: number;
   employers: HiringEmployer[];
 }> {
   const now = Date.now();
-  const empty = { active: 0, companies: 0, employers: [] as HiringEmployer[] };
+  const empty = { active: 0, companies: 0, premium: 0, employers: [] as HiringEmployer[] };
   if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectHomeBoard(countMemory.snap, tier, now);
   if (!supabaseAdmin) return empty;
   const sb = supabaseAdmin;

@@ -102,7 +102,7 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
 
   const jobs = fs.readFileSync(path.join(process.cwd(), "components/FindJobs.tsx"), "utf8");
   assert.equal(jobs.includes("EmailAlertBar"), false);
-  assert.match(jobs, /BoardStatsStrip/);
+  assert.match(jobs, /CatalogWindowBar/);
 
   const strip = fs.readFileSync(path.join(process.cwd(), "components/BoardStatsStrip.tsx"), "utf8");
   assert.match(strip, /sm:flex-nowrap/);

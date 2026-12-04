@@ -171,6 +171,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
   const [loaded, tier] = await Promise.all([fetchPublishedJobs(filters), viewerTier()]);
   const catalog = listingsForViewer(loaded.catalog, tier);
   const jobs = listingsForViewer(loaded.jobs, tier);
+  const catalogPremium = listingsForViewer(loaded.catalog, "paid").length;
   const total = jobs.length;
   const page = pageBoard(jobs, 0);
   const initialJobs = page.jobs;
@@ -210,6 +211,7 @@ export default async function JobsPage({ searchParams }: PageProps) {
         initialJobs={initialJobs}
         initialLocked={initialLocked}
         initialActive={strip.active}
+        initialCatalogPremium={catalogPremium}
         initialCompanies={strip.companies}
         initialNewThisWeek={strip.newThisWeek}
         initialAccess={tier}

@@ -205,8 +205,6 @@ const Navbar: React.FC = () => {
 
   const closeMobile = () => setIsMenuOpen(false);
   const isEmployer = profile?.role === "employer" || profile?.role === "admin";
-  const hireHref = isEmployer ? "/post-a-job" : "/hire-talent";
-  const hireLabel = isEmployer ? "Post a job" : "Employers";
 
   const showPeopleNav = false;
   const canHire = profile?.role === "employer" || profile?.role === "admin";
@@ -230,9 +228,9 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-[100] bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-14 items-center">
+      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#2A2344]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <Link
               href="/"
               scroll
@@ -245,83 +243,62 @@ const Navbar: React.FC = () => {
               className="flex items-center gap-2"
             >
               <BrandMark size={32} className="h-8 w-8" />
-              <span className="text-base font-semibold tracking-tight text-indigo-600">CareersPal</span>
+              <span className="text-base font-semibold tracking-tight text-white">CareersPal</span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-4 shrink-0">
+            <div className="hidden items-center justify-center gap-1 md:flex">
+              <Link
+                href="/alerts"
+                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-amber-400/15 hover:text-amber-200 ${pathname === "/alerts" ? "bg-amber-400/15 font-medium text-amber-200" : ""}`}
+              >
+                Get alert
+              </Link>
+              <Link
+                href="/salary-insights"
+                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-emerald-400/15 hover:text-emerald-200 ${pathname.startsWith("/salary-insights") ? "bg-emerald-400/15 font-medium text-emerald-200" : ""}`}
+              >
+                Salaries
+              </Link>
+              <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
               <Link
                 href="/jobs"
-                className={`text-sm ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "text-indigo-600 font-medium" : "text-slate-600 hover:text-slate-900"}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-indigo-400/20 font-medium text-indigo-100" : ""}`}
               >
                 Jobs
               </Link>
               <Link
                 href="/categories"
-                className={`text-sm ${pathname.startsWith("/categories") ? "text-indigo-600 font-medium" : "text-slate-600 hover:text-slate-900"}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-violet-400/20 hover:text-violet-200 ${pathname.startsWith("/categories") ? "bg-violet-400/20 font-medium text-violet-200" : ""}`}
               >
                 Categories
               </Link>
               <Link
                 href="/companies"
-                className={`hidden lg:inline text-sm ${pathname.startsWith("/companies") ? "text-indigo-600 font-medium" : "text-slate-600 hover:text-slate-900"}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-sky-400/15 hover:text-sky-200 ${pathname.startsWith("/companies") ? "bg-sky-400/15 font-medium text-sky-200" : ""}`}
               >
                 Companies
               </Link>
-              {showPeopleNav && isEmployer && (
+              {showPeopleNav && isEmployer ? (
                 <Link
                   href="/people"
-                  className={`hidden lg:inline text-sm ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "text-indigo-600 font-medium" : "text-slate-600 hover:text-slate-900"}`}
+                  className={`rounded-md px-2.5 py-1.5 text-sm text-indigo-100/80 hover:bg-indigo-400/20 hover:text-indigo-100 ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "font-medium text-indigo-100" : ""}`}
                 >
                   People
                 </Link>
-              )}
-              <Link
-                href="/alerts"
-                className={`hidden lg:inline text-sm ${pathname === "/alerts" ? "text-indigo-600 font-medium" : "text-slate-600 hover:text-slate-900"}`}
-              >
-                Alerts
-              </Link>
-              <Link href="/pricing" className={`hidden xl:inline text-sm ${pathname === "/pricing" ? "text-indigo-600 font-medium" : "text-slate-600 hover:text-slate-900"}`}>
-                Pricing
-              </Link>
+              ) : null}
+            </div>
 
-              <Link
-                href={hireHref}
-                className={
-                  isEmployer
-                    ? "inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3.5 text-sm font-medium leading-none text-white hover:bg-indigo-700"
-                    : "inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-violet-600 bg-white px-3.5 text-sm font-medium leading-none text-violet-800 hover:bg-violet-50"
-                }
-              >
-                {hireLabel}
-              </Link>
-              {profile?.role === "admin" && (
-                <>
-                  <Link
-                    href="/dashboard/ops"
-                    className="inline-flex h-10 items-center justify-center px-3 rounded-lg bg-zinc-950 text-emerald-300 text-sm font-medium leading-none hover:bg-zinc-800 shrink-0"
-                  >
-                    Ops
-                  </Link>
-                  <Link
-                    href="/dashboard/admin?tab=review"
-                    className="inline-flex h-10 items-center justify-center px-3 rounded-lg bg-slate-800 text-white text-sm font-medium leading-none hover:bg-slate-700 shrink-0"
-                  >
-                    Admin desk
-                  </Link>
-                </>
-              )}
-
+            <div className="hidden items-center justify-end md:flex">
               {!profile?.email ? (
-                <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} className="inline-flex h-9 items-center justify-center px-3 rounded-lg border border-slate-200 text-sm font-medium leading-none text-slate-800 hover:bg-slate-50 shrink-0">
-                  Sign in
+                <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} className="inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white">
+                  Log in
                 </Link>
               ) : (
                 <div className="relative" ref={accountRef}>
                   <button
                     type="button"
                     onClick={() => setIsAccountOpen((open) => !open)}
-                    className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white pl-1 pr-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                    className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 pl-1 pr-3 text-sm font-medium text-white hover:bg-white/15"
                     aria-haspopup="menu"
                     aria-expanded={isAccountOpen}
                     aria-label="Account menu"
@@ -392,20 +369,20 @@ const Navbar: React.FC = () => {
               )}
             </div>
 
-            <div className="md:hidden flex items-center gap-2">
+            <div className="col-start-3 flex items-center justify-end gap-2 md:hidden">
               {!profile?.email && (
                 <Link
                   href={`/auth?from=${encodeURIComponent(pathname || "/")}`}
                   prefetch={false}
-                  className="text-sm font-medium text-slate-800"
+                  className="text-sm font-medium text-indigo-100"
                 >
-                  Sign in
+                  Log in
                 </Link>
               )}
               {profile?.email && (
                 <Link
                   href="/account"
-                  className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100"
+                  className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/10"
                   aria-label="Account"
                 >
                   {profile.image ? (
@@ -418,15 +395,15 @@ const Navbar: React.FC = () => {
               )}
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-800"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white"
                 aria-label="Toggle menu"
                 aria-expanded={isMenuOpen}
                 aria-controls="mobile-menu"
               >
                 <div className="w-5 h-4 relative flex flex-col justify-between">
-                  <span className={`w-full h-0.5 bg-slate-800 rounded-full ${isMenuOpen ? "rotate-45 translate-x-1" : ""}`} />
-                  <span className={`w-full h-0.5 bg-slate-800 rounded-full ${isMenuOpen ? "opacity-0" : ""}`} />
-                  <span className={`w-full h-0.5 bg-slate-800 rounded-full ${isMenuOpen ? "-rotate-45 translate-x-1" : ""}`} />
+                  <span className={`w-full h-0.5 bg-white rounded-full ${isMenuOpen ? "rotate-45 translate-x-1" : ""}`} />
+                  <span className={`w-full h-0.5 bg-white rounded-full ${isMenuOpen ? "opacity-0" : ""}`} />
+                  <span className={`w-full h-0.5 bg-white rounded-full ${isMenuOpen ? "-rotate-45 translate-x-1" : ""}`} />
                 </div>
               </button>
             </div>
@@ -451,15 +428,15 @@ const Navbar: React.FC = () => {
           {!profile?.email && (
             <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
               <span className="text-slate-400"><NavIcon name="sign-in" /></span>
-              Sign in
+              Log in
             </Link>
           )}
           {[
+            { href: "/alerts", label: "Get alert", icon: "alerts" },
+            { href: "/salary-insights", label: "Salaries", icon: "pricing" },
             { href: "/jobs", label: "Jobs", icon: "jobs" },
             { href: "/categories", label: "Categories", icon: "categories" },
             { href: "/companies", label: "Companies", icon: "companies" },
-            { href: "/alerts", label: "Alerts", icon: "alerts" },
-            { href: "/pricing", label: "Pricing", icon: "pricing" },
           ].map((item) => (
             <Link key={item.href} href={item.href} onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-indigo-600" : "text-slate-800"}`}>
               <span className={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-indigo-600" : "text-slate-400"}><NavIcon name={item.icon} /></span>
@@ -513,18 +490,6 @@ const Navbar: React.FC = () => {
               </Link>
             </>
           )}
-          <Link
-            href={hireHref}
-            onClick={closeMobile}
-            className={
-              isEmployer
-                ? "flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800"
-                : "mt-3 inline-flex h-11 w-full items-center justify-center rounded-lg border border-violet-600 bg-white text-sm font-medium text-violet-800"
-            }
-          >
-            {isEmployer ? <span className="text-slate-400"><NavIcon name="post" /></span> : null}
-            {hireLabel}
-          </Link>
         </div>
         {profile?.email ? (
           <div className="shrink-0 border-t border-slate-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

@@ -4,7 +4,7 @@ import { PAID_JOBS_PAGE_MAX } from "./boardAccess";
 import { categoryCountsForJobs, jobMatchesBoardCategory, normalizeBoardCategory } from "./categories";
 import { KNOWN_TOOL_LABELS } from "./postingTools";
 import { spreadCompanies } from "./companySpread";
-import { relevanceLead } from "./listingWindow";
+import { relevanceLead, shownPostedAtMs } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "./locationFilter";
 import { isOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
@@ -27,6 +27,7 @@ export type BoardListFilters = {
   tools: string[];
   tz: "any" | "eu" | "us";
   seniority: "any" | "junior" | "mid" | "senior" | "lead";
+  posted: "any" | "1" | "3" | "7";
   verified: boolean;
   saved: boolean;
   savedIds: string[];
@@ -44,6 +45,7 @@ export const EMPTY_BOARD_FILTERS: BoardListFilters = {
   tools: [],
   tz: "any",
   seniority: "any",
+  posted: "any",
   verified: false,
   saved: false,
   savedIds: [],
@@ -75,6 +77,7 @@ export function filtersFromSearchParams(
   const sortRaw = get("sort");
   const tzRaw = get("tz");
   const seniorityRaw = get("seniority");
+  const postedRaw = get("posted");
   const salaryMin = Number(get("salaryMin"));
   const salaryMax = Number(get("salaryMax"));
   const savedIds = get("savedIds")
@@ -101,6 +104,7 @@ export function filtersFromSearchParams(
       seniorityRaw === "junior" || seniorityRaw === "mid" || seniorityRaw === "senior" || seniorityRaw === "lead"
         ? seniorityRaw
         : "any",
+    posted: postedRaw === "1" || postedRaw === "3" || postedRaw === "7" ? postedRaw : "any",
     verified: get("verified") === "1",
     saved: get("saved") === "1",
     savedIds,
@@ -132,6 +136,7 @@ export function boardQueryString(filters: BoardListFilters, skip = 0, limit = BO
   if (filters.tools.length) params.set("tools", filters.tools.join(","));
   if (filters.tz !== "any") params.set("tz", filters.tz);
   if (filters.seniority !== "any") params.set("seniority", filters.seniority);
+  if (filters.posted !== "any") params.set("posted", filters.posted);
   if (filters.verified) params.set("verified", "1");
   if (filters.saved) {
     params.set("saved", "1");
@@ -242,6 +247,13 @@ export function jobMatchesBoardListFilters(
   if (filters.tz !== "any" && bucket !== filters.tz && bucket !== "unknown") return false;
   const seniority = inferSeniority(job);
   if (!relax.seniority && filters.seniority !== "any" && seniority !== filters.seniority && seniority !== "unknown") return false;
+  if (filters.posted !== "any") {
+    const seen = shownPostedAtMs(job);
+    const days = Number(filters.posted);
+    if (seen == null) return false;
+    const age = _now - seen;
+    if (age < 0 || age >= days * 24 * 60 * 60 * 1000) return false;
+  }
   if (filters.verified && !job.companyVerified) return false;
   return true;
 }

@@ -51,18 +51,20 @@ async function HomeSubscriberNote() {
 async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }) {
   let active = 0;
   let companies = 0;
+  let premium = 0;
   let employers: HiringEmployer[] = [];
   try {
     const board = await loadHomeBoardSnapshot(tier);
     active = board.active;
     companies = board.companies;
     employers = board.employers;
+    premium = board.premium;
   } catch {
-    active = 0;
+    return <EmployerFlipGrid employers={[]} />;
   }
   return (
     <>
-      <PublishHomeLiveTotal total={active} companies={companies} />
+      <PublishHomeLiveTotal total={active} companies={companies} premium={premium} />
       <EmployerFlipGrid employers={employers} />
     </>
   );

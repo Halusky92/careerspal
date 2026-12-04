@@ -4,6 +4,7 @@ import test from "node:test";
 import { boardStripStats } from "./boardStrip";
 import {
   countSnapshotFresh,
+  catalogWindow,
   homeBoardFigures,
   parseHomeCountSnapshot,
   resolveHomeBoard,
@@ -45,6 +46,12 @@ test("homepage figures match the viewer-visible board", () => {
   }
   assert.deepEqual(homeBoardFigures(stamps, "guest", now), { active: 2, companies: 2 });
   assert.deepEqual(homeBoardFigures(stamps, "paid", now), { active: 3, companies: 2 });
+});
+
+test("the catalog window is the visitor count against the Premium catalog", () => {
+  const stamps = stampsFromBoard([early, employer, older]);
+  assert.deepEqual(catalogWindow(stamps, "guest", now), { visible: 2, premium: 3 });
+  assert.deepEqual(catalogWindow(stamps, "paid", now), { visible: 3, premium: 3 });
 });
 
 test("company totals use the board's name match", () => {

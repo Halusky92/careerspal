@@ -1,0 +1,409 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CATEGORY_HUBS, boardCategorySlugs, getCategoryHub, normalizeBoardCategory } from "../lib/categories";
+import SalaryRangeSlider from "./SalaryRangeSlider";
+
+export type PostedWindow = "any" | "1" | "3" | "7";
+export type WorkModeValue = "All" | "Remote" | "Hybrid";
+export type SeniorityValue = "any" | "junior" | "mid" | "senior" | "lead";
+
+export type CompactFilterValue = {
+  query: string;
+  location: string;
+  category: string;
+  workMode: WorkModeValue;
+  seniority: SeniorityValue;
+  salaryMin: number;
+  salaryMax: number;
+  posted: PostedWindow;
+};
+
+type OpenMenu = null | "location" | "category" | "position" | "experience" | "salary" | "posted";
+
+const POSTED_OPTIONS: { id: PostedWindow; label: string }[] = [
+  { id: "any", label: "Any date" },
+  { id: "1", label: "Today" },
+  { id: "3", label: "Last 3 days" },
+  { id: "7", label: "Last 7 days" },
+];
+
+const SENIORITY_OPTIONS: { id: Exclude<SeniorityValue, "any">; label: string }[] = [
+  { id: "junior", label: "Junior" },
+  { id: "mid", label: "Mid level" },
+  { id: "senior", label: "Senior level" },
+  { id: "lead", label: "Lead" },
+];
+
+function Chevron() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-slate-500" fill="currentColor" aria-hidden="true">
+      <path d="M5.2 7.5 10 12.3l4.8-4.8 1.2 1.2L10 14.7 4 8.7l1.2-1.2Z" />
+    </svg>
+  );
+}
+
+function MenuButton({
+  label,
+  open,
+  active,
+  onClick,
+  icon,
+}: {
+  label: string;
+  open: boolean;
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onClick}
+      className={[
+        "flex h-9 w-full items-center gap-2 rounded-md border px-2.5 text-left text-sm",
+        open || active
+          ? "border-slate-400 bg-slate-100 text-slate-900"
+          : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40",
+      ].join(" ")}
+    >
+      <span className="text-slate-500">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <Chevron />
+    </button>
+  );
+}
+
+export default function CompactBoardFilters({
+  value,
+  onChange,
+  locations,
+  locationDepth = {},
+  categoryCounts = {},
+  workCounts = { Remote: 0, Hybrid: 0 },
+  seniorityCounts = { junior: 0, mid: 0, senior: 0, lead: 0 },
+  onClear,
+}: {
+  value: CompactFilterValue;
+  onChange: (next: CompactFilterValue) => void;
+  locations: string[];
+  locationDepth?: Record<string, number>;
+  categoryCounts?: Record<string, number>;
+  workCounts?: { Remote: number; Hybrid: number };
+  seniorityCounts?: Record<"junior" | "mid" | "senior" | "lead", number>;
+  onClear: () => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const searchId = useId();
+  const [open, setOpen] = useState<OpenMenu>(null);
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [salaryDraft, setSalaryDraft] = useState({ min: value.salaryMin, max: value.salaryMax });
+
+  useEffect(() => {
+    const onPointer = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(null);
+    };
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, []);
+
+  const toggle = (key: OpenMenu) => setOpen((current) => (current === key ? null : key));
+  const selectedCategories = boardCategorySlugs(value.category);
+  const categoryLabel = (() => {
+    if (selectedCategories.length === 0) return "Category";
+    const first = getCategoryHub(selectedCategories[0])?.label || selectedCategories[0];
+    return selectedCategories.length === 1 ? first : `${first} +${selectedCategories.length - 1}`;
+  })();
+  const positionLabel = value.workMode === "All" ? "Position type" : value.workMode;
+  const experienceLabel =
+    value.seniority === "any"
+      ? "Experience"
+      : SENIORITY_OPTIONS.find((item) => item.id === value.seniority)?.label || "Experience";
+  const postedLabel = value.posted === "any" ? "Posted date" : POSTED_OPTIONS.find((item) => item.id === value.posted)?.label || "Posted date";
+  const salaryActive = value.salaryMin > 0 || value.salaryMax > 0;
+  const knownCounts = Object.keys(categoryCounts).length > 0;
+  const categories = CATEGORY_HUBS.filter((hub) => !knownCounts || (categoryCounts[hub.slug] || 0) > 0 || selectedCategories.includes(hub.slug));
+  const placeNeedle = placeQuery.trim().toLowerCase();
+  const placeOptions = locations.filter((label) => label.toLowerCase().includes(placeNeedle));
+
+  const patch = (next: Partial<CompactFilterValue>) => onChange({ ...value, ...next });
+
+  return (
+    <div ref={rootRef} className="rounded-md border border-[#d4cfe2] bg-white p-3 shadow-[0_8px_20px_rgba(42,35,68,0.06)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Search</p>
+        <button type="button" onClick={onClear} className="text-xs font-medium text-slate-500 hover:text-indigo-700">
+          Clear
+        </button>
+      </div>
+      <label htmlFor={searchId} className="sr-only">
+        Job title, keyword, or company
+      </label>
+      <div className="relative mt-2">
+        <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5" strokeWidth="1.6" />
+          <path d="M12.5 12.5 16.5 16.5" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+        <input
+          id={searchId}
+          value={value.query}
+          onChange={(event) => patch({ query: event.target.value })}
+          placeholder="Job title, keyword, or company"
+          className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400"
+        />
+      </div>
+
+      <div className="relative mt-2">
+        <MenuButton
+          label={value.location.trim() || "Location"}
+          open={open === "location"}
+          active={Boolean(value.location.trim())}
+          onClick={() => {
+            setPlaceQuery("");
+            toggle("location");
+          }}
+          icon={
+            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+              <path strokeWidth="1.6" d="M10 17s5-4.2 5-8a5 5 0 1 0-10 0c0 3.8 5 8 5 8Z" />
+              <circle cx="10" cy="9" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+          }
+        />
+        {open === "location" ? (
+          <div className="absolute left-0 right-0 z-40 mt-1 max-h-64 overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+            <div className="border-b border-slate-100 p-2">
+              <input
+                value={placeQuery}
+                onChange={(event) => setPlaceQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  const next = placeQuery.trim();
+                  if (!next) return;
+                  patch({ location: next });
+                  setOpen(null);
+                }}
+                placeholder="Type to search a place"
+                className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-indigo-400"
+              />
+            </div>
+            <div className="max-h-48 overflow-y-auto py-1">
+              <button
+                type="button"
+                onClick={() => {
+                  patch({ location: "" });
+                  setOpen(null);
+                }}
+                className="flex w-full items-center px-3 py-1.5 text-left text-sm text-slate-600 hover:bg-slate-50"
+              >
+                Any location
+              </button>
+              {placeOptions.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    patch({ location: label });
+                    setOpen(null);
+                  }}
+                  className={[
+                    "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-slate-50",
+                    value.location === label ? "bg-indigo-50 text-indigo-800" : "text-slate-800",
+                  ].join(" ")}
+                >
+                  <span className={locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""}>{label}</span>
+                </button>
+              ))}
+              {placeOptions.length === 0 ? <p className="px-3 py-2 text-sm text-slate-500">No matching places on the board.</p> : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filter by</p>
+      <div className="space-y-2">
+        <div className="relative">
+          <MenuButton
+            label={categoryLabel}
+            open={open === "category"}
+            active={selectedCategories.length > 0}
+            onClick={() => toggle("category")}
+            icon={
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+                <rect x="3" y="3" width="6" height="6" rx="1" strokeWidth="1.6" />
+                <rect x="11" y="3" width="6" height="6" rx="1" strokeWidth="1.6" />
+                <rect x="3" y="11" width="6" height="6" rx="1" strokeWidth="1.6" />
+                <rect x="11" y="11" width="6" height="6" rx="1" strokeWidth="1.6" />
+              </svg>
+            }
+          />
+          {open === "category" ? (
+            <div className="absolute left-0 right-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+              {categories.map((hub) => {
+                const active = selectedCategories.includes(hub.slug);
+                return (
+                  <label key={hub.slug} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={() => {
+                        const next = new Set(selectedCategories);
+                        if (next.has(hub.slug)) next.delete(hub.slug);
+                        else next.add(hub.slug);
+                        patch({ category: normalizeBoardCategory([...next].join(",")) });
+                      }}
+                      className="h-3.5 w-3.5 accent-indigo-600"
+                    />
+                    <span className="min-w-0 flex-1">{hub.label}</span>
+                    {knownCounts ? <span className="text-xs tabular-nums text-slate-400">{categoryCounts[hub.slug] || 0}</span> : null}
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="relative">
+          <MenuButton
+            label={positionLabel}
+            open={open === "position"}
+            active={value.workMode !== "All"}
+            onClick={() => toggle("position")}
+            icon={
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+                <rect x="3" y="6" width="14" height="10" rx="1.5" strokeWidth="1.6" />
+                <path d="M7 6V5a3 3 0 0 1 6 0v1" strokeWidth="1.6" />
+              </svg>
+            }
+          />
+          {open === "position" ? (
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+              {(["Remote", "Hybrid"] as const).map((mode) => (
+                <label key={mode} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
+                  <input
+                    type="checkbox"
+                    checked={value.workMode === mode}
+                    onChange={() => patch({ workMode: value.workMode === mode ? "All" : mode })}
+                    className="h-3.5 w-3.5 accent-indigo-600"
+                  />
+                  <span className="flex-1">{mode}</span>
+                  <span className="text-xs tabular-nums text-slate-400">{workCounts[mode] || 0}</span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="relative">
+          <MenuButton
+            label={experienceLabel}
+            open={open === "experience"}
+            active={value.seniority !== "any"}
+            onClick={() => toggle("experience")}
+            icon={
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+                <circle cx="10" cy="7" r="2.4" strokeWidth="1.6" />
+                <path d="M4.5 16c1.2-2.4 3-3.6 5.5-3.6s4.3 1.2 5.5 3.6" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            }
+          />
+          {open === "experience" ? (
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+              {SENIORITY_OPTIONS.filter((item) => item.id === value.seniority || (seniorityCounts[item.id] || 0) > 0 || !Object.values(seniorityCounts).some((count) => count > 0)).map((item) => (
+                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
+                  <input
+                    type="checkbox"
+                    checked={value.seniority === item.id}
+                    onChange={() => patch({ seniority: value.seniority === item.id ? "any" : item.id })}
+                    className="h-3.5 w-3.5 accent-indigo-600"
+                  />
+                  <span className="flex-1">{item.label}</span>
+                  <span className="text-xs tabular-nums text-slate-400">{seniorityCounts[item.id] || 0}</span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="relative">
+          <MenuButton
+            label={salaryActive ? "Salary" : "Salary"}
+            open={open === "salary"}
+            active={salaryActive}
+            onClick={() => {
+              if (open !== "salary") setSalaryDraft({ min: value.salaryMin, max: value.salaryMax });
+              toggle("salary");
+            }}
+            icon={
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+                <circle cx="10" cy="10" r="6.5" strokeWidth="1.6" />
+                <path d="M10 6.5v7M8.2 8.2c.4-.7 1-.9 1.8-.9 1.1 0 1.8.6 1.8 1.4S11 10.2 10 10.2 8.2 10.8 8.2 11.7s.7 1.5 1.8 1.5c.8 0 1.4-.3 1.8-.9" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            }
+          />
+          {open === "salary" ? (
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-slate-200 bg-white p-3 shadow-lg">
+              <SalaryRangeSlider
+                min={salaryDraft.min}
+                max={salaryDraft.max}
+                onChange={(min, max) => setSalaryDraft({ min, max })}
+                onClear={
+                  salaryActive
+                    ? () => {
+                        setSalaryDraft({ min: 0, max: 0 });
+                        patch({ salaryMin: 0, salaryMax: 0 });
+                      }
+                    : undefined
+                }
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  patch({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max });
+                  setOpen(null);
+                }}
+                className="mt-2 h-8 rounded-md bg-indigo-100 px-3 text-sm font-medium text-indigo-900 hover:bg-indigo-200"
+              >
+                Apply
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="relative">
+          <MenuButton
+            label={postedLabel}
+            open={open === "posted"}
+            active={value.posted !== "any"}
+            onClick={() => toggle("posted")}
+            icon={
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+                <rect x="3.5" y="4.5" width="13" height="12" rx="1.5" strokeWidth="1.6" />
+                <path d="M3.5 8h13M7 3.5v2.5M13 3.5v2.5" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            }
+          />
+          {open === "posted" ? (
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+              {POSTED_OPTIONS.map((item) => (
+                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
+                  <input
+                    type="radio"
+                    name="posted-date"
+                    checked={value.posted === item.id}
+                    onChange={() => {
+                      patch({ posted: item.id });
+                      setOpen(null);
+                    }}
+                    className="h-3.5 w-3.5 accent-indigo-600"
+                  />
+                  {item.label}
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

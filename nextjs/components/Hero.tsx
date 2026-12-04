@@ -1,19 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useMemo } from "react";
+import Link from "next/link";
 import { useSupabaseAuth } from "./Providers";
-import PredictiveField from "./PredictiveField";
-import CategoryChips from "./CategoryChips";
 
-interface HeroProps {
-  onBrowse: () => void;
-}
-
-const Hero: React.FC<HeroProps> = ({ onBrowse }) => {
-  const router = useRouter();
+const Hero: React.FC = () => {
   const { profile } = useSupabaseAuth();
-  const [query, setQuery] = useState("");
 
   const firstName = useMemo(() => {
     const name = (profile?.name || "").trim();
@@ -23,75 +15,30 @@ const Hero: React.FC<HeroProps> = ({ onBrowse }) => {
     return token;
   }, [profile?.name]);
 
-  const submit = (event?: React.FormEvent) => {
-    event?.preventDefault();
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("query", query.trim());
-    const qs = params.toString();
-    router.push(qs ? `/jobs?${qs}` : "/jobs");
-  };
-
   return (
-    <section className="relative overflow-hidden bg-[#EEF2F8]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-indigo-300/30 blur-3xl" />
-        <div className="absolute -bottom-20 -left-16 h-56 w-56 rounded-full bg-sky-200/45 blur-3xl" />
-        <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-violet-200/35 blur-3xl" />
-        <svg className="absolute inset-0 h-full w-full opacity-[0.35]" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern id="cp-hero-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-              <circle cx="1.5" cy="1.5" r="1" fill="#94a3b8" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#cp-hero-dots)" />
-        </svg>
-      </div>
-
-      <div className="relative max-w-3xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-7 sm:pb-10 text-center">
-        {firstName && (
-          <p className="text-sm font-medium text-indigo-700">Hello, {firstName}</p>
-        )}
-        <h1 className="mt-1 text-[1.75rem] sm:text-4xl font-semibold tracking-tight text-slate-900 leading-[1.15]">
+    <section className="bg-[#2A2344] text-white">
+      <div className="mx-auto flex min-h-[220px] max-w-6xl flex-col justify-end px-4 pb-8 pt-8 sm:min-h-[248px] sm:px-6 sm:pb-9 sm:pt-10">
+        {firstName ? <p className="text-sm font-medium text-indigo-200">Hello, {firstName}</p> : null}
+        <h1 className="max-w-2xl text-[1.75rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl">
           Find your next Ops role
         </h1>
-        <p className="mt-2.5 text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
+        <p className="mt-2 max-w-xl text-sm text-indigo-100/85 sm:text-base">
           Salary-first listings with clear scope. Apply on the company site.
         </p>
-
-        <form onSubmit={submit} className="mt-5 sm:mt-6 text-left relative">
-          <div
-            className="cp-search flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-0 rounded-2xl sm:rounded-full p-2 sm:p-1.5 sm:pl-4"
+        <div className="mt-8 flex flex-wrap gap-2 sm:mt-9">
+          <Link
+            href="/jobs"
+            className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-[#2A2344] hover:bg-indigo-50"
           >
-            <PredictiveField
-              value={query}
-              onChange={setQuery}
-              placeholder="Job title, company, or tool"
-              ariaLabel="Search jobs"
-              inputClassName="h-11 w-full rounded-xl sm:rounded-none border-0 bg-transparent px-3 sm:px-2 text-[16px] sm:text-sm text-slate-900 outline-none"
-            />
-            <button
-              type="submit"
-              onClick={() => submit()}
-              className="h-11 px-5 shrink-0 rounded-xl sm:rounded-full bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700"
-            >
-              Search
-            </button>
-          </div>
-        </form>
-
-        <div className="mt-4">
-          <CategoryChips
-            active="all"
-            onSelect={(slug) => {
-              if (slug === "all") {
-                onBrowse();
-                return;
-              }
-              router.push(`/jobs?category=${encodeURIComponent(slug)}`);
-            }}
-          />
+            Find a job
+          </Link>
+          <Link
+            href="/pricing"
+            className="inline-flex h-10 items-center rounded-md bg-indigo-500 px-4 text-sm font-semibold text-white hover:bg-indigo-400"
+          >
+            Post a job
+          </Link>
         </div>
-
       </div>
     </section>
   );
