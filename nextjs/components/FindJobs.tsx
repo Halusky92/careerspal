@@ -1585,7 +1585,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           </div>
           {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
 
-          <div className="cp-job-stack mt-3 [overflow-anchor:none]">
+          <div className="cp-job-stack mt-3 max-w-2xl [overflow-anchor:none]">
 
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {

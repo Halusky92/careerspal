@@ -11,9 +11,9 @@ const BACK = [
 export default function EmployerFlipGrid({ employers }: { employers: HiringEmployer[] }) {
   if (employers.length === 0) return null;
   return (
-    <section className="mt-4" aria-label="Most relevant companies">
-      <h2 className="text-xs font-medium text-slate-500">Most relevant companies</h2>
-      <ul className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
+    <section className="mt-6" aria-label="Most relevant companies">
+      <h2 className="text-base font-semibold text-slate-900">Most relevant companies</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {employers.map((employer, index) => {
           const roleLabel = `${employer.roles} open ${employer.roles === 1 ? "role" : "roles"}`;
           return (
@@ -21,25 +21,25 @@ export default function EmployerFlipGrid({ employers }: { employers: HiringEmplo
               <Link
                 href={`/companies/${employer.slug}`}
                 aria-label={`${employer.name}, ${roleLabel}`}
-                className="group block h-14 [perspective:800px]"
+                className="group block h-24 [perspective:800px]"
               >
-                <span className="pointer-events-none relative block h-full w-full rounded-md transition-transform duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)] group-focus-visible:[transform:rotateY(180deg)] motion-reduce:transition-none motion-reduce:group-hover:[transform:none]">
-                  <span className="absolute inset-0 flex items-center justify-center rounded-md border border-[#c8c2dc] bg-white px-2 [backface-visibility:hidden]">
+                <span className="pointer-events-none relative block h-full w-full rounded-xl transition-transform duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)] group-focus-visible:[transform:rotateY(180deg)] motion-reduce:transition-none motion-reduce:group-hover:[transform:none]">
+                  <span className="absolute inset-0 flex items-center justify-center rounded-xl border border-slate-200 bg-white p-3 [backface-visibility:hidden]">
                     <CompanyLogo
                       name={employer.name}
                       logoUrl={employer.logo}
                       website={employer.website}
-                      className="h-6 w-full"
-                      imageClassName="mx-auto h-6 max-w-[4.5rem] object-contain"
-                      fallbackClassName="text-[10px]"
+                      className="h-10 w-full"
+                      imageClassName="mx-auto h-10 max-w-[6.25rem] object-contain"
+                      fallbackClassName="text-sm"
                     />
                   </span>
                   <span
-                    className={`absolute inset-0 flex flex-col items-center justify-center rounded-md border px-2 text-center [transform:rotateY(180deg)] [backface-visibility:hidden] ${BACK[index % BACK.length]}`}
+                    className={`absolute inset-0 flex flex-col items-center justify-center rounded-xl border px-3 text-center [transform:rotateY(180deg)] [backface-visibility:hidden] ${BACK[index % BACK.length]}`}
                   >
-                    <span className="text-sm font-semibold tracking-tight">{employer.roles}</span>
-                    <span className="text-[10px] font-medium leading-3">{roleLabel.replace(/^\d+\s/, "")}</span>
-                    <span className="mt-0.5 line-clamp-1 text-[10px] font-medium opacity-80">{employer.name}</span>
+                    <span className="text-xl font-semibold tracking-tight">{employer.roles}</span>
+                    <span className="mt-0.5 text-xs font-medium">{roleLabel.replace(/^\d+\s/, "")}</span>
+                    <span className="mt-1 line-clamp-2 text-[11px] font-medium opacity-80">{employer.name}</span>
                   </span>
                 </span>
               </Link>

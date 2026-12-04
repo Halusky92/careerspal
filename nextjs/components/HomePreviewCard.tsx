@@ -37,7 +37,7 @@ export default function HomePreviewCard({
   return (
     <div
       className={[
-        "cp-job-card group relative flex items-center gap-3.5 border px-3.5 py-3.5 overflow-hidden sm:px-4 sm:py-4",
+        "cp-job-card group relative flex items-center gap-3 border px-3.5 py-2.5 overflow-hidden sm:px-4 sm:py-3",
         featured
           ? elite
             ? "border-[#c6a15b] bg-[#fbf8f2]"
@@ -50,7 +50,7 @@ export default function HomePreviewCard({
       ].join(" ")}
     >
       <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+        <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
           <CompanyLogo
             name={job.company}
             logoUrl={job.logo}

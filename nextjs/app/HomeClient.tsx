@@ -300,7 +300,7 @@ export default function HomeClient({
           <div className="mt-4 min-w-0 lg:mt-0">
             <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
             {jobsLoading || filterLoading ? (
-              <div className="cp-job-stack mt-3">
+              <div className="cp-job-stack mt-3 max-w-2xl">
                 <div className="h-16 rounded-md bg-white/70" />
                 <div className="h-16 rounded-md bg-white/70" />
                 <div className="h-16 rounded-md bg-white/70" />
@@ -331,7 +331,7 @@ export default function HomeClient({
               </div>
             ) : null}
             {!jobsLoading && !filterLoading && hasJobs ? (
-              <div className="cp-job-stack mt-3">
+              <div className="cp-job-stack mt-3 max-w-2xl">
                 {shownJobs.map((job) => (
                   <div key={job.id} className="cp-job-slot">
                     <HomePreviewCard

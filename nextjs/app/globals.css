@@ -120,19 +120,29 @@ textarea::placeholder {
   }
 }
 
+/* Six link rows, then a sliver of the next so a longer list can scroll. */
+.cp-footer-browse {
+  max-height: 12rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
+}
+
+.cp-footer-browse::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cp-footer-browse::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+}
+
 .cp-job-stack {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.cp-job-slot {
-  transition: margin 180ms ease;
-}
-
-.cp-job-slot:hover {
-  margin-top: 3px;
-  margin-bottom: 3px;
 }
 
 .cp-job-card {
