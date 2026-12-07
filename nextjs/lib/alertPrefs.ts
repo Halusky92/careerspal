@@ -167,7 +167,7 @@ export function jobMatchesRegion(job: AlertJob, region: AlertRegion): boolean {
   }
   if (region === "asia") {
     return jobMatchesLocationQuery(
-      { location: job.location, remotePolicy: job.remote_policy, title: job.title },
+      { location: job.location || "", remotePolicy: job.remote_policy || "", title: job.title || "" },
       "Asia",
     );
   }
