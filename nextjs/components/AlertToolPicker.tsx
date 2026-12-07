@@ -22,7 +22,7 @@ export default function AlertToolPicker({
               aria-pressed={active}
               onClick={() => onChange(toggleTool(selected, tool))}
               className={`h-8 rounded-full border px-3 text-xs font-medium ${
-                active ? "border-blue-600 bg-blue-500 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-blue-200"
+                active ? "border-teal-700 bg-teal-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-teal-200"
               }`}
             >
               {tool}
