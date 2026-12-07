@@ -1548,7 +1548,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
           {FilterContent({ variant: "sidebar" })}
-          <BoardPremiumCard access={boardAccess} earlyCount={hiddenOnPremium} />
+          <BoardPremiumCard access={boardAccess} />
         </aside>
         <div className="min-w-0">
           <CatalogWindowBar visible={typeof catalogActive === "number" ? catalogActive : null} premium={catalogPremium} />
