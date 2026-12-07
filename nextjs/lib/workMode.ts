@@ -194,6 +194,15 @@ export function cardPlaceLabel(job: WorkModeInput): string {
   return formatPlaceText(geo) || geo;
 }
 
+/** Explicit Hybrid disagrees with the posting when the body states a different mode and never says hybrid. */
+export function hybridPostingConflict(description: string | null | undefined): "hybrid_vs_onsite" | "hybrid_vs_remote_only" | "" {
+  const text = description || "";
+  if (/\bhybrid\b/i.test(text)) return "";
+  if (/\b(fully on-?site|on-?site only|5 days (?:a|per) week in the office)\b/i.test(text)) return "hybrid_vs_onsite";
+  if (/\b(fully remote|remote-only|100% remote)\b/i.test(text)) return "hybrid_vs_remote_only";
+  return "";
+}
+
 /** Remote and Hybrid need a real cue. A city alone does not become Onsite. */
 export function shownWorkMode(job: WorkModeInput): WorkMode | "" {
   const mode = inferWorkMode(job);

@@ -23,6 +23,7 @@ import { fetchPublicBoardLogo } from "../boardLogo";
 import { fetchAshbyBoardBrand, type AshbyBoardBrand } from "../ashbyBrand";
 import { inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
 import { isOnNicheJob } from "../../nicheScope";
+import { contentNicheBlocker } from "./contentNiche";
 import { probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { salaryTextForSourced } from "../../formatSalary";
 import { mentionedPostingTools } from "../../postingTools";
@@ -829,6 +830,8 @@ export async function autoPublishEligibleCandidates(
     ) {
       ineligibleReasons.push("off_niche_title");
     }
+    const content = contentNicheBlocker(candidate.title, candidate.description_clean);
+    if (content) ineligibleReasons.push(content);
     ineligibleReasons.push(...discoveryMarketBlockers(candidate));
     const atsType = employmentTypeFromProvenance(candidate.provenance);
     const textType = detectEmploymentType({

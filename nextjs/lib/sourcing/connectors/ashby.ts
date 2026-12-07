@@ -17,6 +17,9 @@ export type AshbyJob = {
     compensationTierSummary?: string | null;
     scrapeableCompensationSalarySummary?: string | null;
     compensationTiers?: Array<{
+      title?: string | null;
+      tierName?: string | null;
+      name?: string | null;
       components?: Array<{
         compensationType?: string | null;
         minValue?: number | null;

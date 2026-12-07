@@ -2,6 +2,7 @@ import { PUBLIC_ATS_SOURCE_TYPES } from "../config";
 import type { ReasonCode } from "./reasonCodes";
 import { detectNotionSignal } from "../signals/notion";
 import { isOnNicheJob } from "../../nicheScope";
+import { hybridPostingConflict } from "../../workMode";
 
 export type ScoreBreakdown = {
   niche_relevance: number; // 0-30
@@ -252,11 +253,13 @@ export function scoreCandidate(c: CandidateForScoring): {
   let remote = 6;
   const rp = (c.remote_policy || "").toLowerCase();
   const loc = (c.location_text || "").toLowerCase();
+  const explicitHybrid = /\bhybrid\b/i.test(rp) || /\bhybrid\b/i.test(loc);
+  const hybridConflict = explicitHybrid && hybridPostingConflict(c.description_clean);
   if (rp.includes("remote") || loc.includes("remote")) remote = 15;
-  else if (rp.includes("hybrid") || loc.includes("hybrid") || rp.includes("onsite") || loc.includes("onsite")) remote = 2;
+  else if (explicitHybrid || rp.includes("onsite") || loc.includes("onsite")) remote = 2;
   else if (!hasText(c.remote_policy) && !hasText(c.location_text)) remote = 4;
 
-  if (remote <= 4) reasons.push("REMOTE_UNCLEAR");
+  if (remote <= 4 && !(explicitHybrid && !hybridConflict)) reasons.push("REMOTE_UNCLEAR");
   if (rp.includes("onsite") || loc.includes("onsite")) reasons.push("ONSITE_ONLY");
 
   // Source trust 0-15 (conservative)

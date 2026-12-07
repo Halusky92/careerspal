@@ -1,5 +1,5 @@
 import { parsePlaceText } from "../../placeCatalog";
-import { inferWorkMode } from "../../workMode";
+import { hybridPostingConflict, inferWorkMode } from "../../workMode";
 import { usMarketEligibility } from "../discovery/usMarket";
 
 type DiscoveryJob = {
@@ -54,9 +54,8 @@ const HYBRID_MARKETS = new Set(["United States", "Canada", "United Kingdom"]);
 
 /** Hybrid publishes only when the location line confirms the US, Canada, or the UK, and no other country. */
 function confirmedHybridMarket(location: string | null | undefined, remotePolicy: string | null | undefined) {
-  const countries = parsePlaceText(`${location || ""} ${remotePolicy || ""}`).countries;
-  const named = countries.some((country) => country === "Canada" || country === "United Kingdom");
-  return named && countries.every((country) => HYBRID_MARKETS.has(country));
+  const countries = [...new Set(parsePlaceText(`${location || ""} ${remotePolicy || ""}`).countries)];
+  return countries.length > 0 && countries.every((country) => HYBRID_MARKETS.has(country));
 }
 
 /** Shared gate for Greenhouse, Ashby, Lever, and Discovery, including a later reopen. */
@@ -73,6 +72,7 @@ export function discoveryMarketBlockers(job: DiscoveryJob): string[] {
   if (mode === "Onsite") reasons.push("onsite_only");
   else if (mode !== "Remote" && mode !== "Hybrid") reasons.push("remote_unconfirmed");
   if (mode === "Remote" && remoteConflictsWithPosting(description)) reasons.push("work_mode_conflict");
+  if (mode === "Hybrid" && hybridPostingConflict(description)) reasons.push("work_mode_conflict");
   if (mode === "Hybrid") {
     const geo = usMarketEligibility(job.location_text, job.remote_policy, job.description_clean);
     if (geo !== "us" && !confirmedHybridMarket(job.location_text, job.remote_policy)) {

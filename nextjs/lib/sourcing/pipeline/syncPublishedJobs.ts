@@ -7,6 +7,7 @@ import { detectEmploymentType } from "../normalization/employmentType";
 import { salaryTextForSourced } from "../../formatSalary";
 import { roundSalaryAmount, type SalaryPeriod } from "../normalization/salary";
 import { isOnNicheJob } from "../../nicheScope";
+import { contentNicheBlocker } from "./contentNiche";
 import { discoveryMarketBlockers, payBelowBoard } from "./discoveryPublishGate";
 import { inferWorkMode } from "../../workMode";
 import { resolveCategoryHub } from "../../categories";
@@ -157,6 +158,8 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
   ) {
     reasons.push("off_niche_title");
   }
+  const content = contentNicheBlocker(candidate.title, candidate.description_clean);
+  if (content && !reasons.includes(content)) reasons.push(content);
   return reasons;
 }
 

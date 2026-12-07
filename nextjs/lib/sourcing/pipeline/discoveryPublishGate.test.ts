@@ -307,6 +307,57 @@ test("only a skip that named outside_us is waiting when Canada or UK hybrid now 
   assert.equal(waitingOnClearedHybridMarket({ ...london, publish_notes: "Not eligible for auto-publish. salary_missing" }), false);
 });
 
+test("a catalog city in the US, Canada, or the UK confirms hybrid, and an unknown city does not", () => {
+  for (const location of ["San Francisco", "Denver", "NYC Office", "Auror Denver Office", "Toronto", "London"]) {
+    assert.deepEqual(
+      discoveryMarketBlockers({
+        title: "Deal Desk Manager",
+        location_text: location,
+        remote_policy: "Hybrid",
+        description_clean: "This is a hybrid role.",
+      }),
+      [],
+      location,
+    );
+  }
+  assert.deepEqual(
+    discoveryMarketBlockers({
+      title: "Deal Desk Manager",
+      location_text: "Boise",
+      remote_policy: "Hybrid",
+      description_clean: "This is a hybrid role.",
+    }),
+    ["geo_unconfirmed"],
+  );
+  assert.ok(
+    discoveryMarketBlockers({
+      title: "Deal Desk Manager",
+      location_text: "San Francisco or Berlin",
+      remote_policy: "Hybrid",
+      description_clean: "This is a hybrid role.",
+    }).includes("outside_us"),
+  );
+});
+
+test("explicit hybrid with a conflicting posting stays in manual review, and onsite stays blocked", () => {
+  assert.ok(
+    discoveryMarketBlockers({
+      title: "Revenue Operations Manager",
+      location_text: "San Francisco",
+      remote_policy: "Hybrid",
+      description_clean: "This role is fully remote.",
+    }).includes("work_mode_conflict"),
+  );
+  assert.ok(
+    discoveryMarketBlockers({
+      title: "Revenue Operations Manager",
+      location_text: "Denver",
+      remote_policy: "Onsite",
+      description_clean: "Our hybrid rhythm is Monday through Thursday in the office.",
+    }).includes("onsite_only"),
+  );
+});
+
 test("only a provider and identifier mark a discovery source", () => {
   assert.equal(discoverySourceKey("Ashby", "Pomelo-Care"), "ashby:pomelo-care");
   assert.equal(discoverySourceKey("greenhouse", ""), "");
