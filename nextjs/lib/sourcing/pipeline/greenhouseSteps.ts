@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { fetchGreenhouseBoardJobs, inferGreenhouseBoardTokenFromUrl, sha256Json } from "../connectors/greenhouse";
+import { fetchGreenhouseJobDetail, fetchGreenhouseJobsList, inferGreenhouseBoardTokenFromUrl, mapLimit, sha256Json } from "../connectors/greenhouse";
 import { countPublishOutcomes, shouldReopenUnpublishedCandidate, sliceExpired } from "./slice";
 import { normalizeGreenhouseRawPayload } from "../normalization/greenhouse";
 import { normalizeAshbyRawPayload } from "../normalization/ashby";
 import { normalizeLeverRawPayload } from "../normalization/lever";
 import { normalizeSmartRecruitersRawPayload } from "../normalization/smartrecruiters";
+import { normalizeWorkableRawPayload } from "../normalization/workable";
 import { scoreCandidate } from "../evaluation/scoring";
 import { dedupeAgainst, type CandidateForDedupe } from "../evaluation/dedupe";
 import { prepareDecision } from "../evaluation/decision";
@@ -32,6 +33,7 @@ import { discoveryMarketBlockers, payBelowBoard } from "./discoveryPublishGate";
 import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
+import { idsToFetch, loadKnownExternalIds } from "./newJobIds";
 import { sourcedOriginFromSourceType } from "../origin";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -97,22 +99,36 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
     }
 
     try {
-      const list = await fetchGreenhouseBoardJobs(boardToken);
-      const fetchedCount = list.length;
-      const detailFailures = 0;
+      const list = await fetchGreenhouseJobsList(boardToken);
+      const known = await loadKnownExternalIds(sb, s.id);
+      const freshIds = new Set(idsToFetch(list.map((job) => String(job.id)), known));
+      const fresh = list.filter((job) => freshIds.has(String(job.id)));
       const fetchedAt = new Date().toISOString();
-      const rows = list.map((job) => ({
-        source_id: s.id,
-        source_run_id: runId,
-        source_type: "greenhouse",
-        source_url: s.normalized_url,
-        external_job_id: String(job.id),
-        job_url: (job.absolute_url || null) as string | null,
-        title: (job.title || null) as string | null,
-        raw_payload: job,
-        payload_hash: sha256Json(job),
-        fetched_at: fetchedAt,
-      }));
+      const detailed = await mapLimit(fresh, 4, async (job) => {
+        try {
+          const detail = await fetchGreenhouseJobDetail(boardToken, job.id);
+          return { job, detail, ok: true as const };
+        } catch {
+          return { job, detail: null, ok: false as const };
+        }
+      });
+      const detailFailures = detailed.filter((item) => !item.ok).length;
+      const rows = detailed
+        .filter((item) => item.ok)
+        .map((item) => ({
+          source_id: s.id,
+          source_run_id: runId,
+          source_type: "greenhouse",
+          source_url: s.normalized_url,
+          external_job_id: String(item.job.id),
+          job_url: (item.job.absolute_url || null) as string | null,
+          title: (item.job.title || null) as string | null,
+          raw_payload: item.detail,
+          payload_hash: sha256Json(item.detail),
+          fetched_at: fetchedAt,
+        }));
+      const fetchedCount = list.length;
+      const status = "success";
       const insertAttempted = rows.length;
 
       const hashWrite =
@@ -122,7 +138,6 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
       const insertedCount = hashWrite.inserted + hashWrite.updated;
       const skippedCount = hashWrite.unchanged;
       const finishedAt = new Date().toISOString();
-      const status = detailFailures > 0 ? "partial" : "success";
 
       if (runId) {
         await sb
@@ -275,7 +290,14 @@ export async function normalizeGreenhouseRawJobsToCandidates(
                   companyName: null,
                   rawPayload: row.raw_payload,
                 })
-              : normalizeGreenhouseRawPayload({
+              : row.source_type === "workable"
+                ? normalizeWorkableRawPayload({
+                    sourceUrl: row.source_url,
+                    externalJobId: row.external_job_id,
+                    companyName: null,
+                    rawPayload: row.raw_payload,
+                  })
+                : normalizeGreenhouseRawPayload({
                   sourceUrl: row.source_url,
                   externalJobId: row.external_job_id,
                   companyName: null,

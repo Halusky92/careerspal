@@ -1,6 +1,8 @@
 name: CareersPal - Greenhouse daily pipeline
 
-# 00:30, 01:30 and 02:30 Europe/Bratislava. Each run refreshes at most 20 unfinished boards, then salary.
+# 00:30, 01:30 and 02:30 Europe/Bratislava. Each run keeps going until every enabled board
+# is fetched for this Bratislava day, or 500 slices, then salary. An unchanged board is an id list
+# plus the new job ids only, so one night can cover the companies we already have. The three slots stay.
 # Greenhouse, Ashby, Lever, and SmartRecruiters share this queue. A seed-list board is inserted at the start of a refresh slice. There is no separate SmartRecruiters schedule.
 # After the search alerts, a separate logo pass retries any published company that is still missing a logo or site.
 # A new Ashby company is also read at publish time: the logo above the posting and the site that logo opens. Greenhouse still uses a site already stored or written once on the board. Names are not turned into domains.
@@ -54,7 +56,9 @@ jobs:
           run_slices() {
             local mode="$1"
             echo "Running $mode slices"
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+            i=0
+            while [ "$i" -lt 500 ]; do
+              i=$((i + 1))
               echo "slice $i"
               body=$(curl -sS -L \
                 --connect-timeout 15 \

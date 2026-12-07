@@ -77,8 +77,8 @@ async function fetchPostingDetail(boardToken: string, postingId: string): Promis
   return json;
 }
 
-/** Public board search, then the live posting for every id. The list payload has no description or pay. */
-export async function fetchSmartRecruitersPostings(boardToken: string): Promise<SmartRecruitersPosting[]> {
+/** Public board search. The list payload has no description or pay. */
+export async function listSmartRecruitersPostingIds(boardToken: string): Promise<string[]> {
   const token = (boardToken || "").trim();
   if (!token) return [];
   const ids: string[] = [];
@@ -100,6 +100,14 @@ export async function fetchSmartRecruitersPostings(boardToken: string): Promise<
     const total = Number(json.totalFound);
     if (page.length === 0 || page.length < limit || (Number.isFinite(total) && offset >= total)) break;
   }
-  const unique = [...new Set(ids)];
+  return [...new Set(ids)];
+}
+
+/** Live posting for every requested id. Omit ids to read the whole board. */
+export async function fetchSmartRecruitersPostings(boardToken: string, onlyIds?: readonly string[]): Promise<SmartRecruitersPosting[]> {
+  const token = (boardToken || "").trim();
+  if (!token) return [];
+  const unique = onlyIds ? [...new Set(onlyIds.map((id) => id.trim()).filter(Boolean))] : await listSmartRecruitersPostingIds(token);
+  if (unique.length === 0) return [];
   return mapLimit(unique, 4, (id) => fetchPostingDetail(token, id));
 }

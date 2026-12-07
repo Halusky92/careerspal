@@ -2,9 +2,10 @@ import { DISCOVERY_DOMAINS } from "./jobfirst";
 
 /** Starts 1 December 2026. It stays on until the trial is reviewed by hand. */
 export const TRIAL_START = "2026-12-01";
-export const TRIAL_DAILY_SEARCHES = 18;
+/** US is the majority. Europe, SmartRecruiters, and Workable are the smaller daily slice. */
+export const TRIAL_DAILY_SEARCHES = 26;
 
-const ATS = ["ashby", "greenhouse", "lever"] as const;
+const ATS = ["ashby", "greenhouse", "lever", "smartrecruiters", "workable"] as const;
 type TrialAts = (typeof ATS)[number];
 
 export const TRIAL_ATS_DOMAINS: Record<TrialAts, readonly string[]> = {
@@ -16,6 +17,8 @@ export const TRIAL_ATS_DOMAINS: Record<TrialAts, readonly string[]> = {
     "job-boards.eu.greenhouse.io",
   ],
   lever: ["jobs.lever.co"],
+  smartrecruiters: ["jobs.smartrecruiters.com"],
+  workable: ["apply.workable.com"],
 };
 
 const FAMILIES: Array<{ id: string; synonyms: readonly string[] }> = [
@@ -55,31 +58,58 @@ function dayNumber(iso: string) {
 }
 
 export function splitTrialQuery(query: string): { query: string; domains: readonly string[] } {
-  const match = query.match(/^ats:(ashby|greenhouse|lever)\s+(.+)$/);
+  const match = query.match(/^ats:(ashby|greenhouse|lever|smartrecruiters|workable)\s+(.+)$/);
   if (!match) return { query, domains: DISCOVERY_DOMAINS };
   return { query: match[2].trim(), domains: TRIAL_ATS_DOMAINS[match[1] as TrialAts] };
 }
 
-/** Eighteen searches: Ashby first and without a country, nine US, three Canada or UK. */
+const EUROPE_PLACES = ["Europe", "United Kingdom", "Germany", "Netherlands", "Ireland"] as const;
+
+function familyAt(offset: number) {
+  return FAMILIES[Math.abs(offset) % FAMILIES.length];
+}
+
+/**
+ * Twenty-six searches, under the daily cap of 30.
+ * Twenty stay on the United States. Four cover Europe. Two stay on Canada or the UK.
+ */
 export function planDiscoveryTrial(now: Date) {
   const day = dayNumber(bratislavaDate(now)) - dayNumber(TRIAL_START);
   const mode = day % 2 === 0 ? "remote" : "hybrid";
   const us = day % 2 === 0 ? "United States" : "USA";
   const other = day % 2 === 0 ? "Canada" : "United Kingdom";
+  const europe = EUROPE_PLACES[Math.abs(day) % EUROPE_PLACES.length];
   const groups: Array<{ id: string; phrases: string[] }> = [];
+  const synonymFor = (family: (typeof FAMILIES)[number]) => family.synonyms[Math.abs(day) % family.synonyms.length];
 
   for (const family of FAMILIES) {
-    const synonym = family.synonyms[Math.abs(day) % family.synonyms.length];
-    groups.push({ id: `${family.id}-ashby`, phrases: [`ats:ashby ${synonym} ${mode}`] });
+    groups.push({ id: `${family.id}-ashby`, phrases: [`ats:ashby ${synonymFor(family)} ${mode} ${us}`] });
   }
   for (const family of FAMILIES) {
-    const synonym = family.synonyms[Math.abs(day) % family.synonyms.length];
-    groups.push({ id: `${family.id}-greenhouse`, phrases: [`ats:greenhouse ${synonym} ${mode} ${us}`] });
+    groups.push({ id: `${family.id}-greenhouse`, phrases: [`ats:greenhouse ${synonymFor(family)} ${mode} ${us}`] });
   }
   FAMILIES.forEach((family, index) => {
-    const synonym = family.synonyms[Math.abs(day) % family.synonyms.length];
-    const place = (index + day) % 2 === 0 ? us : other;
-    groups.push({ id: `${family.id}-lever`, phrases: [`ats:lever ${synonym} ${mode} ${place}`] });
+    const place = index < 4 ? us : other;
+    groups.push({ id: `${family.id}-lever`, phrases: [`ats:lever ${synonymFor(family)} ${mode} ${place}`] });
   });
+  for (const offset of [0, 1]) {
+    const family = familyAt(day + offset);
+    groups.push({ id: `${family.id}-greenhouse-europe`, phrases: [`ats:greenhouse ${synonymFor(family)} ${mode} ${europe}`] });
+  }
+  for (const offset of [2, 3]) {
+    const family = familyAt(day + offset);
+    groups.push({ id: `${family.id}-lever-europe`, phrases: [`ats:lever ${synonymFor(family)} ${mode} ${europe}`] });
+  }
+  for (const offset of [4, 5]) {
+    const family = familyAt(day + offset);
+    groups.push({
+      id: `${family.id}-smartrecruiters`,
+      phrases: [`ats:smartrecruiters ${synonymFor(family)} ${mode} ${us}`],
+    });
+  }
+  for (const offset of [0, 2]) {
+    const family = familyAt(day + offset);
+    groups.push({ id: `${family.id}-workable`, phrases: [`ats:workable ${synonymFor(family)} ${mode} ${us}`] });
+  }
   return groups;
 }

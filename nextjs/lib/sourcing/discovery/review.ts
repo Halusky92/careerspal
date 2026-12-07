@@ -5,6 +5,8 @@ import { scoreCandidate } from "../evaluation/scoring";
 import { normalizeAshbyRawPayload } from "../normalization/ashby";
 import { normalizeGreenhouseRawPayload, type NormalizedCandidate } from "../normalization/greenhouse";
 import { normalizeLeverRawPayload } from "../normalization/lever";
+import { normalizeSmartRecruitersRawPayload } from "../normalization/smartrecruiters";
+import { normalizeWorkableRawPayload } from "../normalization/workable";
 import { sourcedPublishBlockers } from "../pipeline/syncPublishedJobs";
 import { discoveryMarketBlockers } from "../pipeline/discoveryPublishGate";
 import { isOnNicheJob } from "../../nicheScope";
@@ -35,7 +37,7 @@ export type DiscoveryQualifyingJob = {
 export type DiscoveryReview = {
   companyName: string;
   website: string;
-  atsProvider: "greenhouse" | "ashby" | "lever" | null;
+  atsProvider: "greenhouse" | "ashby" | "lever" | "smartrecruiters" | "workable" | null;
   atsIdentifier: string | null;
   boardUrl: string | null;
   openJobCount: number | null;
@@ -216,6 +218,150 @@ async function loadJson(fetcher: DiscoveryFetcher, url: string): Promise<unknown
   }
 }
 
+async function measureExtraBoard(
+  board: OfficialBoard,
+  companyName: string,
+  fetcher: DiscoveryFetcher,
+): Promise<{
+  available: boolean;
+  openJobCount: number;
+  qualifyingTitles: string[];
+  qualifyingJobs: DiscoveryQualifyingJob[];
+  qualifyingApplyUrls: string[];
+  rejectionCounts: Record<string, number>;
+  sampledNicheJobs: number;
+  unsampledNicheJobs: number;
+}> {
+  const empty = {
+    available: false,
+    openJobCount: 0,
+    qualifyingTitles: [] as string[],
+    qualifyingJobs: [] as DiscoveryQualifyingJob[],
+    qualifyingApplyUrls: [] as string[],
+    rejectionCounts: {} as Record<string, number>,
+    sampledNicheJobs: 0,
+    unsampledNicheJobs: 0,
+  };
+  if (board.provider === "workable") {
+    const payload = (await loadJson(
+      fetcher,
+      `https://apply.workable.com/api/v1/widget/accounts/${encodeURIComponent(board.identifier)}?details=true`,
+    )) as { jobs?: unknown[] } | null;
+    const jobs = Array.isArray(payload?.jobs) ? payload.jobs : null;
+    if (!jobs) return empty;
+    return scoreListedJobs(board, companyName, jobs, (raw) => {
+      const record = (raw || {}) as { shortcode?: string; title?: string | null };
+      return { id: String(record.shortcode || ""), title: record.title || "", raw };
+    });
+  }
+
+  const listed: Array<{ id: string; title: string }> = [];
+  let sawList = false;
+  for (let offset = 0; offset < 300; offset += 100) {
+    const payload = (await loadJson(
+      fetcher,
+      `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(board.identifier)}/postings?limit=100&offset=${offset}`,
+    )) as { content?: Array<{ id?: string; name?: string }> } | null;
+    if (!payload || !Array.isArray(payload.content)) {
+      if (!sawList) return empty;
+      break;
+    }
+    sawList = true;
+    for (const job of payload.content) {
+      const id = String(job.id || "").trim();
+      if (id) listed.push({ id, title: job.name || "" });
+    }
+    if (payload.content.length < 100) break;
+  }
+  const niche = listed.filter((job) => isOnNicheJob({ title: job.title, category: null }));
+  const sample = niche.slice(0, DISCOVERY_GREENHOUSE_DETAIL_CAP);
+  const titles: string[] = [];
+  const qualifyingJobs: DiscoveryQualifyingJob[] = [];
+  const applyUrls: string[] = [];
+  const rejectionCounts: Record<string, number> = {};
+  rejectionCounts.off_niche_title = listed.length - niche.length;
+  if (rejectionCounts.off_niche_title === 0) delete rejectionCounts.off_niche_title;
+  let sampled = 0;
+  for (const job of sample) {
+    const payload = await loadJson(
+      fetcher,
+      `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(board.identifier)}/postings/${encodeURIComponent(job.id)}`,
+    );
+    if (!payload) continue;
+    sampled += 1;
+    const normalized = normalizeSmartRecruitersRawPayload({
+      sourceUrl: board.boardUrl,
+      externalJobId: job.id,
+      companyName,
+      rawPayload: payload,
+    });
+    const assessed = assessJob(normalized, companyName);
+    if (assessed.qualifying && assessed.title) {
+      titles.push(assessed.title);
+      qualifyingJobs.push(assessed.detail);
+      if (assessed.applyUrl) applyUrls.push(assessed.applyUrl);
+    } else bump(rejectionCounts, primaryReason(assessed.blockers));
+  }
+  return {
+    available: true,
+    openJobCount: listed.length,
+    qualifyingTitles: titles,
+    qualifyingJobs,
+    qualifyingApplyUrls: applyUrls,
+    rejectionCounts,
+    sampledNicheJobs: sampled,
+    unsampledNicheJobs: Math.max(0, niche.length - sample.length),
+  };
+}
+
+function scoreListedJobs(
+  board: OfficialBoard,
+  companyName: string,
+  jobs: unknown[],
+  read: (raw: unknown) => { id: string; title: string; raw: unknown },
+) {
+  const titles: string[] = [];
+  const qualifyingJobs: DiscoveryQualifyingJob[] = [];
+  const applyUrls: string[] = [];
+  const rejectionCounts: Record<string, number> = {};
+  let sampled = 0;
+  let open = 0;
+  const seen = new Set<string>();
+  for (const item of jobs) {
+    const job = read(item);
+    if (!job.id || seen.has(job.id)) continue;
+    seen.add(job.id);
+    open += 1;
+    if (!isOnNicheJob({ title: job.title, category: null })) {
+      bump(rejectionCounts, "off_niche_title");
+      continue;
+    }
+    sampled += 1;
+    const normalized = normalizeWorkableRawPayload({
+      sourceUrl: board.boardUrl,
+      externalJobId: job.id,
+      companyName,
+      rawPayload: job.raw,
+    });
+    const assessed = assessJob(normalized, companyName);
+    if (assessed.qualifying && assessed.title) {
+      titles.push(assessed.title);
+      qualifyingJobs.push(assessed.detail);
+      if (assessed.applyUrl) applyUrls.push(assessed.applyUrl);
+    } else bump(rejectionCounts, primaryReason(assessed.blockers));
+  }
+  return {
+    available: true,
+    openJobCount: open,
+    qualifyingTitles: titles,
+    qualifyingJobs,
+    qualifyingApplyUrls: applyUrls,
+    rejectionCounts,
+    sampledNicheJobs: sampled,
+    unsampledNicheJobs: 0,
+  };
+}
+
 async function measureBoard(
   board: OfficialBoard,
   companyName: string,
@@ -290,6 +436,10 @@ async function measureBoard(
       sampledNicheJobs: sampled,
       unsampledNicheJobs: unsampled,
     };
+  }
+
+  if (board.provider === "smartrecruiters" || board.provider === "workable") {
+    return measureExtraBoard(board, companyName, fetcher);
   }
 
   const listUrl =

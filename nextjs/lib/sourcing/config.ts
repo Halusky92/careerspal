@@ -1,5 +1,5 @@
 /** Boards the morning pipeline refreshes and the seed ingest can publish. */
-export const PUBLIC_ATS_SOURCE_TYPES = ["greenhouse", "ashby", "lever", "smartrecruiters"] as const;
+export const PUBLIC_ATS_SOURCE_TYPES = ["greenhouse", "ashby", "lever", "smartrecruiters", "workable"] as const;
 
 export function getSourcingAutoPublishMinScore(): number {
   const raw = Number.parseInt(process.env.SOURCING_AUTO_PUBLISH_SCORE || "85", 10);

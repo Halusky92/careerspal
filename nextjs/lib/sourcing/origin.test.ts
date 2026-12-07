@@ -7,6 +7,7 @@ test("source_type maps to jobs.origin", () => {
   assert.equal(sourcedOriginFromSourceType("lever"), "lever");
   assert.equal(sourcedOriginFromSourceType("greenhouse"), "greenhouse");
   assert.equal(sourcedOriginFromSourceType("smartrecruiters"), "smartrecruiters");
+  assert.equal(sourcedOriginFromSourceType("workable"), "sourced");
   assert.equal(sourcedOriginFromSourceType("direct_custom"), "sourced");
 });
 

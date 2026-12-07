@@ -11,9 +11,12 @@
  * --staging-candidates writes only to the staging project and refuses production.
  * --production-candidates is the one-shot production entry. It allows at most 30 searches
  * and 4 new sources, inserts them disabled, and does not publish jobs.
- * --production-daily is the daily entry. From 1 December 2026 it runs 18
- * ATS-specific searches and keeps the 30-search daily cap as unused reserve.
- * It does not switch itself back. The monthly ledger still stops at 900.
+ * --production-daily is the daily entry. From 1 December 2026 it runs 26
+ * ATS-specific searches. Twenty stay on the United States. Europe,
+ * SmartRecruiters, and Workable are the smaller slice. The 30-search daily
+ * cap stays as unused reserve. A qualifying board is refreshed in the same
+ * run, so a role that already passes can publish that day. The monthly ledger
+ * still stops at 900.
  */
 import fs from "fs";
 import path from "path";
@@ -266,7 +269,7 @@ async function main() {
         };
         console.log(`SKIP ${board.provider}:${board.identifier} missing official name`);
         reviews.push(skipped);
-        if (sb) await rememberBoard(sb, skipped, board.boardUrl);
+        if (sb) await rememberBoard(sb, skipped, skipped.qualifyingApplyUrls[0] || board.boardUrl);
         return skipped;
       }
       const review = await reviewDiscoveryLead(
@@ -276,7 +279,7 @@ async function main() {
         { greenhouseUseContent: true },
       );
       reviews.push(review);
-      if (sb) await rememberBoard(sb, review, board.boardUrl);
+      if (sb) await rememberBoard(sb, review, review.qualifyingApplyUrls[0] || board.boardUrl);
       return review;
     },
     onGroup: async (groupId, update, info) => {
@@ -295,6 +298,9 @@ async function main() {
     },
   });
   let savedSources = 0;
+  let enabledSources = 0;
+  let publishedJobs = 0;
+  let sameDayPublishes = 0;
   for (const review of result.pending) {
     const companyName = isRawAtsSlug(review.companyName, review.atsIdentifier) ? "" : review.companyName;
     console.log(`PENDING ${companyName || review.atsIdentifier} ${review.atsProvider} qualifying=${review.qualifyingJobCount}`);
@@ -303,8 +309,13 @@ async function main() {
     }
     if (sb && companyName) {
       const companyId = await ensureCompany(sb, companyName, review.website);
-      const wrote = await ensureSource(sb, { ...review, companyName }, companyId, (production || productionDaily) && discoveryAutoApproveEnabled());
-      if (wrote) savedSources += 1;
+      const saved = await ensureSource(sb, { ...review, companyName }, companyId, (production || productionDaily) && discoveryAutoApproveEnabled());
+      if (saved.created) savedSources += 1;
+      if (saved.enabled && saved.created) enabledSources += 1;
+      if (productionDaily && saved.id && saved.enabled && sameDayPublishes < 8) {
+        sameDayPublishes += 1;
+        publishedJobs += await publishSourceNow(saved.id);
+      }
     }
   }
   if (sb) {
@@ -318,8 +329,28 @@ async function main() {
   const seconds = Math.round((Date.now() - started) / 1000);
   const mode = staging ? "staging-candidates" : production ? "production-candidates" : productionDaily ? "production-daily" : "read-only";
   console.log(
-    `RESULT mode=${mode} searches=${result.searches} groups=${result.groups.length} pending_sources=${result.pending.length} saved_sources=${savedSources} qualifying_jobs=${result.pending.reduce((sum, review) => sum + review.qualifyingJobCount, 0)} reviewed=${reviews.length} seconds=${seconds} published=0 enabled=0`,
+    `RESULT mode=${mode} searches=${result.searches} groups=${result.groups.length} pending_sources=${result.pending.length} saved_sources=${savedSources} qualifying_jobs=${result.pending.reduce((sum, review) => sum + review.qualifyingJobCount, 0)} reviewed=${reviews.length} seconds=${seconds} published=${publishedJobs} enabled=${enabledSources}`,
   );
+}
+
+async function publishSourceNow(sourceId: string) {
+  try {
+    const { runPipelineGreenhouse } = await import("../lib/sourcing/runGreenhousePipeline");
+    const summary = await runPipelineGreenhouse({
+      sourceId,
+      mode: "refresh",
+      actorId: null,
+      trigger: "github",
+      timeBudgetMs: 120_000,
+      includeSalaryEnrichment: false,
+    });
+    const published = Number(summary.auto_publish?.published || 0);
+    console.log(`PUBLISH source=${sourceId} published=${published}`);
+    return published;
+  } catch (error) {
+    console.log(`PUBLISH source=${sourceId} failed ${error instanceof Error ? error.message : "error"}`);
+    return 0;
+  }
 }
 
 async function rememberBoard(sb: SupabaseClient, review: DiscoveryReview, foundUrl: string) {
@@ -351,7 +382,7 @@ async function ensureCompany(sb: SupabaseClient, name: string, website?: string 
 
 async function ensureSource(sb: SupabaseClient, review: DiscoveryReview, companyId: string | null, autoApprove: boolean) {
   const row = toPendingSourceRow(review);
-  if (!row) return false;
+  if (!row) return { id: null as string | null, enabled: false, created: false };
   const { data: existing, error: readError } = await sb
     .from("sourcing_sources")
     .select("id,enabled")
@@ -359,7 +390,7 @@ async function ensureSource(sb: SupabaseClient, review: DiscoveryReview, company
     .eq("ats_identifier", row.ats_identifier)
     .maybeSingle();
   if (readError) throw new Error(readError.message);
-  if (existing?.id) return false;
+  if (existing?.id) return { id: existing.enabled ? (existing.id as string) : null, enabled: Boolean(existing.enabled), created: false };
   const approval = autoApprovalForNewSource({
     alreadySaved: false,
     autoApproveEnabled: autoApprove,
@@ -367,21 +398,25 @@ async function ensureSource(sb: SupabaseClient, review: DiscoveryReview, company
     qualifyingJobs: review.qualifyingJobs,
   });
   const approvedAt = new Date().toISOString();
-  const { error } = await sb.from("sourcing_sources").insert(
-    approval.approve
-      ? {
-          ...row,
-          company_id: companyId,
-          enabled: true,
-          validation_state: "allowed",
-          approval_decision: "approved_as_official_ats",
-          approved_at: approvedAt,
-          approval_notes: `auto: ${approval.title}`,
-        }
-      : { ...row, company_id: companyId, enabled: false },
-  );
+  const { data: inserted, error } = await sb
+    .from("sourcing_sources")
+    .insert(
+      approval.approve
+        ? {
+            ...row,
+            company_id: companyId,
+            enabled: true,
+            validation_state: "allowed",
+            approval_decision: "approved_as_official_ats",
+            approved_at: approvedAt,
+            approval_notes: `auto: ${approval.title}`,
+          }
+        : { ...row, company_id: companyId, enabled: false },
+    )
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
-  if (!approval.approve) return true;
+  if (!approval.approve) return { id: null, enabled: false, created: true };
   const { error: auditError } = await sb.from("audit_logs").insert({
     actor_id: null,
     action: "sourcing_discovery_auto_approve",
@@ -395,7 +430,7 @@ async function ensureSource(sb: SupabaseClient, review: DiscoveryReview, company
     },
   });
   if (auditError) throw new Error(auditError.message);
-  return true;
+  return { id: inserted.id as string, enabled: true, created: true };
 }
 
 main().catch((error: unknown) => {
