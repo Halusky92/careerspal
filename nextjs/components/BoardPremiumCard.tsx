@@ -3,10 +3,8 @@ import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } fro
 
 export default function BoardPremiumCard({
   access,
-  earlyCount,
 }: {
   access?: "guest" | "registered" | "paid" | null;
-  earlyCount: number;
 }) {
   if (access === "paid") {
     return (
@@ -21,7 +19,6 @@ export default function BoardPremiumCard({
     );
   }
 
-  const count = Number.isFinite(earlyCount) ? Math.max(0, Math.floor(earlyCount)) : 0;
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
   const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
 
@@ -31,16 +28,7 @@ export default function BoardPremiumCard({
       className="group mt-3 block rounded-xl bg-[#2A2344] p-3.5 text-white shadow-[0_8px_18px_rgba(42,35,68,0.12)] ring-1 ring-white/10 transition hover:bg-[#342b52]"
     >
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e4c56a]">Premium</p>
-      {count > 0 ? (
-        <>
-          <p className="mt-2 text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums">{count.toLocaleString("en-US")}</p>
-          <p className="mt-1 text-sm font-medium leading-5 text-white/90">
-            {count === 1 ? "role is in its first 24 hours" : "roles are in their first 24 hours"}
-          </p>
-        </>
-      ) : (
-        <p className="mt-2 text-lg font-semibold leading-6 tracking-tight">See a role in its first 24 hours.</p>
-      )}
+      <p className="mt-2 text-lg font-semibold leading-6 tracking-tight">Be first in 24 hours.</p>
       <p className="mt-3 text-sm font-semibold text-white">
         {monthly}
         <span className="font-normal text-white/55"> / month</span>
