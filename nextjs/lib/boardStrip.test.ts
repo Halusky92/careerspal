@@ -69,7 +69,8 @@ test("the jobs strip stays on the viewer catalog when the list is filtered", () 
   assert.match(find, /CatalogWindowBar/);
   assert.match(find, /catalogActive/);
   assert.equal(find.includes("active={listedCount}"), false);
-  assert.match(find, /Show all \$\{boardTotal\} roles/);
+  assert.match(find, /Show more jobs/);
+  assert.match(find, /JOBS_PER_PAGE = 40/);
   assert.match(find, /CompactBoardFilters/);
 });
 

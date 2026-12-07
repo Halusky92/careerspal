@@ -196,11 +196,59 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   ).slice(0, 18);
 
   return (
-    <div className="bg-[#F8F9FD] pb-8">
+    <div className="bg-[#f4f6f8] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-        <Link href="/companies" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-700">
+        <Link href="/companies" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-teal-800">
           <span aria-hidden="true">←</span> All companies
         </Link>
+
+        <header className="mt-3 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+          <div className="h-32 w-32 shrink-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_8px_20px_rgba(42,35,68,0.06)]">
+            <CompanyLogo
+              name={companyName}
+              logoUrl={company.logo}
+              website={companyWebsite || undefined}
+              className="h-full w-full overflow-hidden rounded-xl bg-white"
+              imageClassName="h-full w-full object-contain"
+              fallbackClassName="text-lg"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{companyName}</h1>
+              {showVerified ? (
+                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-700">
+                  Verified
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-sm text-slate-600">
+              {jobs.length} live {jobs.length === 1 ? "role" : "roles"}
+              {pay.label ? <span className="text-slate-400"> · </span> : null}
+              {pay.label ? <span className="font-semibold tabular-nums text-emerald-700">{pay.label}</span> : null}
+            </p>
+            {(companyLocation || (employeeCount && employeeCount !== "—")) ? (
+              <p className="mt-1 text-sm text-slate-500">
+                {[companyLocation ? `HQ ${companyLocation}` : "", employeeCount && employeeCount !== "—" ? employeeCount : ""].filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-teal-600 px-3.5 text-sm font-medium text-white hover:bg-teal-700">
+                View roles
+              </a>
+              {companyWebsite && safeHost(companyWebsite) && !/greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com/i.test(safeHost(companyWebsite)) ? (
+                <a
+                  href={companyWebsite}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800 hover:border-teal-600 hover:text-teal-800"
+                >
+                  Company website
+                </a>
+              ) : null}
+            </div>
+          </div>
+        </header>
 
         <CompanyRoleBoard
           roles={roleCards}
@@ -209,112 +257,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           initialPlace={placeQuery}
           initialCategory={categoryQuery}
           initialWork={workQuery}
-          profile={
-            <>
-              <div className="p-4 border-b border-slate-100">
-                <div className="w-11 h-11 rounded-lg overflow-hidden bg-white border border-slate-200 p-1">
-                  <CompanyLogo
-                    name={companyName}
-                    logoUrl={company.logo}
-                    website={companyWebsite || undefined}
-                    className="w-full h-full rounded-md overflow-hidden bg-white"
-                    imageClassName="w-full h-full object-contain"
-                    fallbackClassName="text-[10px]"
-                  />
-                </div>
-
-                <h1 className="mt-3 text-lg font-semibold text-slate-900 tracking-tight">{companyName}</h1>
-
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  {showVerified && (
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-700">
-                      Verified
-                    </span>
-                  )}
-                  <span className="text-[11px] text-slate-500">
-                    {jobs.length} live role{jobs.length === 1 ? "" : "s"}
-                  </span>
-                </div>
-                {pay.label ? (
-                  <p className="mt-2 text-sm font-semibold tabular-nums text-emerald-700">{pay.label}</p>
-                ) : null}
-
-                <div className="mt-3 space-y-1.5 text-sm text-slate-700">
-                  {companyLocation && (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-slate-500">HQ</span>
-                      <span className="text-slate-900">{companyLocation}</span>
-                    </div>
-                  )}
-                  {employeeCount && employeeCount !== "—" && (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-slate-500">Size</span>
-                      <span className="text-slate-900">{employeeCount}</span>
-                    </div>
-                  )}
-                  {companyWebsite && safeHost(companyWebsite) && !/greenhouse\.io|lever\.co|ashbyhq\.com/i.test(safeHost(companyWebsite)) && (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-slate-500">Website</span>
-                      <a
-                        href={companyWebsite}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-indigo-700 hover:underline underline-offset-2"
-                      >
-                        {safeHost(companyWebsite)}
-                      </a>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-4 flex flex-col gap-1.5">
-                  <a
-                    href="#roles"
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700"
-                  >
-                    View roles
-                  </a>
-                  {companyWebsite && !/greenhouse\.io|lever\.co|ashbyhq\.com/i.test(safeHost(companyWebsite)) ? (
-                    <a
-                      href={companyWebsite}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
-                    >
-                      Visit website
-                    </a>
-                  ) : null}
-                  <Link
-                    href="/post-a-job"
-                    className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
-                  >
-                    Post a job
-                  </Link>
-                </div>
-              </div>
-
-              <div className="px-4 py-3 flex flex-wrap gap-1.5">
-                {companyDescription && !companyDescription.toLowerCase().includes("coming soon") ? (
-                <a href="#about" className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700">
-                  About
-                </a>
-                ) : null}
-                {stack.length > 0 && (
-                  <a href="#stack" className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700">
-                    Stack
-                  </a>
-                )}
-                {benefits.length > 0 && (
-                  <a href="#benefits" className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700">
-                    Benefits
-                  </a>
-                )}
-                <a href="#roles" className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700">
-                  Roles
-                </a>
-              </div>
-            </>
-          }
+          profile={null}
           extra={
             <>
             {companyDescription && !companyDescription.toLowerCase().includes("coming soon") ? (
@@ -348,11 +291,10 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               <section id="benefits" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Benefits</div>
                 <h2 className="mt-1 text-base font-semibold text-slate-900">Benefits mentioned in roles</h2>
-                <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-sm text-slate-700">
+                <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {benefits.map((b) => (
-                    <li key={b} className="flex items-start gap-1.5">
-                      <span className="text-emerald-600 mt-0.5">✓</span>
-                      <span>{b}</span>
+                    <li key={b} className="rounded-lg border border-slate-200 bg-[#f8faf9] px-3 py-2 text-sm text-slate-700">
+                      {b}
                     </li>
                   ))}
                 </ul>

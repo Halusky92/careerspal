@@ -17,6 +17,7 @@ import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import CatalogWindowBar from "./CatalogWindowBar";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
+import BoardPremiumCard from "./BoardPremiumCard";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -49,14 +50,14 @@ interface FindJobsProps {
   serverFacets?: BoardFacets | null;
   canLoadMore?: boolean;
   loadingMore?: boolean;
-  onShowAll?: () => Promise<void> | void;
+  onShowMore?: (until: number) => Promise<void> | void;
   onToggleBookmark: (jobId: string) => void;
   serverFiltered?: boolean;
   suggestionJobs?: Job[];
   onBoardQuery?: (filters: BoardListFilters) => void;
 }
 
-const JOBS_PER_PAGE = 7;
+const JOBS_PER_PAGE = 40;
 
 const SENIORITY_OPTIONS = ["any", "junior", "mid", "senior", "lead"] as const;
 const TZ_OPTIONS = ["any", "eu", "us"] as const;
@@ -158,7 +159,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   serverFacets = null,
   canLoadMore = false,
   loadingMore = false,
-  onShowAll,
+  onShowMore,
   onToggleBookmark,
   serverFiltered = false,
   suggestionJobs,
@@ -1070,13 +1071,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
     }
   };
 
-  const showAllRoles = async () => {
+  const showMoreJobs = async () => {
     if (showAllLock.current) return;
     showAllLock.current = true;
+    const next = visibleCount + JOBS_PER_PAGE;
+    const missing = Math.max(0, next - boardJobs.length);
     try {
-      if (canLoadMore) await onShowAll?.();
+      if (missing > 0 && canLoadMore) await onShowMore?.(jobs.length + missing);
     } finally {
-      setVisibleCount(100000);
+      setVisibleCount(next);
       showAllLock.current = false;
     }
   };
@@ -1545,6 +1548,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
           {FilterContent({ variant: "sidebar" })}
+          <BoardPremiumCard access={boardAccess} earlyCount={hiddenOnPremium} />
         </aside>
         <div className="min-w-0">
           <CatalogWindowBar visible={typeof catalogActive === "number" ? catalogActive : null} premium={catalogPremium} />
@@ -1680,11 +1684,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
               <div className="pt-3 pb-2">
                 <button
                   type="button"
-                  onClick={showAllRoles}
+                  onClick={showMoreJobs}
                   disabled={loadingMore}
-                  className="h-11 w-full rounded-md border border-[#c8c2dc] bg-white text-sm font-medium text-slate-800 hover:border-indigo-300 hover:text-indigo-800 disabled:opacity-60"
+                  className="h-11 w-full rounded-md border border-[#c8c2dc] bg-white text-sm font-medium text-slate-800 hover:border-teal-600 hover:text-teal-800 disabled:opacity-60"
                 >
-                  {loadingMore ? "Loading roles" : typeof boardTotal === "number" ? `Show all ${boardTotal} roles` : "Show all roles"}
+                  {loadingMore ? "Loading jobs" : "Show more jobs"}
                 </button>
               </div>
             )}
