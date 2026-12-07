@@ -1,0 +1,455 @@
+{
+  "record": "Qualification review applied after PR 261. Separate from the sourcing discovery experiment.",
+  "publish": [
+    {
+      "company": "Latent",
+      "title": "Deal Desk Manager",
+      "ats": "ashby",
+      "token": "latent",
+      "apply": "https://jobs.ashbyhq.com/latent/50ece599-87a5-4c59-bff5-0ede278d8128/application"
+    },
+    {
+      "company": "NerdWallet",
+      "title": "Associate Manager, Sales Operations - NY",
+      "ats": "ashby",
+      "token": "nerdwallet",
+      "apply": "https://jobs.ashbyhq.com/nerdwallet/643130af-4086-48c3-a5ae-527120dd6757/application"
+    },
+    {
+      "company": "NerdWallet",
+      "title": "Associate Manager, Sales Operations - AZ",
+      "ats": "ashby",
+      "token": "nerdwallet",
+      "apply": "https://jobs.ashbyhq.com/nerdwallet/a201258b-5a88-46ba-92a0-92a3d1f8d0ad/application"
+    },
+    {
+      "company": "Perplexity",
+      "title": "Billing Operations Lead",
+      "ats": "ashby",
+      "token": "Perplexity",
+      "apply": "https://jobs.ashbyhq.com/Perplexity/702c7eb8-9908-407f-bcb5-647a227819d6/application"
+    },
+    {
+      "company": "Perplexity",
+      "title": "Deal Desk Lead",
+      "ats": "ashby",
+      "token": "Perplexity",
+      "apply": "https://jobs.ashbyhq.com/Perplexity/be6ffac6-5d72-4768-9f88-d1231a710ec9/application"
+    },
+    {
+      "company": "Perplexity",
+      "title": "Growth GTM Engineer, Revenue Operations",
+      "ats": "ashby",
+      "token": "Perplexity",
+      "apply": "https://jobs.ashbyhq.com/Perplexity/e916f0c8-5a31-4bb6-b4e3-7c4a64b95fda/application"
+    },
+    {
+      "company": "Spring Health",
+      "title": "Director, Business Operations & Growth Strategy",
+      "ats": "ashby",
+      "token": "deaa6ad2-d184-436b-b69e-17f761da1d94",
+      "apply": "https://jobs.ashbyhq.com/deaa6ad2-d184-436b-b69e-17f761da1d94/0f1ebf6d-5ca1-4b3f-9d15-af59da5042cf/application"
+    },
+    {
+      "company": "Spring Health",
+      "title": "Strategy & Operations Lead, Care Delivery BPO",
+      "ats": "ashby",
+      "token": "deaa6ad2-d184-436b-b69e-17f761da1d94",
+      "apply": "https://jobs.ashbyhq.com/deaa6ad2-d184-436b-b69e-17f761da1d94/336af452-7b72-4d78-b468-cc22c2704073/application"
+    },
+    {
+      "company": "Spring Health",
+      "title": "Director, Business Operations",
+      "ats": "ashby",
+      "token": "deaa6ad2-d184-436b-b69e-17f761da1d94",
+      "apply": "https://jobs.ashbyhq.com/deaa6ad2-d184-436b-b69e-17f761da1d94/5fc21b81-1950-428b-8840-766e7c8c549b/application"
+    },
+    {
+      "company": "Spring Health",
+      "title": "Deal Desk Lead, Partnerships",
+      "ats": "ashby",
+      "token": "deaa6ad2-d184-436b-b69e-17f761da1d94",
+      "apply": "https://jobs.ashbyhq.com/deaa6ad2-d184-436b-b69e-17f761da1d94/06c027a1-3ec9-401b-83ed-7353f024f5b8/application"
+    },
+    {
+      "company": "Spring Health",
+      "title": "Senior Product Operations Manager, Launch Readiness & Metrics",
+      "ats": "ashby",
+      "token": "deaa6ad2-d184-436b-b69e-17f761da1d94",
+      "apply": "https://jobs.ashbyhq.com/deaa6ad2-d184-436b-b69e-17f761da1d94/a9370381-560e-49a2-98ef-7993421ecbb5/application"
+    },
+    {
+      "company": "Spring Health",
+      "title": "Lead Product Operations Manager, Intake & AI Tooling",
+      "ats": "ashby",
+      "token": "deaa6ad2-d184-436b-b69e-17f761da1d94",
+      "apply": "https://jobs.ashbyhq.com/deaa6ad2-d184-436b-b69e-17f761da1d94/97fb0166-63b8-471f-aa41-ab12ddba4d3a/application"
+    },
+    {
+      "company": "Auror",
+      "title": "Revenue Operations Manager",
+      "ats": "ashby",
+      "token": "auror",
+      "apply": "https://jobs.ashbyhq.com/auror/7e5638a5-bc60-4e03-98a8-3b643f73c5fa/application"
+    },
+    {
+      "company": "Snowflake",
+      "title": "Senior Marketing Operations Specialist, Campaign Automation & AI",
+      "ats": "ashby",
+      "token": "snowflake",
+      "apply": "https://jobs.ashbyhq.com/snowflake/52e962ea-554c-4cea-91fa-29bbc32e6bab/application"
+    },
+    {
+      "company": "Snowflake",
+      "title": "Deal Desk Manager",
+      "ats": "ashby",
+      "token": "snowflake",
+      "apply": "https://jobs.ashbyhq.com/snowflake/fbe9833c-f148-4f45-93ad-f34895a85b0a/application"
+    },
+    {
+      "company": "Snowflake",
+      "title": "Sales Operations Manager, Planning",
+      "ats": "ashby",
+      "token": "snowflake",
+      "apply": "https://jobs.ashbyhq.com/snowflake/6eb0df45-4bbf-430f-9ef3-a5ae82bf978b/application"
+    },
+    {
+      "company": "Lightspeed Commerce, Inc.",
+      "title": "Revenue Operations Manager",
+      "ats": "ashby",
+      "token": "lightspeedhq",
+      "apply": "https://jobs.ashbyhq.com/lightspeedhq/e13db43a-9c39-40eb-b453-6544884fb67e/application"
+    },
+    {
+      "company": "PermitFlow",
+      "title": "Business Operations Manager",
+      "ats": "ashby",
+      "token": "permitflow",
+      "apply": "https://jobs.ashbyhq.com/permitflow/457c46da-e415-4a6f-9169-da17c944b386/application"
+    },
+    {
+      "company": "PermitFlow",
+      "title": "Head of Product Operations",
+      "ats": "ashby",
+      "token": "permitflow",
+      "apply": "https://jobs.ashbyhq.com/permitflow/0b719be6-bd78-4690-96ce-8bf84afde0dd/application"
+    },
+    {
+      "company": "PermitFlow",
+      "title": "Senior Revenue Operations Analyst, Marketing Ops",
+      "ats": "ashby",
+      "token": "permitflow",
+      "apply": "https://jobs.ashbyhq.com/permitflow/a0d6ecf0-b113-472e-af77-95a535fc4f9d/application"
+    },
+    {
+      "company": "Harvey",
+      "title": "Senior Product Operations Manager",
+      "ats": "ashby",
+      "token": "harvey",
+      "apply": "https://jobs.ashbyhq.com/harvey/be87aefc-9e03-4294-a86f-a4c5e9fddb44/application"
+    },
+    {
+      "company": "Harvey",
+      "title": "Senior Product Operations Manager, Evaluation Quality",
+      "ats": "ashby",
+      "token": "harvey",
+      "apply": "https://jobs.ashbyhq.com/harvey/f0e4e24a-2a7a-4fc4-8872-9a8a762fecf5/application"
+    },
+    {
+      "company": "Harvey",
+      "title": "Senior Product Operations Manager",
+      "ats": "ashby",
+      "token": "harvey",
+      "apply": "https://jobs.ashbyhq.com/harvey/dc967ec2-5fd8-4a92-9c81-513265cec47e/application"
+    },
+    {
+      "company": "Harvey",
+      "title": "GTM Strategy & Operations",
+      "ats": "ashby",
+      "token": "harvey",
+      "apply": "https://jobs.ashbyhq.com/harvey/dd56ec18-3c16-42e0-89c1-2348b25c1a98/application"
+    },
+    {
+      "company": "Pebl",
+      "title": "Product Operations Manager",
+      "ats": "ashby",
+      "token": "pebl",
+      "apply": "https://jobs.ashbyhq.com/pebl/feaf6075-b406-4889-9249-0f1852652ba6/application"
+    },
+    {
+      "company": "Savvy",
+      "title": "Senior Revenue Operations Manager",
+      "ats": "ashby",
+      "token": "savvy",
+      "apply": "https://jobs.ashbyhq.com/savvy/a19d1fc5-3e77-499e-958c-f37e58726ce9/application"
+    },
+    {
+      "company": "Savvy",
+      "title": "Strategy & Operations - GTM",
+      "ats": "ashby",
+      "token": "savvy",
+      "apply": "https://jobs.ashbyhq.com/savvy/e65d8aa4-59a6-4bcd-8c5b-86fa36ddfed2/application"
+    },
+    {
+      "company": "Eve",
+      "title": "Head of Product Finance and Deal Desk",
+      "ats": "greenhouse",
+      "token": "eve",
+      "apply": "https://job-boards.greenhouse.io/eve/jobs/4529397009"
+    },
+    {
+      "company": "Eve",
+      "title": "Revenue Operations, Enterprise",
+      "ats": "greenhouse",
+      "token": "eve",
+      "apply": "https://job-boards.greenhouse.io/eve/jobs/4471371009"
+    },
+    {
+      "company": "Spark Advisors",
+      "title": "Senior Strategy & Ops Lead",
+      "ats": "greenhouse",
+      "token": "sparkadvisors",
+      "apply": "https://job-boards.greenhouse.io/sparkadvisors/jobs/5451499008"
+    },
+    {
+      "company": "DoorDash USA",
+      "title": "Senior Manager, Dasher & Logistics Strategy & Operations",
+      "ats": "greenhouse",
+      "token": "doordashusa",
+      "apply": "https://job-boards.greenhouse.io/doordashusa/jobs/8402171"
+    },
+    {
+      "company": "PointClickCare",
+      "title": "(Canada) Deal Desk Analyst",
+      "ats": "lever",
+      "token": "pointclickcare",
+      "apply": "https://jobs.lever.co/pointclickcare/d668b17e-8c5c-4287-bf44-c7681701d5ce/apply"
+    },
+    {
+      "company": "OpenAI",
+      "title": "Product Operations Manager",
+      "ats": "ashby",
+      "token": "openai",
+      "apply": null
+    },
+    {
+      "company": "OpenAI",
+      "title": "Platform Operations Program Manager",
+      "ats": "ashby",
+      "token": "openai",
+      "apply": null
+    },
+    {
+      "company": "OpenAI",
+      "title": "Forward Deployment Strategy and Operations",
+      "ats": "ashby",
+      "token": "openai",
+      "apply": null
+    },
+    {
+      "company": "OpenAI",
+      "title": "Technical Systems Program Manager, User Operations",
+      "ats": "ashby",
+      "token": "openai",
+      "apply": null
+    },
+    {
+      "company": "OpenAI",
+      "title": "GTM Operations & Agentic Workflows",
+      "ats": "ashby",
+      "token": "openai",
+      "apply": null
+    },
+    {
+      "company": "OpenAI",
+      "title": "Creative Strategy and Operations Manager",
+      "ats": "ashby",
+      "token": "openai",
+      "apply": null
+    },
+    {
+      "company": "Onebrief",
+      "title": "Marketing Automation Specialist",
+      "ats": "ashby",
+      "token": "onebrief",
+      "apply": null
+    }
+  ],
+  "deactivate": [
+    {
+      "id": "03685b2f-e027-4e41-9033-197b04ccaaf1",
+      "company": "Tebra",
+      "title": "Associate Risk Operations Analyst",
+      "apply": "https://job-boards.greenhouse.io/tebra/jobs/4755953005",
+      "why": "merchant onboarding, underwriting, and payments fraud"
+    },
+    {
+      "id": "0673f8bd-4634-4a84-a0ba-2543d8959dd1",
+      "company": "Mission Lane",
+      "title": "Senior Operations Lead, Fraud",
+      "apply": "https://job-boards.greenhouse.io/missionlane/jobs/8848599002",
+      "why": "fraud casework and a fraud analyst team"
+    },
+    {
+      "id": "09731107-04aa-404f-b523-e26063e416d4",
+      "company": "Tremendous",
+      "title": "Operations Analyst",
+      "apply": "https://jobs.ashbyhq.com/Tremendous/600678fd-f6fd-410b-8f4d-98391573a0ac/application",
+      "why": "payment-approval and fraud review"
+    },
+    {
+      "id": "2527fed2-485d-441e-b37a-f21fb59f995b",
+      "company": "Clover Health",
+      "title": "Senior Clinical/Operations Internal Monitoring Manager",
+      "apply": "https://job-boards.greenhouse.io/cloverhealth/jobs/8303218",
+      "why": "clinical utilization management and appeals"
+    },
+    {
+      "id": "26cc4371-61e4-4962-9992-2ff25d007c07",
+      "company": "Cerebras Systems",
+      "title": "Lead Technical Program Manager, Critical Facility Operations",
+      "apply": "https://jobs.ashbyhq.com/cerebras/4661837d-fadd-40a6-8df4-2d78df99e70a/application",
+      "why": "data-center facility operations"
+    },
+    {
+      "id": "3cf2044d-7259-494b-86fc-a3d02857ef07",
+      "company": "Kairon Health",
+      "title": "Enterprise Customer Success/Operations Specialist",
+      "apply": "https://jobs.ashbyhq.com/kairon-health/70e82147-163d-46a7-9ec9-3bab2c263541/application",
+      "why": "customer-support triage"
+    },
+    {
+      "id": "3dff6a26-e153-4377-8b97-46f1ba25447c",
+      "company": "Reddit",
+      "title": "Staff Program Manager, Human & LLM Data Annotation Operations",
+      "apply": "https://job-boards.greenhouse.io/reddit/jobs/8319764",
+      "why": "data labeling and annotation"
+    },
+    {
+      "id": "403c60ab-6a87-489c-952b-aebc154c25ad",
+      "company": "Stripe",
+      "title": "Program Manager, Risk Ops Enablement",
+      "apply": "https://stripe.com/jobs/search?gh_jid=7214197",
+      "why": "risk operations, not revenue operations"
+    },
+    {
+      "id": "47ea5385-7034-415f-a631-af869d211bb2",
+      "company": "Harvey",
+      "title": "Senior People Systems Analyst - HCM & Benefits",
+      "apply": "https://jobs.ashbyhq.com/harvey/6a0e78a0-e797-449d-8d6c-c20c9bfa214d/application",
+      "why": "Workday HCM and benefits administration"
+    },
+    {
+      "id": "518a2149-ee94-4e01-9e26-06d6e375b974",
+      "company": "Stripe",
+      "title": "Fraud Operations Manager",
+      "apply": "https://stripe.com/jobs/search?gh_jid=8175832",
+      "why": "fraud investigations"
+    },
+    {
+      "id": "54c112e0-948a-4fb3-b1b7-17c111e2ac98",
+      "company": "Finni Health",
+      "title": "Multi-State ABA Operations Manager",
+      "apply": "https://jobs.ashbyhq.com/finni-health/996e904f-a8d9-4008-a44c-ead697fd8172/application",
+      "why": "ABA clinic operations"
+    },
+    {
+      "id": "54dbe39a-c272-4195-875b-cfd8fcb856a3",
+      "company": "Mainspring Energy",
+      "title": "Senior Fleet Operations & Analytics Engineer",
+      "apply": "https://jobs.lever.co/mainspringenergy/4ab4270a-2869-42f6-ac65-530f4a90e231/apply",
+      "why": "generator fleet operations"
+    },
+    {
+      "id": "66ff085c-a892-424b-8b17-137bb5699bb8",
+      "company": "Practice Better",
+      "title": "Payment Operations Manager",
+      "apply": "https://job-boards.greenhouse.io/practicebetter/jobs/5486689008",
+      "why": "payment disputes, chargebacks, and payouts"
+    },
+    {
+      "id": "7f1184d0-1387-49f4-8651-5a905b646b46",
+      "company": "Develop Health",
+      "title": "Clinical Product & Operations Lead Pharmacist",
+      "apply": "https://jobs.ashbyhq.com/develop-health/bd0b3825-ad12-4a7f-9a12-9c2b8468dffb/application",
+      "why": "clinical prior-authorization casework"
+    },
+    {
+      "id": "81b6ffb4-169c-4950-9fe4-d7267231d12c",
+      "company": "Stripe",
+      "title": "Risk Operations Analyst - RBO",
+      "apply": "https://stripe.com/jobs/search?gh_jid=8175824",
+      "why": "merchant and partner risk review"
+    },
+    {
+      "id": "b50c22dc-b434-4f5b-b37c-45765689349e",
+      "company": "Voyager Technologies, Inc.",
+      "title": "Cybersecurity Operations Lead",
+      "apply": "https://job-boards.greenhouse.io/voyagertechnologiesinc/jobs/4530709009",
+      "why": "security operations center work"
+    },
+    {
+      "id": "baf977ac-fc1b-4f6d-b310-7cffde7949d8",
+      "company": "Kin Insurance",
+      "title": "Operations Manager, Customer Service (10am - 7pm CST)",
+      "apply": "https://jobs.ashbyhq.com/kin/0e99351a-491d-478c-8c00-9ef17da94ce2/application",
+      "why": "customer-service team leadership"
+    },
+    {
+      "id": "c8c74e15-4719-45d5-86b9-5aa83e928cd5",
+      "company": "Harvey",
+      "title": "Sr. People Systems Analyst, Advanced Comp",
+      "apply": "https://jobs.ashbyhq.com/harvey/2adc1183-4d71-4277-871e-314b7669a241/application",
+      "why": "Workday compensation administration"
+    },
+    {
+      "id": "cb2cf961-23be-4abd-bf01-83c4a1788b6c",
+      "company": "GitLab",
+      "title": "Senior TA Operations Specialist",
+      "apply": "https://job-boards.greenhouse.io/gitlab/jobs/8949468002",
+      "why": "talent-acquisition operations"
+    },
+    {
+      "id": "d29fb599-b3d7-408a-824e-593d4160154f",
+      "company": "The Steve Fund",
+      "title": "Grant Operations Manager",
+      "apply": "https://job-boards.greenhouse.io/thestevefund/jobs/4131942008",
+      "why": "grant administration"
+    },
+    {
+      "id": "d3d2ee82-0ae4-4444-8b40-d3e483fcd260",
+      "company": "Deepgram",
+      "title": "People AI Operations Specialist",
+      "apply": "https://jobs.ashbyhq.com/Deepgram/dbf72159-6a8f-4825-ae7c-124cfda76de4/application",
+      "why": "people-operations automation"
+    },
+    {
+      "id": "e1793244-fd72-4cf8-896e-ec0ee7c0ffb4",
+      "company": "Monzo",
+      "title": "Financial Crime Operations Manager, Anti-Money Laundering",
+      "apply": "https://job-boards.greenhouse.io/monzo/jobs/8446471",
+      "why": "anti-money-laundering casework"
+    },
+    {
+      "id": "ef1136f4-8b73-43de-954f-057103acb1dd",
+      "company": "Gusto",
+      "title": "Payment Operations Analyst",
+      "apply": "https://job-boards.greenhouse.io/gusto/jobs/8180461",
+      "why": "ACH and payment-exception operations"
+    },
+    {
+      "id": "f4339ab4-1cb8-4b77-9abd-99590b45d943",
+      "company": "Stripe",
+      "title": "Risk Operations Analyst",
+      "apply": "https://stripe.com/jobs/search?gh_jid=7230921",
+      "why": "merchant due diligence"
+    },
+    {
+      "id": "f6fd2f98-e315-435a-a450-dff8c89f30dd",
+      "company": "Mercer Advisors",
+      "title": "Event Operations Manager - Sponsorships",
+      "apply": "https://job-boards.greenhouse.io/merceradvisors/jobs/5464874008",
+      "why": "sponsorship and event operations"
+    }
+  ]
+}
