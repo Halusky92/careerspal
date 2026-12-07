@@ -345,11 +345,20 @@ async function main() {
       continue;
     }
     const now = new Date().toISOString();
-    const { error } = await sb
+    let { error } = await sb
       .from("jobs")
       .update({ status: "pending_review", unpublished_at: now })
       .eq("id", job.id)
       .eq("status", "published");
+    // Production PostgREST does not expose unpublished_at. Status alone hides the row.
+    if (error && /unpublished_at/i.test(error.message || "")) {
+      const retry = await sb
+        .from("jobs")
+        .update({ status: "pending_review" })
+        .eq("id", job.id)
+        .eq("status", "published");
+      error = retry.error;
+    }
     if (error) {
       failed += 1;
       console.log(`deactivate failed ${row.company} | ${row.title} | ${error.message}`);
@@ -371,6 +380,7 @@ async function main() {
         why: row.why,
         status: "pending_review",
         deleted: false,
+        deactivated_at: now,
       },
     });
     deactivated += 1;
