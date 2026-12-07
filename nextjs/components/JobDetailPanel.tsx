@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Job } from "../types";
@@ -11,12 +12,12 @@ import { formatJobSalary } from "../lib/formatSalary";
 import { visiblePostingTools } from "../lib/postingTools";
 import { publicPostedLabel } from "../lib/formatPosted";
 import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
-import WorkModeMark from "./WorkModeMark";
+import { publicCategoryLabel } from "../lib/categories";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
 import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
-import { isEarlyAccessListing } from "../lib/listingWindow";
+import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { trackJobView } from "../lib/trackJobEvent";
 import SaveRoleButton from "./SaveRoleButton";
 import { displayJobTitle } from "../lib/displayTitle";
@@ -34,14 +35,21 @@ type JobDetailPanelProps = {
   isSaved?: (jobId: string) => boolean;
 };
 
-// description rendering is centralized in <FormattedDescription />
-
 const formatPosted = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
 
 function descriptionOpensWithAbout(text: string) {
   const formatted = formatSourcedDescription(text);
   const first = formatted.split("\n").map((line) => line.trim()).find(Boolean) || "";
   return /^(about\b|who we are$)/i.test(first.replace(/:$/, ""));
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md border border-slate-200 px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="mt-0.5 truncate text-sm font-medium text-slate-900">{value}</div>
+    </div>
+  );
 }
 
 export default function JobDetailPanel({
@@ -55,7 +63,14 @@ export default function JobDetailPanel({
 }: JobDetailPanelProps) {
   const router = useRouter();
   const detailScrollRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const { accessToken, loading: authLoading } = useSupabaseAuth();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (job?.id) trackJobView(job.id);
@@ -64,6 +79,20 @@ export default function JobDetailPanel({
   useEffect(() => {
     detailScrollRef.current?.scrollTo({ top: 0 });
   }, [job?.id]);
+
+  useEffect(() => {
+    if (!job) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCloseRef.current();
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [job]);
 
   const [fetchedDescription, setFetchedDescription] = useState<{ id: string; description: string } | null>(null);
   useEffect(() => {
@@ -97,8 +126,10 @@ export default function JobDetailPanel({
     : "/companies";
   const detailPath = job ? `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}` : "/jobs";
   const title = job ? displayJobTitle(job.title) : "";
-  const roleHref = detailPath;
-  const companyHref = companyPath;
+  const category = job ? publicCategoryLabel(job) : null;
+  const place = job ? cardPlaceLabel(job) : null;
+  const mode = job ? shownWorkMode(job) : null;
+  const posted = job ? formatPosted(job) : "";
 
   const stack = useMemo(() => (job ? visiblePostingTools(job.tools, description) : []), [job, description]);
 
@@ -113,156 +144,128 @@ export default function JobDetailPanel({
       .slice(0, 3);
   }, [allJobs, job]);
 
-  if (!job) {
-    return (
-      <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="p-6">
-          <div className="text-xs font-medium text-slate-500">
-            Role details
-          </div>
-          <div className="mt-3 text-sm font-bold text-slate-600">
-            Select a role to preview details.
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!job || !mounted) return null;
 
   const saved = isSaved ? isSaved(job.id) : false;
+  const featured = isPaidFeaturedListing(job);
+  const early = isEarlyAccessListing(job);
+  const fresh = isNewListing(job);
+  const facts = [
+    formatJobSalary(job) ? { label: "Compensation", value: formatJobSalary(job) } : null,
+    mode ? { label: "Work mode", value: mode } : null,
+    place ? { label: "Location", value: place } : null,
+    job.type && job.type !== "Unknown" ? { label: "Job type", value: job.type } : null,
+  ].filter((fact): fact is { label: string; value: string } => Boolean(fact));
 
-  return (
-    <div className={["sticky top-16 flex max-h-[calc(100vh-5rem)] flex-col overflow-hidden rounded-xl border shadow-sm", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#c6a15b] bg-[#fbf8f2]" : "border-[#ddd4ee] bg-[#f6f3fb]" : "border-slate-200 bg-white"].join(" ")}>
-      <div className="flex shrink-0 items-start justify-between gap-3 px-6 py-4 border-b border-slate-100">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div className="w-10 h-10 rounded-2xl overflow-hidden bg-white border border-slate-200/70 p-1 shrink-0">
-            <CompanyLogo
-              name={job.company}
-              logoUrl={job.logo}
-              website={job.companyWebsite || job.applyUrl}
-              className="w-full h-full rounded-xl overflow-hidden bg-white"
-              imageClassName="w-full h-full object-contain"
-              fallbackClassName="text-[10px]"
-            />
-          </div>
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <div className="text-xs font-medium text-slate-500">
-              Role details
-            </div>
-            <Link
-              href={roleHref}
-              onClick={(e) => e.stopPropagation()}
-              className="block text-sm font-bold leading-snug text-slate-900 line-clamp-2 break-words hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-2"
-              title={title}
-            >
-              {title}
-            </Link>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {onToggleSave && isSaved && (
-            <SaveRoleButton
-              isSaved={saved}
-              onToggle={() => onToggleSave(job.id)}
-              className="h-10 w-10"
-            />
-          )}
+  return createPortal(
+    <div className="fixed inset-0 z-[80]">
+      <button type="button" aria-label="Close details" className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="absolute inset-y-0 right-0 flex w-full max-w-[34rem] flex-col bg-white shadow-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
+          <p className="min-w-0 truncate text-xs text-slate-500">
+            {category ? <span className="font-semibold text-teal-800">{category}</span> : null}
+            {category && posted ? " · " : null}
+            {posted ? `Posted ${posted}` : null}
+          </p>
           <button
+            type="button"
             onClick={onClose}
-            className="cp-hitbox relative flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-500 hover:border-indigo-200 hover:text-indigo-700"
-            aria-label="Close details"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            aria-label="Close"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
-      </div>
 
-      <div key={job.id} ref={detailScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-6">
-        <div className="px-6 pt-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {job.type && job.type !== "Unknown" ? (
-              <span
-                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${
-                  job.type === "Contract"
-                    ? "bg-amber-50 border-amber-200 text-amber-800"
-                    : "bg-slate-50 border-slate-200/70 text-slate-700"
-                }`}
-              >
-                {job.type}
-              </span>
-            ) : null}
-            {shownWorkMode(job) ? <WorkModeMark mode={shownWorkMode(job)} className="px-2.5 py-1 text-xs" /> : null}
-            {cardPlaceLabel(job) ? (
-              <span className="inline-flex items-center rounded-full bg-slate-50 border border-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700">
-                {cardPlaceLabel(job)}
-              </span>
-            ) : null}
-            {formatPosted(job) ? (
-              <span className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-3 py-1 text-xs font-medium text-slate-600">
-                Posted {formatPosted(job)}
-              </span>
-            ) : null}
-            {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} /> : isEarlyAccessListing(job) ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-3">
+        <div key={job.id} ref={detailScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-4">
+          <div className="flex items-start gap-3">
+            <div className="relative h-12 w-12 shrink-0">
+              <div className="h-12 w-12 overflow-hidden rounded-md border border-slate-200 bg-white">
+                <CompanyLogo
+                  name={job.company}
+                  logoUrl={job.logo}
+                  website={job.companyWebsite || job.applyUrl}
+                  className="h-full w-full bg-white"
+                  imageClassName="h-full w-full object-contain"
+                  fallbackClassName="text-[10px]"
+                />
+              </div>
+              {featured || early || fresh ? (
+                <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">
+                  {featured ? <FeaturedBadge job={job} size="sm" /> : early ? <PremiumWindowBadge job={job} size="sm" /> : <NewListingBadge job={job} size="sm" />}
+                </span>
+              ) : null}
+            </div>
             <div className="min-w-0">
-              <a
-                href={companyHref}
-                className="text-sm font-semibold text-indigo-700 hover:text-indigo-800 hover:underline decoration-indigo-300 underline-offset-2 truncate"
-              >
+              <h2 className="text-lg font-semibold leading-snug text-slate-900">{title}</h2>
+              <a href={companyPath} className="mt-0.5 block truncate text-sm font-medium text-teal-800 hover:underline">
                 {job.company}
               </a>
-              <div className="text-sm font-semibold text-slate-900 mt-1">
-                {formatJobSalary(job)}
-              </div>
+              {place ? <p className="truncate text-sm text-slate-500">{place}</p> : null}
             </div>
+          </div>
+
+          {facts.length > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {facts.map((fact) => (
+                <Fact key={fact.label} label={fact.label} value={fact.value} />
+              ))}
+            </div>
+          ) : null}
+
+          <div className="mt-4 flex items-center gap-2">
             <button
+              type="button"
               onClick={() => onApply(job)}
-              className="h-9 px-4 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 active:bg-blue-700 transition-colors"
+              className="h-9 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
             >
               Apply
             </button>
+            {onToggleSave && isSaved ? (
+              <SaveRoleButton isSaved={saved} onToggle={() => onToggleSave(job.id)} className="h-9 w-9" />
+            ) : null}
+            <Link href={detailPath} className="ml-auto text-sm font-medium text-teal-800 hover:underline">
+              Full page
+            </Link>
           </div>
 
-          {stack.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+          {stack.length > 0 ? (
+            <div className="mt-4 flex flex-wrap gap-1.5">
               {stack.slice(0, 10).map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-2.5 py-1 text-xs font-medium text-slate-700"
-                >
+                <span key={tag} className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-600">
                   {tag}
                 </span>
               ))}
             </div>
-          )}
+          ) : null}
 
           <div className="mt-5">
             {descriptionOpensWithAbout(description) ? null : (
-              <div className="text-xs font-medium text-slate-500">
-                About the role
-              </div>
+              <div className="text-xs font-medium text-slate-500">About the role</div>
             )}
-            <div className={descriptionOpensWithAbout(description) ? "" : "mt-3"}>
+            <div className={descriptionOpensWithAbout(description) ? "" : "mt-2"}>
               <FormattedDescription text={description} maxLen={3600} className="space-y-3" />
               {!description && !descriptionPending ? (
-                <p className="text-sm font-medium text-slate-700 leading-relaxed">Description is being updated.</p>
+                <p className="text-sm text-slate-600">This information is not provided by the employer.</p>
               ) : null}
             </div>
           </div>
 
-          {similarJobs.length > 0 && (
-            <div className="mt-7">
-              <div className="text-xs font-medium text-slate-500">
-                Similar roles
-              </div>
-              <div className="mt-3 space-y-2">
+          {similarJobs.length > 0 ? (
+            <div className="mt-6">
+              <div className="text-xs font-medium text-slate-500">Similar roles</div>
+              <div className="mt-2 space-y-1.5">
                 {similarJobs.map((s) => (
                   <button
                     key={s.id}
+                    type="button"
                     onClick={() => {
                       if (onSelectJobId) {
                         onSelectJobId(s.id);
@@ -270,20 +273,20 @@ export default function JobDetailPanel({
                       }
                       router.push(`/jobs?jobId=${encodeURIComponent(s.id)}`);
                     }}
-                    className="w-full text-left rounded-2xl border border-slate-200/60 bg-white px-4 py-3 hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors"
+                    className="w-full rounded-md border border-slate-200 px-3 py-2 text-left hover:border-teal-300 hover:bg-teal-50/40"
                   >
-                    <div className="text-xs font-bold text-slate-900 truncate">{displayJobTitle(s.title)}</div>
-                    <div className="text-xs font-medium text-slate-500 mt-1 truncate">
-                      {s.company} • {formatJobSalary(s)}
+                    <div className="truncate text-sm font-medium text-slate-900">{displayJobTitle(s.title)}</div>
+                    <div className="mt-0.5 truncate text-xs text-slate-500">
+                      {s.company} · {formatJobSalary(s)}
                     </div>
                   </button>
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
         </div>
-      </div>
-    </div>
+      </aside>
+    </div>,
+    document.body,
   );
 }
-

@@ -142,18 +142,17 @@ textarea::placeholder {
 .cp-job-stack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .cp-job-card {
   border-radius: 6px;
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .cp-job-slot:hover .cp-job-card,
 .cp-job-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(42, 35, 68, 0.14);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
   position: relative;
   z-index: 2;
 }

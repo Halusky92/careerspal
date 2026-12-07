@@ -19,7 +19,7 @@ export default function WorkModeMark({
   if (!label) return null;
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-indigo-800 ${className}`}
+      className={`inline-flex shrink-0 items-center rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-teal-800 ${className}`}
     >
       {label}
     </span>

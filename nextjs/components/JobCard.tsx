@@ -231,7 +231,7 @@ export default function JobCard({
 
           {job.companyVerified && (
             <div className="flex flex-wrap gap-2 mt-2">
-              <span className="text-[7px] font-black uppercase tracking-widest px-2 py-1 rounded-full border border-blue-200 bg-blue-50 text-blue-700">
+              <span className="text-[7px] font-black uppercase tracking-widest px-2 py-1 rounded-full border border-teal-200 bg-teal-50 text-teal-800">
                 Verified
               </span>
             </div>
@@ -279,7 +279,7 @@ export default function JobCard({
         {job.matchScore && (
           <span
             className={`text-[7px] sm:text-[8px] font-black px-2 py-1 rounded-lg border ${
-              isElite ? "bg-emerald-50 text-blue-700 border-emerald-200" : "bg-indigo-50 text-indigo-600 border border-indigo-100"
+              isElite ? "bg-emerald-50 text-teal-800 border-emerald-200" : "bg-indigo-50 text-indigo-600 border border-indigo-100"
             }`}
           >
             Match {job.matchScore}%

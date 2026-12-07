@@ -28,7 +28,7 @@ function InlineEmailAlert({ href }: { href: string }) {
       </p>
       <Link
         href={href}
-        className="inline-flex h-8 items-center rounded-lg bg-blue-500 px-3 text-xs font-medium text-white hover:bg-blue-600"
+        className="inline-flex h-8 items-center rounded-lg bg-teal-600 px-3 text-xs font-medium text-white hover:bg-teal-700"
       >
         Set alert
       </Link>
@@ -61,7 +61,7 @@ export default function EmailAlertBar({
           {audience === "account" ? <PremiumPlanChoices from="alert_bar" layout="inline" /> : null}
           <Link
             href={href}
-            className="inline-flex h-9 items-center rounded-full bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-600"
+            className="inline-flex h-9 items-center rounded-full bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
           >
             Set alert
           </Link>

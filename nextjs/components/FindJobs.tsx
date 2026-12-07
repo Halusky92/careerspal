@@ -11,6 +11,7 @@ import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import JobRow from "./JobRow";
+import JobDetailPanel from "./JobDetailPanel";
 import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
@@ -472,7 +473,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setOrDelete("posted", posted !== "any" ? posted : null);
       setOrDelete("verified", verifiedOnly ? "1" : null);
       setOrDelete("saved", showSavedOnly ? "1" : null);
-      const activeJobId = (isDesktop ? selectedJobId : expandedJobId) || initialJobIdRef.current;
+      const activeJobId = selectedJobId || initialJobIdRef.current;
       setOrDelete("jobId", activeJobId);
       const qs = params.toString();
       const nextUrl = qs ? `/jobs?${qs}` : "/jobs";
@@ -662,7 +663,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     const val = getSalaryValue(salary);
     if (val > 140000) return { label: 'Top 5%', color: 'bg-emerald-500', width: '95%' };
     if (val > 110000) return { label: 'High', color: 'bg-indigo-500', width: '75%' };
-    if (val > 80000) return { label: 'Market', color: 'bg-blue-400', width: '50%' };
+    if (val > 80000) return { label: 'Market', color: 'bg-teal-500', width: '50%' };
     return { label: 'Entry', color: 'bg-slate-300', width: '30%' };
   };
 
@@ -1268,24 +1269,21 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (featuredJobs.some((j) => j.id === jobId) && featuredJobs.length > FEATURED_ZONE_CAP) {
       setFeaturedOpen(true);
     }
-    if (isDesktop) setSelectedJobId(jobId);
-    else {
-      setExpandedJobId(jobId);
-      window.setTimeout(() => scrollToJob(jobId), 0);
+    if (selectedJobId === jobId) {
+      setSelectedJobId(null);
+      setExpandedJobId(null);
+      return;
     }
+    setSelectedJobId(jobId);
+    setExpandedJobId(null);
   };
 
   useEffect(() => {
-    if (!isDesktop) return;
     if (initialJobIdRef.current || restoredJobIdRef.current) return;
-    if (filteredAndSorted.length === 0) {
-      setSelectedJobId(null);
-      return;
-    }
     if (!selectedJobId) return;
     const stillVisible = filteredAndSorted.some((j) => j.id === selectedJobId);
     if (!stillVisible) setSelectedJobId(null);
-  }, [filteredAndSorted, featuredJobs, boardJobs, isDesktop, selectedJobId]);
+  }, [filteredAndSorted, featuredJobs, boardJobs, selectedJobId]);
 
   const flushUrlUpdate = () => {
     if (typeof window === "undefined") return;
@@ -1570,7 +1568,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   onClick={() => setShowSavedOnly((prev) => !prev)}
                   disabled={savedCount === 0}
                   aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-blue-600 bg-blue-500 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-blue-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
                 </button>
@@ -1603,14 +1601,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         showSave
                         showMenu={true}
                         onToggleSave={() => onToggleBookmark(job.id)}
-                        onSelect={() => {
-                          if (isDesktop) {
-                            handleSelectJobId(job.id);
-                            return;
-                          }
-                          setSelectedJobId(null);
-                          setExpandedJobId((prev) => (prev === job.id ? null : job.id));
-                        }}
+                        onSelect={() => handleSelectJobId(job.id)}
                         onApply={() => handleApply(job)}
                         onOpenRole={() => rememberPlace(job.id)}
                       />
@@ -1656,14 +1647,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     showSave
                     showMenu={true}
                     onToggleSave={() => onToggleBookmark(job.id)}
-                    onSelect={() => {
-                      if (isDesktop) {
-                        handleSelectJobId(job.id);
-                        return;
-                      }
-                      setSelectedJobId(null);
-                      setExpandedJobId((prev) => (prev === job.id ? null : job.id));
-                    }}
+                    onSelect={() => handleSelectJobId(job.id)}
                     onApply={() => handleApply(job)}
                     onOpenRole={() => rememberPlace(job.id)}
                   />
@@ -1681,7 +1665,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <Link
                   href="/upgrade"
                   onClick={() => trackFunnel("premium_click", { from: "list_end" })}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-600"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                     <rect x="5" y="11" width="14" height="9" rx="2" />
@@ -1758,7 +1742,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <Link
                       href="/auth?from=%2Fjobs"
                       onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
-                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
+                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                     >
                       Create a free account
                     </Link>
@@ -1778,7 +1762,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <Link
                     href="/auth?from=%2Fjobs"
                     onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
-                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
+                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Create a free account
                   </Link>
@@ -1828,6 +1812,20 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </div>
         </div>
       </div>
+      {selectedJobId ? (
+        <JobDetailPanel
+          job={jobs.find((job) => job.id === selectedJobId) || null}
+          allJobs={jobs}
+          onClose={() => {
+            setSelectedJobId(null);
+            setExpandedJobId(null);
+          }}
+          onApply={handleApply}
+          onSelectJobId={handleSelectJobId}
+          onToggleSave={onToggleBookmark}
+          isSaved={(id) => Boolean(user?.savedJobIds?.includes(id))}
+        />
+      ) : null}
     </div>
   );
 };

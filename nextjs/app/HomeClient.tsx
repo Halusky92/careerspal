@@ -300,10 +300,10 @@ export default function HomeClient({
           <div className="mt-4 min-w-0 lg:mt-0">
             <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
             {jobsLoading || filterLoading ? (
-              <div className="cp-job-stack mt-3 max-w-2xl">
-                <div className="h-16 rounded-md bg-white/70" />
-                <div className="h-16 rounded-md bg-white/70" />
-                <div className="h-16 rounded-md bg-white/70" />
+              <div className="cp-job-stack mt-3">
+                <div className="h-12 rounded-md bg-white/70" />
+                <div className="h-12 rounded-md bg-white/70" />
+                <div className="h-12 rounded-md bg-white/70" />
               </div>
             ) : null}
             {!jobsLoading && !filterLoading && !hasJobs ? (
@@ -315,7 +315,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => setFilters(EMPTY_HOME_FILTERS)}
-                    className="mt-4 h-10 rounded-md bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
+                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Clear filters
                   </button>
@@ -323,7 +323,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => router.push("/alerts")}
-                    className="mt-4 h-10 rounded-md bg-blue-500 px-4 text-sm font-medium text-white hover:bg-blue-600"
+                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Get alerts
                   </button>
@@ -331,7 +331,7 @@ export default function HomeClient({
               </div>
             ) : null}
             {!jobsLoading && !filterLoading && hasJobs ? (
-              <div className="cp-job-stack mt-3 max-w-2xl">
+              <div className="cp-job-stack mt-3">
                 {shownJobs.map((job) => (
                   <div key={job.id} className="cp-job-slot">
                     <HomePreviewCard
@@ -368,7 +368,7 @@ export default function HomeClient({
               const qs = params.toString();
               router.push(qs ? `/jobs?${qs}` : "/jobs");
             }}
-            className="inline-flex h-12 items-center gap-2 rounded-md bg-blue-500 px-6 text-base font-semibold text-white hover:bg-blue-600"
+            className="inline-flex h-12 items-center gap-2 rounded-md bg-teal-600 px-6 text-base font-semibold text-white hover:bg-teal-700"
           >
             {homeSeeAllLabel(hasJobs || !filtersActive, liveTotal)}
             <span aria-hidden="true">→</span>

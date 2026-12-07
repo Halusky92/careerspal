@@ -33,7 +33,7 @@ export default function AlertCategoryPicker({
           className={[
             "h-8 px-3 rounded-full border text-xs font-medium",
             allOn
-              ? "bg-blue-500 text-white border-blue-600"
+              ? "bg-teal-600 text-white border-teal-700"
               : "bg-white text-slate-700 border-slate-200 hover:border-indigo-200",
           ].join(" ")}
         >

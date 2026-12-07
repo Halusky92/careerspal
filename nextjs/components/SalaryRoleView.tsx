@@ -55,7 +55,7 @@ function RangeRow({
       <div className="relative h-8">
         <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-slate-200" />
         <span
-          className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-blue-500"
+          className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-teal-600"
           style={{ left: `${left}%`, width: `${Math.max(right - left, 0.6)}%` }}
         />
         <span className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-slate-900" style={{ left: `${mark}%` }} />
@@ -78,7 +78,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
   return (
     <div className="bg-[#f4f6f8]">
       <section className="bg-[#2A2344] px-4 pb-28 pt-12 text-center text-white sm:pt-16">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-100">{role.categoryLabel}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">{role.categoryLabel}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{role.label} pay</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/80">
           The median listing midpoint for {role.label} on CareersPal is {money(role.median)} a year. {half} Based on {role.count}{" "}
@@ -136,7 +136,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
                   return (
                     <div key={bin.start} className="flex h-full min-w-0 flex-1 flex-col justify-end">
                       <div
-                        className={`rounded-sm ${shaded ? "bg-blue-500" : "bg-blue-200"}`}
+                        className={`rounded-sm ${shaded ? "bg-teal-600" : "bg-teal-200"}`}
                         style={{ height: bin.count === 0 ? "0%" : `${Math.max(6, (bin.count / binMax) * 100)}%` }}
                         title={`${moneyShort(bin.start)} to ${moneyShort(bin.end)}: ${bin.count}`}
                       />
@@ -207,7 +207,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
             is the lowest and highest midpoint.
           </p>
           <p className="mt-4">
-            <Link href="/salary-insights" className="font-medium text-blue-700 hover:underline">
+            <Link href="/salary-insights" className="font-medium text-teal-800 hover:underline">
               All roles
             </Link>
           </p>

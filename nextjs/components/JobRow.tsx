@@ -7,10 +7,8 @@ import CompanyLogo from "./CompanyLogo";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
 import { rolePreviewBullets } from "../lib/sourcing/normalization/description";
 import { formatJobSalary } from "../lib/formatSalary";
-import { visiblePostingTools } from "../lib/postingTools";
 import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
-import WorkModeMark, { workModeMarkLabel } from "./WorkModeMark";
-import { publicCategoryLabel } from "../lib/categories";
+import WorkModeMark from "./WorkModeMark";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
@@ -44,7 +42,6 @@ const formatTimeAgo = (job: Job) => publicPostedLabel(job.timestamp, job.postedA
 
 export default function JobRow({
   job,
-  variant = "board",
   selected = false,
   expanded = false,
   isSaved = false,
@@ -71,35 +68,22 @@ export default function JobRow({
   const workMode = useMemo(() => shownWorkMode(job), [job]);
   const place = useMemo(() => cardPlaceLabel(job), [job]);
   const timeAgo = useMemo(() => formatTimeAgo(job), [job.timestamp, job.postedAt]);
-  const stack = useMemo(() => {
-    const fromText = visiblePostingTools(job.tools, job.description || "");
-    if (fromText.length || (job.description || "").trim()) return fromText;
-    return (job.tools || []).filter(Boolean).slice(0, 12);
-  }, [job.description, job.tools]);
-
-  // Keep board panel UX (query param) intact, but canonicalize share/open links.
-  const boardHref = `/jobs?jobId=${encodeURIComponent(job.id)}`;
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const title = displayJobTitle(job.title);
-
-  const isHome = variant === "home";
   const previewBullets = useMemo(() => {
     if (!expanded) return [];
     const fromText = rolePreviewBullets(job.description || "");
     if (fromText.length || (job.description || "").trim()) return fromText;
     return job.preview || [];
   }, [expanded, job.description, job.preview]);
-  const chips = useMemo(() => {
-    const typeChip = job.type && job.type !== "Unknown" && !workModeMarkLabel(workMode, job.type) ? job.type : null;
-    if (variant === "board") return typeChip ? [typeChip] : [];
-    const out: string[] = [];
-    const categoryLabel = publicCategoryLabel(job);
-    if (categoryLabel) out.push(categoryLabel);
-    if (typeChip) out.push(typeChip);
-    return out.slice(0, 2);
-  }, [job.type, job.category, job.title, variant, workMode]);
 
-  const toolList = useMemo(() => (stack || []).filter(Boolean), [stack]);
+  const mark = isBoosted ? (
+    <FeaturedBadge job={job} size="sm" />
+  ) : isEarly ? (
+    <PremiumWindowBadge job={job} size="sm" />
+  ) : isNew ? (
+    <NewListingBadge job={job} size="sm" />
+  ) : null;
 
   return (
     <div
@@ -113,9 +97,9 @@ export default function JobRow({
           : isEarly
             ? "bg-[#fbf8f2] border-[#c6a15b]"
             : isNew
-              ? "bg-[#fefcf6] border-[#e4d7b8]"
+              ? "bg-[#fefcf6] border-[#efe6d4]"
               : "bg-[#fffdf8] border-[#c8c2dc]",
-        selected ? "ring-2 ring-indigo-600 ring-offset-2 ring-offset-[#f4f6f8]" : "",
+        selected ? "ring-2 ring-teal-600 ring-offset-1 ring-offset-[#f4f6f8]" : "",
         isPrivate ? "opacity-80" : "",
       ].join(" ")}
       role="button"
@@ -133,219 +117,139 @@ export default function JobRow({
       aria-current={selected ? "true" : undefined}
       aria-expanded={expanded ? "true" : "false"}
     >
-      {isBoosted || isEarly || isNew ? (
-        <span className="absolute top-2 left-2 z-10">
-          {isBoosted ? <FeaturedBadge job={job} size="md" /> : isEarly ? <PremiumWindowBadge job={job} size="md" /> : <NewListingBadge job={job} size="md" />}
-        </span>
-      ) : null}
-      <div className="flex items-start gap-3 px-3.5 py-3 lg:gap-3.5 lg:px-4 lg:py-3.5">
-        <div
-          className={[
-            "rounded-xl overflow-hidden bg-white border border-slate-200/70 p-0.5 flex-shrink-0 lg:rounded-2xl lg:p-1",
-            isBoosted || isEarly || isNew ? "mt-4 lg:mt-5" : "mt-0.5",
-            isHome ? "w-11 h-11 lg:w-12 lg:h-12" : "w-11 h-11 lg:w-12 lg:h-12",
-          ].join(" ")}
-        >
-          <CompanyLogo
-            name={job.company}
-            logoUrl={job.logo}
-            website={job.companyWebsite || job.applyUrl}
-            className="w-full h-full rounded-xl overflow-hidden bg-white"
-            imageClassName="w-full h-full object-contain"
-            fallbackClassName="text-xs"
-          />
+      <div className="flex items-center gap-2.5 px-2.5 py-2">
+        <div className="relative h-9 w-9 shrink-0">
+          <div className="h-9 w-9 overflow-hidden rounded-md border border-slate-200 bg-white">
+            <CompanyLogo
+              name={job.company}
+              logoUrl={job.logo}
+              website={job.companyWebsite || job.applyUrl}
+              className="h-full w-full bg-white"
+              imageClassName="h-full w-full object-contain"
+              fallbackClassName="text-[9px]"
+            />
+          </div>
+          {mark ? <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">{mark}</span> : null}
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="text-base sm:text-[17px] font-bold text-slate-900 leading-snug line-clamp-2">
-                <Link
-                  href={detailHref}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenRole?.();
-                  }}
-                  className="block hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-2 relative z-10"
-                  title="Open role page"
-                >
-                  {title}
-                </Link>
-              </h3>
-
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-700">
-                <a
-                  className="hover:text-indigo-600 hover:underline decoration-indigo-300 underline-offset-2 truncate"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (onOpenCompany) {
-                      onOpenCompany(job.company);
-                      return;
-                    }
-                    // Let the anchor navigate.
-                  }}
-                  title={job.company}
-                  href={companyHref}
-                >
-                  {job.company}
-                </a>
-
-                {isPrivate && (
-                  <span className="inline-flex items-center rounded-full bg-slate-900 text-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-                    Invite only
-                  </span>
-                )}
-              </div>
-
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-slate-600">
-                {workMode ? <WorkModeMark mode={workMode} type={job.type} className="px-2 py-0.5 text-xs" /> : null}
-                {place ? <span className="truncate">{place}</span> : null}
-                {timeAgo && (
-                  <span className="inline-flex items-center gap-1">
-                    <svg className="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2" />
-                      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M22 12a10 10 0 11-20 0 10 10 0 0120 0z" />
-                    </svg>
-                    <span>{timeAgo}</span>
-                  </span>
-                )}
-                {job.companyVerified && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
-                    Verified
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 flex-shrink-0">
-              {showSave && onToggleSave && (
-                <SaveRoleButton
-                  isSaved={isSaved}
-                  onToggle={onToggleSave}
-                  className="h-9 w-9"
-                  iconClassName="h-4 w-4"
-                />
-              )}
-
-              {showMenu && (
-              <div className="relative">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuOpen((prev) => !prev);
-                  }}
-                  className="cp-hitbox relative flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:text-indigo-600 lg:h-9 lg:w-9 lg:rounded-xl"
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen ? "true" : "false"}
-                  aria-label="More actions"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zm6 0a2 2 0 11-4 0 2 2 0 014 0zm6 0a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                </button>
-
-                {menuOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-full z-40 mt-1.5 w-44 rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      role="menuitem"
-                      className="w-full px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                      onClick={async () => {
-                        setMenuOpen(false);
-                        if (onAction) onAction("copy_link");
-                        try {
-                          await navigator.clipboard.writeText(window.location.origin + detailHref);
-                        } catch {
-                          // ignore
-                        }
-                      }}
-                    >
-                      Copy link
-                    </button>
-                    <button
-                      role="menuitem"
-                      className="w-full px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        if (onAction) onAction("open_new_tab");
-                        window.open(detailHref, "_blank", "noopener,noreferrer");
-                      }}
-                    >
-                      Open details
-                    </button>
-                  </div>
-                )}
-              </div>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-1.5 flex items-center justify-between gap-2 lg:mt-3">
-            <div className="min-w-0 flex items-center gap-2 flex-wrap">
-              {chips.slice(0, 3).map((chip) => (
-                <span
-                  key={chip}
-                  className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-2.5 py-1 text-xs font-bold text-slate-700"
-                >
-                  {chip}
-                </span>
-              ))}
-              <span className="truncate text-sm font-bold text-slate-900 lg:hidden">
-                {formatJobSalary(job)}
+          <h3 className="truncate text-sm font-semibold leading-5 text-slate-900">{title}</h3>
+          <p className="mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden text-xs text-slate-500">
+            <a
+              className="min-w-0 truncate font-medium text-slate-700 hover:text-teal-800"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onOpenCompany) {
+                  e.preventDefault();
+                  onOpenCompany(job.company);
+                }
+              }}
+              title={job.company}
+              href={companyHref}
+            >
+              {job.company}
+            </a>
+            {isPrivate ? (
+              <span className="shrink-0 rounded bg-slate-900 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-white">
+                Invite only
               </span>
-              {variant !== "board" && toolList.length > 2 && (
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-                  +{toolList.length - 2}
-                </span>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden truncate text-base font-bold text-slate-900 lg:block">
-                {formatJobSalary(job)}
+            ) : null}
+            {workMode ? <WorkModeMark mode={workMode} type={job.type} className="shrink-0 px-1.5 py-px text-[10px]" /> : null}
+            {place ? <span className="hidden min-w-0 truncate sm:inline">{place}</span> : null}
+            {timeAgo ? <span className="hidden shrink-0 text-slate-400 sm:inline">{timeAgo}</span> : null}
+            {job.companyVerified ? (
+              <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
+                Verified
               </span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onApply();
-                }}
-                className="h-9 flex-shrink-0 whitespace-nowrap rounded-lg bg-blue-500 px-3.5 text-sm font-medium text-white transition-colors hover:bg-blue-600 active:bg-blue-700 lg:h-10 lg:px-4"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
-
-          {expanded && (
-            <div className="mt-3 border-t border-slate-200 pt-3 sm:hidden">
-              {previewBullets.length > 0 ? (
-                <ul className="space-y-1.5">
-                  {previewBullets.map((line) => (
-                    <li key={line} className="flex gap-2 text-[13px] font-normal leading-5 text-slate-700">
-                      <span className="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <Link
-                href={detailHref}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenRole?.();
-                }}
-                className="mt-3 inline-flex text-sm font-medium text-indigo-700 hover:text-indigo-800"
-              >
-                View role
-              </Link>
-            </div>
-          )}
+            ) : null}
+          </p>
         </div>
+
+        <p className="shrink-0 text-xs font-semibold tabular-nums text-slate-900 sm:text-sm">{formatJobSalary(job)}</p>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onApply();
+          }}
+          className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
+        >
+          Apply
+        </button>
+        {showSave && onToggleSave ? (
+          <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
+        ) : null}
+        {showMenu ? (
+          <div className="relative hidden sm:block">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuOpen((prev) => !prev);
+              }}
+              className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen ? "true" : "false"}
+              aria-label="More actions"
+            >
+              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5.5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5.5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+              </svg>
+            </button>
+            {menuOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-40 mt-1 w-40 rounded-md border border-slate-200 bg-white py-1 shadow-lg"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  role="menuitem"
+                  className="w-full px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    onAction?.("copy_link");
+                    try {
+                      await navigator.clipboard.writeText(window.location.origin + detailHref);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                >
+                  Copy link
+                </button>
+                <button
+                  role="menuitem"
+                  className="w-full px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenRole?.();
+                    onAction?.("open_new_tab");
+                    window.open(detailHref, "_blank", "noopener,noreferrer");
+                  }}
+                >
+                  Open details
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+
+      {expanded ? (
+        <div className="border-t border-slate-200 px-3 py-2 sm:hidden">
+          {previewBullets.length > 0 ? (
+            <ul className="space-y-1">
+              {previewBullets.map((line) => (
+                <li key={line} className="flex gap-2 text-[13px] leading-5 text-slate-700">
+                  <span className="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <Link href={detailHref} onClick={(e) => e.stopPropagation()} className="mt-2 inline-flex text-sm font-medium text-teal-800">
+            View role
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }
-

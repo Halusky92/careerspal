@@ -216,10 +216,10 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                        <span className="px-3 py-1 bg-white text-slate-500 rounded-lg text-[10px] font-black uppercase tracking-widest border border-slate-200/70">{publicCategoryLabel(job)}</span>
                      ) : null}
                      {inferWorkMode(job) ? (
-                       <span className="px-3 py-1 bg-emerald-50 text-blue-700 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">{inferWorkMode(job)}</span>
+                       <span className="px-3 py-1 bg-emerald-50 text-teal-800 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">{inferWorkMode(job)}</span>
                      ) : null}
                      {job.companyVerified && (
-                       <span className="px-3 py-1 bg-emerald-50 text-blue-700 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">
+                       <span className="px-3 py-1 bg-emerald-50 text-teal-800 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">
                          Verified
                        </span>
                      )}
@@ -242,7 +242,7 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                       isPrivate
                         ? 'bg-slate-900 text-white hover:bg-slate-950'
                         : hasApplyUrl
-                          ? 'bg-blue-500 text-white hover:bg-blue-600 shadow-[0_20px_60px_rgba(24,119,242,0.28)]'
+                          ? 'bg-teal-600 text-white hover:bg-teal-700 shadow-[0_20px_60px_rgba(13,148,136,0.28)]'
                           : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
                     }`}
                   >

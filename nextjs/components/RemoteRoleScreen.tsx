@@ -120,7 +120,7 @@ function RoleCard({ job }: { job: Job }) {
                 {place ? <span>{place}</span> : null}
                 {posted ? <span>{posted}</span> : null}
                 {job.companyVerified ? (
-                  <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+                  <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal-800">
                     Verified
                   </span>
                 ) : null}
@@ -136,14 +136,14 @@ function RoleCard({ job }: { job: Job }) {
                   jobId={job.id}
                   href={applyUrl}
                   external={external}
-                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-blue-500 px-3 text-sm font-medium text-white hover:bg-blue-600 lg:h-9 lg:px-4"
+                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
                 >
                   Apply
                 </ApplyClickLink>
               ) : (
                 <Link
                   href={href}
-                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-blue-500 px-3 text-sm font-medium text-white hover:bg-blue-600 lg:h-9 lg:px-4"
+                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
                 >
                   View role
                 </Link>
