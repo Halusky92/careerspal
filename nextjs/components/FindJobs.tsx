@@ -11,7 +11,6 @@ import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import JobRow from "./JobRow";
-import JobDetailPanel from "./JobDetailPanel";
 import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
@@ -1288,11 +1287,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (!stillVisible) setSelectedJobId(null);
   }, [filteredAndSorted, featuredJobs, boardJobs, isDesktop, selectedJobId]);
 
-  const selectedJob = useMemo(
-    () => filteredAndSorted.find((j) => j.id === selectedJobId) || null,
-    [filteredAndSorted, selectedJobId],
-  );
-
   const flushUrlUpdate = () => {
     if (typeof window === "undefined") return;
     if (!pendingUrlUpdateRef.current) return;
@@ -1585,8 +1579,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           </div>
           {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
 
-          <div className="mt-1.5 lg:grid lg:grid-cols-[minmax(0,37.8rem)_minmax(14rem,1fr)] lg:items-start lg:gap-4">
-          <div className="cp-job-stack min-w-0 [overflow-anchor:none]">
+          <div className="cp-job-stack mt-1.5 min-w-0 [overflow-anchor:none]">
 
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
@@ -1831,19 +1824,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 </div>
               </div>
             )}
-          </div>
-
-          <aside className="mt-4 hidden lg:sticky lg:top-16 lg:z-20 lg:mt-0 lg:block lg:max-h-[calc(100vh-4.5rem)] lg:self-start lg:overflow-y-auto">
-            <JobDetailPanel
-              job={selectedJob}
-              allJobs={filteredAndSorted}
-              onClose={() => setSelectedJobId(null)}
-              onApply={handleApply}
-              onSelectJobId={handleSelectJobId}
-              onToggleSave={onToggleBookmark}
-              isSaved={(jobId) => Boolean(user?.savedJobIds?.includes(jobId))}
-            />
-          </aside>
           </div>
         </div>
         </div>

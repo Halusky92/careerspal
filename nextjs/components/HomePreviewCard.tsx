@@ -50,23 +50,31 @@ export default function HomePreviewCard({
       ].join(" ")}
     >
       <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100 sm:h-14 sm:w-14">
-          <CompanyLogo
-            name={job.company}
-            logoUrl={job.logo}
-            website={job.companyWebsite || job.applyUrl}
-            className="w-full h-full"
-            imageClassName="w-full h-full object-contain bg-white"
-            fallbackClassName="text-[9px]"
-          />
+        <div className="flex w-12 flex-shrink-0 flex-col items-start sm:w-14">
+          <div className="mb-1 flex h-4 items-center">
+            {featured ? (
+              <FeaturedBadge job={job} size="sm" />
+            ) : isEarly ? (
+              <PremiumWindowBadge job={job} size="sm" />
+            ) : isNew ? (
+              <NewListingBadge job={job} size="sm" />
+            ) : null}
+          </div>
+          <div className="h-12 w-12 overflow-hidden rounded-md border border-slate-200 bg-slate-100 sm:h-14 sm:w-14">
+            <CompanyLogo
+              name={job.company}
+              logoUrl={job.logo}
+              website={job.companyWebsite || job.applyUrl}
+              className="w-full h-full"
+              imageClassName="w-full h-full object-contain bg-white"
+              fallbackClassName="text-[9px]"
+            />
+          </div>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-indigo-700 sm:text-lg">
-              {displayJobTitle(job.title)}
-            </h3>
-            {featured ? <FeaturedBadge job={job} size="md" /> : isEarly ? <PremiumWindowBadge job={job} size="md" /> : <NewListingBadge job={job} size="md" />}
-          </div>
+          <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-indigo-700 sm:text-lg">
+            {displayJobTitle(job.title)}
+          </h3>
           <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
             {mode ? <WorkModeMark mode={mode} type={job.type} className="px-2 py-0.5 text-xs" /> : null}
             <span className="truncate">{job.company}</span>
