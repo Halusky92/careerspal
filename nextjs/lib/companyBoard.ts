@@ -34,6 +34,26 @@ export const plainCompanyText = (value: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const decodeCompanyEntities = (value: string) =>
+  value
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_match, digits) => {
+      const code = Number(digits);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">");
+
+/** Stored company copy sometimes still has HTML entities. Show it as readable text. */
+export const readableCompanyText = (value: string) => plainCompanyText(decodeCompanyEntities(value || ""));
+
 export const isBoilerplateDescription = (value?: string | null) => {
   const t = (value || "").toLowerCase();
   if (!t.trim()) return false;

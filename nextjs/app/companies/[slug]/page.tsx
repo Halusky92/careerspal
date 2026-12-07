@@ -6,7 +6,7 @@ import CompanyLogo from "../../../components/CompanyLogo";
 import { createCompanySlug } from "../../../lib/jobs";
 import type { Company } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
-import { companySalarySpan, isBoilerplateDescription } from "../../../lib/companyBoard";
+import { companySalarySpan, isBoilerplateDescription, readableCompanyText } from "../../../lib/companyBoard";
 import { loadPublicCompanyBySlug } from "../../../lib/publicCompany";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
@@ -31,12 +31,6 @@ type CompanyFetchResult = Awaited<ReturnType<typeof loadPublicCompanyBySlug>>;
 const loadCompany = cache(loadPublicCompanyBySlug);
 
 const getBaseUrl = async () => getCanonicalSiteUrl();
-
-const plainText = (value: string) =>
-  value
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 
 const safeHost = (value?: string | null) => {
   const raw = (value || "").trim();
@@ -71,7 +65,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const canonicalUrl = `${baseUrl}${canonicalPath}`;
 
     const title = `${companyName} — Ops & Systems roles | CareersPal`;
-    const desc = plainText(result.company.description || "");
+    const desc = readableCompanyText(result.company.description || "");
     const description = !desc || isBoilerplateDescription(desc) ? `Live Ops and Systems roles from ${companyName} on CareersPal.` : desc.slice(0, 240);
 
     const imageUrl = result.company.logo
@@ -171,7 +165,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const pay = companySalarySpan(jobs.map((job) => job.salary || ""));
   const companyName = company.name || "Company";
   const companyWebsite = (company.website || "").trim();
-  const companyDescriptionRaw = ((company.longDescription || company.description) || "").trim();
+  const companyDescriptionRaw = readableCompanyText((company.longDescription || company.description) || "");
   const companyDescription = isBoilerplateDescription(companyDescriptionRaw) ? "" : companyDescriptionRaw;
   const companyLocation = (company.headquarters || "").trim();
   const employeeCount = (company.employeeCount || "").trim();
@@ -181,7 +175,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
     new Set(
       jobs
         .flatMap((j) => (j.tools && j.tools.length > 0 ? j.tools : j.tags || []))
-        .map((v) => (v || "").toString().trim())
+        .map((v) => readableCompanyText((v || "").toString()))
         .filter(Boolean),
     ),
   ).slice(0, 18);
@@ -190,7 +184,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
     new Set(
       jobs
         .flatMap((j) => (j.benefits || []) as string[])
-        .map((v) => (v || "").toString().trim())
+        .map((v) => readableCompanyText((v || "").toString()))
         .filter(Boolean),
     ),
   ).slice(0, 18);
