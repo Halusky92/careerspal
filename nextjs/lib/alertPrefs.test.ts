@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isTwiceWeeklySendDay, jobMatchesSavedSearch, parseSavedSearch, savedSearchLabel, serializeSavedSearch } from "./alertPrefs";
+import { isTwiceWeeklySendDay, jobMatchesRegion, jobMatchesSavedSearch, parseSavedSearch, savedSearchLabel, serializeSavedSearch } from "./alertPrefs";
 
 const role = {
   title: "Revenue Operations Manager",
@@ -62,4 +62,10 @@ test("place and work mode combine, and an old remote region stays a work mode", 
   const remoteEu = { title: "Revenue Operations Manager", location: "Remote • Germany", remote_policy: "Remote" };
   assert.equal(jobMatchesSavedSearch(remoteUs, usRemote), true);
   assert.equal(jobMatchesSavedSearch(remoteEu, usRemote), false);
+});
+
+test("Asia matches an Asia or APAC location and not a European one", () => {
+  assert.equal(jobMatchesRegion({ location: "Remote • Singapore" }, "asia"), true);
+  assert.equal(jobMatchesRegion({ location: "APAC" }, "asia"), true);
+  assert.equal(jobMatchesRegion({ location: "Remote • Germany" }, "asia"), false);
 });

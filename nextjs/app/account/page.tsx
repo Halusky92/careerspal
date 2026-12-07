@@ -56,7 +56,7 @@ async function loadMatchJobs(prefs: AlertPrefs | null, accessToken: string) {
       const params = new URLSearchParams();
       params.set("limit", "3");
       if (slug) params.set("category", slug);
-      if (prefs?.region === "us" || prefs?.region === "europe") params.set("location", prefs.region);
+      if (prefs?.region === "us" || prefs?.region === "europe" || prefs?.region === "asia") params.set("location", prefs.region);
       if (prefs?.workMode === "remote") params.set("workMode", "Remote");
       if (prefs?.workMode === "hybrid") params.set("workMode", "Hybrid");
       if (prefs?.minSalary) params.set("salaryMin", String(prefs.minSalary));

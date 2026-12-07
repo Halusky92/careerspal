@@ -143,7 +143,7 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
         </label>
 
         <Section title="Locations">
-          <p className="mb-2 text-xs leading-5 text-slate-500">Anywhere, Europe / EMEA, or the United States. One region per alert.</p>
+          <p className="mb-2 text-xs leading-5 text-slate-500">Anywhere, Europe / EMEA, the United States, or Asia. One region per alert.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2">
             {ALERT_REGIONS.map((item) => (
               <Check key={item.id} checked={region === item.id} onChange={() => setRegion(item.id)} label={item.label} />
@@ -193,7 +193,7 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
 
         <Section title="Tools">
           <p className="mb-1 text-xs text-slate-500">Optional. The role must already list every tool you check.</p>
-          <div className="grid max-h-40 grid-cols-1 overflow-y-auto pr-1 sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-start sm:grid-cols-2">
             {POSTING_TOOLS.map((tool) => (
               <Check
                 key={tool}

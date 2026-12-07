@@ -1,4 +1,5 @@
 import { formatAlertQueryLabel, parseAlertQuery, serializeAlertQuery, jobMatchesAlertQuery } from "./categories";
+import { jobMatchesLocationQuery } from "./locationFilter";
 import { POSTING_TOOLS } from "./postingTools";
 import { parseSalaryFromText } from "./sourcing/normalization/salary";
 
@@ -6,6 +7,7 @@ export const ALERT_REGIONS = [
   { id: "anywhere", label: "Anywhere" },
   { id: "europe", label: "Europe / EMEA" },
   { id: "us", label: "United States" },
+  { id: "asia", label: "Asia" },
 ] as const;
 
 export const ALERT_WORK_MODES = [
@@ -162,6 +164,12 @@ export function jobMatchesRegion(job: AlertJob, region: AlertRegion): boolean {
   }
   if (region === "us") {
     return /\busa\b|\bus\b|united states|america|new york|california|austin|sf\b/.test(blob);
+  }
+  if (region === "asia") {
+    return jobMatchesLocationQuery(
+      { location: job.location, remotePolicy: job.remote_policy, title: job.title },
+      "Asia",
+    );
   }
   return true;
 }
