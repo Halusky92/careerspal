@@ -134,7 +134,7 @@ export function formatSalaryForStorage(raw?: string | null): string {
   return display === "Salary listed" ? (raw || "").trim() : display;
 }
 
-/** Stored pay text for a sourced role. A named non-dollar currency wins over a bare $ in the raw text. */
+/** Exact pay text for the database. Cards round it when they render. */
 export function salaryTextForSourced(args: {
   raw?: string | null;
   currency?: string | null;
@@ -143,12 +143,13 @@ export function salaryTextForSourced(args: {
   period?: string | null;
 }): string {
   const code = (args.currency || "").trim().toUpperCase();
-  const structured =
-    code && (args.min != null || args.max != null)
-      ? `${code} ${args.min ?? ""}-${args.max ?? ""} ${args.period || "year"}`.replace(/\s+/g, " ").trim()
-      : "";
-  if (code && code !== "USD" && structured) return formatSalaryForStorage(structured);
-  return formatSalaryForStorage((args.raw || "").trim() || structured);
+  const low = args.min ?? args.max;
+  const high = args.max ?? args.min;
+  if (code && low != null) {
+    const period = args.period || "year";
+    return high != null && high !== low ? `${code} ${low}–${high} a ${period}` : `${code} ${low} a ${period}`;
+  }
+  return formatSalaryForStorage((args.raw || "").trim());
 }
 
 export const EMPLOYER_PAY_CURRENCIES = ["USD", "CAD", "GBP", "EUR"] as const;

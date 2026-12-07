@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
+import { formatSalaryDisplay } from "../lib/formatSalary";
 import { hasSalary } from "../lib/jobs/listingFieldChecks";
 import { isOnNicheJob } from "../lib/nicheScope";
 import type { Job } from "../types";
@@ -308,7 +309,7 @@ const OpsConsole = () => {
                 {pending.slice(0, 8).map((job) => (
                   <li key={job.id} className="border border-zinc-800 rounded p-2">
                     <div className="text-sm text-zinc-100">{job.title}</div>
-                    <div className="text-[11px] text-zinc-500">{job.company} · {job.salary || "no salary"} · {job.remotePolicy || job.location || "—"}</div>
+                    <div className="text-[11px] text-zinc-500">{job.company} · {job.salary ? formatSalaryDisplay(job.salary) : "no salary"} · {job.remotePolicy || job.location || "—"}</div>
                     <div className="mt-2 flex gap-2">
                       <button type="button" disabled={busy === job.id} onClick={() => void setStatus(job.id, "published")} className="h-7 px-2 rounded bg-emerald-700 text-[11px] text-white">
                         Publish

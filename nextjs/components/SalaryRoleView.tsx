@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SalaryFigure from "./SalaryFigure";
+import { formatSalaryDisplay } from "../lib/formatSalary";
 import type { SalaryRolePage } from "../lib/salaryBoardSummary";
 
 function money(amount: number) {
@@ -188,7 +189,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
                   <Link href={job.href} className="block px-4 py-3 hover:bg-indigo-50/40">
                     <span className="block text-sm font-medium text-slate-900">{job.title}</span>
                     <span className="mt-0.5 block text-xs text-slate-500">{job.company || "Company"}</span>
-                    {job.salaryText ? <span className="mt-1 block text-sm text-slate-700">{job.salaryText}</span> : null}
+                    {job.salaryText ? <span className="mt-1 block text-sm text-slate-700">{formatSalaryDisplay(job.salaryText)}</span> : null}
                   </Link>
                 </li>
               ))}

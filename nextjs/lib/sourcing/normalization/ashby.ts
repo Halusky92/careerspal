@@ -7,6 +7,7 @@ import {
   type ParsedSalary,
 } from "./salary";
 import type { AshbyJob } from "../connectors/ashby";
+import { selectUnambiguousAshbyBand } from "./ashbySalaryBand";
 import type { NormalizedCandidate } from "./greenhouse";
 
 function firstSalaryComponent(job: AshbyJob) {
@@ -33,12 +34,12 @@ export function normalizeAshbyRawPayload(args: {
   const postedLocation = typeof job.location === "string" ? job.location.trim() : "";
   const location = namedLocation || postedLocation || null;
   const workplace = String(job.workplaceType || "");
-  const remote =
+  const inferred =
     inferWorkMode({
       title: job.title,
       remotePolicy: /hybrid/i.test(workplace)
         ? "Hybrid"
-        : /onsite|office/i.test(workplace)
+        : /onsite|on-site|office/i.test(workplace)
           ? "Onsite"
           : job.isRemote || (location || "").toLowerCase().includes("remote")
             ? "Remote"
@@ -46,6 +47,7 @@ export function normalizeAshbyRawPayload(args: {
       location,
       description: plain,
     }) || null;
+  const remote = /onsite|on-site|office/i.test(workplace) ? "Onsite" : /hybrid/i.test(workplace) ? "Hybrid" : inferred;
   const component = firstSalaryComponent(job);
   const summary = job.compensation?.compensationTierSummary || job.compensation?.scrapeableCompensationSalarySummary || null;
   const salaryBands = new Set(
@@ -66,15 +68,27 @@ export function normalizeAshbyRawPayload(args: {
     rawText: summary,
   });
   if (salaryBands.size > 1) {
-    salary = {
-      ...salary,
-      salary_text_raw: null,
-      salary_amount_min: null,
-      salary_amount_max: null,
-      salary_present: false,
-      salary_confidence: "low",
-      salary_parse_notes: ["multiple_salary_bands"],
-    };
+    const zone = selectUnambiguousAshbyBand(location, job.compensation?.compensationTiers || []);
+    if (zone) {
+      salary = parsedSalaryFromStructured({
+        min: zone.min,
+        max: zone.max,
+        currency: zone.currency,
+        period: zone.period,
+        rawText: `${zone.currency} ${zone.min}–${zone.max}`,
+      });
+      salary = { ...salary, salary_parse_notes: [...salary.salary_parse_notes, "matched_zone_band"] };
+    } else {
+      salary = {
+        ...salary,
+        salary_text_raw: null,
+        salary_amount_min: null,
+        salary_amount_max: null,
+        salary_present: false,
+        salary_confidence: "low",
+        salary_parse_notes: ["multiple_salary_bands"],
+      };
+    }
   } else if (!salary.salary_present && plain) {
     const fromText = detectAndParseSalaryForGreenhouse(plain, location);
     if (fromText.salary_present) salary = fromText;
@@ -97,6 +111,7 @@ export function normalizeAshbyRawPayload(args: {
     provenance: {
       team_text: [job.departmentName, job.teamName].filter(Boolean).join(" / ") || null,
       salary: salary.salary_detected_from,
+      ...(workplace ? { workplace_type: workplace } : {}),
       ...(atsEmploymentLabel(job.employmentType) ? { employment_type: atsEmploymentLabel(job.employmentType) } : {}),
     },
   };
