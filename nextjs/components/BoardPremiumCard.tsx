@@ -28,27 +28,24 @@ export default function BoardPremiumCard({
   return (
     <Link
       href="/upgrade"
-      className="group mt-3 block rounded-xl bg-slate-950 p-3.5 text-white shadow-[0_12px_28px_rgba(15,23,42,0.18)] ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:ring-teal-400/40"
+      className="group mt-3 block rounded-xl bg-[#2A2344] p-3.5 text-white shadow-[0_8px_18px_rgba(42,35,68,0.12)] ring-1 ring-white/10 transition hover:bg-[#342b52]"
     >
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e4c56a]">Premium</p>
       {count > 0 ? (
         <>
           <p className="mt-2 text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums">{count.toLocaleString("en-US")}</p>
-          <p className="mt-1 text-sm font-medium leading-5 text-slate-100">
+          <p className="mt-1 text-sm font-medium leading-5 text-white/90">
             {count === 1 ? "role is in its first 24 hours" : "roles are in their first 24 hours"}
           </p>
         </>
       ) : (
         <p className="mt-2 text-lg font-semibold leading-6 tracking-tight">See a role in its first 24 hours.</p>
       )}
-      <p className="mt-2 text-xs leading-5 text-slate-300">
-        Ops and Systems roles before a free account can open them. An email after each search you save.
-      </p>
       <p className="mt-3 text-sm font-semibold text-white">
         {monthly}
-        <span className="font-normal text-slate-400"> / month</span>
+        <span className="font-normal text-white/55"> / month</span>
       </p>
-      <p className="text-xs text-slate-400">or {yearly} a year</p>
+      <p className="text-xs text-white/55">or {yearly} a year</p>
       <span className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white group-hover:bg-teal-500">
         See Premium
       </span>
