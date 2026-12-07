@@ -366,34 +366,50 @@ export default function JobsClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken, authLoading, initialAccess]);
 
-  const showAll = async () => {
-    if (catalogRef.current) return;
-    if (loadingMore || typeof boardTotal !== "number" || jobs.length >= boardTotal) return;
+  const showMore = async (until: number) => {
+    if (loadingMore || jobs.length >= until) return;
+    const catalog = catalogRef.current;
+    if (catalog && catalog.length > 0) {
+      const filtered = filterAndSortBoard(catalog, filtersRef.current);
+      const next = filtered.slice(0, Math.max(until, jobs.length));
+      if (next.length > jobs.length) {
+        setJobs(next);
+        setBoardTotal(filtered.length);
+        return;
+      }
+    }
+    if (typeof boardTotal !== "number" || jobs.length >= boardTotal) return;
     setLoadingMore(true);
-    const { seq, signal } = beginBoardRequest();
+    const key = boardFilterKey(filtersRef.current);
+    const controller = new AbortController();
     try {
       let list = jobs;
       let guard = 0;
-      while (list.length < boardTotal && guard < 8) {
+      let total = boardTotal;
+      const goal = Math.min(until, total);
+      while (list.length < goal && guard < 3) {
         guard += 1;
-        const data = await readPage(filtersRef.current, list.length, signal);
-        if (seq !== requestSeq.current) return;
+        const data = await readPage(filtersRef.current, list.length, controller.signal);
+        if (boardFilterKey(filtersRef.current) !== key) return;
         const next = Array.isArray(data.jobs) ? data.jobs : [];
         const seen = new Set(list.map((job) => job.id));
         const fresh = next.filter((job) => !seen.has(job.id));
-        if (fresh.length === 0) break;
+        if (fresh.length === 0) {
+          setBoardTotal(list.length);
+          break;
+        }
         list = [...list, ...fresh];
+        if (typeof data.total === "number") {
+          total = data.total;
+          setBoardTotal(data.total);
+        }
       }
-      if (seq !== requestSeq.current) return;
+      if (boardFilterKey(filtersRef.current) !== key) return;
       setJobs(list);
-      if (boardFilterKey(filtersRef.current) === boardFilterKey({ ...EMPTY_BOARD_FILTERS, savedIds: [] })) {
-        catalogRef.current = list;
-        setSourceJobs(list);
-      }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
     } finally {
-      if (seq === requestSeq.current) setLoadingMore(false);
+      setLoadingMore(false);
     }
   };
 
@@ -454,7 +470,7 @@ export default function JobsClient({
         serverFacets={facets}
         canLoadMore={typeof boardTotal === "number" && jobs.length < boardTotal}
         loadingMore={loadingMore}
-        onShowAll={showAll}
+        onShowMore={showMore}
         onToggleBookmark={handleToggleBookmark}
         serverFiltered
         suggestionJobs={sourceJobs}

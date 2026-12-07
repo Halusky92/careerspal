@@ -38,7 +38,7 @@ export default function CompanyRoleBoard({
   initialPlace?: string;
   initialCategory?: string;
   initialWork?: string;
-  profile: ReactNode;
+  profile?: ReactNode;
   extra: ReactNode;
 }) {
   const [query, setQuery] = useState(initialQuery);
@@ -102,7 +102,7 @@ export default function CompanyRoleBoard({
       <aside className="lg:col-span-4">
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:sticky lg:top-20">
           {profile}
-          <div className="space-y-2 border-t border-slate-100 px-4 py-3">
+          <div className={`space-y-2 px-4 py-3 ${profile ? "border-t border-slate-100" : ""}`}>
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold text-slate-900">Filters</div>
               {filtersOn ? (
@@ -150,10 +150,10 @@ export default function CompanyRoleBoard({
           {visible.length > 0 ? (
             <ul className="mt-3 space-y-2">
               {visible.map((job) => (
-                <li key={job.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 hover:border-indigo-200">
+                <li key={job.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 hover:border-teal-300">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <Link href={job.href} className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-700">
+                      <Link href={job.href} className="block truncate text-sm font-semibold text-slate-900 hover:text-teal-800">
                         {displayJobTitle(job.title)}
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-slate-500">
@@ -164,7 +164,7 @@ export default function CompanyRoleBoard({
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="whitespace-nowrap text-sm font-semibold tabular-nums text-emerald-700">{job.salary}</div>
-                      <Link href={job.href} className="mt-1 inline-flex text-xs font-medium text-indigo-700 hover:underline">
+                      <Link href={job.href} className="mt-1 inline-flex text-xs font-medium text-teal-700 hover:underline">
                         View role
                       </Link>
                     </div>
