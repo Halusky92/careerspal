@@ -1844,10 +1844,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
               isSaved={(jobId) => Boolean(user?.savedJobIds?.includes(jobId))}
             />
           </aside>
+          </div>
         </div>
         </div>
       </div>
-
     </div>
   );
 };
