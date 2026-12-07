@@ -28,7 +28,7 @@ const MAX_PLAUSIBLE_BY_PERIOD: Record<SalaryPeriod, number> = {
   year: 800_000,
 };
 
-/** Round for storage and display. Annual → nearest thousand; monthly → nearest 100; hour/day → whole units. */
+/** Round only for display. Stored salary amounts stay exact. Annual → nearest thousand; monthly → nearest 100; hour/day → whole units. */
 export function roundSalaryAmount(amount: number, period: SalaryPeriod | string | null): number {
   if (!Number.isFinite(amount)) return amount;
   const p = (period || "").toString();
@@ -292,7 +292,7 @@ export function parseSalaryFromText(text: string): ParsedSalary {
       salary_present: present && !implausible,
       salary_confidence: (present && !implausible ? "medium" : "low") as SalaryConfidence,
       salary_detected_from: "text_body" as SalaryDetectedFrom,
-      salary_parse_notes: localNotes.concat(implausible ? ["implausible_salary_amount"] : ["rounded_for_storage"]),
+      salary_parse_notes: localNotes.concat(implausible ? ["implausible_salary_amount"] : []),
     };
   });
 
@@ -302,9 +302,7 @@ export function parseSalaryFromText(text: string): ParsedSalary {
     const rangeB = b.salary_amount_min != null && b.salary_amount_max != null && b.salary_amount_min !== b.salary_amount_max ? 1 : 0;
     return rangeB - rangeA;
   });
-  const chosen = usable[0] || parsedMatches[0];
-  if (!chosen.salary_present) return chosen;
-  return withRoundedSalaryAmounts(chosen);
+  return usable[0] || parsedMatches[0];
 }
 
 function periodAroundSalary(context: string, min: number | null, max: number | null): SalaryPeriod | null {
@@ -357,7 +355,7 @@ export function parsedSalaryFromStructured(args: {
       salary_parse_notes: notes,
     };
   }
-  return withRoundedSalaryAmounts({
+  return {
     salary_text_raw: (args.rawText || `${currency || ""} ${min ?? ""}-${max ?? ""} ${period}`).trim().slice(0, 240),
     salary_amount_min: min,
     salary_amount_max: max,
@@ -366,8 +364,8 @@ export function parsedSalaryFromStructured(args: {
     salary_present: true,
     salary_confidence: "high",
     salary_detected_from: "ats_structured" as SalaryDetectedFrom,
-    salary_parse_notes: notes.concat(["rounded_for_storage"]),
-  });
+    salary_parse_notes: notes,
+  };
 }
 
 function currencyForPlace(place: string): string | null {
@@ -418,7 +416,7 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     const implausible = present && isImplausibleSalary(period, min, max);
     const notes = [
       resolved.note,
-      implausible ? "implausible_salary_amount" : present ? "rounded_for_storage" : null,
+      implausible ? "implausible_salary_amount" : null,
     ].filter((note): note is string => Boolean(note));
     const amount = Math.max(min || 0, max || 0);
     const countsAsBand =
@@ -431,7 +429,7 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
       countsAsBand,
       rawMin: min,
       rawMax: max,
-      parsed: withRoundedSalaryAmounts({
+      parsed: {
         salary_text_raw: match[0].trim().slice(0, 240),
         salary_amount_min: present ? min : null,
         salary_amount_max: present ? max : null,
@@ -441,7 +439,7 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
         salary_confidence: (present && !implausible ? "medium" : "low") as SalaryConfidence,
         salary_detected_from: "text_comp_section" as SalaryDetectedFrom,
         salary_parse_notes: notes,
-      }),
+      },
     };
   });
   const bandKeys = new Set(

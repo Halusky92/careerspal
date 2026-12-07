@@ -36,6 +36,51 @@ test("contract negotiations do not make a full-time role a contract", () => {
   );
 });
 
+test("a contractor privacy-policy URL does not turn a full-time role into a contract", () => {
+  assert.equal(
+    detectEmploymentType({
+      title: "Product Operations Manager",
+      headerText: "Full-time",
+      description:
+        "Read the Global Applicant Privacy Policy https://cdn.openai.com/policies/global-employee-and-contractor-privacy-policy.pdf before applying.",
+    }).type,
+    "Full-time",
+  );
+});
+
+test("accepted freelance experience does not make the role freelance", () => {
+  assert.equal(
+    detectEmploymentType({
+      title: "Marketing Automation Specialist",
+      headerText: "Full-time",
+      description: "Freelance, agency, in-house, and self-directed work all count equally.",
+    }).type,
+    "Full-time",
+  );
+});
+
+test("customer contracts, contract negotiation, and contract management stay full-time", () => {
+  assert.equal(
+    detectEmploymentType({
+      title: "Deal Desk Manager",
+      headerText: "Full-time",
+      description:
+        "Coach the team on customer contracts, contract negotiation, and contract management. The role is full-time.",
+    }).type,
+    "Full-time",
+  );
+});
+
+test("a titled fixed-term engagement stays temporary", () => {
+  assert.equal(
+    detectEmploymentType({
+      title: "Deal Desk Manager (Fixed-Term)",
+      description: "This is a fixed-term opportunity for 3 months. Coach the team on contract objection-handling.",
+    }).type,
+    "Temporary",
+  );
+});
+
 test("a bare contract word in the body does not beat full-time", () => {
   assert.equal(
     detectEmploymentType({

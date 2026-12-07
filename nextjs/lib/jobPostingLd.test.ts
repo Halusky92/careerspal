@@ -191,7 +191,7 @@ test("a second currency in the posting is not sent to Google as USD", () => {
   );
   const canada = ld?.baseSalary as { currency: string; value: { minValue: number; maxValue: number } };
   assert.equal(canada.currency, "CAD");
-  assert.equal(canada.value.minValue, 151000);
+  assert.equal(canada.value.minValue, 150500);
   assert.equal(canada.value.maxValue, 215000);
   const canadaAddress = (ld?.jobLocation as { address: { addressCountry?: string; addressLocality?: string } }).address;
   assert.equal(canadaAddress.addressCountry, "CA");
@@ -205,8 +205,8 @@ test("a second currency in the posting is not sent to Google as USD", () => {
   );
   const value = confirmed?.baseSalary as { currency: string; value: { minValue: number; maxValue: number } };
   assert.equal(value.currency, "USD");
-  assert.equal(value.value.minValue, 139000);
-  assert.equal(value.value.maxValue, 235000);
+  assert.equal(value.value.minValue, 139200);
+  assert.equal(value.value.maxValue, 235200);
 });
 
 test("a hybrid role names the cities the posting confirms", () => {

@@ -5,7 +5,6 @@ import { stripHtmlToText } from "../normalization/text";
 import { employmentTypeFromProvenance, employmentTypesConflict } from "../normalization/atsEmployment";
 import { detectEmploymentType } from "../normalization/employmentType";
 import { salaryTextForSourced } from "../../formatSalary";
-import { roundSalaryAmount, type SalaryPeriod } from "../normalization/salary";
 import { isOnNicheJob } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
 import { discoveryMarketBlockers, payBelowBoard } from "./discoveryPublishGate";
@@ -62,9 +61,8 @@ export function buildSourcedJobContentPatch(
   candidate: CandidateRow,
   args: { applyUrl: string; lastSeenAt: string },
 ) {
-  const periodKey = ((candidate.salary_period || "year") as SalaryPeriod) || "year";
-  const minAmt = typeof candidate.salary_amount_min === "number" ? roundSalaryAmount(candidate.salary_amount_min, periodKey) : null;
-  const maxAmt = typeof candidate.salary_amount_max === "number" ? roundSalaryAmount(candidate.salary_amount_max, periodKey) : null;
+  const minAmt = typeof candidate.salary_amount_min === "number" ? candidate.salary_amount_min : null;
+  const maxAmt = typeof candidate.salary_amount_max === "number" ? candidate.salary_amount_max : null;
   const cleanedDescription = stripHtmlToText(
     (candidate.description_raw || candidate.description_clean || "").toString(),
   ).trim();

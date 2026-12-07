@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay } from "./formatSalary";
+import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, salaryTextForSourced } from "./formatSalary";
 
 test("employer salary in CAD, pounds, or euros keeps that currency", () => {
   assert.match(formatEmployerSalaryForStorage("CAD 80000-120000"), /CA\$80k/);
@@ -24,6 +24,15 @@ test("space thousands like 80 000 become $80k", () => {
   const stored = formatEmployerSalaryForStorage("80 000");
   assert.match(stored, /\$80k/);
   assert.equal(stored.includes("$80 a"), false);
+});
+
+test("an exact annual band stays exact in storage and rounds only on display", () => {
+  const stored = salaryTextForSourced({ currency: "USD", min: 148500, max: 175000, period: "year" });
+  assert.equal(stored, "USD 148500–175000 a year");
+  const shown = formatSalaryDisplay(stored);
+  assert.match(shown, /\$149k/);
+  assert.match(shown, /\$175k/);
+  assert.equal(shown.includes("148500"), false);
 });
 
 test("a stored floor uses the range from the job description", () => {

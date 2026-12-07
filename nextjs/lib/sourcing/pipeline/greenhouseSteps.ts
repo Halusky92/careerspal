@@ -27,7 +27,6 @@ import { contentNicheBlocker } from "./contentNiche";
 import { probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { salaryTextForSourced } from "../../formatSalary";
 import { mentionedPostingTools } from "../../postingTools";
-import { roundSalaryAmount, type SalaryPeriod } from "../normalization/salary";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "../../companyBoard";
 import { inferWorkMode } from "../../workMode";
 import { discoveryMarketBlockers, payBelowBoard } from "./discoveryPublishGate";
@@ -1021,9 +1020,8 @@ export async function autoPublishEligibleCandidates(
   // Salary sanity: block obviously wrong parsed salaries (e.g. "$1-$2") from being published.
   // (Salary parsing happens earlier; this is an extra last-line defense.)
   const period = (candidate.salary_period || "").toString().toLowerCase();
-  const periodKey = (period || "year") as SalaryPeriod;
-  const minAmt = typeof candidate.salary_amount_min === "number" ? roundSalaryAmount(candidate.salary_amount_min, periodKey) : null;
-  const maxAmt = typeof candidate.salary_amount_max === "number" ? roundSalaryAmount(candidate.salary_amount_max, periodKey) : null;
+  const minAmt = typeof candidate.salary_amount_min === "number" ? candidate.salary_amount_min : null;
+  const maxAmt = typeof candidate.salary_amount_max === "number" ? candidate.salary_amount_max : null;
   const floor =
     period === "hour" ? 10 : period === "day" ? 80 : period === "month" ? 1500 : period === "year" ? 20000 : null;
   const ceil =

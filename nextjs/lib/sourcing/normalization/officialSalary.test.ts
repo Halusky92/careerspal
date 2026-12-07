@@ -1,22 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chooseOfficialSalary, parseSalaryFromText } from "./salary";
+import { chooseOfficialSalary, parseSalaryFromText, parsedSalaryFromStructured } from "./salary";
+
+test("a structured Ashby band keeps the exact dollars", () => {
+  const parsed = parsedSalaryFromStructured({ min: 148500, max: 175000, currency: "USD", period: "1 YEAR" });
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_amount_min, 148500);
+  assert.equal(parsed.salary_amount_max, 175000);
+  assert.equal(parsed.salary_parse_notes.includes("rounded_for_storage"), false);
+});
 
 test("a single range keeps both bounds, currency, and year", () => {
   const parsed = chooseOfficialSalary("Base salary £91,400 &mdash; £123,600 GBP per year.");
   assert.equal(parsed.salary_present, true);
   assert.equal(parsed.salary_currency, "GBP");
   assert.equal(parsed.salary_period, "year");
-  assert.equal(parsed.salary_amount_min, 91000);
-  assert.equal(parsed.salary_amount_max, 124000);
+  assert.equal(parsed.salary_amount_min, 91400);
+  assert.equal(parsed.salary_amount_max, 123600);
 });
 
 test("European thousands keep both euro bounds", () => {
   const parsed = parseSalaryFromText("Ireland Pay Range €93.500 - €126.500 EUR per year");
   assert.equal(parsed.salary_currency, "EUR");
   assert.equal(parsed.salary_period, "year");
-  assert.equal(parsed.salary_amount_min, 94000);
-  assert.equal(parsed.salary_amount_max, 127000);
+  assert.equal(parsed.salary_amount_min, 93500);
+  assert.equal(parsed.salary_amount_max, 126500);
 });
 
 test("Toast zones, Twilio bands, and Dropbox currencies are not collapsed", () => {
@@ -59,7 +67,7 @@ test("a CA$ range is Canadian dollars, and a second country band is not merged i
   const canada = chooseOfficialSalary("Canada : CA$150.5K - CA$215K base a year");
   assert.equal(canada.salary_present, true);
   assert.equal(canada.salary_currency, "CAD");
-  assert.equal(canada.salary_amount_min, 151000);
+  assert.equal(canada.salary_amount_min, 150500);
   assert.equal(canada.salary_amount_max, 215000);
   const both = chooseOfficialSalary("United States: $108.5K – $155K base Canada : CA$150.5K - CA$215K base");
   assert.equal(both.salary_present, false);
@@ -70,7 +78,7 @@ test("Canada dollars stay CAD and are not stored as USD", () => {
   const parsed = chooseOfficialSalary("Canada: $150,500 - $215,000 CAD a year");
   assert.equal(parsed.salary_present, true);
   assert.equal(parsed.salary_currency, "CAD");
-  assert.equal(parsed.salary_amount_min, 151000);
+  assert.equal(parsed.salary_amount_min, 150500);
   assert.equal(parsed.salary_amount_max, 215000);
 });
 
@@ -88,7 +96,7 @@ test("a Canada listing keeps the Canadian band when the posting also lists a US 
   const canada = chooseOfficialSalary(text, "Remote Canada");
   assert.equal(canada.salary_present, true);
   assert.equal(canada.salary_currency, "CAD");
-  assert.equal(canada.salary_amount_min, 151000);
+  assert.equal(canada.salary_amount_min, 150500);
   assert.equal(canada.salary_amount_max, 215000);
   const unnamed = chooseOfficialSalary(text, "Remote");
   assert.equal(unnamed.salary_present, false);
