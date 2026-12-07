@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addJobToCompany, companyMatchesLocation, companySalarySpan, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, topHiringEmployers } from "./companyBoard";
+import { addJobToCompany, companyMatchesLocation, companySalarySpan, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, readableCompanyText, topHiringEmployers } from "./companyBoard";
 
 const walmart = "Shop Walmart.com today for Every Day Low Prices. Join Walmart+ for unlimited free delivery and free shipping with no order minimum.";
+
+test("stored company copy shows an apostrophe instead of an HTML entity", () => {
+  assert.equal(
+    readableCompanyText("plans that won&#x27;t break the bank"),
+    "plans that won't break the bank",
+  );
+  assert.equal(readableCompanyText("<p>Ops &amp; Systems</p>"), "Ops & Systems");
+});
 
 test("a storefront promo is rejected for any brand, not only one company", () => {
   assert.equal(isBoilerplateDescription(walmart), true);
