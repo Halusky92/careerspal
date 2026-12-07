@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAshbyJobBoard, inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
 import { fetchLeverPostings, inferLeverBoardTokenFromUrl } from "../connectors/lever";
-import { fetchSmartRecruitersPostings, inferSmartRecruitersBoardTokenFromUrl } from "../connectors/smartrecruiters";
+import { fetchSmartRecruitersPostings, inferSmartRecruitersBoardTokenFromUrl, listSmartRecruitersPostingIds } from "../connectors/smartrecruiters";
+import { fetchWorkableBoard, inferWorkableBoardTokenFromUrl } from "../connectors/workable";
 import { sha256Json } from "../connectors/greenhouse";
+import { idsToFetch, loadKnownExternalIds } from "./newJobIds";
 import { upsertRawJobsByHash } from "./rawIngest";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -19,19 +21,29 @@ async function disableBrokenSource(sb: AdminSb, sourceId: string) {
   await sb.from("sourcing_sources").update({ enabled: false }).eq("id", sourceId);
 }
 
+type ListedJob = { externalId: string; title: string | null; jobUrl: string | null; payload: unknown };
+
+function keepFresh(jobs: ListedJob[], known: Set<string>, listedIds = jobs.map((job) => job.externalId)) {
+  const fresh = new Set(idsToFetch(listedIds, known));
+  return { listedIds, jobs: jobs.filter((job) => fresh.has(job.externalId)), detailFailures: 0 };
+}
+
 export async function ingestAshbyRawJobs(sb: AdminSb, args: { sourceId?: string | null }) {
   return ingestBoardList(sb, {
     sourceType: "ashby",
     sourceId: args.sourceId,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferAshbyBoardTokenFromUrl(s.normalized_url) || null,
-    fetchJobs: async (token) => {
+    fetchBoard: async (token, known) => {
       const jobs = await fetchAshbyJobBoard(token);
-      return jobs.map((job) => ({
-        externalId: String(job.id),
-        title: job.title || null,
-        jobUrl: job.jobUrl || job.applyUrl || null,
-        payload: job,
-      }));
+      return keepFresh(
+        jobs.map((job) => ({
+          externalId: String(job.id),
+          title: job.title || null,
+          jobUrl: job.jobUrl || job.applyUrl || null,
+          payload: job,
+        })),
+        known,
+      );
     },
   });
 }
@@ -41,14 +53,29 @@ export async function ingestSmartRecruitersRawJobs(sb: AdminSb, args: { sourceId
     sourceType: "smartrecruiters",
     sourceId: args.sourceId,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferSmartRecruitersBoardTokenFromUrl(s.normalized_url) || null,
-    fetchJobs: async (token) => {
-      const jobs = await fetchSmartRecruitersPostings(token);
-      return jobs.map((job) => ({
-        externalId: String(job.id),
-        title: job.name || null,
-        jobUrl: job.postingUrl || job.applyUrl || null,
-        payload: job,
-      }));
+    fetchBoard: async (token, known) => {
+      const listedIds = await listSmartRecruitersPostingIds(token);
+      const fresh = idsToFetch(listedIds, known);
+      let detailFailures = 0;
+      const jobs: ListedJob[] = [];
+      if (fresh.length > 0) {
+        try {
+          const postings = await fetchSmartRecruitersPostings(token, fresh);
+          for (const job of postings) {
+            const id = String(job.id || "").trim();
+            if (!id) continue;
+            jobs.push({
+              externalId: id,
+              title: job.name || null,
+              jobUrl: job.postingUrl || job.applyUrl || null,
+              payload: job,
+            });
+          }
+        } catch {
+          detailFailures = fresh.length;
+        }
+      }
+      return { listedIds, jobs, detailFailures };
     },
   });
 }
@@ -58,14 +85,37 @@ export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string 
     sourceType: "lever",
     sourceId: args.sourceId,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferLeverBoardTokenFromUrl(s.normalized_url) || null,
-    fetchJobs: async (token) => {
+    fetchBoard: async (token, known) => {
       const jobs = await fetchLeverPostings(token);
-      return jobs.map((job) => ({
-        externalId: String(job.id),
-        title: job.text || null,
-        jobUrl: job.hostedUrl || job.applyUrl || null,
-        payload: job,
-      }));
+      return keepFresh(
+        jobs.map((job) => ({
+          externalId: String(job.id),
+          title: job.text || null,
+          jobUrl: job.hostedUrl || job.applyUrl || null,
+          payload: job,
+        })),
+        known,
+      );
+    },
+  });
+}
+
+export async function ingestWorkableRawJobs(sb: AdminSb, args: { sourceId?: string | null }) {
+  return ingestBoardList(sb, {
+    sourceType: "workable",
+    sourceId: args.sourceId,
+    resolveToken: (s) => (s.ats_identifier || "").trim() || inferWorkableBoardTokenFromUrl(s.normalized_url) || null,
+    fetchBoard: async (token, known) => {
+      const jobs = await fetchWorkableBoard(token);
+      return keepFresh(
+        jobs.map((job) => ({
+          externalId: String(job.shortcode || ""),
+          title: job.title || null,
+          jobUrl: job.url || job.application_url || null,
+          payload: job,
+        })),
+        known,
+      );
     },
   });
 }
@@ -73,10 +123,13 @@ export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string 
 async function ingestBoardList(
   sb: AdminSb,
   args: {
-    sourceType: "ashby" | "lever" | "smartrecruiters";
+    sourceType: "ashby" | "lever" | "smartrecruiters" | "workable";
     sourceId?: string | null;
     resolveToken: (source: SourceRow) => string | null;
-    fetchJobs: (token: string) => Promise<Array<{ externalId: string; title: string | null; jobUrl: string | null; payload: unknown }>>;
+    fetchBoard: (
+      token: string,
+      known: Set<string>,
+    ) => Promise<{ listedIds: string[]; jobs: ListedJob[]; detailFailures: number }>;
   },
 ) {
   const sourceId = (args.sourceId || "").trim() || null;
@@ -122,8 +175,9 @@ async function ingestBoardList(
     }
 
     try {
-      const jobs = await args.fetchJobs(token);
-      const rows = jobs.map((job) => ({
+      const known = await loadKnownExternalIds(sb, s.id);
+      const board = await args.fetchBoard(token, known);
+      const rows = board.jobs.map((job) => ({
         source_id: s.id,
         source_run_id: runId,
         source_type: args.sourceType,
@@ -142,28 +196,31 @@ async function ingestBoardList(
           : { inserted: 0, updated: 0, unchanged: 0 };
       const insertedCount = hashWrite.inserted + hashWrite.updated;
       const skippedCount = hashWrite.unchanged;
+      const status = "success";
 
       if (runId) {
         await sb
           .from("sourcing_source_runs")
           .update({
-            status: "success",
+            status,
             finished_at: new Date().toISOString(),
-            fetched_count: jobs.length,
+            fetched_count: board.listedIds.length,
             new_raw_count: insertedCount,
             inserted_count: insertedCount,
             skipped_count: skippedCount,
+            error_summary: board.detailFailures > 0 ? `Detail fetch failures: ${board.detailFailures}` : null,
           })
           .eq("id", runId);
       }
       results.push({
         sourceId: s.id,
         runId,
-        status: "success",
-        fetchedCount: jobs.length,
+        status,
+        fetchedCount: board.listedIds.length,
         insertedCount,
         skippedCount,
-        externalIds: jobs.map((job) => job.externalId),
+        detailFailures: board.detailFailures,
+        externalIds: board.listedIds,
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : `${args.sourceType} run failed`;

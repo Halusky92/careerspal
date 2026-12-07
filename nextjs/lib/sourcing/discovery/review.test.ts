@@ -263,4 +263,10 @@ test("job-board Greenhouse hosts canonicalize to the official board", () => {
     "https://boards.greenhouse.io/fixtureops",
   );
   assert.equal(officialBoardUrl("https://www.indeed.com/viewjob?jk=1"), null);
+  assert.equal(
+    officialBoardUrl("https://jobs.smartrecruiters.com/Xplor/744000159941074-product-operations-leader"),
+    "https://jobs.smartrecruiters.com/xplor",
+  );
+  assert.equal(officialBoardUrl("https://apply.workable.com/huggingface/j/81B46579FE"), "https://apply.workable.com/huggingface");
+  assert.equal(officialBoardUrl("https://apply.workable.com/j/81B46579FE"), null);
 });

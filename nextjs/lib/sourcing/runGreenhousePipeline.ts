@@ -5,7 +5,7 @@ import {
   ingestGreenhouseRawJobs,
   normalizeGreenhouseRawJobsToCandidates,
 } from "./pipeline/greenhouseSteps";
-import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs } from "./pipeline/atsIngest";
+import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, ingestWorkableRawJobs } from "./pipeline/atsIngest";
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
 import { ensureSeedSourcingBoards } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
@@ -210,7 +210,9 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
           ? await ingestLeverRawJobs(supabaseAdmin, { sourceId: s.id })
           : type === "smartrecruiters"
             ? await ingestSmartRecruitersRawJobs(supabaseAdmin, { sourceId: s.id })
-            : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
+            : type === "workable"
+              ? await ingestWorkableRawJobs(supabaseAdmin, { sourceId: s.id })
+              : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
     pipeSummary.ingestion.ran += Number(out.ran || 0) || 0;
     pipeSummary.ingestion.results.push(...(out.results || []));
   }

@@ -20,6 +20,8 @@ export const DISCOVERY_DOMAINS = [
   "job-boards.eu.greenhouse.io",
   "jobs.ashbyhq.com",
   "jobs.lever.co",
+  "jobs.smartrecruiters.com",
+  "apply.workable.com",
 ];
 
 export const AGGREGATOR_TOKENS = new Set(["jobgether"]);
@@ -228,7 +230,7 @@ export function boardFromHit(raw: string): OfficialBoard | null {
   const provider = validated.detected_ats_type;
   const identifier = (validated.ats_identifier || "").trim();
   if (!validated.source_allowed || validated.denylist_match) return null;
-  if (provider !== "greenhouse" && provider !== "ashby" && provider !== "lever") return null;
+  if (provider !== "greenhouse" && provider !== "ashby" && provider !== "lever" && provider !== "smartrecruiters" && provider !== "workable") return null;
   if (!TOKEN_RE.test(identifier)) return null;
   if (AGGREGATOR_TOKENS.has(identifier.toLowerCase())) return null;
   if (/referral/i.test(identifier)) return null;

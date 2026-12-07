@@ -7,7 +7,7 @@ async function main() {
   const { supabaseAdmin } = await import("../lib/supabaseAdmin");
   const { ensureSeedSourcingBoards } = await import("../lib/sourcing/seedBoards");
   const { ingestGreenhouseRawJobs } = await import("../lib/sourcing/pipeline/greenhouseSteps");
-  const { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs } = await import("../lib/sourcing/pipeline/atsIngest");
+  const { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, ingestWorkableRawJobs } = await import("../lib/sourcing/pipeline/atsIngest");
   const { PUBLIC_ATS_SOURCE_TYPES } = await import("../lib/sourcing/config");
   const {
     normalizeGreenhouseRawJobsToCandidates,
@@ -54,7 +54,9 @@ async function main() {
           ? await ingestLeverRawJobs(supabaseAdmin, { sourceId: s.id })
           : type === "smartrecruiters"
             ? await ingestSmartRecruitersRawJobs(supabaseAdmin, { sourceId: s.id })
-            : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
+            : type === "workable"
+              ? await ingestWorkableRawJobs(supabaseAdmin, { sourceId: s.id })
+              : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
     const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
     const ev = await evaluateCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
     const sal = await enrichCandidatesSalaryBulk(supabaseAdmin, {
