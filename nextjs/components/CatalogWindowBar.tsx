@@ -32,7 +32,7 @@ export default function CatalogWindowBar({
         ) : null}
       </div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
-        <div className="h-full rounded-full bg-[#1877F2]" style={{ width: `${width}%` }} />
+        <div className="h-full rounded-full bg-[#2A2344]" style={{ width: `${width}%` }} />
       </div>
     </div>
   );
