@@ -1,0 +1,33 @@
+name: CareersPal - Qualification review apply
+
+# One-shot apply for the qualification review. Separate from the discovery experiment.
+# A push of the review script or its allowlist runs it with the production service role.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/careerspal-qualification-apply.yml
+      - nextjs/scripts/apply-qualification-review.ts
+      - nextjs/scripts/qualification-review-2026-12-07.json
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nextjs/package-lock.json
+      - name: Install
+        working-directory: nextjs
+        run: npm ci
+      - name: Revalidate, publish the roles that still qualify, and deactivate the confirmed misses
+        working-directory: nextjs
+        env:
+          SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
+          QUALIFICATION_APPLY: "1"
+        run: npx tsx scripts/apply-qualification-review.ts
