@@ -25,7 +25,7 @@ export default function BoardPremiumCard({
   return (
     <Link
       href="/upgrade"
-      className="group mt-3 block rounded-xl bg-[#2A2344] p-3.5 text-white shadow-[0_8px_18px_rgba(42,35,68,0.12)] ring-1 ring-white/10 transition hover:bg-[#342b52]"
+      className="group mt-3 block rounded-xl bg-[#625A90] p-3.5 text-white shadow-[0_8px_18px_rgba(74,66,116,0.16)] ring-1 ring-white/15 transition hover:bg-[#6E66A0]"
     >
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e4c56a]">Premium</p>
       <p className="mt-2 text-lg font-semibold leading-6 tracking-tight">Be first in 24 hours.</p>
