@@ -1,24 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import JobsClient from "../JobsClient";
-import JobsFacetsStream from "../JobsFacetsStream";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { Job } from "../../../types";
 import { createJobSlug } from "../../../lib/jobs";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import { ApplyClickLink } from "../../../components/JobAnalytics";
-import { boardAccessHeadline, boardCap, boardCompanyCount, lockedBoardPreviews } from "../../../lib/boardAccess";
+import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
 import { boardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
-import { listingsForViewer } from "../../../lib/listingWindow";
-import { viewerTier } from "../../../lib/viewerTier";
+import { publicBoardModel } from "../../../lib/boardFilterIndex";
 import { categoryCountsForJobs } from "../../../lib/categories";
-import { filterAndSortBoard, filtersFromSearchParams, pageBoard, boardFilterKey } from "../../../lib/boardListQuery";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${getCanonicalSiteUrl()}/jobs`;
@@ -34,20 +31,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-type PageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
-
-const getParam = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
-
-async function fetchPublishedJobs(filters: ReturnType<typeof filtersFromSearchParams>): Promise<{ jobs: Job[]; catalog: Job[] }> {
-  try {
-    const catalog = await getBoardCatalog();
-    return { catalog, jobs: filterAndSortBoard(catalog, filters) };
-  } catch {
-    return { jobs: [], catalog: [] };
-  }
-}
 
 function StaticJobsList({
   jobs,
@@ -163,23 +146,18 @@ function StaticJobsList({
   );
 }
 
-export default async function JobsPage({ searchParams }: PageProps) {
-  const params = (await searchParams) || {};
-  const filters = filtersFromSearchParams(params);
-  const initialQuery = filters.query || getParam(params.query);
-  const initialLocation = filters.location || getParam(params.location);
-  const [loaded, tier] = await Promise.all([fetchPublishedJobs(filters), viewerTier()]);
-  const catalog = listingsForViewer(loaded.catalog, tier);
-  const jobs = listingsForViewer(loaded.jobs, tier);
-  const catalogPremium = listingsForViewer(loaded.catalog, "paid").length;
-  const total = jobs.length;
-  const page = pageBoard(jobs, 0);
-  const initialJobs = page.jobs;
-  const initialLocked = lockedBoardPreviews(jobs, boardCap(tier));
-  const categoryTotals = categoryCountsForJobs(jobs);
-  const initialFilterKey = boardFilterKey(filters);
-  const strip = boardStripStats(catalog);
-  const listCompanies = boardCompanyCount(jobs);
+export default async function JobsPage() {
+  let model = publicBoardModel([]);
+  try {
+    model = publicBoardModel(await getBoardCatalog());
+  } catch {
+    model = publicBoardModel([]);
+  }
+  const { index, cards, total, indexMode, premiumCount } = model;
+  const facets = boardFacets(index, EMPTY_BOARD_FILTERS);
+  const strip = boardStripStats(index);
+  const listCompanies = boardCompanyCount(index);
+  const initialFilterKey = boardFilterKey(EMPTY_BOARD_FILTERS);
 
   return (
     <div className="pt-1">
@@ -191,41 +169,34 @@ export default async function JobsPage({ searchParams }: PageProps) {
       />
       <noscript>
         <StaticJobsList
-          jobs={initialJobs}
+          jobs={cards}
           total={total}
           active={strip.active}
           companies={strip.companies}
           listCompanies={listCompanies}
           newThisWeek={strip.newThisWeek}
-          access={tier}
-          alertHref={
-            filters.category && filters.category !== "All Roles"
-              ? `/alerts?category=${encodeURIComponent(filters.category)}`
-              : filters.query.trim()
-                ? `/alerts?query=${encodeURIComponent(filters.query.trim())}`
-                : "/alerts"
-          }
+          access="guest"
+          alertHref="/alerts"
         />
       </noscript>
       <JobsClient
-        initialJobs={initialJobs}
-        initialLocked={initialLocked}
+        initialJobs={cards}
+        filterIndex={index}
+        indexMode={indexMode}
+        initialLocked={[]}
         initialActive={strip.active}
-        initialCatalogPremium={catalogPremium}
+        initialCatalogPremium={premiumCount}
         initialCompanies={strip.companies}
         initialNewThisWeek={strip.newThisWeek}
-        initialAccess={tier}
+        initialAccess="guest"
         initialTotal={total}
-        initialCategoryTotals={categoryTotals}
-        initialQuery={initialQuery}
-        initialLocation={initialLocation}
-        initialCategory={filters.category}
+        initialCategoryTotals={categoryCountsForJobs(index)}
+        initialFacets={facets}
+        initialQuery=""
+        initialLocation=""
+        initialCategory="All Roles"
         initialFilterKey={initialFilterKey}
-      >
-        <Suspense fallback={null}>
-          <JobsFacetsStream filters={filters} tier={tier} />
-        </Suspense>
-      </JobsClient>
+      />
     </div>
   );
 }
