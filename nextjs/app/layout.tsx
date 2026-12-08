@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   description: brandDescription,
   icons: {
     icon: [
-      { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon-48.png", type: "image/png", sizes: "48x48" },
       { url: "/favicon-192.png", type: "image/png", sizes: "192x192" },
       { url: "/favicon.ico", type: "image/x-icon", sizes: "48x48" },
     ],
@@ -97,12 +97,7 @@ export default function RootLayout({
                 "@type": "Organization",
                 name: "CareersPal",
                 url: baseUrl,
-                logo: {
-                  "@type": "ImageObject",
-                  url: `${baseUrl}/icon-512.png`,
-                  width: 512,
-                  height: 512,
-                },
+                logo: `${baseUrl}/logo-512.png`,
               },
             }),
           }}
