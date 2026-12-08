@@ -145,6 +145,16 @@ textarea::placeholder {
   gap: 4px;
 }
 
+@media (max-width: 639px) {
+  .cp-job-stack {
+    gap: 8px;
+  }
+
+  .cp-job-card {
+    border-radius: 10px;
+  }
+}
+
 .cp-job-card {
   border-radius: 6px;
   transition: box-shadow 160ms ease, border-color 160ms ease;

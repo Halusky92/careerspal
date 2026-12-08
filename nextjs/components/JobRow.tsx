@@ -8,7 +8,7 @@ import { createCompanySlug, createJobSlug } from "../lib/jobs";
 import { rolePreviewBullets } from "../lib/sourcing/normalization/description";
 import { formatJobSalary } from "../lib/formatSalary";
 import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
-import WorkModeMark from "./WorkModeMark";
+import WorkModeMark, { workModeMarkLabel } from "./WorkModeMark";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
@@ -70,6 +70,9 @@ export default function JobRow({
   const timeAgo = useMemo(() => formatTimeAgo(job), [job.timestamp, job.postedAt]);
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const title = displayJobTitle(job.title);
+  const salary = formatJobSalary(job);
+  const salaryKnown = Boolean(salary) && salary !== "Salary listed";
+  const modeLine = workMode ? workModeMarkLabel(workMode, job.type) : "";
   const previewBullets = useMemo(() => {
     if (!expanded) return [];
     const fromText = rolePreviewBullets(job.description || "");
@@ -117,7 +120,77 @@ export default function JobRow({
       aria-current={selected ? "true" : undefined}
       aria-expanded={expanded ? "true" : "false"}
     >
-      <div className="flex items-center gap-2.5 px-2.5 py-2">
+      <div className="px-3 py-2.5 sm:hidden">
+        <div className="flex items-start gap-2.5">
+          <div className="relative h-10 w-10 shrink-0">
+            <div className="h-10 w-10 overflow-hidden rounded-md border border-slate-200 bg-white">
+              <CompanyLogo
+                name={job.company}
+                logoUrl={job.logo}
+                website={job.companyWebsite || job.applyUrl}
+                className="h-full w-full bg-white"
+                imageClassName="h-full w-full object-contain"
+                fallbackClassName="text-[9px]"
+              />
+            </div>
+            {mark ? <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">{mark}</span> : null}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-2">
+              <h3 className="min-w-0 flex-1 text-[15px] font-semibold leading-5 text-slate-900">{title}</h3>
+              {showSave && onToggleSave ? (
+                <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-8 w-8" iconClassName="h-4 w-4" />
+              ) : null}
+            </div>
+            <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-slate-600">
+              <a
+                className="font-medium text-slate-700 hover:text-teal-800"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onOpenCompany) {
+                    e.preventDefault();
+                    onOpenCompany(job.company);
+                  }
+                }}
+                title={job.company}
+                href={companyHref}
+              >
+                {job.company}
+              </a>
+              {isPrivate ? (
+                <span className="shrink-0 rounded bg-slate-900 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-white">
+                  Invite only
+                </span>
+              ) : null}
+              {job.companyVerified ? (
+                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
+                  Verified
+                </span>
+              ) : null}
+            </p>
+            {salary ? (
+              <p className={`mt-1 text-sm font-semibold leading-5 ${salaryKnown ? "text-teal-700" : "text-slate-500"}`}>{salary}</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-[#e4e0ee] pt-2">
+          <div className="min-w-0 text-[13px] leading-5 text-slate-600">
+            {place ? <p className="break-words">{place}</p> : null}
+            {modeLine ? <p>{modeLine}</p> : null}
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onApply();
+            }}
+            className="h-9 shrink-0 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
+          >
+            Apply
+          </button>
+        </div>
+      </div>
+
+      <div className="hidden items-center gap-2.5 px-2.5 py-2 sm:flex">
         <div className="relative h-9 w-9 shrink-0">
           <div className="h-9 w-9 overflow-hidden rounded-md border border-slate-200 bg-white">
             <CompanyLogo
