@@ -28,6 +28,39 @@ test("a role listed from 11 December 2026 stays on Premium for 72 hours", () => 
   assert.equal(isEarlyAccessListing(legacy, Date.parse("2026-12-11T18:00:00+01:00")), false);
 });
 
+test("after 72 hours a public role shows New until hour 96 from publish", () => {
+  const publishedAt = "2026-12-11T00:30:00+01:00";
+  const listed = Date.parse(publishedAt);
+  const job = {
+    publishedAt,
+    timestamp: Date.parse("2026-12-01T00:00:00+01:00"),
+    origin: "greenhouse",
+  };
+  const hour = 60 * 60 * 1000;
+  assert.equal(listingAgeBadge(job, listed + 71 * hour), "premium");
+  assert.equal(isEarlyAccessListing(job, listed + 72 * hour), false);
+  assert.equal(isNewListing(job, listed + 72 * hour), true);
+  assert.equal(listingAgeBadge(job, listed + 72 * hour), "new");
+  assert.equal(listingsForViewer([job], "guest", listed + 72 * hour).length, 1);
+  assert.equal(listingAgeBadge(job, listed + 95 * hour), "new");
+  assert.equal(isNewListing(job, listed + 96 * hour), false);
+  assert.equal(listingAgeBadge(job, listed + 96 * hour), null);
+});
+
+test("a role published before 11 December 2026 keeps the 24-hour window", () => {
+  const publishedAt = "2026-12-10T22:00:00+01:00";
+  const listed = Date.parse(publishedAt);
+  const job = { publishedAt, timestamp: listed };
+  const hour = 60 * 60 * 1000;
+  assert.equal(isEarlyAccessListing(job, listed + 23 * hour), true);
+  assert.equal(listingAgeBadge(job, listed + 23 * hour), "premium");
+  assert.equal(isEarlyAccessListing(job, listed + 24 * hour), false);
+  assert.equal(listingAgeBadge(job, listed + 25 * hour), "new");
+  assert.equal(isNewListing(job, listed + 71 * hour), true);
+  assert.equal(isNewListing(job, listed + 72 * hour), false);
+  assert.equal(listingAgeBadge(job, listed + 72 * hour), null);
+});
+
 test("after 24 hours the role is public and still marked new", () => {
   const job = { publishedAt: "2026-11-15T10:00:00.000Z" };
   assert.equal(isEarlyAccessListing(job, now), false);
@@ -84,13 +117,24 @@ test("premium cards keep the gold treatment and New cards use a lighter tint", (
   assert.match(row, /bg-\[#fefcf6\] border-\[#efe6d4\]/);
   assert.match(home, /border-\[#c6a15b\] bg-\[#fbf8f2\]/);
   assert.match(home, /border-\[#efe6d4\] bg-\[#fefcf6\]/);
-  assert.match(detail, /early \? "border-\[#c6a15b\]" : "border-slate-200"/);
+  assert.match(detail, /early \? "border-\[#c6a15b\] bg-white" : "border-slate-200 bg-white"/);
 });
 
 test("a company listing is public as soon as it is approved", () => {
   const job = { origin: "employer", publishedAt: "2026-11-16T11:00:00.000Z", timestamp: now };
   assert.equal(isEarlyAccessListing(job, now), false);
   assert.equal(listingsForViewer([job], "guest", now).length, 1);
+});
+
+test("an employer listing keeps the longer New mark after 11 December 2026", () => {
+  const publishedAt = "2026-12-11T00:30:00+01:00";
+  const listed = Date.parse(publishedAt);
+  const job = { origin: "employer", publishedAt, timestamp: listed };
+  const hour = 60 * 60 * 1000;
+  assert.equal(isEarlyAccessListing(job, listed + hour), false);
+  assert.equal(listingAgeBadge(job, listed + 95 * hour), "new");
+  assert.equal(isNewListing(job, listed + 119 * hour), true);
+  assert.equal(isNewListing(job, listed + 120 * hour), false);
 });
 
 test("after 7 days it is a normal public role", () => {
