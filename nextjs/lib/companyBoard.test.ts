@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addJobToCompany, companyMatchesLocation, companySalarySpan, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, readableCompanyText, topHiringEmployers } from "./companyBoard";
+import { addJobToCompany, companyMatchesLocation, companySalarySpan, countCompanyRoles, formatLiveRoleCount, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, liveRolesForCompany, readableCompanyText, topHiringEmployers } from "./companyBoard";
 
 const walmart = "Shop Walmart.com today for Every Day Low Prices. Join Walmart+ for unlimited free delivery and free shipping with no order minimum.";
 
@@ -143,6 +143,33 @@ test("a repeated hiring location is stored once and still matches", () => {
   assert.equal(third.remotePolicyBlob, "Hybrid\nRemote");
   assert.equal(companyMatchesLocation(third, "Berlin"), true);
   assert.equal(companyMatchesLocation(third, "London"), true);
+});
+
+test("a company role count follows the slug and stays off when the company is unknown", () => {
+  const jobs = [
+    { company: "Lambda", companySlug: "lambda" },
+    { company: "Lambda", companySlug: "lambda" },
+    { company: "Lambda Labs", companySlug: "lambda-labs" },
+    { company: "Pebl" },
+  ];
+  assert.equal(countCompanyRoles(jobs, { company: "Lambda", companySlug: "lambda" }), 2);
+  assert.equal(countCompanyRoles(jobs, { company: "Pebl" }), 1);
+  assert.equal(countCompanyRoles(jobs, { company: "" }), 0);
+  assert.equal(formatLiveRoleCount(1), "1 live role");
+  assert.equal(formatLiveRoleCount(2), "2 live roles");
+  assert.equal(formatLiveRoleCount(0), null);
+  assert.equal(
+    liveRolesForCompany(
+      [
+        { slug: "lambda", name: "Lambda", liveRoles: 8 },
+        { slug: "lambda-2", name: "Lambda", liveRoles: 2 },
+        { slug: "pebl", name: "Pebl", liveRoles: 3 },
+      ],
+      { company: "Lambda", companySlug: "lambda" },
+    ),
+    10,
+  );
+  assert.equal(liveRolesForCompany([{ slug: "other", name: "Other", liveRoles: 1 }], { company: "Lambda", companySlug: "lambda" }), null);
 });
 
 test("a homepage card keeps the company site when the stored logo file is gone", () => {

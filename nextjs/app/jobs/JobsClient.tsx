@@ -93,6 +93,7 @@ export default function JobsClient({
   const requestSeq = useRef(0);
   const loadedKey = useRef(initialFilterKey);
   const catalogRef = useRef<Job[] | null>(null);
+  const [roleCatalog, setRoleCatalog] = useState<Job[]>(() => paintBoardCatalog(filterIndex, initialJobs));
   const descriptionIds = useRef<Set<string>>(new Set());
   const fillCardsRef = useRef<(list: Job[]) => void>(() => {});
   if (catalogRef.current == null) catalogRef.current = paintBoardCatalog(filterIndex, initialJobs);
@@ -146,6 +147,7 @@ export default function JobsClient({
           const fresh = extra.filter((job) => job.id && !seen.has(job.id));
           if (fresh.length) {
             catalogRef.current = [...catalogRef.current, ...fresh];
+            setRoleCatalog(catalogRef.current);
             setSourceJobs(catalogRef.current);
             const stats = boardStripStats(catalogRef.current);
             setCatalogActive(stats.active);
@@ -201,6 +203,7 @@ export default function JobsClient({
     if (authLoading || accessToken) return;
     const base = paintBoardCatalog(filterIndex, initialJobs);
     catalogRef.current = base;
+    setRoleCatalog(base);
     const filtered = filterAndSortBoard(base, filtersRef.current, undefined, descriptionIds.current);
     // Premium rows live only in the signed-in catalog. Sign-out drops them here, before the next paint.
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -385,6 +388,7 @@ export default function JobsClient({
         serverFiltered
         suggestionJobs={sourceJobs}
         onBoardQuery={onBoardQuery}
+        roleCatalog={roleCatalog}
       />
     </JobsFacetsSinkProvider>
   );

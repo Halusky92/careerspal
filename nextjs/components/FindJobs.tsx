@@ -56,6 +56,7 @@ interface FindJobsProps {
   serverFiltered?: boolean;
   suggestionJobs?: Job[];
   onBoardQuery?: (filters: BoardListFilters) => void;
+  roleCatalog?: Job[];
 }
 
 const JOBS_PER_PAGE = 40;
@@ -165,6 +166,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   serverFiltered = false,
   suggestionJobs,
   onBoardQuery,
+  roleCatalog = [],
 }) => {
   const router = useRouter();
   const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
@@ -1821,6 +1823,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           onSelectJobId={handleSelectJobId}
           onToggleSave={onToggleBookmark}
           isSaved={(id) => Boolean(user?.savedJobIds?.includes(id))}
+          roleCatalog={roleCatalog}
         />
       ) : null}
     </div>

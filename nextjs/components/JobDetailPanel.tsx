@@ -21,6 +21,7 @@ import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { trackJobView } from "../lib/trackJobEvent";
 import SaveRoleButton from "./SaveRoleButton";
 import { displayJobTitle } from "../lib/displayTitle";
+import { countCompanyRoles, formatLiveRoleCount } from "../lib/companyBoard";
 import { formatSourcedDescription } from "../lib/sourcing/normalization/description";
 import { authFetch } from "../lib/authFetch";
 import { useSupabaseAuth } from "./Providers";
@@ -33,6 +34,7 @@ type JobDetailPanelProps = {
   onSelectJobId?: (jobId: string) => void;
   onToggleSave?: (jobId: string) => void;
   isSaved?: (jobId: string) => boolean;
+  roleCatalog?: Job[];
 };
 
 const formatPosted = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
@@ -60,6 +62,7 @@ export default function JobDetailPanel({
   onSelectJobId,
   onToggleSave,
   isSaved,
+  roleCatalog = [],
 }: JobDetailPanelProps) {
   const router = useRouter();
   const detailScrollRef = useRef<HTMLDivElement>(null);
@@ -146,6 +149,7 @@ export default function JobDetailPanel({
 
   if (!job || !mounted) return null;
 
+  const companyRolesLabel = formatLiveRoleCount(countCompanyRoles(roleCatalog, job));
   const saved = isSaved ? isSaved(job.id) : false;
   const featured = isPaidFeaturedListing(job);
   const early = isEarlyAccessListing(job);
@@ -208,6 +212,11 @@ export default function JobDetailPanel({
               <a href={companyPath} className="mt-0.5 block truncate text-sm font-medium text-teal-800 hover:underline">
                 {job.company}
               </a>
+              {companyRolesLabel ? (
+                <a href={companyPath} className="mt-0.5 block truncate text-xs font-medium text-slate-500 hover:text-teal-800 hover:underline">
+                  {companyRolesLabel}
+                </a>
+              ) : null}
               {place ? <p className="truncate text-sm text-slate-500">{place}</p> : null}
             </div>
           </div>
