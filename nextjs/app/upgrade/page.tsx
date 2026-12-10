@@ -29,7 +29,7 @@ const EXAMPLES = [
 ] as const;
 
 const BENEFITS = [
-  { title: "24h early access", text: "See new roles before a free account." },
+  { title: "72h early access", text: "See new roles before a free account." },
   { title: "Faster alerts", text: "An email after each search when a role matches." },
   { title: "More saved searches", text: "More than one saved search." },
 ] as const;
@@ -86,7 +86,7 @@ export default function UpgradePage() {
           Your next opportunity. Before everyone else on CareersPal.
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
-          New roles for the first 24 hours, and an email after each search when a role matches your saved search.
+          New roles for the first 72 hours, and an email after each search when a role matches your saved search.
         </p>
         <PremiumPlanChoices from="upgrade" layout="cards" className="mx-auto mt-6 max-w-lg text-left" />
         <p className="mt-3 text-xs text-slate-500">Payment via Stripe · Cancel anytime</p>
@@ -108,7 +108,7 @@ export default function UpgradePage() {
       </div>
 
       <div className="mt-10">
-        <h2 className="text-sm font-semibold text-slate-900">A preview of the first 24 hours</h2>
+        <h2 className="text-sm font-semibold text-slate-900">A preview of the first 72 hours</h2>
         <p className="mt-1 text-sm text-slate-500">Examples only. These are not live listings.</p>
         <div className="mt-3 space-y-3">
           {EXAMPLES.map((job) => (
@@ -145,7 +145,7 @@ export default function UpgradePage() {
               ["Browse public jobs", "yes", "yes"],
               ["Saved searches", "1", "More than one"],
               ["Email alerts", "Tue & Fri", "After each search"],
-              ["24h early access", "no", "yes"],
+              ["72h early access", "no", "yes"],
               ["Monthly price", "$0", formatPremiumUsd(BOARD_PREMIUM_PRICE)],
               ["Yearly price", "$0", formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)],
             ].map(([label, free, paid]) => (

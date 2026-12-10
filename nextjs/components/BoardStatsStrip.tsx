@@ -79,7 +79,7 @@ export default function BoardStatsStrip({
         </dl>
         {paid ? null : (
           <p className="text-sm leading-5 text-slate-500">
-            New roles are on Premium for 24 hours.{" "}
+            New roles are on Premium for 72 hours.{" "}
             <PremiumPlanChoices from="board_strip" layout="inline" />{" "}
             <Link
               href="/upgrade"

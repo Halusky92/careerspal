@@ -1663,7 +1663,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
               <div className="mt-4 flex flex-col items-stretch justify-between gap-3 rounded-md border border-[#e4d7b0] bg-[#fff6df] px-4 py-3 sm:flex-row sm:items-center">
                 {hiddenOnPremium > 0 ? (
                   <p className="text-sm font-semibold text-slate-900">
-                    {hiddenOnPremium.toLocaleString("en-US")} {hiddenOnPremium === 1 ? "job" : "jobs"} from the first 24 hours
+                    {hiddenOnPremium.toLocaleString("en-US")} {hiddenOnPremium === 1 ? "job" : "jobs"} from the first 72 hours
                   </p>
                 ) : null}
                 <Link
@@ -1739,7 +1739,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
                     {boardAccess === "guest" && hiddenNote?.tier === "guest" && hiddenNote.premiumMore > 0
-                      ? "Premium adds more than one saved search, an email after each search, and roles from the first 24 hours."
+                      ? "Premium adds more than one saved search, an email after each search, and roles from the first 72 hours."
                       : "More than one saved search and an email after each search are on Premium."}
                   </p>
                   {boardAccess === "guest" ? (

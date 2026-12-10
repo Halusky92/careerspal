@@ -119,7 +119,7 @@ export function remoteRoleSalaryLabel(job: { salary?: string | null; description
 
 /**
  * Published roles a guest can open that the jobs board would show for this
- * family with the Remote filter. The first 24 hours stay off the page.
+ * family with the Remote filter. The first 72 hours stay off the page.
  */
 export function jobsOnRemoteRolePage(jobs: Job[], page: RemoteRolePage, now = Date.now()): Job[] {
   const hub = getCategoryHub(page.hub);

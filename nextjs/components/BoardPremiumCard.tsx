@@ -13,7 +13,7 @@ export default function BoardPremiumCard({
         className="mt-3 block rounded-xl border border-[#e7d7a8] bg-[#fbf8f2] p-3.5 shadow-[0_8px_20px_rgba(42,35,68,0.05)] hover:border-[#c6a15b]"
       >
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6a2f]">Premium</p>
-        <p className="mt-2 text-sm font-semibold leading-5 text-slate-900">Your first 24 hours are open.</p>
+        <p className="mt-2 text-sm font-semibold leading-5 text-slate-900">Your first 72 hours are open.</p>
         <p className="mt-1 text-xs leading-5 text-slate-600">Saved searches email after each search.</p>
       </Link>
     );
@@ -28,7 +28,7 @@ export default function BoardPremiumCard({
       className="group mt-3 block rounded-xl bg-[#625A90] p-3.5 text-white shadow-[0_8px_18px_rgba(74,66,116,0.16)] ring-1 ring-white/15 transition hover:bg-[#6E66A0]"
     >
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e4c56a]">Premium</p>
-      <p className="mt-2 text-lg font-semibold leading-6 tracking-tight">Be first in 24 hours.</p>
+      <p className="mt-2 text-lg font-semibold leading-6 tracking-tight">Be first for 72 hours.</p>
       <p className="mt-3 text-sm font-semibold text-white">
         {monthly}
         <span className="font-normal text-white/55"> / month</span>

@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${baseUrl}/alerts`;
   const title = "Job alerts — CareersPal";
   const description =
-    "Tuesday and Friday email for Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. No account required.";
+    "A weekly Tuesday email for Ops, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. An account is required.";
 
   return {
     title,
@@ -38,7 +38,7 @@ export default async function AlertsPage({ searchParams }: PageProps) {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200">Job alerts</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">New Ops roles by email.</h1>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-indigo-100/80">
-          Tuesday and Friday, after a role is public. No account required.
+          Once a week, on Tuesday, after a role is public. An account is required.
         </p>
       </section>
       <div className="mx-auto -mt-12 max-w-lg px-4 pb-16">

@@ -36,7 +36,6 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
 
 export default function AlertsClient({ initialCategory, subscriberCount = null }: AlertsClientProps) {
   const { profile, accessToken, loading } = useSupabaseAuth();
-  const [email, setEmail] = useState("");
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
   const [minSalary, setMinSalary] = useState(0);
   const [region, setRegion] = useState<AlertRegion>("anywhere");
@@ -65,37 +64,44 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
     setSaveMsg("");
     setStatus("idle");
     try {
-      const targetEmail = hasSession ? profile?.email || "" : email.trim();
+      if (!hasSession || !accessToken) {
+        setStatus("error");
+        setSaveMsg("Create an account to get alerts.");
+        return;
+      }
+      const targetEmail = profile?.email || "";
       if (!targetEmail) {
         setStatus("error");
-        setSaveMsg("Enter an email address.");
+        setSaveMsg("Create an account to get alerts.");
         return;
       }
 
-      if (hasSession && accessToken) {
-        await authFetch(
-          "/api/alerts",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query, minSalary, region, workMode, tools }),
-          },
-          accessToken,
-        );
-      }
+      await authFetch(
+        "/api/alerts",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, minSalary, region, workMode, tools }),
+        },
+        accessToken,
+      );
 
-      const response = await fetch("/api/alerts/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: targetEmail,
-          categories: selected,
-          minSalary,
-          region,
-          workMode,
-          tools,
-        }),
-      });
+      const response = await authFetch(
+        "/api/alerts/subscribe",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: targetEmail,
+            categories: selected,
+            minSalary,
+            region,
+            workMode,
+            tools,
+          }),
+        },
+        accessToken,
+      );
       const payload = (await response.json()) as { error?: string; existing?: boolean; pendingConfirm?: boolean };
       if (!response.ok) {
         setStatus("error");
@@ -128,17 +134,7 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
           ) : hasSession ? (
             <p className="mt-2 text-sm text-slate-800">{profile?.email}</p>
           ) : (
-            <input
-              id="alert-email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              required
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400"
-            />
+            <p className="mt-2 text-sm text-slate-800">Create an account to get this email.</p>
           )}
         </label>
 
@@ -206,15 +202,24 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
         </Section>
 
         <div>
-          <button
-            type="submit"
-            disabled={saving || (!hasSession && !email.trim())}
-            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
-          >
-            {saving ? "Saving…" : hasSession ? "Save alert" : "Create alert"}
-          </button>
+          {hasSession ? (
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+            >
+              {saving ? "Saving…" : "Save alert"}
+            </button>
+          ) : (
+            <Link
+              href="/auth?from=%2Falerts"
+              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700"
+            >
+              Create an account
+            </Link>
+          )}
           <p className="mt-3 text-center text-xs leading-5 text-slate-500">
-            Tuesday and Friday, after a role is public. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, including the first 24 hours.
+            A free account gets one email a week, on Tuesday, after a role is public. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, including the first 72 hours.
           </p>
           <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
           <PublicSubscriberNote count={subscriberCount} className="mt-2 text-center text-xs text-slate-500" />

@@ -1,13 +1,20 @@
 import type { BoardTier } from "./boardAccess";
 
 /** Premium sees a role as soon as it is published. Everyone else, including Google, waits this long. */
-export const EARLY_ACCESS_MS = 24 * 60 * 60 * 1000;
+export const EARLY_ACCESS_MS = 72 * 60 * 60 * 1000;
+
+/** Roles listed before 11 December 2026, 00:00 Europe/Bratislava, keep the one-day window. */
+export const EARLY_ACCESS_LEGACY_MS = 24 * 60 * 60 * 1000;
+export const PREMIUM_72H_FROM_MS = Date.parse("2026-12-11T00:00:00+01:00");
 
 /** A card date inside this window stays at the top of Most relevant. */
 export const PRIORITY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The New mark covers the premium day and the next two public days. */
+/** The New mark covers the older one-day Premium window and the next two public days. */
 export const NEW_BADGE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** After the 72-hour window, New still shows for the next two public days. */
+const NEW_BADGE_AFTER_72H_MS = 5 * 24 * 60 * 60 * 1000;
 
 type Stamp = {
   timestamp?: number | null;
@@ -40,11 +47,24 @@ export function listedAtMs(job: Stamp): number | null {
   );
 }
 
+/** How long a role stays on Premium. Listings from 11 December 2026 use 72 hours. */
+export function earlyAccessMs(job: Stamp): number {
+  const seen = listedAtMs(job);
+  if (seen != null && seen < PREMIUM_72H_FROM_MS) return EARLY_ACCESS_LEGACY_MS;
+  return EARLY_ACCESS_MS;
+}
+
+function newBadgeMs(job: Stamp): number {
+  const seen = listedAtMs(job);
+  if (seen != null && seen < PREMIUM_72H_FROM_MS) return NEW_BADGE_MS;
+  return NEW_BADGE_AFTER_72H_MS;
+}
+
 export function isEarlyAccessListing(job: Stamp, now = Date.now()): boolean {
   if ((job.origin || "") === "employer") return false;
   const seen = listedAtMs(job);
   if (seen == null) return false;
-  return now - seen < EARLY_ACCESS_MS;
+  return now - seen < earlyAccessMs(job);
 }
 
 /** The date printed on the card. New and Most relevant follow it, not the later moment the role was added here. */
@@ -63,7 +83,7 @@ export function listingBoostRank(job: Stamp, now = Date.now()): number {
   const seen = shownPostedAtMs(job);
   if (seen == null) return 0;
   const age = now - seen;
-  if (age < EARLY_ACCESS_MS) return 2;
+  if (age < earlyAccessMs(job)) return 2;
   if (age < PRIORITY_WINDOW_MS) return 1;
   return 0;
 }
@@ -87,7 +107,7 @@ export function relevanceLead(a: Stamp, b: Stamp, now = Date.now()): number | nu
 export function isNewListing(job: Stamp, now = Date.now()): boolean {
   const seen = shownPostedAtMs(job);
   if (seen == null) return false;
-  return now - seen < NEW_BADGE_MS;
+  return now - seen < newBadgeMs(job);
 }
 
 /** Visual mark only. Access still uses viewerCanSeeListing. */

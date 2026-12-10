@@ -3,16 +3,7 @@ import { supabaseAdmin } from "../supabaseAdmin";
 import { createJobSlug } from "../jobs";
 import { formatJobSalary } from "../formatSalary";
 import { isOnNicheJob } from "../nicheScope";
-import {
-  alertPrefsLabel,
-  isGuestAlertConfirmed,
-  isWeeklySendDay,
-  jobMatchesAlertPrefs,
-  jobMatchesSavedSearch,
-  parseAlertPrefs,
-  parseSavedSearch,
-  serializeAlertPrefs,
-} from "../alertPrefs";
+import { isWeeklySendDay, jobMatchesSavedSearch, parseSavedSearch } from "../alertPrefs";
 import { renderAlertEmail, type DigestJob } from "./emailTemplate";
 import { getPublicSiteUrl } from "./siteUrl";
 import { getResendFrom } from "../resendFrom";
@@ -168,8 +159,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
           unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
           footerNote:
             cadence === "daily"
-              ? "Premium alert. Sent after a search when a saved search matches. Manage it in your account."
-              : "Tuesday and Friday, after a role is on the public board. Change or stop this in your account.",
+              ? "Premium alert. Sent when a saved search matches, including roles in their first 72 hours. Manage it in your account."
+              : "Once a week, on Tuesday, after a role is on the public board. Change or stop this in your account.",
         }),
       });
       if (!sendResult.error) {
@@ -183,62 +174,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     }
   }
 
-  const { data: subscribers } = await supabaseAdmin.from("subscribers").select("email,preference");
-  let subscriberSent = 0;
-  let skippedUnconfirmed = 0;
-  for (const sub of cadence === "weekly" || trial ? subscribers || [] : []) {
-    const toEmail = String(sub.email || "").trim().toLowerCase();
-    if (!toEmail || emailed.has(toEmail)) continue;
-    const prefs = parseAlertPrefs(sub.preference);
-    if (!isGuestAlertConfirmed(prefs)) {
-      skippedUnconfirmed += 1;
-      continue;
-    }
-    const since = trial ? 0 : prefs.lastSentAt ? new Date(prefs.lastSentAt).getTime() : sinceDefault.getTime();
-    const matched = publicPublished.filter((job) => arrivedSince(job, since) && jobMatchesAlertPrefs(job, prefs));
-    const bundle = jobsForDigest(matched, publicPublished.slice(0, 8), trial);
-    matchedTotal += matched.length;
-    if (bundle.length === 0) {
-      if (!dryRun) {
-        await supabaseAdmin
-          .from("subscribers")
-          .update({ preference: serializeAlertPrefs({ ...prefs, lastSentAt: now.toISOString() }) })
-          .eq("email", toEmail);
-      }
-      continue;
-    }
-    if (dryRun) {
-      recipients.push(toEmail);
-      continue;
-    }
-    const unsub = `${baseUrl}/api/alerts/unsubscribe?token=${encodeURIComponent(prefs.token)}`;
-    const sendResult = await resend.emails.send({
-      from,
-      to: toEmail,
-      subject: trial ? "Live roles on CareersPal" : "New roles on CareersPal",
-      headers: {
-        "List-Unsubscribe": `<${unsub}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
-      html: renderAlertEmail({
-        title: trial ? "Roles on the board" : "New matching roles",
-        preheader: "Published Ops and Systems roles from CareersPal.",
-        introHtml: `<p style="margin:0 0 12px;">${trial ? "A short look at live roles matching" : "Matching"} your alert: ${alertPrefsLabel(prefs)}. Each role opens on CareersPal first.</p>`,
-        jobs: toDigestJobs(bundle, baseUrl),
-        cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },
-        unsubscribeUrl: unsub,
-      }),
-    });
-    if (!sendResult.error) {
-      subscriberSent += 1;
-      emailed.add(toEmail);
-      recipients.push(toEmail);
-    }
-    await supabaseAdmin
-      .from("subscribers")
-      .update({ preference: serializeAlertPrefs({ ...prefs, lastSentAt: now.toISOString() }) })
-      .eq("email", toEmail);
-  }
+  const subscriberSent = 0;
+  const skippedUnconfirmed = 0;
 
   if ((cadence === "weekly" || trial) && !dryRun && (trial || isWeeklySendDay(now))) {
     const { data: newsRows } = await supabaseAdmin
@@ -293,7 +230,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
           jobs: toDigestJobs(liveFallback, baseUrl),
           cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },
           unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
-          footerNote: "This was a one-time sample. Tuesday and Friday alerts only go out if you subscribe.",
+          footerNote: "This was a one-time sample. A weekly alert goes out on Tuesday if you save a search in your account.",
         }),
       });
       if (!sendResult.error) {

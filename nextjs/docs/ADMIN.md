@@ -60,9 +60,9 @@ The alerts **workflow** is still GitHub Actions; Vercel only dispatches it on sc
 - `CAREERSPAL_ALERTS_CRON_SECRET` = same value as `ALERTS_CRON_SECRET`
 
 3) Workflow file:
-- `.github/workflows/careerspal-alerts-daily.yml` runs daily at 03:30 Europe/Bratislava; the API sends only Tuesday and Friday. Manual run: `workflow_dispatch`. Optional `?force=1` to send on other days.
+- `.github/workflows/careerspal-alerts-daily.yml` runs daily at 03:30 Europe/Bratislava; a free account email goes out only on Tuesday. Manual run: `workflow_dispatch`. Optional `?force=1` to send on other days.
 
-Guest subscribe is double opt-in: no digest until the confirm link is clicked.
+Alerts require an account. A free account gets the Tuesday email. Premium goes out after each search.
 
 ## Stripe webhook
 

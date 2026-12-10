@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isTwiceWeeklySendDay } from "../../../../lib/alertPrefs";
+import { isWeeklySendDay } from "../../../../lib/alertPrefs";
 import { sendDigest } from "../../../../lib/alerts/sendDigest";
 import { cronRequestAuthorized } from "../../../../lib/cronAuth";
 
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   if (!daily.ok) {
     return NextResponse.json({ error: daily.error }, { status: 500 });
   }
-  if (onlyPremium || (!force && !trial && !isTwiceWeeklySendDay(now))) {
+  if (onlyPremium || (!force && !trial && !isWeeklySendDay(now))) {
     return NextResponse.json({ ok: true, cadence: "daily", daily });
   }
   const weekly = await sendDigest({ dryRun, force, trial, cadence: "weekly" });

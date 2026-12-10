@@ -281,7 +281,7 @@ export default function HomeClient({
         <CatalogWindowBar visible={liveTotal} premium={premiumTotal} />
         {plan !== "premium" ? (
           <p className="mt-2 text-xs text-slate-600">
-            A new role is on Premium for its first 24 hours, then on this list. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
+            A new role is on Premium for its first 72 hours, then on this list. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
           </p>
         ) : null}
         <div className="mt-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">

@@ -7,6 +7,7 @@ import { getPublicSiteUrl } from "../../../../lib/alerts/siteUrl";
 import { renderAlertEmail } from "../../../../lib/alerts/emailTemplate";
 import { getResendFrom } from "../../../../lib/resendFrom";
 import { allowAlertEmail, limitResponse, trustedClientIp } from "../../../../lib/usageLimit";
+import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 
 export const runtime = "nodejs";
 
@@ -27,9 +28,15 @@ export async function POST(request: Request) {
     tools?: string[] | string;
   };
 
+  const auth = await getSupabaseProfile(request);
+  const accountEmail = auth?.profile?.email?.trim().toLowerCase() || "";
+  if (!accountEmail) {
+    return NextResponse.json({ error: "Create an account to get alerts." }, { status: 401 });
+  }
+
   const email = (body.email || "").trim().toLowerCase();
-  if (!email || !isValidEmail(email)) {
-    return NextResponse.json({ error: "Enter a valid email." }, { status: 400 });
+  if (!email || !isValidEmail(email) || email !== accountEmail) {
+    return NextResponse.json({ error: "Use the email on your account." }, { status: 400 });
   }
 
   const categories = serializeAlertQuery(
@@ -78,9 +85,9 @@ export async function POST(request: Request) {
         subject: "Confirm your CareersPal alerts",
         html: renderAlertEmail({
           title: "Confirm your alerts",
-          preheader: "Click the link to start Tuesday and Friday job emails.",
+          preheader: "Click the link to start your Tuesday job email.",
           introHtml: `<p style="margin:0 0 12px;">We got your request. Alerts stay off until you confirm this email.</p>
-            <p style="margin:0;">Two messages a week. Each role opens on CareersPal first. No password.</p>`,
+            <p style="margin:0;">One email a week, on Tuesday, after a role is public. Premium sends a match after each search.</p>`,
           cta: { label: "Confirm alerts", href: confirm },
           unsubscribeUrl: unsub,
           footerNote: "If you did not request this, ignore the email or unsubscribe.",

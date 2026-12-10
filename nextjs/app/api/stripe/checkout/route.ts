@@ -147,7 +147,7 @@ export async function POST(request: Request) {
                   currency: charge.currency,
                   product_data: {
                     name: interval === "year" ? "CareersPal Premium yearly" : "CareersPal Premium",
-                    description: "An email after each search, and new roles for the first 24 hours",
+                    description: "An email after each search, and new roles for the first 72 hours",
                   },
                   unit_amount: charge.unitAmount,
                   recurring: { interval: charge.interval },
