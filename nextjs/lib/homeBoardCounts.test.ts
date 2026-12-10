@@ -127,7 +127,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.equal(home.includes("You see a new role as soon as it is published."), false);
-  assert.match(home, /A new role is on Premium for its first 24 hours/);
+  assert.match(home, /A new role is on Premium for its first 72 hours/);
 
   const strip = fs.readFileSync(new URL("../components/BoardStatsStrip.tsx", import.meta.url), "utf8");
   assert.equal(strip.includes("You're seeing new roles first."), false);

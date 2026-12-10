@@ -4,10 +4,7 @@ import { publicSubscriberCount, uniqueConfirmedSubscriberEmails } from "./public
 export async function countConfirmedAlertRecipients(): Promise<number> {
   if (!supabaseAdmin) return 0;
 
-  const [{ data: subscribers }, { data: alerts }] = await Promise.all([
-    supabaseAdmin.from("subscribers").select("email,preference"),
-    supabaseAdmin.from("alerts").select("user_id"),
-  ]);
+  const { data: alerts } = await supabaseAdmin.from("alerts").select("user_id");
 
   const userIds = [...new Set((alerts || []).map((row) => row.user_id).filter((id): id is string => Boolean(id)))];
   const { data: profiles } = userIds.length
@@ -15,7 +12,7 @@ export async function countConfirmedAlertRecipients(): Promise<number> {
     : { data: [] };
 
   return uniqueConfirmedSubscriberEmails(
-    subscribers || [],
+    [],
     (profiles || []).map((row) => row.email),
   ).length;
 }

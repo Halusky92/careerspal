@@ -222,7 +222,7 @@ async function RoleAlerts({
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Email for roles like this</h2>
           <p className="mt-2 text-slate-600 font-medium max-w-2xl">
-            Tuesday and Friday for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search and shows new roles for their first 24 hours.
+            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search and shows new roles for their first 72 hours.
           </p>
           <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm text-slate-600 font-medium" />
         </div>
@@ -344,7 +344,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const hidden = early && (await viewerTier()) !== "paid";
   const publicTitle = hidden ? "New role — CareersPal" : title;
   const publicDescription = hidden
-    ? "This role is on Premium for its first 24 hours, then on the public board."
+    ? "This role is on Premium for its first 72 hours, then on the public board."
     : description;
   return {
     title: publicTitle,
@@ -427,7 +427,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     return (
       <div className="bg-[#F8F9FD] min-h-screen">
         <div className="max-w-xl mx-auto px-6 pt-16 pb-24">
-          <h1 className="text-2xl font-semibold text-slate-900">This role is on Premium for its first 24 hours.</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">This role is on Premium for its first 72 hours.</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             After that it joins the public board, including Google, and stays at the top of Most relevant for the rest of its first week.
             Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.

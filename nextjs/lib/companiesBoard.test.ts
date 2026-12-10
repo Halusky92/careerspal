@@ -109,8 +109,8 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   assert.match(strip, /MailIcon/);
   assert.match(strip, /Email alert/);
   assert.match(strip, /Set alert/);
-  assert.match(strip, /New roles are on Premium for 24 hours/);
-  assert.equal(strip.includes("Tuesday and Friday, after a role is public."), false);
+  assert.match(strip, /New roles are on Premium for 72 hours/);
+  assert.equal(strip.includes("Once a week, on Tuesday, after a role is public."), false);
   assert.equal(strip.includes("Instant email"), false);
 
   const bar = fs.readFileSync(path.join(process.cwd(), "components/EmailAlertBar.tsx"), "utf8");

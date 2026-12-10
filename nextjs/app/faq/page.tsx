@@ -15,7 +15,7 @@ const ITEMS = [
   },
   {
     q: "Do I need an account to read jobs?",
-    a: "No. Job pages are public. A new role stays on Premium for its first 24 hours, then it joins the public board.",
+    a: "No. Job pages are public. A new role stays on Premium for its first 72 hours, then it joins the public board.",
   },
   {
     q: "How do I apply?",
@@ -23,11 +23,11 @@ const ITEMS = [
   },
   {
     q: "When do job alerts go out?",
-    a: "Tuesday and Friday, after a role is public. No account is required for that email. A free account saves one search and uses the same Tuesday and Friday email.",
+    a: "Once a week, on Tuesday, after a role is public. An account is required. A free account saves one search and gets that email. Premium sends a match after each search.",
   },
   {
     q: "What does Premium add?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It adds more than one saved search, an email after each search, and roles from the first 24 hours. Canceling keeps Premium until the end of the paid period.`,
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It adds more than one saved search, an email after each search, and roles from the first 72 hours. Canceling keeps Premium until the end of the paid period.`,
   },
   {
     q: "What does an employer pay?",

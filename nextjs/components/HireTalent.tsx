@@ -89,7 +89,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
         <ul className="mt-6 space-y-2 text-sm text-slate-700">
           <li>After review, your listing is on the public board. People apply on your link.</li>
           <li>
-            Published roles can appear in twice-weekly email alerts. Not a guaranteed send or a promised volume.
+            Published roles can appear in weekly email alerts. Not a guaranteed send or a promised volume.
             <PublicSubscriberNoteClient className="mt-1 text-sm text-slate-500" />
           </li>
           <li>Featured Pro stays in a labeled zone above the regular list for 30 days. Standard stays in the list.</li>

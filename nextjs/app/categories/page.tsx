@@ -105,8 +105,8 @@ export default async function CategoriesPage() {
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Categories</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               {tier === "paid"
-                ? "The number is how many roles you can open, including the first 24 hours."
-                : "The number is how many roles you can open. The first 24 hours are on Premium."}
+                ? "The number is how many roles you can open, including the first 72 hours."
+                : "The number is how many roles you can open. The first 72 hours are on Premium."}
             </p>
           </div>
           <Link
@@ -137,7 +137,7 @@ export default async function CategoriesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="text-base font-semibold text-slate-900">{hub.label}</div>
                     {earlyCount > 0 ? (
-                      <p className="mt-0.5 text-xs text-slate-500">{earlyCount} in the first 24 hours</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{earlyCount} in the first 72 hours</p>
                     ) : null}
                   </div>
                   <div className="text-right">
@@ -179,7 +179,7 @@ export default async function CategoriesPage() {
           <div>
             <div className="text-sm font-semibold text-slate-900">Email for one of these categories</div>
             <p className="mt-1 max-w-xl text-sm leading-5 text-slate-600">
-              A free account sends that search on Tuesday and Friday, after the role is public. Premium sends it after each search, including the first 24 hours.
+              A free account sends that search once a week, on Tuesday, after the role is public. Premium sends it after each search, including the first 72 hours.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">

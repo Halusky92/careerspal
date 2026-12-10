@@ -1,5 +1,5 @@
 import { isLiveBoardJob } from "../liveBoard";
-import { isEarlyAccessListing, listedAtMs, EARLY_ACCESS_MS } from "../listingWindow";
+import { earlyAccessMs, isEarlyAccessListing, listedAtMs } from "../listingWindow";
 import { isOnNicheJob } from "../nicheScope";
 import type { IndexVisibility } from "./plan";
 
@@ -37,16 +37,18 @@ export type IndexDigest = {
 export const HOURLY_EARLY_ACCESS_AUTOMATION = false;
 
 export function leftEarlyAccessWindow(row: SlimIndexRow, now: number, withinMs = 60 * 60 * 1000): boolean {
-  const seen = listedAtMs({
+  const listed = {
     timestamp: row.timestamp,
     publishedAt: row.published_at,
     published_at: row.published_at,
     createdAt: row.created_at,
     created_at: row.created_at,
-  });
+  };
+  const seen = listedAtMs(listed);
   if (seen == null) return false;
+  const windowMs = earlyAccessMs(listed);
   const age = now - seen;
-  return age >= EARLY_ACCESS_MS && age < EARLY_ACCESS_MS + withinMs;
+  return age >= windowMs && age < windowMs + withinMs;
 }
 
 function stamp(row: SlimIndexRow) {

@@ -181,5 +181,5 @@ test("the browser no longer writes the access cookie and public auth stays gated
   assert.match(middleware, /const employerPaths = \["\/dashboard\/employer"\]/);
   assert.match(middleware, /if \(!matchesPath\(pathname, protectedPaths\)\)/);
   assert.match(viewer, /cp_access_token/);
-  assert.match(listing, /EARLY_ACCESS_MS = 24 \* 60 \* 60 \* 1000/);
+  assert.match(listing, /EARLY_ACCESS_MS = 72 \* 60 \* 60 \* 1000/);
 });

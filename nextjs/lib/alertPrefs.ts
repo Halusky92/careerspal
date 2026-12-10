@@ -260,11 +260,7 @@ export function jobMatchesSavedSearch(job: AlertJob, search: SavedSearch): boole
   });
 }
 
-export function isTwiceWeeklySendDay(now = new Date()): boolean {
-  const day = now.getUTCDay();
-  return day === 2 || day === 5;
-}
-
+/** Free account alerts go out on Tuesday, after a role is public. */
 export function isWeeklySendDay(now = new Date()): boolean {
   return now.getUTCDay() === 2;
 }

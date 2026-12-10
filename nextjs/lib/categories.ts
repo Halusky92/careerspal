@@ -148,7 +148,7 @@ type CountedJob = {
   created_at?: string | null;
 };
 
-/** Open roles for this tier, plus roles still inside the first 24 hours when this tier cannot see them. */
+/** Open roles for this tier, plus roles still inside the first 72 hours when this tier cannot see them. */
 export function categoryAvailability(jobs: CountedJob[], tier: BoardTier, now = Date.now()) {
   const open = categoryCountsForJobs(listingsForViewer(jobs, tier, now));
   const early: Record<string, number> = {};

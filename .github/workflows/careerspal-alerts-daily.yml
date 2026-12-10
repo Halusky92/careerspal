@@ -1,7 +1,7 @@
 name: CareersPal - Daily alerts
 
 # 03:30 Europe/Bratislava. Premium also goes out at the end of each nightly search.
-# Account and guest alerts go out Tuesday and Friday, after a role is public.
+# A free account email goes out on Tuesday, after a role is public. No email without an account.
 # Wall clock: Vercel Schedules → /api/cron/dispatch-github/alerts. Rollback: nextjs/docs/SCHEDULE_ROLLBACK.md
 # Required GitHub Action secrets:
 #   CAREERSPAL_ALERTS_URL = https://www.careerspal.com/api/alerts/daily

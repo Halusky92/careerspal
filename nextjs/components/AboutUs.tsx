@@ -40,15 +40,15 @@ const AboutUs: React.FC = () => {
             The email uses the category, salary floor, and tools you choose.
           </p>
           <ul className="mt-3 space-y-2.5 text-[15px] text-slate-700 leading-relaxed">
-            <li>No account is required. That email goes out Tuesday and Friday, after a role is public.</li>
-            <li>A free account saves one of those searches and uses the same Tuesday and Friday email.</li>
+            <li>An account is required. A free account gets one email a week, on Tuesday, after a role is public.</li>
+            <li>That email uses the one search the account saves.</li>
             <li>
-              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, lets you save more than one, and includes roles in their first 24 hours.
+              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, lets you save more than one, and includes roles in their first 72 hours.
             </li>
           </ul>
           <PremiumPlanChoices from="about" layout="priced" className="mt-4 max-w-md" />
           <p className="mt-3 text-[15px] text-slate-700 leading-relaxed">
-            A new role stays with Premium for 24 hours, then its page is public.
+            A new role stays with Premium for 72 hours, then its page is public.
           </p>
         </section>
 

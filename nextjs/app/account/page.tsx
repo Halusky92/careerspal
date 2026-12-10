@@ -402,18 +402,22 @@ const AccountPageInner = () => {
           accessToken,
         );
       }
-      const subRes = await fetch("/api/alerts/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          categories: parseAlertQuery(alertQuery),
-          minSalary: alertMinSalary,
-          region: alertRegion,
-          workMode: alertWorkMode,
-          tools: alertTools,
-        }),
-      });
+      const subRes = await authFetch(
+        "/api/alerts/subscribe",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            categories: parseAlertQuery(alertQuery),
+            minSalary: alertMinSalary,
+            region: alertRegion,
+            workMode: alertWorkMode,
+            tools: alertTools,
+          }),
+        },
+        accessToken,
+      );
       const subData = (await subRes.json()) as { subscriber?: SubscriberRow; error?: string; pendingConfirm?: boolean };
       if (!subRes.ok) {
         setAlertMsg(subData.error || "Unable to save alert.");
@@ -430,8 +434,8 @@ const AccountPageInner = () => {
         subData.pendingConfirm
           ? "Check your email. Click the confirm link before we send roles."
           : seesPremium(user)
-            ? "Alert saved. It goes out after each search, including roles from the first 24 hours."
-            : "Alert saved. Tuesday and Friday, after a role is on the public board.",
+            ? "Alert saved. It goes out after each search, including roles from the first 72 hours."
+            : "Alert saved. Once a week, on Tuesday, after a role is on the public board.",
       );
     } finally {
       setAlertBusy(false);
@@ -608,8 +612,8 @@ const AccountPageInner = () => {
                     <p className="mt-1 text-base font-semibold text-slate-950">Stay one step ahead.</p>
                     <p className="mt-1 text-sm text-slate-600">
                       {premium
-                        ? "New roles are on your board for the first 24 hours, and a match goes to your email after each search."
-                        : "New roles for the first 24 hours, and an email after each search when a role matches your preferences."}
+                        ? "New roles are on your board for the first 72 hours, and a match goes to your email after each search."
+                        : "New roles for the first 72 hours, and an email after each search when a role matches your preferences."}
                     </p>
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
                       {["24 hour early access", "Email after each search", "More than one saved search"].map((item) => (
@@ -834,8 +838,8 @@ const AccountPageInner = () => {
                         </span>
                         <span>
                           {seesPremium(user)
-                            ? "An email after each search, including the first 24 hours."
-                            : "Tuesday and Friday, after a role is public."}
+                            ? "An email after each search, including the first 72 hours."
+                            : "Once a week, on Tuesday, after a role is public."}
                         </span>
                       </li>
                       <li className="flex items-start gap-2">
@@ -1000,7 +1004,7 @@ const AccountPageInner = () => {
                         ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                         : user?.subscriptionStatus
                         ? `Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}. It renews at ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} each month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} each year, whichever price is on that subscription, until you cancel. Canceling keeps Premium until the end of the paid period.`
-                        : `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and renews until you cancel. The email goes out after each search, uses the same category, salary floor, and stored tools, and includes roles from the first 24 hours. Canceling keeps it until the end of the paid period.`}
+                        : `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and renews until you cancel. The email goes out after each search, uses the same category, salary floor, and stored tools, and includes roles from the first 72 hours. Canceling keeps it until the end of the paid period.`}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {!seesPremium(user) ? (

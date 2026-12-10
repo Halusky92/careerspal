@@ -19,6 +19,15 @@ test("a role published today is premium-only and a current card date stays prior
   assert.equal(listingsForViewer([stale], "paid", now).length, 1);
 });
 
+test("a role listed from 11 December 2026 stays on Premium for 72 hours", () => {
+  const job = { publishedAt: "2026-12-11T00:30:00+01:00" };
+  assert.equal(isEarlyAccessListing(job, Date.parse("2026-12-13T12:00:00+01:00")), true);
+  assert.equal(isEarlyAccessListing(job, Date.parse("2026-12-14T01:00:00+01:00")), false);
+  assert.equal(isNewListing(job, Date.parse("2026-12-14T12:00:00+01:00")), true);
+  const legacy = { publishedAt: "2026-12-10T12:00:00+01:00" };
+  assert.equal(isEarlyAccessListing(legacy, Date.parse("2026-12-11T18:00:00+01:00")), false);
+});
+
 test("after 24 hours the role is public and still marked new", () => {
   const job = { publishedAt: "2026-11-15T10:00:00.000Z" };
   assert.equal(isEarlyAccessListing(job, now), false);

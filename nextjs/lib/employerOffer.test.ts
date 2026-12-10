@@ -57,23 +57,23 @@ test("employer pages do not promise a 24 hour Premium window or an Elite plan", 
   const page = read("../app/post-a-job/page.tsx");
 
   for (const source of [hire, pricing, post]) {
-    assert.equal(source.includes("24 hours"), false);
+    assert.equal(source.includes("72 hours"), false);
     assert.equal(source.includes("Premium for"), false);
   }
   assert.equal(hire.includes("On the public board after review."), true);
   assert.equal(pricing.includes("Post → review → the public board."), true);
-  assert.equal(post.includes("For the first 24 hours the live card is gold"), false);
+  assert.equal(post.includes("For the first 72 hours the live card is gold"), false);
   assert.equal(post.includes("This is the card on the public board for all 30 days."), true);
   assert.equal(post.includes("Elite stays above"), false);
   assert.equal(post.includes("PLAN_PRICES.elite"), false);
   assert.equal(post.includes('type: "Elite Managed"'), false);
-  assert.equal(terms.includes("A new listing is on Premium for 24 hours"), false);
-  assert.equal(terms.includes("then Premium for 24 hours, then the public board"), false);
+  assert.equal(terms.includes("A new listing is on Premium for 72 hours"), false);
+  assert.equal(terms.includes("then Premium for 72 hours, then the public board"), false);
   assert.equal(terms.includes("After review, the listing is on the public board and available to Google."), true);
-  assert.equal(terms.includes("Those roles join the public board after 24 hours."), true);
+  assert.equal(terms.includes("Those roles join the public board after 72 hours."), true);
   assert.equal(about.includes("After review it is on the public board."), true);
-  assert.equal(about.includes("A new role stays with Premium for 24 hours, then its page is public."), true);
-  assert.equal(email.includes("It is on Premium for the first 24 hours"), false);
+  assert.equal(about.includes("A new role stays with Premium for 72 hours, then its page is public."), true);
+  assert.equal(email.includes("It is on Premium for the first 72 hours"), false);
   assert.equal(email.includes("It is on the public board."), true);
   assert.equal(page.includes("employerStandardPrice"), true);
   assert.equal(page.includes('"Elite Managed"'), true);

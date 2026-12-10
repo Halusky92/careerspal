@@ -7,7 +7,7 @@ export type AlertAudience = "guest" | "account" | "premium";
 
 export function emailAlertCadence(audience: AlertAudience) {
   if (audience === "premium") return null;
-  return "Tuesday and Friday, after a role is public.";
+  return "Once a week, on Tuesday, after a role is public.";
 }
 
 function MailIcon() {
