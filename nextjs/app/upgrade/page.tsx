@@ -1,11 +1,14 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useSupabaseAuth } from "../../components/Providers";
-import { authFetch } from "../../lib/authFetch";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
+import UpgradeManageLink from "../../components/UpgradeManageLink";
+import {
+  BOARD_PREMIUM_PRICE,
+  BOARD_PREMIUM_YEARLY_PRICE,
+  formatPremiumUsd,
+  premiumCheckoutOpen,
+  resolvePremiumStripeKey,
+} from "../../lib/boardAccess";
+
+export const revalidate = 300;
 
 const EXAMPLES = [
   {
@@ -42,41 +45,8 @@ function Check() {
   );
 }
 
-function subscriberFrom(profile: { premiumUntil?: string | null; subscriptionStatus?: string | null; role?: string | null } | null) {
-  if (!profile || profile.role === "admin") return false;
-  const status = profile.subscriptionStatus || "";
-  const until = profile.premiumUntil ? Date.parse(profile.premiumUntil) : 0;
-  return status === "active" || status === "trialing" || status === "past_due" || (Number.isFinite(until) && until > Date.now());
-}
-
 export default function UpgradePage() {
-  const router = useRouter();
-  const { accessToken, profile, loading } = useSupabaseAuth();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const subscriber = subscriberFrom(profile);
-
-  const openPortal = async () => {
-    if (!accessToken) {
-      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const response = await authFetch("/api/stripe/portal", { method: "POST" }, accessToken);
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        setError(data.error || "Open billing in your account settings after the first payment.");
-        setBusy(false);
-        return;
-      }
-      window.location.href = data.url;
-    } catch {
-      setError("Billing portal is not available.");
-      setBusy(false);
-    }
-  };
+  const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
@@ -88,14 +58,9 @@ export default function UpgradePage() {
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
           New roles for the first 72 hours, and an email after each search when a role matches your saved search.
         </p>
-        <PremiumPlanChoices from="upgrade" layout="cards" className="mx-auto mt-6 max-w-lg text-left" />
+        <PremiumPlanChoices from="upgrade" layout="cards" checkoutOpen={checkoutOpen} className="mx-auto mt-6 max-w-lg text-left" />
         <p className="mt-3 text-xs text-slate-500">Payment via Stripe · Cancel anytime</p>
-        {subscriber ? (
-          <button type="button" disabled={busy || loading} onClick={() => void openPortal()} className="mt-2 text-sm font-medium text-teal-700 disabled:opacity-50">
-            Manage subscription
-          </button>
-        ) : null}
-        {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
+        <UpgradeManageLink />
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -157,7 +122,7 @@ export default function UpgradePage() {
             ))}
           </tbody>
         </table>
-        <PremiumPlanChoices from="upgrade_table" layout="cards" className="mt-5" />
+        <PremiumPlanChoices from="upgrade_table" layout="cards" checkoutOpen={checkoutOpen} className="mt-5" />
       </div>
 
       <p className="mt-8 text-center text-xs leading-5 text-slate-500">

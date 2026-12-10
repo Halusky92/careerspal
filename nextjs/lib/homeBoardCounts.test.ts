@@ -154,6 +154,14 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const upgrade = fs.readFileSync(new URL("../app/upgrade/page.tsx", import.meta.url), "utf8");
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /"Email alerts", "Tuesday", "After each search"/);
+  assert.match(upgrade, /export const revalidate = 300/);
+  assert.equal(upgrade.includes("use client"), false);
+  assert.equal(upgrade.includes("viewerTier"), false);
+  assert.match(upgrade, /checkoutOpen=\{checkoutOpen\}/);
+
+  const choices = fs.readFileSync(new URL("../components/PremiumPlanChoices.tsx", import.meta.url), "utf8");
+  assert.match(choices, /const disabled = busy !== null \|\| open === false/);
+  assert.equal(choices.includes("loading || open"), false);
 
   const account = fs.readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   assert.equal(account.includes("24 hour early access"), false);
