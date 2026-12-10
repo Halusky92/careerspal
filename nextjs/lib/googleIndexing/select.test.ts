@@ -48,6 +48,9 @@ test("a role listed from 11 December is indexed only after 72 hours", () => {
   assert.deepEqual(descriptionIdsForRun([job], new Map(), at25h, 10), []);
   assert.equal(leftEarlyAccessWindow(job, at72h), true);
   assert.deepEqual(descriptionIdsForRun([job], new Map(), at72h, 10), ["after-cutoff"]);
+  const duringNewLabel = listed + 80 * 60 * 60 * 1000;
+  assert.equal(leftEarlyAccessWindow(job, duringNewLabel), false);
+  assert.deepEqual(descriptionIdsForRun([job], new Map(), duringNewLabel, 10), ["after-cutoff"]);
 });
 
 test("descriptions are skipped for early roles and fresh digests", () => {

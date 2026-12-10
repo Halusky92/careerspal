@@ -13,8 +13,11 @@ export const PRIORITY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 /** The New mark covers the older one-day Premium window and the next two public days. */
 export const NEW_BADGE_MS = 3 * 24 * 60 * 60 * 1000;
 
-/** After the 72-hour window, New still shows for the next two public days. */
-const NEW_BADGE_AFTER_72H_MS = 5 * 24 * 60 * 60 * 1000;
+/** After the 72-hour Premium window, New shows for 24 hours, through hour 96 from publish. */
+const NEW_BADGE_AFTER_72H_MS = 96 * 60 * 60 * 1000;
+
+/** Employer listings are public immediately and keep the previous New length. */
+const EMPLOYER_NEW_BADGE_MS = 5 * 24 * 60 * 60 * 1000;
 
 type Stamp = {
   timestamp?: number | null;
@@ -54,10 +57,18 @@ export function earlyAccessMs(job: Stamp): number {
   return EARLY_ACCESS_MS;
 }
 
+/** Sourced roles listed from 11 December 2026 measure New from publish, not the source date. */
+function usesPublishNewWindow(job: Stamp): boolean {
+  if ((job.origin || "") === "employer") return false;
+  const listed = listedAtMs(job);
+  return listed != null && listed >= PREMIUM_72H_FROM_MS;
+}
+
 function newBadgeMs(job: Stamp): number {
+  if (usesPublishNewWindow(job)) return NEW_BADGE_AFTER_72H_MS;
   const seen = listedAtMs(job);
   if (seen != null && seen < PREMIUM_72H_FROM_MS) return NEW_BADGE_MS;
-  return NEW_BADGE_AFTER_72H_MS;
+  return EMPLOYER_NEW_BADGE_MS;
 }
 
 export function isEarlyAccessListing(job: Stamp, now = Date.now()): boolean {
@@ -67,7 +78,7 @@ export function isEarlyAccessListing(job: Stamp, now = Date.now()): boolean {
   return now - seen < earlyAccessMs(job);
 }
 
-/** The date printed on the card. New and Most relevant follow it, not the later moment the role was added here. */
+/** The date printed on the card. Most relevant follows it. New follows it too, except on the 72-hour window, which uses publish time. */
 export function shownPostedAtMs(job: Stamp): number | null {
   return instantMs(job.timestamp) ?? listedAtMs(job);
 }
@@ -105,7 +116,7 @@ export function relevanceLead(a: Stamp, b: Stamp, now = Date.now()): number | nu
 }
 
 export function isNewListing(job: Stamp, now = Date.now()): boolean {
-  const seen = shownPostedAtMs(job);
+  const seen = usesPublishNewWindow(job) ? listedAtMs(job) : shownPostedAtMs(job);
   if (seen == null) return false;
   return now - seen < newBadgeMs(job);
 }
