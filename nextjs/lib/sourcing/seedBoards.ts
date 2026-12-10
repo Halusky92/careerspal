@@ -633,6 +633,13 @@ export const SOURCING_SEED_BOARDS = [
     website: null,
   },
   {
+    displayName: "Vatica Health",
+    sourceType: "workable" as const,
+    atsIdentifier: "vatica-health",
+    baseUrl: "https://apply.workable.com/vatica-health",
+    website: null,
+  },
+  {
     displayName: "Gainsight",
     sourceType: "ashby" as const,
     atsIdentifier: "gainsight",
