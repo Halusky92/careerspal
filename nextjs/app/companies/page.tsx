@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import EmailAlertBar from "../../components/EmailAlertBar";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import { loadCompaniesForTier } from "../../lib/companiesBoard";
-import { viewerTier } from "../../lib/viewerTier";
 import CompaniesClient from "./CompaniesClient";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
-const tierForRequest = cache(viewerTier);
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getBaseUrl();
@@ -25,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 function CountFallback() {
   return <div className="mt-0.5 h-4 w-24 rounded bg-slate-200/70" aria-hidden="true" />;
@@ -47,7 +45,7 @@ function ListFallback() {
 async function CompaniesCount() {
   let count = 0;
   try {
-    count = (await loadCompaniesForTier(await tierForRequest())).length;
+    count = (await loadCompaniesForTier("guest")).length;
   } catch {
     count = 0;
   }
@@ -61,7 +59,7 @@ async function CompaniesCount() {
 async function CompaniesResults() {
   let companies: Awaited<ReturnType<typeof loadCompaniesForTier>> = [];
   try {
-    companies = await loadCompaniesForTier(await tierForRequest());
+    companies = await loadCompaniesForTier("guest");
   } catch {
     companies = [];
   }

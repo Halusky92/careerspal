@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ApplyClickLink } from "./JobAnalytics";
 import { applyLinkReady } from "../lib/applyGate";
@@ -38,6 +38,14 @@ export default function CategoryRoleList({
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState(initialPlace);
   const [work, setWork] = useState(initialWork);
+
+  useLayoutEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextPlace = params.get("place") || "";
+    const nextWork = params.get("work") || "";
+    if ((PLACES as readonly string[]).includes(nextPlace)) setPlace(nextPlace);
+    if ((WORKS as readonly string[]).includes(nextWork)) setWork(nextWork);
+  }, []);
   const needle = query.trim().toLowerCase();
 
   const visible = useMemo(

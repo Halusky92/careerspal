@@ -4,7 +4,7 @@ import SalaryRoleView from "../../../components/SalaryRoleView";
 import { salaryRoleForBoard } from "../../../lib/salaryBoardCache";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 type PageProps = { params: Promise<{ slug: string }> };
 

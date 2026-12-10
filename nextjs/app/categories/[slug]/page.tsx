@@ -8,7 +8,6 @@ import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { publicPostedLabel } from "../../../lib/formatPosted";
 import { listingsForViewer } from "../../../lib/listingWindow";
-import { viewerTier } from "../../../lib/viewerTier";
 import CategoryMark from "../../../components/CategoryMark";
 import CategoryRoleList from "../../../components/CategoryRoleList";
 import { companyLocationGroup } from "../../../lib/companyRoleFilters";
@@ -16,10 +15,7 @@ import { cardPlaceLabel, shownWorkMode } from "../../../lib/workMode";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
-
-const oneParam = (value: string | string[] | undefined) => (typeof value === "string" ? value.trim() : "");
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
@@ -56,20 +52,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
-export default async function CategoryPage({ params, searchParams }: PageProps) {
+export default async function CategoryPage({ params }: PageProps) {
   const { slug } = await params;
-  const query = (await searchParams) || {};
   const result = await fetchPublishedJobsForHub(slug);
   if (!result) notFound();
 
   const { hubLabel, intro, jobs: loadedJobs, preference } = result;
-  const jobs = listingsForViewer(withoutHiddenStatuses(loadedJobs), await viewerTier());
-  const placeRaw = oneParam(query.place);
-  const workRaw = oneParam(query.work);
-  const place = placeRaw === "United States" || placeRaw === "Europe" || placeRaw === "Worldwide" || placeRaw === "Other locations" ? placeRaw : "";
-  const work = workRaw === "Remote" || workRaw === "Hybrid" ? workRaw : "";
+  const jobs = listingsForViewer(withoutHiddenStatuses(loadedJobs), "guest");
   const hub = getCategoryHub(slug)!;
   const countNote = `${jobs.length} ${jobs.length === 1 ? "role" : "roles"} you can open. ${intro}`;
   const roles = jobs.map((job) => {
@@ -123,7 +114,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           </div>
 
           {jobs.length > 0 ? (
-            <CategoryRoleList roles={roles} idleNote={countNote} initialPlace={place} initialWork={work} />
+            <CategoryRoleList roles={roles} idleNote={countNote} />
           ) : (
             <div className="px-4 py-4 sm:px-5">
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">

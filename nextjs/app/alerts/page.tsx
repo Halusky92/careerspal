@@ -1,15 +1,8 @@
 import type { Metadata } from "next";
 import AlertsClient from "./AlertsClient";
-import { getPublicSubscriberCount } from "../../lib/countAlertSubscribers";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 
-type PageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
-
 const getBaseUrl = () => getCanonicalSiteUrl();
-
-const getParam = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getBaseUrl();
@@ -27,11 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function AlertsPage({ searchParams }: PageProps) {
-  const resolved = (await searchParams) || {};
-  const initialCategory = getParam(resolved.category) || getParam(resolved.query) || null;
-  const subscriberCount = await getPublicSubscriberCount();
+export const revalidate = 300;
 
+export default function AlertsPage() {
   return (
     <div className="bg-[#f4f6f8]">
       <section className="bg-[#2A2344] px-4 pb-20 pt-12 text-center text-white sm:pt-16">
@@ -42,7 +33,7 @@ export default async function AlertsPage({ searchParams }: PageProps) {
         </p>
       </section>
       <div className="mx-auto -mt-12 max-w-lg px-4 pb-16">
-        <AlertsClient initialCategory={initialCategory} subscriberCount={subscriberCount} />
+        <AlertsClient />
       </div>
     </div>
   );

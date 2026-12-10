@@ -116,6 +116,22 @@ test("a stale snapshot loads the catalog once and keeps the new totals", async (
   assert.equal(parseHomeCountSnapshot(result.snapshot)?.stamps.length, 3);
 });
 
+test("alerts, salaries, categories, and companies use the same cached public page", () => {
+  for (const file of [
+    "../app/alerts/page.tsx",
+    "../app/salary-insights/page.tsx",
+    "../app/salary-insights/[slug]/page.tsx",
+    "../app/categories/page.tsx",
+    "../app/categories/[slug]/page.tsx",
+    "../app/companies/page.tsx",
+  ]) {
+    const source = fs.readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /export const revalidate = 300/);
+    assert.equal(source.includes("force-dynamic"), false);
+    assert.equal(source.includes("viewerTier"), false);
+  }
+});
+
 test("the homepage reads the count snapshot and leaves the early-access reminder off Premium", () => {
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   assert.equal(page.includes("getBoardCatalog"), false);
