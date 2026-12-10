@@ -4,6 +4,7 @@ import { discoveryMarketBlockers } from "./discoveryPublishGate";
 import { assessBoardFetchHealth, boardHealthReason, planBoardClosures, type BoardListing } from "../boardHealth";
 import { isSourcedJobOrigin } from "../origin";
 import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHealth";
+import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 
 /** Statuses a nightly ATS refresh may publish again. pending_review and rejected stay put. */
 export const SOURCED_REOPEN_STATUSES = ["closed", "archived", "paused"] as const;
@@ -158,6 +159,8 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
   const skipped = listings.filter((listing) => listing.paidEmployer).length;
 
   const now = new Date().toISOString();
+  const removedUrls: string[] = [];
+  const titleByJobId = new Map(rows.map((row) => [row.published_job_id, row.title || ""]));
   let closed = 0;
   let reopened = 0;
   let held = 0;
@@ -191,6 +194,7 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
       } else if (closedUpdate.error) {
         throw new Error(closedUpdate.error.message);
       }
+      removedUrls.push(jobRemovalUrl({ id: action.jobId, title: titleByJobId.get(action.jobId) }));
       await sb
         .from("sourcing_sourced_job_candidates")
         .update({
@@ -260,6 +264,7 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
     seen += 1;
   }
 
+  if (removedUrls.length > 0) await notifyIndexNow(removedUrls);
   return { breaker: null, closed, reopened, held, missed, seen, skipped };
 }
 
