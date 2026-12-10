@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   canonicalJobUrl,
+  isIndexableJobPageUrl,
   GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA,
   GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING,
   googleIndexingLiveEnabled,
@@ -186,19 +187,18 @@ test("a changed listing waits behind listings that were never sent", () => {
   assert.equal(plan.skippedUnchanged, 0);
 });
 
-test("the default daily cap is 20 and stays within the documented Google quota", () => {
-  assert.equal(GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA, 20);
+test("the default daily cap is Google's 200 URL limit", () => {
+  assert.equal(GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA, 200);
   assert.equal(GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING, 200);
-  assert.equal(GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA <= GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING, true);
-  assert.equal(resolveIndexingDailyQuota(undefined), 20);
-  assert.equal(resolveIndexingDailyQuota(""), 20);
+  assert.equal(resolveIndexingDailyQuota(undefined), 200);
+  assert.equal(resolveIndexingDailyQuota(""), 200);
   assert.equal(resolveIndexingDailyQuota("5"), 5);
   assert.equal(resolveIndexingDailyQuota("20"), 20);
   assert.equal(resolveIndexingDailyQuota("500"), 200);
-  const jobs = Array.from({ length: 30 }, (_item, index) => job({
-    id: `job-${String(index).padStart(2, "0")}`,
+  const jobs = Array.from({ length: 250 }, (_item, index) => job({
+    id: `job-${String(index).padStart(3, "0")}`,
     title: `Role ${index}`,
-    publishedAt: new Date(Date.parse("2026-11-01T00:00:00.000Z") + index * 24 * 60 * 60 * 1000).toISOString(),
+    publishedAt: new Date(Date.parse("2026-11-01T00:00:00.000Z") + index * 60 * 60 * 1000).toISOString(),
   }));
   const plan = planIndexNotifications({
     jobs,
@@ -207,13 +207,36 @@ test("the default daily cap is 20 and stays within the documented Google quota",
     history: [],
     historyReadOk: true,
     sentToday: 0,
-    perRunCap: 40,
+    perRunCap: 200,
   });
-  assert.equal(plan.dailyQuota, 20);
-  assert.equal(plan.batchUpdated, 20);
-  assert.equal(plan.remainingQuota, 20);
-  assert.equal(plan.updated[0]?.jobId, "job-29");
-  assert.equal(plan.updated[19]?.jobId, "job-10");
+  assert.equal(plan.dailyQuota, 200);
+  assert.equal(plan.batchUpdated, 200);
+  assert.equal(plan.deferred, 50);
+  assert.equal(plan.updated[0]?.jobId, "job-249");
+  assert.equal(plan.updated[199]?.jobId, "job-050");
+});
+
+test("only a public job page is queued for Google", () => {
+  const plan = planIndexNotifications({
+    jobs: [
+      job({ id: "public", title: "Public role", visibility: "job_posting" }),
+      job({ id: "premium", title: "Still premium", visibility: "noindex" }),
+      job({ id: "plain", title: "No posting", visibility: "public_without_posting" }),
+      job({ id: "removed", title: "Removed", visibility: "gone" }),
+    ],
+    jobsReadOk: true,
+    scanComplete: true,
+    history: [],
+    historyReadOk: true,
+    sentToday: 0,
+  });
+  assert.deepEqual(plan.updated.map((item) => item.jobId), ["public"]);
+  const url = plan.updated[0]?.url || "";
+  assert.equal(isIndexableJobPageUrl(url), true);
+  assert.equal(url.startsWith("https://www.careerspal.com/jobs/"), true);
+  assert.equal(isIndexableJobPageUrl("https://www.careerspal.com/"), false);
+  assert.equal(isIndexableJobPageUrl("https://www.careerspal.com/jobs"), false);
+  assert.equal(isIndexableJobPageUrl("https://www.careerspal.com/jobs/"), false);
 });
 
 test("a daily run does not queue URL_DELETED", () => {
@@ -426,11 +449,21 @@ test("the daily indexing schedule is a separate URL_UPDATED post", () => {
   const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as {
     schedules: Record<string, { schedule: string; timezone: string; path: string; requestMethod: string }>;
   };
-  const schedule = config.schedules["google-indexing-0415"];
-  assert.equal(schedule.schedule, "15 4 * * *");
-  assert.equal(schedule.timezone, "Europe/Bratislava");
-  assert.equal(schedule.requestMethod, "POST");
-  assert.equal(schedule.path, "/api/cron/google-indexing?live=1&daily=1");
+  const path = "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200";
+  const expected = [
+    ["google-indexing-0415", "15 4 * * *"],
+    ["google-indexing-0515", "15 5 * * *"],
+    ["google-indexing-0615", "15 6 * * *"],
+    ["google-indexing-0715", "15 7 * * *"],
+    ["google-indexing-0815", "15 8 * * *"],
+  ] as const;
+  for (const [name, cron] of expected) {
+    const schedule = config.schedules[name];
+    assert.equal(schedule.schedule, cron);
+    assert.equal(schedule.timezone, "Europe/Bratislava");
+    assert.equal(schedule.requestMethod, "POST");
+    assert.equal(schedule.path, path);
+  }
   const workflow = readFileSync(new URL("../../../.github/workflows/careerspal-greenhouse-daily.yml", import.meta.url), "utf8");
   assert.equal(workflow.includes("google-indexing-0415"), false);
   assert.equal(workflow.includes("live=1"), false);

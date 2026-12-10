@@ -153,21 +153,24 @@ export async function prepareIndexing(input: { now: Date; descriptionCap: number
   const ids = needed.slice(0, input.descriptionCap);
   const descriptions = new Map<string, string>();
   if (ids.length && supabaseAdmin) {
-    const page = await supabaseAdmin.from("jobs").select("id,description").in("id", ids);
-    if (page.error) {
-      return {
-        jobs: null,
-        jobsReadOk: false,
-        scanComplete: false,
-        history: null,
-        historyReadOk: false,
-        quotaUsed: 0,
-        historyReason: "jobs_unreadable",
-        descriptionsRead: 0,
-        digestAvailable: digest.available,
-      };
+    for (let offset = 0; offset < ids.length; offset += 80) {
+      const chunk = ids.slice(offset, offset + 80);
+      const page = await supabaseAdmin.from("jobs").select("id,description").in("id", chunk);
+      if (page.error) {
+        return {
+          jobs: null,
+          jobsReadOk: false,
+          scanComplete: false,
+          history: null,
+          historyReadOk: false,
+          quotaUsed: 0,
+          historyReason: "jobs_unreadable",
+          descriptionsRead: 0,
+          digestAvailable: digest.available,
+        };
+      }
+      for (const row of page.data || []) descriptions.set(row.id, row.description || "");
     }
-    for (const row of page.data || []) descriptions.set(row.id, row.description || "");
   }
   const jobs: IndexJobSnapshot[] = [];
   const digestWrites: Array<Record<string, unknown>> = [];

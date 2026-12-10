@@ -39,6 +39,8 @@ test("a manual batch cannot exceed 5 until live sending is on", () => {
   assert.equal(batchCap({ live: false, requested: 20 }), 5);
   assert.equal(batchCap({ live: false, requested: 2 }), 2);
   assert.equal(batchCap({ live: true, requested: 20 }), 20);
-  assert.equal(batchCap({ live: true, requested: 80 }), 40);
+  assert.equal(batchCap({ live: true, requested: 80 }), 80);
+  assert.equal(batchCap({ live: true, requested: 250 }), 200);
   assert.equal(descriptionReadCap(5), 20);
+  assert.equal(descriptionReadCap(200), 200);
 });

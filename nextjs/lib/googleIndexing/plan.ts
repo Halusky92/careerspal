@@ -6,9 +6,9 @@ import { compareIndexQueue } from "./select";
 
 /** Documented Indexing API default: DefaultPublishRequestsPerDayPerProject is 200. */
 export const GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING = 200;
-/** Intended daily cap when GOOGLE_INDEXING_DAILY_QUOTA is unset. Production env overrides this. */
-export const GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA = 20;
-export const GOOGLE_INDEXING_PER_RUN_CAP = 40;
+/** Daily cap when GOOGLE_INDEXING_DAILY_QUOTA is unset. The live schedule also passes dailyQuota=200. */
+export const GOOGLE_INDEXING_DEFAULT_DAILY_QUOTA = GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING;
+export const GOOGLE_INDEXING_PER_RUN_CAP = GOOGLE_INDEXING_PUBLISH_QUOTA_CEILING;
 
 export function resolveIndexingDailyQuota(raw: string | null | undefined): number {
   const parsed = Number(String(raw ?? "").trim());
@@ -106,6 +106,14 @@ export function indexVisibility(input: {
 
 export function canonicalJobUrl(job: Pick<IndexJobSnapshot, "id" | "title">): string {
   return `${CANONICAL_ORIGIN}/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
+}
+
+/** A single public role page. The homepage and the /jobs board never qualify. */
+export function isIndexableJobPageUrl(url: string): boolean {
+  const prefix = `${CANONICAL_ORIGIN}/jobs/`;
+  if (!url.startsWith(prefix)) return false;
+  const slug = url.slice(prefix.length);
+  return slug.length > 0 && !slug.includes("/");
 }
 
 export function descriptionSha(description: string): string {
@@ -220,6 +228,7 @@ export function planIndexNotifications(input: {
   for (const job of queuedJobs) {
     if (job.visibility !== "job_posting") continue;
     const url = canonicalJobUrl(job);
+    if (!isIndexableJobPageUrl(url)) continue;
     const fingerprint = indexFingerprint(job);
     const prev = latest.get(url);
     if (prev?.type === "URL_UPDATED" && prev.fingerprint === fingerprint) {

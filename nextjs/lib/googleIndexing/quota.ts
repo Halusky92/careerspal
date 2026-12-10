@@ -1,5 +1,6 @@
 export const GOOGLE_INDEXING_TEST_BATCH = 5;
-export const DESCRIPTION_READ_CAP = 40;
+/** One live run may read a full Google daily batch. PostgREST calls are chunked below this. */
+export const DESCRIPTION_READ_CAP = 200;
 
 export function pacificDayStart(now: Date): Date {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -40,7 +41,7 @@ export function quotaAttempts(
 export function batchCap(input: { live: boolean; requested?: number | null }): number {
   const requested = input.requested && input.requested > 0 ? Math.floor(input.requested) : GOOGLE_INDEXING_TEST_BATCH;
   if (!input.live) return Math.min(GOOGLE_INDEXING_TEST_BATCH, requested);
-  return Math.min(40, requested);
+  return Math.min(200, requested);
 }
 
 export function descriptionReadCap(batch: number): number {

@@ -82,7 +82,7 @@ async function runIndexing(request: Request, approved: ApprovalItem[] | null, da
         canAttempt,
         noteAttempt,
       });
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       return result;
     },
     record: (notice, result) => recordIndexNotice(notice, result),

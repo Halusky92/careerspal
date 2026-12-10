@@ -35,7 +35,31 @@
     "google-indexing-0415": {
       "schedule": "15 4 * * *",
       "timezone": "Europe/Bratislava",
-      "path": "/api/cron/google-indexing?live=1&daily=1",
+      "path": "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200",
+      "requestMethod": "POST"
+    },
+    "google-indexing-0515": {
+      "schedule": "15 5 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200",
+      "requestMethod": "POST"
+    },
+    "google-indexing-0615": {
+      "schedule": "15 6 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200",
+      "requestMethod": "POST"
+    },
+    "google-indexing-0715": {
+      "schedule": "15 7 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200",
+      "requestMethod": "POST"
+    },
+    "google-indexing-0815": {
+      "schedule": "15 8 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200",
       "requestMethod": "POST"
     }
   }
