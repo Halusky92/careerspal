@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
@@ -22,21 +22,26 @@ export default function PremiumPlanChoices({
   tone = "default",
   columns = 2,
   className = "",
+  checkoutOpen,
 }: {
   from: string;
   layout?: "cards" | "priced" | "inline";
   tone?: "default" | "inverse";
   columns?: 1 | 2;
   className?: string;
+  /** Known on the server for the Premium page, so the buttons are ready in the first HTML. */
+  checkoutOpen?: boolean;
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState<boolean | null>(null);
+  const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
+  const pending = useRef<PremiumInterval | null>(null);
   const inverse = tone === "inverse";
 
   useEffect(() => {
+    if (checkoutOpen != null) return;
     let cancelled = false;
     authFetch("/api/stripe/checkout", {}, accessToken)
       .then((response) => response.json())
@@ -49,14 +54,9 @@ export default function PremiumPlanChoices({
     return () => {
       cancelled = true;
     };
-  }, [accessToken]);
+  }, [accessToken, checkoutOpen]);
 
-  const startCheckout = async (interval: PremiumInterval) => {
-    trackFunnel("premium_click", { from });
-    if (!accessToken) {
-      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
-      return;
-    }
+  const pay = useCallback(async (interval: PremiumInterval, token: string) => {
     setBusy(interval);
     setError("");
     try {
@@ -67,7 +67,7 @@ export default function PremiumPlanChoices({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ purpose: "board_access", interval }),
         },
-        accessToken,
+        token,
       );
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {
@@ -81,9 +81,36 @@ export default function PremiumPlanChoices({
       setError("Checkout is not available.");
       setBusy(null);
     }
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const interval = pending.current;
+    if (!interval) return;
+    pending.current = null;
+    if (!accessToken) {
+      setBusy(null);
+      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
+      return;
+    }
+    void pay(interval, accessToken);
+  }, [accessToken, loading, pay, router]);
+
+  const startCheckout = (interval: PremiumInterval) => {
+    trackFunnel("premium_click", { from });
+    if (!accessToken) {
+      if (loading) {
+        pending.current = interval;
+        setBusy(interval);
+        return;
+      }
+      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
+      return;
+    }
+    void pay(interval, accessToken);
   };
 
-  const disabled = busy !== null || loading || open !== true;
+  const disabled = busy !== null || open === false;
   const grid = columns === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
   const inline = layout === "inline";
 
