@@ -616,7 +616,7 @@ const AccountPageInner = () => {
                         : "New roles for the first 72 hours, and an email after each search when a role matches your preferences."}
                     </p>
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                      {["24 hour early access", "Email after each search", "More than one saved search"].map((item) => (
+                      {["72 hour early access", "Email after each search", "More than one saved search"].map((item) => (
                         <li key={item} className="flex items-center gap-2">
                           <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white" aria-hidden>
                             <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">

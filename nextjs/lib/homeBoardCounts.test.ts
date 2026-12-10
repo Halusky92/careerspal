@@ -143,7 +143,21 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.equal(home.includes("You see a new role as soon as it is published."), false);
-  assert.match(home, /A new role is on Premium for its first 72 hours/);
+  assert.match(home, /plan === "guest" \|\| plan === "account"/);
+  assert.match(home, /PremiumFogCards/);
+
+  const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");
+  assert.match(fog, /from the first 72 hours/);
+  assert.match(fog, /href="\/upgrade"/);
+  assert.equal(fog.includes("Tue & Fri"), false);
+
+  const upgrade = fs.readFileSync(new URL("../app/upgrade/page.tsx", import.meta.url), "utf8");
+  assert.equal(upgrade.includes("Tue & Fri"), false);
+  assert.match(upgrade, /"Email alerts", "Tuesday", "After each search"/);
+
+  const account = fs.readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
+  assert.equal(account.includes("24 hour early access"), false);
+  assert.match(account, /72 hour early access/);
 
   const strip = fs.readFileSync(new URL("../components/BoardStatsStrip.tsx", import.meta.url), "utf8");
   assert.equal(strip.includes("You're seeing new roles first."), false);

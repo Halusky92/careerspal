@@ -13,8 +13,9 @@ import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { trackFunnel } from "../lib/funnelTrack";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, homeSeeAllLabel } from "../lib/boardAccess";
+import { homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
+import PremiumFogCards from "../components/PremiumFogCards";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import CatalogWindowBar from "../components/CatalogWindowBar";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
@@ -279,11 +280,6 @@ export default function HomeClient({
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
         <CatalogWindowBar visible={liveTotal} premium={premiumTotal} />
-        {plan !== "premium" ? (
-          <p className="mt-2 text-xs text-slate-600">
-            A new role is on Premium for its first 72 hours, then on this list. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
-          </p>
-        ) : null}
         <div className="mt-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
           <div className="lg:sticky lg:top-14 lg:z-30 lg:self-start">
           <CompactBoardFilters
@@ -298,6 +294,17 @@ export default function HomeClient({
           />
           </div>
           <div className="mt-4 min-w-0 lg:mt-0">
+            {plan === "guest" || plan === "account" || (plan === null && initialAccess !== "paid") ? (
+              <PremiumFogCards
+                hidden={
+                  liveTotal != null && premiumTotal != null && premiumTotal > liveTotal
+                    ? Math.floor(premiumTotal) - Math.floor(liveTotal)
+                    : null
+                }
+                from="home_fog"
+                className="mb-4"
+              />
+            ) : null}
             <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
             {jobsLoading || filterLoading ? (
               <div className="cp-job-stack mt-3">

@@ -18,6 +18,7 @@ import FeaturedBoardZone from "./FeaturedBoardZone";
 import CatalogWindowBar from "./CatalogWindowBar";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
 import BoardPremiumCard from "./BoardPremiumCard";
+import PremiumFogCards from "./PremiumFogCards";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -1592,6 +1593,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
           {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
 
           <div className="cp-job-stack mt-1.5 min-w-0 [overflow-anchor:none]">
+            {premiumCardAccess === "guest" || premiumCardAccess === "registered" || (premiumCardAccess == null && boardAccess !== "paid") ? (
+              <PremiumFogCards hidden={hiddenOnPremium > 0 ? hiddenOnPremium : null} from="jobs_fog" className="mb-2" />
+            ) : null}
 
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
@@ -1668,27 +1672,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 </div>
               );
             })}
-
-            {boardAccess !== "paid" ? (
-              <div className="mt-4 flex flex-col items-stretch justify-between gap-3 rounded-md border border-[#e4d7b0] bg-[#fff6df] px-4 py-3 sm:flex-row sm:items-center">
-                {hiddenOnPremium > 0 ? (
-                  <p className="text-sm font-semibold text-slate-900">
-                    {hiddenOnPremium.toLocaleString("en-US")} {hiddenOnPremium === 1 ? "job" : "jobs"} from the first 72 hours
-                  </p>
-                ) : null}
-                <Link
-                  href="/upgrade"
-                  onClick={() => trackFunnel("premium_click", { from: "list_end" })}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                    <rect x="5" y="11" width="14" height="9" rx="2" />
-                    <path d="M8 11V8a4 4 0 0 1 7.4-2" strokeLinecap="round" />
-                  </svg>
-                  Unlock
-                </Link>
-              </div>
-            ) : null}
 
             {(!filtersNarrow || serverFiltered) && (boardJobs.length > visibleCount || canLoadMore) && (
               <div className="pt-3 pb-2">
