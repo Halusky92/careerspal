@@ -541,6 +541,55 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/openai",
     website: "https://openai.com",
   },
+  {
+    displayName: "Transfr",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Transfr",
+    baseUrl: "https://jobs.ashbyhq.com/Transfr",
+    website: null,
+  },
+  {
+    displayName: "Whippy",
+    sourceType: "ashby" as const,
+    atsIdentifier: "whippy",
+    baseUrl: "https://jobs.ashbyhq.com/whippy",
+    website: null,
+  },
+  {
+    displayName: "Hightouch",
+    sourceType: "ashby" as const,
+    atsIdentifier: "hightouch-inc",
+    baseUrl: "https://jobs.ashbyhq.com/hightouch-inc",
+    website: "https://hightouch.com",
+  },
+  {
+    displayName: "Ramp",
+    sourceType: "ashby" as const,
+    atsIdentifier: "ramp",
+    baseUrl: "https://jobs.ashbyhq.com/ramp",
+    website: "https://ramp.com",
+  },
+  {
+    displayName: "Oscilar",
+    sourceType: "ashby" as const,
+    atsIdentifier: "oscilar",
+    baseUrl: "https://jobs.ashbyhq.com/oscilar",
+    website: "https://oscilar.com",
+  },
+  {
+    displayName: "Augurai",
+    sourceType: "ashby" as const,
+    atsIdentifier: "augurai",
+    baseUrl: "https://jobs.ashbyhq.com/augurai",
+    website: "https://augurai.net",
+  },
+  {
+    displayName: "Clay",
+    sourceType: "ashby" as const,
+    atsIdentifier: "claylabs",
+    baseUrl: "https://jobs.ashbyhq.com/claylabs",
+    website: "https://www.clay.com",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
