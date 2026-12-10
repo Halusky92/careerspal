@@ -619,6 +619,20 @@ export const SOURCING_SEED_BOARDS = [
     website: null,
   },
   {
+    displayName: "Bertelsmann",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "bertelsmann-jobs",
+    baseUrl: "https://jobs.smartrecruiters.com/bertelsmann-jobs",
+    website: null,
+  },
+  {
+    displayName: "SAP",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "sapitbusinesssysteme",
+    baseUrl: "https://jobs.smartrecruiters.com/sapitbusinesssysteme",
+    website: null,
+  },
+  {
     displayName: "Gainsight",
     sourceType: "ashby" as const,
     atsIdentifier: "gainsight",
