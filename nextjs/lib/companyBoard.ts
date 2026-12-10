@@ -238,6 +238,52 @@ function appendPlace(blob: string, next?: string | null) {
   return `${blob}\n${piece}`;
 }
 
+/** Same key the company list uses: stored slug, otherwise the slug of the name. */
+export function companyRoleKey(job: { company?: string | null; companySlug?: string | null }) {
+  const slug = (job.companySlug || "").trim();
+  if (slug && slug !== "undefined" && slug !== "null") return slug.toLowerCase();
+  const name = (job.company || "").trim();
+  if (!name) return "";
+  return createCompanySlug({ name }).toLowerCase();
+}
+
+/** Roles on the board for this company. Zero when the company cannot be identified. */
+export function countCompanyRoles(
+  jobs: Array<{ company?: string | null; companySlug?: string | null }>,
+  job: { company?: string | null; companySlug?: string | null },
+) {
+  const key = companyRoleKey(job);
+  const name = (job.company || "").trim().toLowerCase();
+  if (!key && !name) return 0;
+  return jobs.reduce((sum, item) => {
+    const sameKey = Boolean(key) && companyRoleKey(item) === key;
+    const sameName = Boolean(name) && (item.company || "").trim().toLowerCase() === name;
+    return sameKey || sameName ? sum + 1 : sum;
+  }, 0);
+}
+
+/** The companies-list count for this role. Null when that company is not on the list. */
+export function liveRolesForCompany(
+  companies: Array<{ slug: string; name: string; liveRoles: number }>,
+  job: { company?: string | null; companySlug?: string | null },
+) {
+  const key = companyRoleKey(job);
+  if (!key) return null;
+  const name = (job.company || "").trim().toLowerCase();
+  const total = companies.reduce((sum, company) => {
+    const sameSlug = company.slug.trim().toLowerCase() === key;
+    const sameName = Boolean(name) && company.name.trim().toLowerCase() === name;
+    return sameSlug || sameName ? sum + company.liveRoles : sum;
+  }, 0);
+  return total > 0 ? total : null;
+}
+
+export function formatLiveRoleCount(count: number | null | undefined) {
+  if (typeof count !== "number" || !Number.isFinite(count) || count < 1) return null;
+  const roles = Math.floor(count);
+  return `${roles.toLocaleString("en-US")} live ${roles === 1 ? "role" : "roles"}`;
+}
+
 export function addJobToCompany(
   current: BoardCompany | undefined,
   input: {

@@ -33,6 +33,8 @@ import { ApplyClickLink, JobViewTracker } from "../../../components/JobAnalytics
 import CopyPageLink from "../../../components/CopyPageLink";
 import FeaturedBadge from "../../../components/FeaturedBadge";
 import { isPaidFeaturedListing } from "../../../lib/featuredListing";
+import { formatLiveRoleCount, liveRolesForCompany } from "../../../lib/companyBoard";
+import { loadCompaniesForTier } from "../../../lib/companiesBoard";
 import PublicSubscriberNote from "../../../components/PublicSubscriberNote";
 import { getPublicSubscriberCount } from "../../../lib/countAlertSubscribers";
 import {
@@ -459,6 +461,9 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
   const companyHref = `/companies/${(companySlug && companySlug !== "undefined" && companySlug !== "null"
     ? companySlug
     : createCompanySlug({ name: job.company || "Company" })).trim()}`;
+  const companyRolesLabel = await loadCompaniesForTier(tier === "paid" ? "paid" : "guest")
+    .then((companies) => formatLiveRoleCount(liveRolesForCompany(companies, job)))
+    .catch(() => null);
 
   const stack = visiblePostingTools(job.tools, job.description || "");
   const benefits = (job.benefits || []).filter(Boolean).slice(0, 12);
@@ -548,6 +553,14 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                   >
                     {job.company}
                   </Link>
+                  {companyRolesLabel ? (
+                    <>
+                      <span className="text-slate-300">•</span>
+                      <Link href={companyHref} className="text-sm font-semibold text-slate-500 hover:text-indigo-700 hover:underline">
+                        {companyRolesLabel}
+                      </Link>
+                    </>
+                  ) : null}
                   <span className="text-slate-300">•</span>
                   <span className="text-sm sm:text-base font-black text-slate-900">{formatJobSalary(job)}</span>
                   {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : early ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
