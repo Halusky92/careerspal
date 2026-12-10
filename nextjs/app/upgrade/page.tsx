@@ -144,7 +144,7 @@ export default function UpgradePage() {
             {[
               ["Browse public jobs", "yes", "yes"],
               ["Saved searches", "1", "More than one"],
-              ["Email alerts", "Tue & Fri", "After each search"],
+              ["Email alerts", "Tuesday", "After each search"],
               ["72h early access", "no", "yes"],
               ["Monthly price", "$0", formatPremiumUsd(BOARD_PREMIUM_PRICE)],
               ["Yearly price", "$0", formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)],
