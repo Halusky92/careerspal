@@ -6,6 +6,7 @@ import {
   parseSliceMode,
   shouldReopenUnpublishedCandidate,
   sliceBudgetMs,
+  forEachBatch,
   sliceExpired,
   sourcingDayKey,
   sourcingDayStart,
@@ -143,6 +144,20 @@ test("each skipped job is counted once even when several rules fail", () => {
     { status: "skipped_duplicate" },
   ]);
   assert.deepEqual(reasons, { salary_missing: 1, onsite_only: 1, apply_dead: 1 });
+});
+
+test("detail batches stop when the slice deadline has already passed", async () => {
+  let ran = 0;
+  const stopped = await forEachBatch(["a", "b", "c", "d"], 2, 0, async () => {
+    ran += 1;
+  });
+  assert.equal(stopped.stopped, true);
+  assert.equal(ran, 0);
+  const done = await forEachBatch(["a", "b", "c"], 2, Date.now() + 60_000, async () => {
+    ran += 1;
+  });
+  assert.equal(done.stopped, false);
+  assert.equal(ran, 2);
 });
 
 test("a changed board listing reopens an unpublished candidate and leaves a live job alone", () => {

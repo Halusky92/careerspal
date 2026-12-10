@@ -11,12 +11,11 @@
  * --staging-candidates writes only to the staging project and refuses production.
  * --production-candidates is the one-shot production entry. It allows at most 30 searches
  * and 4 new sources, inserts them disabled, and does not publish jobs.
- * --production-daily is the daily entry. From 1 December 2026 it runs 26
- * ATS-specific searches. Twenty stay on the United States. Europe,
- * SmartRecruiters, and Workable are the smaller slice. The 30-search daily
- * cap stays as unused reserve. A qualifying board is refreshed in the same
- * run, so a role that already passes can publish that day. The monthly ledger
- * still stops at 900.
+ * --production-daily is the daily entry. From 1 December 2026 it runs 29
+ * ATS-specific searches. Twenty-three stay on the United States. Europe stays
+ * smaller, and SmartRecruiters and Workable get a wider slice. A qualifying
+ * board is refreshed in the same run, up to 12 companies, so a role that
+ * already passes can publish that day. The monthly ledger still stops at 900.
  */
 import fs from "fs";
 import path from "path";
@@ -32,7 +31,7 @@ import {
   seedBoardKeys,
   type PhraseState,
 } from "../lib/sourcing/discovery/jobfirst";
-import { discoveryTrialActive, planDiscoveryTrial, splitTrialQuery } from "../lib/sourcing/discovery/discoveryTrial";
+import { discoveryTrialActive, planDiscoveryTrial, SAME_DAY_PUBLISH_CAP, splitTrialQuery } from "../lib/sourcing/discovery/discoveryTrial";
 import { chooseDisplayedLogo, officialWebsiteUrl } from "../lib/companyLogoUrl";
 import { companyNameFromBoardTitle, isRawAtsSlug } from "../lib/sourcing/discovery/boardName";
 import { reviewDiscoveryLead, toPendingSourceRow, type DiscoveryFetcher, type DiscoveryReview } from "../lib/sourcing/discovery/review";
@@ -312,7 +311,7 @@ async function main() {
       const saved = await ensureSource(sb, { ...review, companyName }, companyId, (production || productionDaily) && discoveryAutoApproveEnabled());
       if (saved.created) savedSources += 1;
       if (saved.enabled && saved.created) enabledSources += 1;
-      if (productionDaily && saved.id && saved.enabled && sameDayPublishes < 8) {
+      if (productionDaily && saved.id && saved.enabled && sameDayPublishes < SAME_DAY_PUBLISH_CAP) {
         sameDayPublishes += 1;
         publishedJobs += await publishSourceNow(saved.id);
       }

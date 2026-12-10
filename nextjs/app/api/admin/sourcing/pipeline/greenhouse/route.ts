@@ -72,8 +72,8 @@ export async function GET(request: Request) {
       timeBudgetMs: Math.min(sliceBudgetMs(mode), 45_000),
       includeSalaryEnrichment: mode === "salary",
       includeLogoBackfill: false,
-      limitRaw: mode === "full" ? undefined : 25,
-      limitCandidates: mode === "full" ? undefined : 40,
+      limitRaw: mode === "full" ? undefined : 80,
+      limitCandidates: mode === "full" ? undefined : 80,
     });
     return NextResponse.json({ ok: true, mode, done: summary.done, summary });
   } catch (e) {

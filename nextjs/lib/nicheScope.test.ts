@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isOnNicheJob } from "./nicheScope";
+import { isOnNicheJob, titleNeedsBoardDetail } from "./nicheScope";
+
+test("board detail is fetched for niche titles and skipped for the rest", () => {
+  assert.equal(titleNeedsBoardDetail("Revenue Operations Manager"), true);
+  assert.equal(titleNeedsBoardDetail("  "), true);
+  assert.equal(titleNeedsBoardDetail(null), true);
+  assert.equal(titleNeedsBoardDetail("Software Engineer"), false);
+});
 
 test("marketing operations and campaign delivery on that team stay in the niche", () => {
   assert.equal(isOnNicheJob({ title: "Senior Marketing Operations Specialist" }), true);

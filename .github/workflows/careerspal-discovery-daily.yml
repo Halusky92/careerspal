@@ -1,7 +1,7 @@
 name: CareersPal - Discovery daily
 
 # 03:00 Europe/Bratislava, after the 02:30 board refresh. At most 30 basic searches per day.
-# The daily plan is 26 searches. Twenty stay on the United States. Europe, SmartRecruiters, and Workable are smaller.
+# The daily plan is 29 searches. Twenty-three stay on the United States. Europe stays smaller. SmartRecruiters and Workable are wider.
 # Each search reviews every new Greenhouse, Ashby, Lever, SmartRecruiters, or Workable board in its results.
 # A qualifying board is refreshed in this run so a role that already passes can publish the same day.
 # The ledger stops the run at 900 for the month. A phrase is not repeated in the same run.

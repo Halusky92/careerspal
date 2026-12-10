@@ -35,8 +35,10 @@ export type SmartRecruitersPosting = {
 
 type ListResponse = {
   totalFound?: number;
-  content?: Array<{ id?: string }>;
+  content?: Array<{ id?: string; name?: string | null }>;
 };
+
+export type SmartRecruitersListItem = { id: string; name: string | null };
 
 const RESERVED_TOKENS = new Set(["external-referrals", "oneclick-ui", "v1"]);
 
@@ -63,7 +65,7 @@ export function inferSmartRecruitersBoardTokenFromUrl(value: string): string | n
   }
 }
 
-async function fetchPostingDetail(boardToken: string, postingId: string): Promise<SmartRecruitersPosting> {
+export async function fetchSmartRecruitersPosting(boardToken: string, postingId: string): Promise<SmartRecruitersPosting> {
   const url = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(boardToken)}/postings/${encodeURIComponent(postingId)}`;
   const res = await fetch(url, {
     method: "GET",
@@ -77,14 +79,15 @@ async function fetchPostingDetail(boardToken: string, postingId: string): Promis
   return json;
 }
 
-/** Public board search. The list payload has no description or pay. */
-export async function listSmartRecruitersPostingIds(boardToken: string): Promise<string[]> {
+/** Public board search. The list payload has no description or pay. Pages continue through 10,000 ids. */
+export async function listSmartRecruitersBoard(boardToken: string): Promise<SmartRecruitersListItem[]> {
   const token = (boardToken || "").trim();
   if (!token) return [];
-  const ids: string[] = [];
+  const jobs: SmartRecruitersListItem[] = [];
+  const seen = new Set<string>();
   let offset = 0;
   const limit = 100;
-  while (offset < 5000) {
+  while (offset < 10_000) {
     const url = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(token)}/postings?limit=${limit}&offset=${offset}`;
     const res = await fetch(url, {
       method: "GET",
@@ -94,13 +97,22 @@ export async function listSmartRecruitersPostingIds(boardToken: string): Promise
     });
     if (!res.ok) throw new Error(`SmartRecruiters list failed (${res.status})`);
     const json = (await res.json()) as ListResponse;
-    const page = (json.content || []).map((job) => String(job.id || "").trim()).filter(Boolean);
-    ids.push(...page);
-    offset += page.length;
+    const page = (json.content || [])
+      .map((job) => ({ id: String(job.id || "").trim(), name: (job.name || "").trim() || null }))
+      .filter((job) => job.id && !seen.has(job.id));
+    for (const job of page) {
+      seen.add(job.id);
+      jobs.push(job);
+    }
+    offset += (json.content || []).length;
     const total = Number(json.totalFound);
-    if (page.length === 0 || page.length < limit || (Number.isFinite(total) && offset >= total)) break;
+    if ((json.content || []).length === 0 || (json.content || []).length < limit || (Number.isFinite(total) && offset >= total)) break;
   }
-  return [...new Set(ids)];
+  return jobs;
+}
+
+export async function listSmartRecruitersPostingIds(boardToken: string): Promise<string[]> {
+  return (await listSmartRecruitersBoard(boardToken)).map((job) => job.id);
 }
 
 /** Live posting for every requested id. Omit ids to read the whole board. */
@@ -109,5 +121,5 @@ export async function fetchSmartRecruitersPostings(boardToken: string, onlyIds?:
   if (!token) return [];
   const unique = onlyIds ? [...new Set(onlyIds.map((id) => id.trim()).filter(Boolean))] : await listSmartRecruitersPostingIds(token);
   if (unique.length === 0) return [];
-  return mapLimit(unique, 4, (id) => fetchPostingDetail(token, id));
+  return mapLimit(unique, 4, (id) => fetchSmartRecruitersPosting(token, id));
 }

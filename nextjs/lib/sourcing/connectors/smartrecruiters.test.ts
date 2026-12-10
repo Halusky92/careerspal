@@ -25,14 +25,22 @@ test("a SmartRecruiters board URL and API URL keep the company identifier", () =
 test("the morning pipeline and seed ingest treat SmartRecruiters like the other public boards", () => {
   assert.ok(PUBLIC_ATS_SOURCE_TYPES.includes("smartrecruiters"));
   const boards = SOURCING_SEED_BOARDS.filter((board) => board.sourceType === "smartrecruiters");
-  assert.equal(boards.length, 1);
+  const identifiers = boards.map((board) => board.atsIdentifier.toLowerCase());
+  assert.ok(identifiers.includes("acumatica"));
+  assert.ok(identifiers.includes("bertelsmann-jobs"));
+  assert.ok(identifiers.includes("sapitbusinesssysteme"));
+  assert.ok(SOURCING_SEED_BOARDS.some((board) => board.sourceType === "workable" && board.atsIdentifier === "vatica-health"));
   const workflow = fs.readFileSync(path.join(process.cwd(), "../.github/workflows/careerspal-seed-ingest.yml"), "utf8");
-  assert.match(workflow, new RegExp(boards[0].atsIdentifier, "i"));
+  assert.match(workflow, /run-greenhouse-local\.ts/);
+  assert.match(workflow, /SOURCING_ONLY/);
   assert.doesNotMatch(workflow, /smartrecruiters-daily/);
+  assert.doesNotMatch(workflow, /workable-daily/);
   const pipeline = fs.readFileSync(path.join(process.cwd(), "lib/sourcing/runGreenhousePipeline.ts"), "utf8");
   const local = fs.readFileSync(path.join(process.cwd(), "scripts/run-greenhouse-local.ts"), "utf8");
   assert.match(pipeline, /ingestSmartRecruitersRawJobs/);
+  assert.match(pipeline, /ingestWorkableRawJobs/);
   assert.match(local, /ingestSmartRecruitersRawJobs/);
+  assert.match(local, /ingestWorkableRawJobs/);
   assert.match(pipeline, /PUBLIC_ATS_SOURCE_TYPES/);
   assert.match(local, /PUBLIC_ATS_SOURCE_TYPES/);
 });
