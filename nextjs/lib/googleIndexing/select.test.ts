@@ -34,6 +34,22 @@ test("hourly automation stays off and the window is the hour after Premium", () 
   assert.equal(leftEarlyAccessWindow(stillEarly, now), false);
 });
 
+test("a role listed from 11 December is indexed only after 72 hours", () => {
+  const listed = Date.parse("2026-12-11T00:30:00+01:00");
+  const at25h = listed + 25 * 60 * 60 * 1000;
+  const at72h = listed + 72 * 60 * 60 * 1000 + 30 * 60 * 1000;
+  const job = row({
+    id: "after-cutoff",
+    published_at: new Date(listed).toISOString(),
+    timestamp: listed,
+    created_at: new Date(listed).toISOString(),
+  });
+  assert.equal(leftEarlyAccessWindow(job, at25h), false);
+  assert.deepEqual(descriptionIdsForRun([job], new Map(), at25h, 10), []);
+  assert.equal(leftEarlyAccessWindow(job, at72h), true);
+  assert.deepEqual(descriptionIdsForRun([job], new Map(), at72h, 10), ["after-cutoff"]);
+});
+
 test("descriptions are skipped for early roles and fresh digests", () => {
   const early = row({ id: "early", published_at: new Date(now - 60 * 60 * 1000).toISOString(), timestamp: now });
   const fresh = row({ id: "fresh" });
