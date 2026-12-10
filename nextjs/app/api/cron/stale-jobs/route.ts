@@ -7,6 +7,7 @@ import { UNPUBLISHED_RETENTION_DAYS } from "../../../../lib/jobs/unpublishedRete
 import { sweepDeadApplyLinks } from "../../../../lib/jobs/sweepDeadApplyLinks";
 import { purgeSourcingDebris } from "../../../../lib/jobs/purgeSourcingDebris";
 import { claimDailyLiveness, finishDailyLiveness } from "../../../../lib/sourcing/livenessDay";
+import { INDEXNOW_BACKFILL_URLS, notifyIndexNow } from "../../../../lib/indexNow";
 import { syncMarketNotes } from "../../../../lib/marketNotes";
 
 export const runtime = "nodejs";
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
     const purged = shouldPurge
       ? await purgeUnpublishedJobs(supabaseAdmin, { dryRun, days: UNPUBLISHED_RETENTION_DAYS })
       : { skipped: true, reason: "weekly Sunday UTC only" };
+    if (!dryRun) await notifyIndexNow(INDEXNOW_BACKFILL_URLS);
     if (claimId) await finishDailyLiveness(supabaseAdmin, claimId, "done");
     return NextResponse.json({ ok: true, notes, expired, deadLinks, debris, purged });
   } catch (error) {

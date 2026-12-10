@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { jobRemovalUrl, notifyIndexNow } from "../indexNow";
 import { applyUrlLooksSourcedAts, applyUrlLooksUsable, isSourcedOrigin, probeApplyUrl, shouldSkipLiveProbe } from "./applyLinkHealth";
 
 type LiveJob = {
@@ -70,6 +71,7 @@ export async function sweepDeadApplyLinks(
   let skipped = 0;
   const samples: SweepDeadApplyLinksResult["samples"] = [];
   const toDelete: Array<{ id: string; title: string; reason: string }> = [];
+  const removedUrls: string[] = [];
 
   for (const job of jobs) {
     if (shouldLeaveApplyLinkToSourcing(job)) {
@@ -104,12 +106,15 @@ export async function sweepDeadApplyLinks(
       .eq("status", "published");
     if (closeError) continue;
     closed += 1;
+    removedUrls.push(jobRemovalUrl(item));
     await sb.from("audit_logs").insert({
       action: "dead_apply_link_closed",
       job_id: item.id,
       metadata: { title: item.title, reason: item.reason },
     });
   }
+
+  if (!dryRun && removedUrls.length > 0) await notifyIndexNow(removedUrls);
 
   return {
     scanned: jobs.length,

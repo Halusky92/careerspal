@@ -12,6 +12,7 @@ import { inferWorkMode } from "../../workMode";
 import { resolveCategoryHub } from "../../categories";
 import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { sourcingMayOverwrite } from "../../jobDuplicate";
+import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -319,6 +320,7 @@ export async function syncPublishedSourcedJobs(
         })
         .eq("id", candidate.id);
       held += 1;
+      await notifyIndexNow([jobRemovalUrl({ id: jobRow.id, title: candidate.title })]);
       continue;
     }
 
