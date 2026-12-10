@@ -26,7 +26,7 @@ export async function recordIndexNotice(notice: PlannedNotice, result: PublishRe
 
 export async function claimIndexingLock(owner: string): Promise<boolean> {
   if (!supabaseAdmin) return false;
-  const result = await supabaseAdmin.rpc("google_index_claim", { lease_owner: owner, seconds: 50 });
+  const result = await supabaseAdmin.rpc("google_index_claim", { lease_owner: owner, seconds: 70 });
   return !result.error && result.data === true;
 }
 

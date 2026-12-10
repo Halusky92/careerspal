@@ -42,9 +42,9 @@ Admin dashboard → Sourcing shows last cron health (ok / failed / overdue) with
 
 ## Google Indexing (daily)
 
-Vercel Schedule `google-indexing-0415` POSTs `/api/cron/google-indexing?live=1&daily=1` at 04:15 Europe/Bratislava. That is one `URL_UPDATED` batch, capped by `GOOGLE_INDEXING_DAILY_QUOTA` (intended 20 when unset in code). It does not send `URL_DELETED`. GET on the same route stays a dry-run. The schedule is separate from the Greenhouse, discovery, and alerts workflows.
+Vercel schedules `google-indexing-0415` through `google-indexing-0815` POST `/api/cron/google-indexing?live=1&daily=1&dailyQuota=200` at 04:15, 05:15, 06:15, 07:15, and 08:15 Europe/Bratislava. Together they send at most 200 `URL_UPDATED` notices per Google quota day. Each URL is a public `/jobs/{slug}` page that already has a JobPosting and is past the Premium window (72 hours, or 24 hours for a role published before 11 Dec 2026 00:00 Europe/Bratislava). The homepage, the jobs board, noindex pages, and pages without a JobPosting are not sent. The route does not send `URL_DELETED`. GET on the same route stays a dry-run. The schedules are separate from the Greenhouse, discovery, and alerts workflows. Removals stay on IndexNow.
 
-Production currently overrides the code default. Set `GOOGLE_INDEXING_DAILY_QUOTA` to `20` in Vercel → Project → Settings → Environment Variables → Production. A code change alone does not replace that value. Admin → More and the ops console show sent, confirmed, failed, remaining quota, and last run from `/api/admin/stats`.
+The schedule query sets the live cap at 200 even when `GOOGLE_INDEXING_DAILY_QUOTA` is still 20. Set that variable to `200` in Vercel → Project → Settings → Environment Variables → Production so Admin → More shows the same remaining quota. Admin → More and the ops console show sent, confirmed, failed, remaining quota, and last run from `/api/admin/stats`.
 
 ## Alerts automation (Tuesday / Friday emails)
 
