@@ -17,21 +17,29 @@ function FogRow({ titleWidth, companyWidth }: { titleWidth: string; companyWidth
   );
 }
 
+const GENERIC_HEADLINE = "New roles from the first 72 hours are open to Premium";
+
+/** A category count is written only when more than three hidden roles are in that category. */
+export function premiumFogHeadline(hidden: number | null | undefined, categoryLabel: string | null | undefined): string {
+  const count = typeof hidden === "number" && Number.isFinite(hidden) ? Math.floor(hidden) : 0;
+  const label = (categoryLabel || "").trim();
+  if (!label || count <= 3) return GENERIC_HEADLINE;
+  return `${count.toLocaleString("en-US")} roles in ${label} are on Premium for the first 72 hours`;
+}
+
 /** Two fogged role cards. The middle line is the real Premium offer and opens /upgrade. */
 export default function PremiumFogCards({
   hidden = null,
+  categoryLabel = null,
   from,
   className = "",
 }: {
   hidden?: number | null;
+  categoryLabel?: string | null;
   from: string;
   className?: string;
 }) {
-  const count = typeof hidden === "number" && Number.isFinite(hidden) && hidden > 0 ? Math.floor(hidden) : 0;
-  const headline =
-    count > 0
-      ? `${count.toLocaleString("en-US")} more ${count === 1 ? "job" : "jobs"} from the first 72 hours ${count === 1 ? "is" : "are"} open to Premium`
-      : "New roles from the first 72 hours are open to Premium";
+  const headline = premiumFogHeadline(hidden, categoryLabel);
   const price = `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month, or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Cancel any time.`;
 
   return (

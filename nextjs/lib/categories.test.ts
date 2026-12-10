@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  boardCategoryLabel,
   boardCategorySlugs,
   categoryAvailability,
+  earlyCountForCategory,
   categoryCountsForJobs,
   jobMatchesBoardCategory,
   normalizeBoardCategory,
@@ -60,4 +62,9 @@ test("a guest count leaves the first 24 hours out, and Premium includes them", (
   assert.equal(paid.open.revops, 2);
   assert.equal(paid.open["chief-of-staff"], 1);
   assert.equal(paid.early.revops, 0);
+  assert.equal(earlyCountForCategory(guest.early, "All Roles"), null);
+  assert.equal(earlyCountForCategory(guest.early, "revops"), 1);
+  assert.equal(earlyCountForCategory(guest.early, "revops,chief-of-staff"), 2);
+  assert.equal(boardCategoryLabel("revops"), "RevOps");
+  assert.equal(boardCategoryLabel("revops,product-ops"), "RevOps and Product Ops");
 });

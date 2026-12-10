@@ -9,6 +9,7 @@ import {
   countSnapshotFresh,
   homeBoardFigures,
   homeEmployersForTier,
+  earlyByCategoryFromJobs,
   parseHomeCountSnapshot,
   snapshotFromCards,
   type HomeCountSnapshot,
@@ -162,7 +163,22 @@ function projectHomeBoard(snap: HomeCountSnapshot, tier: BoardTier, now: number)
     ...homeBoardFigures(snap.stamps, tier, now),
     premium: homeBoardFigures(snap.stamps, "paid", now).active,
     employers: homeEmployersForTier(snap, tier),
+    earlyByCategory: snap.earlyByCategory,
   };
+}
+
+/** Older count snapshots have no category split. One catalog read fills it, then the small snapshot keeps it. */
+async function ensureEarly(snap: HomeCountSnapshot, now: number): Promise<HomeCountSnapshot> {
+  if (snap.earlyByCategory) return snap;
+  const cards = await getBoardCatalog();
+  const next = { ...snap, earlyByCategory: earlyByCategoryFromJobs(cards, now) };
+  countMemory = { loadedAt: now, snap: next };
+  if (supabaseAdmin) void writeBoardCounts(supabaseAdmin, next);
+  return next;
+}
+
+async function projectReady(snap: HomeCountSnapshot, tier: BoardTier, now: number) {
+  return projectHomeBoard(await ensureEarly(snap, now), tier, now);
 }
 
 function rememberBoardCounts(cards: Job[], builtAt: number, sourceUpdatedAt: string | null) {
@@ -219,10 +235,11 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   companies: number;
   premium: number;
   employers: HiringEmployer[];
+  earlyByCategory: Record<string, number> | null;
 }> {
   const now = Date.now();
-  const empty = { active: 0, companies: 0, premium: 0, employers: [] as HiringEmployer[] };
-  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectHomeBoard(countMemory.snap, tier, now);
+  const empty = { active: 0, companies: 0, premium: 0, employers: [] as HiringEmployer[], earlyByCategory: null };
+  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
   if (!supabaseAdmin) return empty;
   const sb = supabaseAdmin;
   let source: string | null = null;
@@ -244,7 +261,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
           })
         ) {
           countMemory = { loadedAt: now, snap: stored };
-          return projectHomeBoard(stored, tier, now);
+          return projectReady(stored, tier, now);
         }
         if (
           countMemory &&
@@ -255,7 +272,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
             now,
           })
         ) {
-          return projectHomeBoard(countMemory.snap, tier, now);
+          return projectReady(countMemory.snap, tier, now);
         }
       }
     } catch (error) {
@@ -263,11 +280,11 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
     }
   }
   const filled = parseHomeCountSnapshot(await fillHomeCountSnapshot(builtAtKey, source || ""));
-  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectHomeBoard(countMemory.snap, tier, now);
+  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
   if (!filled) return empty;
   countMemory = { loadedAt: now, snap: filled };
   void writeBoardCounts(sb, filled);
-  return projectHomeBoard(filled, tier, now);
+  return projectReady(filled, tier, now);
 }
 
 async function buildSharedIndex(sb: AdminSb, source: string | null) {

@@ -11,7 +11,7 @@ import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess
 import { boardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import { publicBoardModel } from "../../../lib/boardFilterIndex";
-import { categoryCountsForJobs } from "../../../lib/categories";
+import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
@@ -148,8 +148,11 @@ function StaticJobsList({
 
 export default async function JobsPage() {
   let model = publicBoardModel([]);
+  let premiumEarly: Record<string, number> = {};
   try {
-    model = publicBoardModel(await getBoardCatalog());
+    const catalog = await getBoardCatalog();
+    model = publicBoardModel(catalog);
+    premiumEarly = categoryAvailability(catalog, "guest").early;
   } catch {
     model = publicBoardModel([]);
   }
@@ -186,6 +189,7 @@ export default async function JobsPage() {
         initialLocked={[]}
         initialActive={strip.active}
         initialCatalogPremium={premiumCount}
+        initialPremiumEarly={premiumEarly}
         initialCompanies={strip.companies}
         initialNewThisWeek={strip.newThisWeek}
         initialAccess="guest"

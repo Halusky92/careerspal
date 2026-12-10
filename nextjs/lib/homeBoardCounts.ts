@@ -2,6 +2,7 @@ import { BOARD_INDEX_COALESCE_MS, BOARD_INDEX_MAX_AGE_MS } from "./boardIndexCoo
 import type { BoardTier } from "./boardAccess";
 import { boardStripStats } from "./boardStrip";
 import { topHiringEmployers, type HiringEmployer } from "./companyBoard";
+import { categoryAvailability } from "./categories";
 import { listingsForViewer } from "./listingWindow";
 
 /** Fields the live counts need. The rest of a job card stays out of this snapshot. */
@@ -19,9 +20,13 @@ export type HomeCountSnapshot = {
   sourceUpdatedAt: string | null;
   stamps: BoardCountStamp[];
   employers: { public: HiringEmployer[]; paid: HiringEmployer[] };
+  /** Null until a snapshot is built with category titles. Counts are hidden roles per hub slug. */
+  earlyByCategory: Record<string, number> | null;
 };
 
 type CountCard = BoardCountStamp & {
+  title?: string | null;
+  category?: string | null;
   published_at?: string | null;
   created_at?: string | null;
   companySlug?: string | null;
@@ -80,7 +85,15 @@ export function snapshotFromCards(
       public: topHiringEmployers(listingsForViewer(cards, "guest", now), 20),
       paid: topHiringEmployers(listingsForViewer(cards, "paid", now), 20),
     },
+    earlyByCategory: categoryAvailability(cards, "guest", now).early,
   };
+}
+
+export function earlyByCategoryFromJobs(
+  jobs: Array<{ title?: string | null; category?: string | null; timestamp?: number | null; publishedAt?: string | null; published_at?: string | null; createdAt?: string | null; created_at?: string | null; origin?: string | null }>,
+  now = Date.now(),
+) {
+  return categoryAvailability(jobs, "guest", now).early;
 }
 
 /** True while this snapshot is the same generation as the board index. */
@@ -119,6 +132,17 @@ function parseEmployers(value: unknown): HiringEmployer[] {
   return employers;
 }
 
+function parseEarlyByCategory(row: object): Record<string, number> | null {
+  if (!("earlyByCategory" in row)) return null;
+  const value = (row as { earlyByCategory?: unknown }).earlyByCategory;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const counts: Record<string, number> = {};
+  for (const [slug, count] of Object.entries(value)) {
+    if (typeof count === "number" && Number.isFinite(count) && count > 0) counts[slug] = Math.floor(count);
+  }
+  return counts;
+}
+
 export function parseHomeCountSnapshot(value: unknown): HomeCountSnapshot | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Partial<HomeCountSnapshot>;
@@ -134,6 +158,7 @@ export function parseHomeCountSnapshot(value: unknown): HomeCountSnapshot | null
       public: parseEmployers(employers.public),
       paid: parseEmployers(employers.paid),
     },
+    earlyByCategory: parseEarlyByCategory(row),
   };
 }
 

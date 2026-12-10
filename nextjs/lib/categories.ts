@@ -163,6 +163,27 @@ export function categoryAvailability(jobs: CountedJob[], tier: BoardTier, now = 
   return { open, early };
 }
 
+/** Hidden first-72-hour roles in the selected categories. No selection has no count. */
+export function earlyCountForCategory(
+  early: Record<string, number> | null | undefined,
+  category?: string | null,
+): number | null {
+  const slugs = boardCategorySlugs(category);
+  if (!early || slugs.length === 0) return null;
+  return slugs.reduce((sum, slug) => sum + (early[slug] || 0), 0);
+}
+
+/** Public labels for the categories on screen, in hub order. */
+export function boardCategoryLabel(category?: string | null): string | null {
+  const labels = boardCategorySlugs(category)
+    .map((slug) => getCategoryHub(slug)?.label)
+    .filter((label): label is string => Boolean(label));
+  if (labels.length === 0) return null;
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")}, and ${labels[labels.length - 1]}`;
+}
+
 export function resolveCategoryParam(raw?: string | null): string {
   const value = (raw || "").trim();
   if (!value || value === "All Roles") return "All Roles";

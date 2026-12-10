@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { premiumFogHeadline } from "../components/PremiumFogCards";
 import { boardStripStats } from "./boardStrip";
 import {
   countSnapshotFresh,
@@ -50,6 +51,11 @@ test("homepage figures match the viewer-visible board", () => {
 
 test("the catalog window is the visitor count against the Premium catalog", () => {
   const stamps = stampsFromBoard([early, employer, older]);
+  const counted = snapshotFromCards([early, employer, older], now, null, now);
+  assert.equal(counted.earlyByCategory?.revops, 1);
+  const legacy = { ...counted } as { earlyByCategory?: unknown };
+  delete legacy.earlyByCategory;
+  assert.equal(parseHomeCountSnapshot(legacy)?.earlyByCategory, null);
   assert.deepEqual(catalogWindow(stamps, "guest", now), { visible: 2, premium: 3 });
   assert.deepEqual(catalogWindow(stamps, "paid", now), { visible: 3, premium: 3 });
 });
@@ -148,6 +154,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");
   assert.match(fog, /from the first 72 hours/);
+  assert.equal(premiumFogHeadline(null, null), "New roles from the first 72 hours are open to Premium");
+  assert.equal(premiumFogHeadline(3, "RevOps"), "New roles from the first 72 hours are open to Premium");
+  assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on Premium for the first 72 hours");
+  assert.match(home, /earlyCountForCategory/);
+  assert.match(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8"), /earlyCountForCategory/);
   assert.match(fog, /href="\/upgrade"/);
   assert.equal(fog.includes("Tue & Fri"), false);
 

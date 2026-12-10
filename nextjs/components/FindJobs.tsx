@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Job, UserSession } from '../types';
 import { createCompanySlug } from '../lib/jobs';
-import { CATEGORY_HUBS, boardCategorySlugs, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
+import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, earlyCountForCategory, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
 import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
@@ -45,6 +45,7 @@ interface FindJobsProps {
   lockedJobs?: LockedBoardPreview[];
   catalogActive?: number;
   catalogPremium?: number | null;
+  premiumEarly?: Record<string, number> | null;
   companyCount?: number;
   newThisWeek?: number;
   categoryTotals?: Record<string, number>;
@@ -155,6 +156,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   lockedJobs = [],
   catalogActive,
   catalogPremium = null,
+  premiumEarly = null,
   companyCount = 0,
   newThisWeek = 0,
   categoryTotals,
@@ -1532,15 +1534,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     />
   );
 
-  const hiddenOnPremium =
-    boardAccess !== "paid" &&
-    typeof catalogActive === "number" &&
-    typeof catalogPremium === "number" &&
-    Number.isFinite(catalogActive) &&
-    Number.isFinite(catalogPremium) &&
-    catalogPremium > catalogActive
-      ? Math.floor(catalogPremium) - Math.floor(catalogActive)
-      : 0;
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
@@ -1596,7 +1589,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
           <div className="cp-job-stack mt-1.5 min-w-0 [overflow-anchor:none]">
             {premiumCardAccess === "guest" || premiumCardAccess === "registered" || (premiumCardAccess == null && boardAccess !== "paid") ? (
-              <PremiumFogCards hidden={hiddenOnPremium > 0 ? hiddenOnPremium : null} from="jobs_fog" className="mb-2" />
+              <PremiumFogCards
+                hidden={earlyCountForCategory(premiumEarly, listCategory)}
+                categoryLabel={boardCategoryLabel(listCategory)}
+                from="jobs_fog"
+                className="mb-2"
+              />
             ) : null}
 
             <FeaturedBoardZone count={featuredJobs.length}>

@@ -20,6 +20,7 @@ import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import CatalogWindowBar from "../components/CatalogWindowBar";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
+import { boardCategoryLabel, earlyCountForCategory } from "../lib/categories";
 import type { HiringEmployer } from "../lib/companyBoard";
 
 const EMPTY_HOME_FILTERS: CompactFilterValue = {
@@ -33,13 +34,25 @@ const EMPTY_HOME_FILTERS: CompactFilterValue = {
   posted: "any",
 };
 
-const HomeLiveTotalContext = createContext<(counts: { roles: number; companies: number; premium?: number }) => void>(() => {});
+const HomeLiveTotalContext = createContext<
+  (counts: { roles: number; companies: number; premium?: number; earlyByCategory?: Record<string, number> | null }) => void
+>(() => {});
 
-export function PublishHomeLiveTotal({ total, companies, premium }: { total: number; companies: number; premium?: number }) {
+export function PublishHomeLiveTotal({
+  total,
+  companies,
+  premium,
+  earlyByCategory = null,
+}: {
+  total: number;
+  companies: number;
+  premium?: number;
+  earlyByCategory?: Record<string, number> | null;
+}) {
   const publish = useContext(HomeLiveTotalContext);
   useEffect(() => {
-    publish({ roles: total, companies, premium });
-  }, [publish, total, companies, premium]);
+    publish({ roles: total, companies, premium, earlyByCategory });
+  }, [publish, total, companies, premium, earlyByCategory]);
   return null;
 }
 
@@ -90,14 +103,16 @@ export default function HomeClient({
     typeof initialLiveTotal === "number" && Number.isFinite(initialLiveTotal) ? initialLiveTotal : null,
   );
   const [premiumTotal, setPremiumTotal] = useState<number | null>(null);
+  const [premiumEarly, setPremiumEarly] = useState<Record<string, number> | null>(null);
   const [filters, setFilters] = useState<CompactFilterValue>(EMPTY_HOME_FILTERS);
   const [filteredJobs, setFilteredJobs] = useState<Job[] | null>(null);
   const [filterFacets, setFilterFacets] = useState<BoardFacets | null>(null);
   const [filterLoading, setFilterLoading] = useState(false);
   const publishCounts = useMemo(
-    () => (counts: { roles: number; companies: number; premium?: number }) => {
+    () => (counts: { roles: number; companies: number; premium?: number; earlyByCategory?: Record<string, number> | null }) => {
       setLiveTotal(counts.roles);
       if (typeof counts.premium === "number" && Number.isFinite(counts.premium)) setPremiumTotal(counts.premium);
+      if (counts.earlyByCategory) setPremiumEarly(counts.earlyByCategory);
     },
     [],
   );
@@ -296,11 +311,8 @@ export default function HomeClient({
           <div className="mt-4 min-w-0 lg:mt-0">
             {plan === "guest" || plan === "account" || (plan === null && initialAccess !== "paid") ? (
               <PremiumFogCards
-                hidden={
-                  liveTotal != null && premiumTotal != null && premiumTotal > liveTotal
-                    ? Math.floor(premiumTotal) - Math.floor(liveTotal)
-                    : null
-                }
+                hidden={earlyCountForCategory(premiumEarly, filters.category)}
+                categoryLabel={boardCategoryLabel(filters.category)}
                 from="home_fog"
                 className="mb-4"
               />
