@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DAILY_SEARCH_CAP, MONTHLY_SEARCH_CAP } from "./jobfirst";
-import { discoveryTrialActive, planDiscoveryTrial, splitTrialQuery, TRIAL_DAILY_SEARCHES } from "./discoveryTrial";
+import { discoveryTrialActive, planDiscoveryTrial, SAME_DAY_PUBLISH_CAP, splitTrialQuery, TRIAL_DAILY_SEARCHES } from "./discoveryTrial";
 
 test("the daily plan keeps the United States in the majority and stays inside both caps", () => {
   assert.equal(DAILY_SEARCH_CAP, 30);
+  assert.equal(SAME_DAY_PUBLISH_CAP, 12);
   assert.equal(MONTHLY_SEARCH_CAP, 900);
   assert.ok(TRIAL_DAILY_SEARCHES <= DAILY_SEARCH_CAP);
   assert.ok(TRIAL_DAILY_SEARCHES * 31 <= MONTHLY_SEARCH_CAP);
@@ -16,11 +17,11 @@ test("the daily plan keeps the United States in the majority and stays inside bo
   assert.ok(first.slice(0, 6).every((group) => group.id.endsWith("-ashby")));
   const us = first.filter((group) => /\b(United States|USA)\b/.test(group.phrases[0]));
   const europe = first.filter((group) => group.id.endsWith("-europe"));
-  assert.equal(us.length, 20);
+  assert.equal(us.length, 23);
   assert.equal(europe.length, 4);
   assert.ok(us.length > first.length / 2);
-  assert.equal(first.filter((group) => group.id.endsWith("-smartrecruiters")).length, 2);
-  assert.equal(first.filter((group) => group.id.endsWith("-workable")).length, 2);
+  assert.equal(first.filter((group) => group.id.endsWith("-smartrecruiters")).length, 4);
+  assert.equal(first.filter((group) => group.id.endsWith("-workable")).length, 3);
   assert.ok(first.slice(0, 6).every((group) => group.phrases[0].startsWith("ats:ashby ") && group.phrases[0].endsWith(" remote United States")));
   assert.ok(next[0].phrases[0].endsWith(" hybrid USA"));
   assert.notEqual(first[0].phrases[0], next[0].phrases[0]);

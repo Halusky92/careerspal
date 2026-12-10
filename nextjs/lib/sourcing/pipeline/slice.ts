@@ -157,3 +157,18 @@ export function shouldReopenUnpublishedCandidate(args: {
   if (!args.previousHash || !args.nextHash) return false;
   return args.previousHash !== args.nextHash;
 }
+
+/** Runs each batch, then stops before the next one once the slice deadline has passed. */
+export async function forEachBatch<T>(
+  items: readonly T[],
+  size: number,
+  deadline: number | null | undefined,
+  fn: (batch: T[]) => Promise<void>,
+): Promise<{ stopped: boolean }> {
+  const step = Math.max(1, size);
+  for (let index = 0; index < items.length; index += step) {
+    if (sliceExpired(deadline)) return { stopped: true };
+    await fn(items.slice(index, index + step));
+  }
+  return { stopped: false };
+}

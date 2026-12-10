@@ -2,8 +2,10 @@ import { DISCOVERY_DOMAINS } from "./jobfirst";
 
 /** Starts 1 December 2026. It stays on until the trial is reviewed by hand. */
 export const TRIAL_START = "2026-12-01";
-/** US is the majority. Europe, SmartRecruiters, and Workable are the smaller daily slice. */
-export const TRIAL_DAILY_SEARCHES = 26;
+/** US is the majority. Europe stays smaller. SmartRecruiters and Workable each get a wider daily slice. */
+export const TRIAL_DAILY_SEARCHES = 29;
+/** Qualifying boards published in the same discovery run, after the nightly refresh. */
+export const SAME_DAY_PUBLISH_CAP = 12;
 
 const ATS = ["ashby", "greenhouse", "lever", "smartrecruiters", "workable"] as const;
 type TrialAts = (typeof ATS)[number];
@@ -70,8 +72,9 @@ function familyAt(offset: number) {
 }
 
 /**
- * Twenty-six searches, under the daily cap of 30.
- * Twenty stay on the United States. Four cover Europe. Two stay on Canada or the UK.
+ * Twenty-nine searches. Twenty-three stay on the United States.
+ * Four cover Europe. Two stay on Canada or the UK.
+ * 29 x 31 stays under the monthly cap of 900.
  */
 export function planDiscoveryTrial(now: Date) {
   const day = dayNumber(bratislavaDate(now)) - dayNumber(TRIAL_START);
@@ -107,9 +110,16 @@ export function planDiscoveryTrial(now: Date) {
       phrases: [`ats:smartrecruiters ${synonymFor(family)} ${mode} ${us}`],
     });
   }
-  for (const offset of [0, 2]) {
+  for (const offset of [0, 2, 4]) {
     const family = familyAt(day + offset);
     groups.push({ id: `${family.id}-workable`, phrases: [`ats:workable ${synonymFor(family)} ${mode} ${us}`] });
+  }
+  for (const offset of [1, 3]) {
+    const family = familyAt(day + offset);
+    groups.push({
+      id: `${family.id}-smartrecruiters`,
+      phrases: [`ats:smartrecruiters ${synonymFor(family)} ${mode} ${us}`],
+    });
   }
   return groups;
 }

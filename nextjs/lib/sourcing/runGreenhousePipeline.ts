@@ -18,6 +18,7 @@ import {
   SALARY_DAILY_CAP,
   sliceBudgetMs,
   sliceExpired,
+  sourcingDayStart,
   sourcesDueForRefresh,
 } from "./pipeline/slice";
 
@@ -54,17 +55,21 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
   const eligible = ((sources as SourceRow[] | null) || []).filter((s) => s.enabled && s.validation_state === "allowed");
   if (eligible.length === 0) return [];
 
-  const ids = eligible.map((s) => s.id);
-  const { data: runs } = await supabaseAdmin
-    .from("sourcing_source_runs")
-    .select("source_id,started_at,status")
-    .in("source_id", ids)
-    .order("started_at", { ascending: false })
-    .limit(400);
-
+  const dayStart = sourcingDayStart(new Date()).toISOString();
   const last = new Map<string, { startedAt: string; status: string | null }>();
-  for (const row of (runs as { source_id: string; started_at: string; status: string | null }[] | null) || []) {
-    if (!last.has(row.source_id)) last.set(row.source_id, { startedAt: row.started_at, status: row.status });
+  for (let from = 0; from < 8000; from += 1000) {
+    const { data: runs, error: runsError } = await supabaseAdmin
+      .from("sourcing_source_runs")
+      .select("source_id,started_at,status")
+      .gte("started_at", dayStart)
+      .order("started_at", { ascending: false })
+      .range(from, from + 999);
+    if (runsError) throw new Error("Unable to load source runs.");
+    const rows = (runs as { source_id: string; started_at: string; status: string | null }[] | null) || [];
+    for (const row of rows) {
+      if (!last.has(row.source_id)) last.set(row.source_id, { startedAt: row.started_at, status: row.status });
+    }
+    if (rows.length < 1000) break;
   }
 
   const dueIds = sourcesDueForRefresh(
@@ -203,16 +208,17 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
       break;
     }
     const type = (s.source_type || "").toLowerCase();
+    const ingestArgs = { sourceId: s.id, deadline };
     const out =
       type === "ashby"
-        ? await ingestAshbyRawJobs(supabaseAdmin, { sourceId: s.id })
+        ? await ingestAshbyRawJobs(supabaseAdmin, ingestArgs)
         : type === "lever"
-          ? await ingestLeverRawJobs(supabaseAdmin, { sourceId: s.id })
+          ? await ingestLeverRawJobs(supabaseAdmin, ingestArgs)
           : type === "smartrecruiters"
-            ? await ingestSmartRecruitersRawJobs(supabaseAdmin, { sourceId: s.id })
+            ? await ingestSmartRecruitersRawJobs(supabaseAdmin, ingestArgs)
             : type === "workable"
-              ? await ingestWorkableRawJobs(supabaseAdmin, { sourceId: s.id })
-              : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
+              ? await ingestWorkableRawJobs(supabaseAdmin, ingestArgs)
+              : await ingestGreenhouseRawJobs(supabaseAdmin, ingestArgs);
     pipeSummary.ingestion.ran += Number(out.ran || 0) || 0;
     pipeSummary.ingestion.results.push(...(out.results || []));
   }
@@ -253,7 +259,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
       const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, {
         sourceId: sid,
         limit: perSourceRawLimit,
-        scanLimit: mode === "full" ? perSourceRawLimit : 400,
+        scanLimit: mode === "full" ? Math.max(perSourceRawLimit, 400) : 4000,
         deadline,
       });
       pipeSummary.normalization.processed += Number(norm.processed || 0) || 0;
@@ -322,7 +328,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     const pub = await autoPublishEligibleCandidates(supabaseAdmin, {
       actorId: args.actorId,
       sourceId: sid,
-      limit: mode === "full" ? 80 : 20,
+      limit: 80,
       publishStatuses: ["not_published"],
       deadline,
     });

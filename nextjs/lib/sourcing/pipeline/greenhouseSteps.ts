@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { fetchGreenhouseJobDetail, fetchGreenhouseJobsList, inferGreenhouseBoardTokenFromUrl, mapLimit, sha256Json } from "../connectors/greenhouse";
-import { countPublishOutcomes, shouldReopenUnpublishedCandidate, sliceExpired } from "./slice";
+import { fetchGreenhouseJobDetail, fetchGreenhouseJobsList, inferGreenhouseBoardTokenFromUrl, sha256Json } from "../connectors/greenhouse";
+import { isUpstreamFetchError } from "../boardHealth";
+import { countPublishOutcomes, forEachBatch, shouldReopenUnpublishedCandidate, sliceExpired } from "./slice";
 import { normalizeGreenhouseRawPayload } from "../normalization/greenhouse";
 import { normalizeAshbyRawPayload } from "../normalization/ashby";
 import { normalizeLeverRawPayload } from "../normalization/lever";
@@ -22,7 +23,7 @@ import { isAtsHostname, isNotCompanyWebsiteHost, isWeakCompanyLogo, publicLogoUr
 import { fetchPublicBoardLogo } from "../boardLogo";
 import { fetchAshbyBoardBrand, type AshbyBoardBrand } from "../ashbyBrand";
 import { inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
-import { isOnNicheJob } from "../../nicheScope";
+import { isOnNicheJob, titleNeedsBoardDetail } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
 import { probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { salaryTextForSourced } from "../../formatSalary";
@@ -45,7 +46,11 @@ type SourceRow = {
   ats_identifier: string | null;
 };
 
-export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: string | null }) {
+function resumeLater(message: string) {
+  return isUpstreamFetchError(message) || /aborted|timeout/i.test(message);
+}
+
+export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: string | null; deadline?: number | null }) {
   const sourceId = (args.sourceId || "").trim() || null;
 
   let query = sb
@@ -67,7 +72,7 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
       .from("sourcing_source_runs")
       .insert({
         source_id: s.id,
-        status: "failed",
+        status: "partial",
         started_at: startedAt,
         fetched_count: 0,
         new_raw_count: 0,
@@ -102,41 +107,46 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
       const list = await fetchGreenhouseJobsList(boardToken);
       const known = await loadKnownExternalIds(sb, s.id);
       const freshIds = new Set(idsToFetch(list.map((job) => String(job.id)), known));
-      const fresh = list.filter((job) => freshIds.has(String(job.id)));
+      const fresh = list.filter((job) => freshIds.has(String(job.id)) && titleNeedsBoardDetail(job.title));
       const fetchedAt = new Date().toISOString();
-      const detailed = await mapLimit(fresh, 4, async (job) => {
-        try {
-          const detail = await fetchGreenhouseJobDetail(boardToken, job.id);
-          return { job, detail, ok: true as const };
-        } catch {
-          return { job, detail: null, ok: false as const };
-        }
+      let detailFailures = 0;
+      let insertedCount = 0;
+      let skippedCount = 0;
+      let insertAttempted = 0;
+      const batch = await forEachBatch(fresh, 4, args.deadline, async (jobs) => {
+        const detailed = await Promise.all(
+          jobs.map(async (job) => {
+            try {
+              const detail = await fetchGreenhouseJobDetail(boardToken, job.id);
+              return { job, detail, ok: true as const };
+            } catch {
+              return { job, detail: null, ok: false as const };
+            }
+          }),
+        );
+        detailFailures += detailed.filter((item) => !item.ok).length;
+        const rows = detailed
+          .filter((item) => item.ok)
+          .map((item) => ({
+            source_id: s.id,
+            source_run_id: runId,
+            source_type: "greenhouse",
+            source_url: s.normalized_url,
+            external_job_id: String(item.job.id),
+            job_url: (item.job.absolute_url || null) as string | null,
+            title: (item.job.title || null) as string | null,
+            raw_payload: item.detail,
+            payload_hash: sha256Json(item.detail),
+            fetched_at: fetchedAt,
+          }));
+        insertAttempted += rows.length;
+        if (rows.length === 0) return;
+        const hashWrite = await upsertRawJobsByHash(sb, rows);
+        insertedCount += hashWrite.inserted + hashWrite.updated;
+        skippedCount += hashWrite.unchanged;
       });
-      const detailFailures = detailed.filter((item) => !item.ok).length;
-      const rows = detailed
-        .filter((item) => item.ok)
-        .map((item) => ({
-          source_id: s.id,
-          source_run_id: runId,
-          source_type: "greenhouse",
-          source_url: s.normalized_url,
-          external_job_id: String(item.job.id),
-          job_url: (item.job.absolute_url || null) as string | null,
-          title: (item.job.title || null) as string | null,
-          raw_payload: item.detail,
-          payload_hash: sha256Json(item.detail),
-          fetched_at: fetchedAt,
-        }));
       const fetchedCount = list.length;
-      const status = "success";
-      const insertAttempted = rows.length;
-
-      const hashWrite =
-        rows.length > 0
-          ? await upsertRawJobsByHash(sb, rows)
-          : { inserted: 0, updated: 0, unchanged: 0 };
-      const insertedCount = hashWrite.inserted + hashWrite.updated;
-      const skippedCount = hashWrite.unchanged;
+      const status = batch.stopped ? "partial" : "success";
       const finishedAt = new Date().toISOString();
 
       if (runId) {
@@ -149,7 +159,11 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
             new_raw_count: insertedCount,
             inserted_count: insertedCount,
             skipped_count: skippedCount,
-            error_summary: detailFailures > 0 ? `Detail fetch failures: ${detailFailures}` : null,
+            error_summary: batch.stopped
+              ? "Stopped before the time limit. The next slice resumes this board."
+              : detailFailures > 0
+                ? `Detail fetch failures: ${detailFailures}`
+                : null,
             http_summary: {
               boardToken,
               fetchedCount,
@@ -170,25 +184,35 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
         insertedCount,
         skippedCount,
         detailFailures,
+        incomplete: batch.stopped,
         externalIds: list.map((job) => String(job.id)),
       });
     } catch (e) {
       const finishedAt = new Date().toISOString();
       const msg = e instanceof Error ? e.message : "Greenhouse run failed";
-      if (/\(404\)/.test(msg) || msg.includes("Missing board token")) {
+      const retry = resumeLater(msg);
+      if (!retry && (/\(404\)/.test(msg) || msg.includes("Missing board token"))) {
         await sb.from("sourcing_sources").update({ enabled: false }).eq("id", s.id);
       }
       if (runId) {
         await sb
           .from("sourcing_source_runs")
           .update({
-            status: "failed",
+            status: retry ? "partial" : "failed",
             finished_at: finishedAt,
-            error_summary: msg,
+            error_summary: retry ? "Stopped before the time limit. The next slice resumes this board." : msg,
           })
           .eq("id", runId);
       }
-      results.push({ sourceId: s.id, runId, status: "failed", error: msg, fetchedCount: 0, externalIds: [] });
+      results.push({
+        sourceId: s.id,
+        runId,
+        status: retry ? "partial" : "failed",
+        error: msg,
+        fetchedCount: 0,
+        externalIds: [],
+        incomplete: retry,
+      });
     }
   }
 
@@ -221,45 +245,57 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   const sourceId = (args.sourceId || "").trim();
   const runId = (args.runId || "").trim();
   const limit = Math.min(500, Math.max(1, Number(args.limit) || 200));
-  const scanLimit = Math.min(500, Math.max(limit, Number(args.scanLimit) || limit));
-
-  let q = sb
-    .from("sourcing_sourced_jobs_raw")
-    .select("id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,title,raw_payload,payload_hash")
-    .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
-    .order("external_job_id", { ascending: true })
-    .limit(scanLimit);
-
-  if (sourceId) q = q.eq("source_id", sourceId);
-  if (runId) q = q.eq("source_run_id", runId);
-
-  const { data, error } = await q;
-  if (error) throw new Error("Unable to load raw jobs.");
+  const scanLimit = Math.min(4000, Math.max(limit, Number(args.scanLimit) || limit));
+  const pageSize = 200;
 
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
   let stopped = false;
-  const errors: Array<{ rawId: string; error: string }> = [];
-  const rawRows = (data as RawRow[] | null) || [];
-  const rawIds = rawRows.map((row) => row.id).filter(Boolean);
-  const existingByRaw = new Map<string, { id: string; payload_hash: string | null; published_job_id: string | null }>();
-  if (rawIds.length > 0) {
-    const { data: existingRows } = await sb
-      .from("sourcing_sourced_job_candidates")
-      .select("id,raw_job_id,payload_hash,published_job_id")
-      .in("raw_job_id", rawIds.slice(0, 500));
-    for (const existing of (existingRows as Array<{ id: string; raw_job_id: string; payload_hash: string | null; published_job_id: string | null }> | null) || []) {
-      existingByRaw.set(existing.raw_job_id, existing);
-    }
-  }
-
   let writes = 0;
-  for (const row of rawRows) {
-    if (sliceExpired(args.deadline) || writes >= limit) {
+  let processed = 0;
+  let exhausted = false;
+  const errors: Array<{ rawId: string; error: string }> = [];
+  let offset = 0;
+
+  while (processed < scanLimit && !stopped && !exhausted) {
+    let q = sb
+      .from("sourcing_sourced_jobs_raw")
+      .select("id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,title,raw_payload,payload_hash")
+      .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
+      .order("fetched_at", { ascending: false })
+      .order("external_job_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (sourceId) q = q.eq("source_id", sourceId);
+    if (runId) q = q.eq("source_run_id", runId);
+
+    const { data, error } = await q;
+    if (error) throw new Error("Unable to load raw jobs.");
+
+    const rawRows = (data as RawRow[] | null) || [];
+    if (rawRows.length === 0) {
+      exhausted = true;
+      break;
+    }
+    const rawIds = rawRows.map((row) => row.id).filter(Boolean);
+    const existingByRaw = new Map<string, { id: string; payload_hash: string | null; published_job_id: string | null }>();
+    if (rawIds.length > 0) {
+      const { data: existingRows } = await sb
+        .from("sourcing_sourced_job_candidates")
+        .select("id,raw_job_id,payload_hash,published_job_id")
+        .in("raw_job_id", rawIds);
+      for (const existing of (existingRows as Array<{ id: string; raw_job_id: string; payload_hash: string | null; published_job_id: string | null }> | null) || []) {
+        existingByRaw.set(existing.raw_job_id, existing);
+      }
+    }
+
+    for (const row of rawRows) {
+    if (sliceExpired(args.deadline) || writes >= limit || processed >= scanLimit) {
       stopped = true;
       break;
     }
+    processed += 1;
     try {
       const existing = existingByRaw.get(row.id) || null;
 
@@ -387,6 +423,11 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     } catch (e) {
       errors.push({ rawId: row.id, error: e instanceof Error ? e.message : "Normalization failed" });
     }
+    }
+    if (stopped) break;
+    offset += rawRows.length;
+    if (rawRows.length < pageSize) exhausted = true;
+    else if (offset >= scanLimit) stopped = true;
   }
 
   if (runId) {
@@ -400,12 +441,12 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   }
 
   return {
-    processed: rawRows.length,
+    processed,
     inserted,
     updated,
     skipped,
     stopped,
-    remaining: stopped ? Math.max(0, rawRows.length - skipped - inserted - updated) : 0,
+    remaining: stopped ? 1 : 0,
     errors: errors.slice(0, 20),
   };
 }

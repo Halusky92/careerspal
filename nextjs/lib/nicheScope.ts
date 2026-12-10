@@ -179,6 +179,13 @@ export function isOffNicheTitle(title?: string | null): boolean {
   return false;
 }
 
+/** A blank title still needs the posting. A title outside the niche does not. */
+export function titleNeedsBoardDetail(title?: string | null): boolean {
+  const value = (title || "").trim();
+  if (!value) return true;
+  return isOnNicheJob({ title: value, category: null, description: null });
+}
+
 export function isOnNicheJob(job: NicheJobInput): boolean {
   const title = (job.title || "").trim();
   if (!title) return false;

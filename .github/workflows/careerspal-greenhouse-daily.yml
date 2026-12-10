@@ -5,7 +5,8 @@ name: CareersPal - Greenhouse daily pipeline
 # 54 minutes, before the 60 minute job cancel, and exits successfully. The next slot continues
 # the same Bratislava day. An unchanged board is an id list
 # plus the new job ids only, so one night can cover the companies we already have. The three slots stay.
-# Greenhouse, Ashby, Lever, and SmartRecruiters share this queue. A seed-list board is inserted at the start of a refresh slice. There is no separate SmartRecruiters schedule.
+# Greenhouse, Ashby, Lever, SmartRecruiters, and Workable share this queue. A seed-list board is inserted at the start of a refresh slice. There is no separate SmartRecruiters or Workable schedule.
+# A large board saves niche roles as it goes. A slice that stops early stays partial and the next slot continues that company. Off-niche titles are counted from the list and are not downloaded one by one.
 # After the search alerts, a separate logo pass retries any published company that is still missing a logo or site.
 # A new Ashby company is also read at publish time: the logo above the posting and the site that logo opens. Greenhouse still uses a site already stored or written once on the board. Names are not turned into domains.
 # A board already fetched on this Bratislava day is not fetched again. An empty queue returns immediately.
