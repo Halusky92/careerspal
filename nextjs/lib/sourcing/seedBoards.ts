@@ -535,6 +535,20 @@ export const SOURCING_SEED_BOARDS = [
     website: null,
   },
   {
+    displayName: "Kong",
+    sourceType: "ashby" as const,
+    atsIdentifier: "kong",
+    baseUrl: "https://jobs.ashbyhq.com/kong",
+    website: "https://konghq.com",
+  },
+  {
+    displayName: "Valon",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Valon",
+    baseUrl: "https://jobs.ashbyhq.com/Valon",
+    website: "https://valon.com",
+  },
+  {
     displayName: "OpenAI",
     sourceType: "ashby" as const,
     atsIdentifier: "openai",
