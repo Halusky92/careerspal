@@ -52,6 +52,7 @@ async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }
   let active = 0;
   let companies = 0;
   let premium = 0;
+  let earlyByCategory: Record<string, number> | null = null;
   let employers: HiringEmployer[] = [];
   try {
     const board = await loadHomeBoardSnapshot(tier);
@@ -59,12 +60,13 @@ async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }
     companies = board.companies;
     employers = board.employers;
     premium = board.premium;
+    earlyByCategory = board.earlyByCategory;
   } catch {
     return <EmployerFlipGrid employers={[]} />;
   }
   return (
     <>
-      <PublishHomeLiveTotal total={active} companies={companies} premium={premium} />
+      <PublishHomeLiveTotal total={active} companies={companies} premium={premium} earlyByCategory={earlyByCategory} />
       <EmployerFlipGrid employers={employers} />
     </>
   );

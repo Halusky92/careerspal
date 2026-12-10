@@ -37,6 +37,7 @@ export default function JobsClient({
   initialLocked = [],
   initialActive = 0,
   initialCatalogPremium = null,
+  initialPremiumEarly = null,
   initialCompanies = 0,
   initialNewThisWeek = 0,
   initialTotal,
@@ -56,6 +57,7 @@ export default function JobsClient({
   initialLocked?: LockedBoardPreview[];
   initialActive?: number;
   initialCatalogPremium?: number | null;
+  initialPremiumEarly?: Record<string, number> | null;
   initialCompanies?: number;
   initialNewThisWeek?: number;
   initialTotal: number | null;
@@ -377,6 +379,7 @@ export default function JobsClient({
         lockedJobs={lockedJobs}
         catalogActive={catalogActive}
         catalogPremium={initialCatalogPremium}
+        premiumEarly={initialPremiumEarly}
         companyCount={companyCount}
         newThisWeek={newThisWeek}
         categoryTotals={categoryTotals}
