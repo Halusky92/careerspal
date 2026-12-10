@@ -4,7 +4,6 @@ import { CATEGORY_HUBS, categoryAvailability } from "../../lib/categories";
 import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import { getBoardCatalog } from "../../lib/publicBoardCatalog";
-import { viewerTier } from "../../lib/viewerTier";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
@@ -24,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 function CategoryIcon({ slug }: { slug: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -87,11 +86,8 @@ const ACCENT: Record<string, { bar: string; icon: string }> = {
 };
 
 export default async function CategoriesPage() {
-  const [tier, jobs] = await Promise.all([
-    viewerTier(),
-    getBoardCatalog().catch(() => []),
-  ]);
-  const counts = categoryAvailability(jobs, tier);
+  const jobs = await getBoardCatalog().catch(() => []);
+  const counts = categoryAvailability(jobs, "guest");
   const open = counts.open;
   const early = counts.early;
   const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
@@ -104,9 +100,7 @@ export default async function CategoriesPage() {
           <div className="max-w-2xl">
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Categories</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              {tier === "paid"
-                ? "The number is how many roles you can open, including the first 72 hours."
-                : "The number is how many roles you can open. The first 72 hours are on Premium."}
+              The number is how many roles you can open. The first 72 hours are on Premium.
             </p>
           </div>
           <Link

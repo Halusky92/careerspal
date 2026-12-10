@@ -27,7 +27,7 @@ import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { KNOWN_TOOL_LABELS } from "../lib/postingTools";
-import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
+import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, readJobsReturnPlace, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
@@ -166,7 +166,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
   onBoardQuery,
 }) => {
   const router = useRouter();
-  const { accessToken } = useSupabaseAuth();
+  const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
+  const sessionTier = authLoading
+    ? null
+    : tierForPublicList({
+        signedIn: Boolean(accessToken),
+        role: profile?.role,
+        premiumUntil: profile?.premiumUntil,
+        subscriptionStatus: profile?.subscriptionStatus,
+      });
+  const premiumCardAccess =
+    sessionTier === "paid" || boardAccess === "paid" ? "paid" : sessionTier == null ? null : boardAccess || sessionTier;
   const advancedOk = true;
   const searchCap = boardAccess ? boardCap(boardAccess) : null;
   const goCompany = (companyName: string) => {
@@ -1548,7 +1558,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
           {FilterContent({ variant: "sidebar" })}
-          <BoardPremiumCard access={boardAccess} />
+          {premiumCardAccess ? <BoardPremiumCard access={premiumCardAccess} /> : null}
         </aside>
         <div className="min-w-0">
           <CatalogWindowBar visible={typeof catalogActive === "number" ? catalogActive : null} premium={catalogPremium} />

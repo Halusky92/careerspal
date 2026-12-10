@@ -4,7 +4,7 @@ import { salaryIndexForBoard } from "../../lib/salaryBoardCache";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import type { SalaryIndex } from "../../lib/salaryBoardSummary";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const EMPTY: SalaryIndex = { postings: 0, companies: 0, median: 0, newestAt: null, categories: [] };
 

@@ -6,6 +6,7 @@ export default function BoardPremiumCard({
 }: {
   access?: "guest" | "registered" | "paid" | null;
 }) {
+  if (access == null) return null;
   if (access === "paid") {
     return (
       <Link

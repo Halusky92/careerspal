@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { publicSubscriberCount, uniqueConfirmedSubscriberEmails } from "./publicSubscriberCount";
 
@@ -17,7 +18,13 @@ export async function countConfirmedAlertRecipients(): Promise<number> {
   ).length;
 }
 
+const readConfirmedAlertRecipients = unstable_cache(
+  async () => countConfirmedAlertRecipients(),
+  ["public-subscriber-count-v1"],
+  { revalidate: 300 },
+);
+
 export async function getPublicSubscriberCount(): Promise<number | null> {
-  const total = await countConfirmedAlertRecipients();
+  const total = await readConfirmedAlertRecipients();
   return publicSubscriberCount(total);
 }

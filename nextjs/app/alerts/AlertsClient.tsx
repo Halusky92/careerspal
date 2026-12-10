@@ -1,19 +1,18 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
 import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import { ALERT_MIN_SALARIES, ALERT_REGIONS, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
-import PublicSubscriberNote from "../../components/PublicSubscriberNote";
+import PublicSubscriberNoteClient from "../../components/PublicSubscriberNoteClient";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
-  subscriberCount?: number | null;
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -34,7 +33,7 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
   );
 }
 
-export default function AlertsClient({ initialCategory, subscriberCount = null }: AlertsClientProps) {
+export default function AlertsClient({ initialCategory = null }: AlertsClientProps) {
   const { profile, accessToken, loading } = useSupabaseAuth();
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
   const [minSalary, setMinSalary] = useState(0);
@@ -45,6 +44,13 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
+
+  useLayoutEffect(() => {
+    if (initialCategory) return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("category") || params.get("query");
+    if (raw) setSelected(parseAlertQuery(raw));
+  }, [initialCategory]);
 
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
@@ -222,7 +228,7 @@ export default function AlertsClient({ initialCategory, subscriberCount = null }
             A free account gets one email a week, on Tuesday, after a role is public. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, including the first 72 hours.
           </p>
           <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
-          <PublicSubscriberNote count={subscriberCount} className="mt-2 text-center text-xs text-slate-500" />
+          <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-slate-500" />
           {hasSession ? (
             <Link href="/account?tab=alerts" className="mt-2 block text-center text-sm font-medium text-indigo-700 hover:text-indigo-800">
               Manage in account
