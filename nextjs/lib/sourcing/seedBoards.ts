@@ -549,6 +549,20 @@ export const SOURCING_SEED_BOARDS = [
     website: "https://valon.com",
   },
   {
+    displayName: "Hinge Health",
+    sourceType: "ashby" as const,
+    atsIdentifier: "hinge-health",
+    baseUrl: "https://jobs.ashbyhq.com/hinge-health",
+    website: "https://www.hingehealth.com",
+  },
+  {
+    displayName: "Tekion",
+    sourceType: "ashby" as const,
+    atsIdentifier: "tekion",
+    baseUrl: "https://jobs.ashbyhq.com/tekion",
+    website: "https://tekion.com",
+  },
+  {
     displayName: "OpenAI",
     sourceType: "ashby" as const,
     atsIdentifier: "openai",
