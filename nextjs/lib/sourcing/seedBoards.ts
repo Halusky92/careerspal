@@ -1976,6 +1976,41 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/loftfederal",
     website: null,
   },
+  {
+    displayName: "Rubrik",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "rubrik",
+    baseUrl: "https://boards.greenhouse.io/rubrik",
+    website: null,
+  },
+  {
+    displayName: "Spark Advisors",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "sparkadvisors",
+    baseUrl: "https://boards.greenhouse.io/sparkadvisors",
+    website: null,
+  },
+  {
+    displayName: "Triplelift",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "triplelift",
+    baseUrl: "https://boards.greenhouse.io/triplelift",
+    website: null,
+  },
+  {
+    displayName: "Voyager Technologies, Inc.",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "voyagertechnologiesinc",
+    baseUrl: "https://boards.greenhouse.io/voyagertechnologiesinc",
+    website: null,
+  },
+  {
+    displayName: "Halton Healthcare",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "haltonhealthcare1",
+    baseUrl: "https://jobs.smartrecruiters.com/haltonhealthcare1",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
