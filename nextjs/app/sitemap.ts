@@ -5,6 +5,7 @@ import { indexableRemoteRolePages } from "../lib/remoteRolePages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
+import { isFreshSourcePosting } from "../lib/jobPostingLd";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
 
 export const revalidate = 300;
@@ -57,8 +58,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const live = (await getBoardCatalog().catch(() => [])).filter((job) => !isEarlyAccessListing(job));
+  const offeredToGoogle = live.filter((job) => isFreshSourcePosting(job));
 
-  for (const job of live) {
+  for (const job of offeredToGoogle) {
     const lastModified = lastmodForJob(job);
     entries.push({
       url: `${baseUrl}/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`,

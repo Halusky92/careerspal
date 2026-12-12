@@ -15,7 +15,6 @@ import JobDetailPanel from "./JobDetailPanel";
 import { startApply } from "../lib/startApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
-import CatalogWindowBar from "./CatalogWindowBar";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
 import BoardPremiumCard from "./BoardPremiumCard";
 import PremiumFogCards from "./PremiumFogCards";
@@ -43,8 +42,6 @@ interface FindJobsProps {
   boardAccess?: "guest" | "registered" | "paid";
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
-  catalogActive?: number;
-  catalogPremium?: number | null;
   premiumEarly?: Record<string, number> | null;
   companyCount?: number;
   newThisWeek?: number;
@@ -154,8 +151,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardAccess,
   boardTotal,
   lockedJobs = [],
-  catalogActive,
-  catalogPremium = null,
   premiumEarly = null,
   companyCount = 0,
   newThisWeek = 0,
@@ -1551,14 +1546,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
   return (
     <div className="overflow-x-clip bg-[#f4f6f8]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
-        <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-        <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
+        <div className="flex flex-col lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <aside className="relative z-20 order-2 mt-4 lg:sticky lg:top-16 lg:order-1 lg:mt-0">
           {FilterContent({ variant: "sidebar" })}
           {premiumCardAccess ? <BoardPremiumCard access={premiumCardAccess} /> : null}
         </aside>
-        <div className="min-w-0">
-          <CatalogWindowBar visible={typeof catalogActive === "number" ? catalogActive : null} premium={catalogPremium} />
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="order-1 min-w-0 lg:order-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
             <div className="flex items-center gap-2">
               <label className="sr-only" htmlFor="board-sort">Sort</label>

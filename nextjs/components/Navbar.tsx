@@ -204,9 +204,6 @@ const Navbar: React.FC = () => {
   }, []);
 
   const closeMobile = () => setIsMenuOpen(false);
-  const isEmployer = profile?.role === "employer" || profile?.role === "admin";
-
-  const showPeopleNav = false;
   const canHire = profile?.role === "employer" || profile?.role === "admin";
   const careerLinks = [
     { label: "Career dashboard", href: "/account", icon: "dashboard" },
@@ -278,14 +275,6 @@ const Navbar: React.FC = () => {
               >
                 Companies
               </Link>
-              {showPeopleNav && isEmployer ? (
-                <Link
-                  href="/people"
-                  className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-teal-400/20 hover:text-teal-100 ${pathname.startsWith("/people") || pathname.startsWith("/p/") ? "font-medium text-teal-100" : ""}`}
-                >
-                  People
-                </Link>
-              ) : null}
             </div>
 
             <div className="hidden items-center justify-end md:flex">
@@ -443,12 +432,6 @@ const Navbar: React.FC = () => {
               {item.label}
             </Link>
           ))}
-          {showPeopleNav && isEmployer && (
-            <Link href="/people" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
-              <span className="text-slate-400"><NavIcon name="profile" /></span>
-              People
-            </Link>
-          )}
           {profile?.email && (
             <>
               <p className="pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">My career</p>

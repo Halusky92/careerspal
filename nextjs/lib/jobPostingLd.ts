@@ -150,6 +150,22 @@ function postedDate(job: Job): Date | null {
   return null;
 }
 
+/** A source posting is offered to Google only for this long after its own date. */
+export const GOOGLE_JOB_OFFER_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** When CareersPal stops offering this source date to Google. This is not an employer close date. */
+export function googleOfferEndsMs(job: { timestamp?: number | null }): number | null {
+  const posted = postedDate(job as Job);
+  if (!posted) return null;
+  return posted.getTime() + GOOGLE_JOB_OFFER_MS;
+}
+
+/** True only when the source posting date is present and still inside the Google offer window. */
+export function isFreshSourcePosting(job: { timestamp?: number | null }, now = Date.now()): boolean {
+  const ends = googleOfferEndsMs(job);
+  return ends != null && now < ends;
+}
+
 function isHttpApply(url?: string | null) {
   const value = (url || "").trim();
   if (!applyUrlLooksUsable(value)) return false;
@@ -207,9 +223,10 @@ export function shouldEmitJobPosting(job: Job): boolean {
   return isHttpApply(job.applyUrl);
 }
 
-/** The JSON-LD the public page emits. Early-access roles stay out of Google. */
-export function publicJobPostingLd(job: Job, canonicalUrl: string) {
-  if (isEarlyAccessListing(job)) return null;
+/** The JSON-LD the public page emits. Early-access roles, and source dates past the offer window, stay out of Google. */
+export function publicJobPostingLd(job: Job, canonicalUrl: string, now = Date.now()) {
+  if (isEarlyAccessListing(job, now)) return null;
+  if (!isFreshSourcePosting(job, now)) return null;
   return buildJobPostingLd(job, canonicalUrl);
 }
 
@@ -218,8 +235,10 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
 
   const posted = postedDate(job);
   const datePosted = posted ? posted.toISOString() : undefined;
-  // Only emit validThrough when the employer/ATS provided an end date.
-  // Do not invent posted+30d — that is a board hygiene window, not a real expiry.
+  // validThrough is the source posting date plus the Google offer window.
+  // It is when this board stops offering the role as a current job, not an employer close date.
+  const offerEnds = googleOfferEndsMs(job);
+  const validThrough = offerEnds != null ? new Date(offerEnds).toISOString() : undefined;
 
   const parsed = structuredSalary(job);
   const period = parsed?.salary_period;
@@ -259,6 +278,7 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
     title: displayJobTitle(job.title),
     description: jobPostingDescription(job.description || ""),
     datePosted,
+    ...(validThrough ? { validThrough } : {}),
     ...(googleEmploymentType(job.type) !== "OTHER" ? { employmentType: googleEmploymentType(job.type) } : {}),
     url: canonicalUrl,
     identifier: {

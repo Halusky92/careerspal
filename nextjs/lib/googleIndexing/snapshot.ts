@@ -1,6 +1,6 @@
 import { isLiveBoardJob } from "../liveBoard";
 import { isOnNicheJob } from "../nicheScope";
-import { publicJobPostingLd } from "../jobPostingLd";
+import { isFreshSourcePosting, publicJobPostingLd } from "../jobPostingLd";
 import { inferWorkMode } from "../workMode";
 import { parseSalaryFromText } from "../sourcing/normalization/salary";
 import type { Job } from "../../types";
@@ -47,6 +47,8 @@ export function toIndexSnapshot(row: IndexJobRow): IndexJobSnapshot {
     category: row.category,
     type: row.type,
   } as unknown as Job;
+  const live = isLiveBoardJob(job);
+  const early = isEarlyAccessListing(job);
   return {
     id: row.id,
     title: row.title || "",
@@ -66,8 +68,9 @@ export function toIndexSnapshot(row: IndexJobRow): IndexJobSnapshot {
     visibility: indexVisibility({
       status: row.status,
       onNiche: isOnNicheJob(job),
-      live: isLiveBoardJob(job),
-      early: isEarlyAccessListing(job),
+      live,
+      early,
+      pastSource: live && !early && !isFreshSourcePosting(job),
       jobPosting: Boolean(publicJobPostingLd(job, canonicalJobUrl({ id: row.id, title: row.title || "" }))),
     }),
   };

@@ -156,8 +156,12 @@ export type SalaryRolePage = SalaryRoleSummary & {
 export type SalaryCategoryBlock = {
   slug: CategorySlug;
   label: string;
+  /** Every listing in this category with a USD range, including titles that never become a row. */
   count: number;
   median: number;
+  /** Listings that are actually drawn as role rows. */
+  listedCount: number;
+  listedMedian: number;
   axisMax: number;
   roles: SalaryRoleSummary[];
 };
@@ -171,6 +175,21 @@ export type SalaryIndex = {
 };
 
 const LEVEL_PREFIX = /^(senior|sr\.?|junior|jr\.?|lead|staff|principal|associate)\s+/i;
+const BARE_RANK = /^(vice president|vp|svp|evp|director|manager|head|lead|specialist|analyst|associate|coordinator)$/i;
+
+function isBareRank(value: string) {
+  return BARE_RANK.test(value.trim());
+}
+
+function stripLeadingLevel(value: string) {
+  let text = value.trim();
+  for (let i = 0; i < 3; i += 1) {
+    const next = text.replace(LEVEL_PREFIX, "").trim();
+    if (next === text) break;
+    text = next;
+  }
+  return text;
+}
 
 function quantile(sorted: number[], p: number) {
   if (!sorted.length) return 0;
@@ -208,11 +227,16 @@ function spreadOf(values: number[]): SalarySpread {
 
 export function salaryRoleStem(title?: string | null) {
   let text = displayJobTitle(title);
+  text = text.replace(/\([^)]*\)/g, " ");
   text = text.replace(/\s*[|].*$/, "");
   text = text.replace(/\s+[-–—]\s+.*$/, "");
-  text = text.replace(/\([^)]*\)/g, " ");
-  text = text.replace(/,.*$/, "");
-  text = text.replace(LEVEL_PREFIX, "");
+  text = stripLeadingLevel(text.replace(/\s+/g, " ").trim());
+  const comma = text.match(/^(.*?)\s*,\s*(.+)$/);
+  if (comma) {
+    const left = comma[1].trim();
+    // "Director, Revenue Operations" is a role. "Revenue Operations Manager, Remote" is not two roles.
+    text = isBareRank(left) ? text : left;
+  }
   text = text.replace(/\s+/g, " ").trim();
   return text;
 }
@@ -344,6 +368,7 @@ function roleGroups(points: Point[]): RoleGroup[] {
     .sort((a, b) => a[0].stem.localeCompare(b[0].stem) || a[0].hubSlug.localeCompare(b[0].hubSlug));
   for (const list of lists) {
     const label = list[0].stem;
+    if (isBareRank(label)) continue;
     let slug = slugify(label) || "role";
     if (used.has(slug)) slug = `${list[0].hubSlug}-${slug}`;
     let n = 2;
@@ -393,21 +418,25 @@ function payFacts(jobs: SalaryListing[]) {
 export function salaryIndexFromJobs(jobs: SalaryListing[]): SalaryIndex {
   const facts = payFacts(jobs);
   const points = pointsFrom(jobs);
-  const roles = roleGroups(points).map(summaryOf);
+  const groups = roleGroups(points);
   const categories: SalaryCategoryBlock[] = [];
   for (const hub of CATEGORY_HUBS) {
     const inHub = points.filter((point) => point.hubSlug === hub.slug);
-    const hubRoles = roles
-      .filter((role) => role.categorySlug === hub.slug)
+    const hubRoleGroups = groups.filter((role) => role.categorySlug === hub.slug);
+    const hubRoles = hubRoleGroups
+      .map(summaryOf)
       .sort((a, b) => b.median - a.median || b.count - a.count);
     if (!hubRoles.length) continue;
     const mids = inHub.map((point) => point.mid);
-    const peak = Math.max(...hubRoles.map((role) => role.barHigh), ...mids, 0);
+    const listedMids = hubRoleGroups.flatMap((role) => role.points.map((point) => point.mid));
+    const peak = Math.max(...hubRoles.map((role) => role.barHigh), ...listedMids, 0);
     categories.push({
       slug: hub.slug,
       label: hub.label,
       count: inHub.length,
       median: median(mids),
+      listedCount: listedMids.length,
+      listedMedian: listedMids.length ? median(listedMids) : 0,
       axisMax: axisCeiling(peak),
       roles: hubRoles,
     });

@@ -149,6 +149,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.equal(home.includes("You see a new role as soon as it is published."), false);
+  assert.equal(home.includes("You see"), false);
+  assert.equal(home.includes("CatalogWindowBar"), false);
+  assert.equal(home.includes("For employers"), false);
+  assert.equal(home.includes("hire-talent"), false);
+  assert.match(home, /order-1 min-w-0 lg:order-2/);
   assert.match(home, /plan === "guest" \|\| plan === "account"/);
   assert.match(home, /PremiumFogCards/);
 
@@ -167,6 +172,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(upgrade, /"Email alerts", "Tuesday", "After each search"/);
   assert.match(upgrade, /export const revalidate = 300/);
   assert.equal(upgrade.includes("use client"), false);
+  assert.equal(upgrade.includes("Deepgram"), false);
+  assert.equal(upgrade.includes("GitLab"), false);
+  assert.equal(upgrade.includes("Onebrief"), false);
   assert.equal(upgrade.includes("viewerTier"), false);
   assert.match(upgrade, /checkoutOpen=\{checkoutOpen\}/);
 

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildJobPostingLd, countryFromLocation, googleEmploymentType, shouldEmitJobPosting } from "./jobPostingLd";
+import {
+  buildJobPostingLd,
+  countryFromLocation,
+  GOOGLE_JOB_OFFER_MS,
+  googleEmploymentType,
+  isFreshSourcePosting,
+  publicJobPostingLd,
+  shouldEmitJobPosting,
+} from "./jobPostingLd";
 import type { Job } from "../types";
 
 const liveTs = Date.now();
@@ -41,14 +49,14 @@ test("reads US/Canada from location text without inventing a country", () => {
   assert.equal(countryFromLocation("Remote"), undefined);
 });
 
-test("emits JobPosting with salary, remote and apply URL without invented expiry", () => {
+test("emits JobPosting with salary, remote, apply URL, and an offer end from the source date", () => {
   const ld = buildJobPostingLd(job({}), "https://www.careerspal.com/jobs/revenue-operations-manager-job-1");
   assert.ok(ld);
   assert.equal(ld["@type"], "JobPosting");
   assert.equal(ld.employmentType, "FULL_TIME");
   assert.equal(ld.jobLocationType, "TELECOMMUTE");
   assert.equal((ld.baseSalary as { currency: string }).currency, "USD");
-  assert.equal(ld.validThrough, undefined);
+  assert.equal(Date.parse(String(ld.validThrough)) - Date.parse(String(ld.datePosted)), GOOGLE_JOB_OFFER_MS);
   assert.ok(typeof ld.datePosted === "string");
   assert.equal(ld.url, "https://www.careerspal.com/jobs/revenue-operations-manager-job-1");
   assert.equal(ld.directApply, undefined);
@@ -109,7 +117,7 @@ test("a base-pay range split by /year keeps both bounds in JobPosting", () => {
   assert.equal(value.value.minValue, 180000);
   assert.equal(value.value.maxValue, 270000);
   assert.equal(value.value.unitText, "YEAR");
-  assert.equal(ld?.validThrough, undefined);
+  assert.equal(Date.parse(String(ld?.validThrough)) - Date.parse(String(ld?.datePosted)), GOOGLE_JOB_OFFER_MS);
 });
 
 test("a confirmed remote restriction in the posting becomes the applicant country", () => {
@@ -132,7 +140,7 @@ test("a confirmed remote restriction in the posting becomes the applicant countr
   );
   assert.equal((nova?.applicantLocationRequirements as { name: string }).name, "USA");
   assert.equal(nova?.jobLocationType, "TELECOMMUTE");
-  assert.equal(vetcove?.validThrough, undefined);
+  assert.equal(Date.parse(String(vetcove?.validThrough)) - Date.parse(String(vetcove?.datePosted)), GOOGLE_JOB_OFFER_MS);
   assert.equal(vetcove?.jobLocation, undefined);
 
   const customers = buildJobPostingLd(
@@ -266,6 +274,35 @@ test("a stored floor plus a dollar range in the posting still needs a confirmed 
   const value = (unitedStates?.baseSalary as { currency: string; value: { minValue: number; maxValue: number } }).value;
   assert.equal(value.minValue, 180000);
   assert.equal(value.maxValue, 270000);
+});
+
+test("a sourced role past the source-date window is not offered to Google", () => {
+  const now = Date.parse("2026-12-12T12:00:00+01:00");
+  const old = job({
+    origin: "greenhouse",
+    timestamp: Date.parse("2025-05-03T00:00:00.000Z"),
+    publishedAt: "2025-05-03T00:00:00.000Z",
+  });
+  assert.equal(isFreshSourcePosting(old, now), false);
+  assert.equal(publicJobPostingLd(old, "https://www.careerspal.com/jobs/old", now), null);
+
+  const freshAt = now - 5 * 24 * 60 * 60 * 1000;
+  const fresh = job({
+    origin: "ashby",
+    timestamp: freshAt,
+    publishedAt: new Date(freshAt).toISOString(),
+  });
+  assert.equal(isFreshSourcePosting(fresh, now), true);
+  const ld = publicJobPostingLd(fresh, "https://www.careerspal.com/jobs/fresh", now);
+  assert.equal(ld?.["@type"], "JobPosting");
+  assert.equal(typeof ld?.validThrough, "string");
+});
+
+test("a role still inside the Premium window is not offered to Google", () => {
+  const now = Date.parse("2026-12-12T12:00:00+01:00");
+  const listed = new Date(now - 2 * 60 * 60 * 1000).toISOString();
+  const early = job({ origin: "greenhouse", timestamp: now - 2 * 60 * 60 * 1000, publishedAt: listed });
+  assert.equal(publicJobPostingLd(early, "https://www.careerspal.com/jobs/early", now), null);
 });
 
 test("does not emit JobPosting for expired or unpublished jobs", () => {

@@ -2,7 +2,6 @@ import React from "react";
 import Link from "next/link";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import PremiumPlanChoices from "./PremiumPlanChoices";
-import { PLAN_PRICES } from "../lib/plans";
 
 const AboutUs: React.FC = () => {
   return (
@@ -51,24 +50,6 @@ const AboutUs: React.FC = () => {
             A new role stays with Premium for 72 hours, then its page is public.
           </p>
         </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-slate-900">If you are hiring</h2>
-          <p className="mt-3 text-[15px] text-slate-700 leading-relaxed">
-            Post a role with a salary and a working apply link. After review it is on the public board.
-            Candidates apply on your link.
-          </p>
-          <ul className="mt-3 space-y-2.5 text-[15px] text-slate-700 leading-relaxed">
-            <li>
-              The first Standard listing per company and account is free, then Standard ${PLAN_PRICES.standard} or Featured Pro ${PLAN_PRICES.pro} for 30 days.
-            </li>
-            <li>Featured Pro stays in the featured zone above the list for those 30 days, with a Pro label.</li>
-            <li>On the listing you can see views, apply clicks, and where they came from.</li>
-          </ul>
-          <p className="mt-3 text-[15px] text-slate-700 leading-relaxed">
-            CareersPal does not run a talent pool, make introductions, or screen candidates.
-          </p>
-        </section>
       </div>
 
       <div className="mt-10 flex flex-col sm:flex-row gap-3">
@@ -83,12 +64,6 @@ const AboutUs: React.FC = () => {
           className="h-12 px-6 rounded-lg border border-slate-200 text-slate-900 text-sm font-semibold inline-flex items-center justify-center hover:bg-slate-50"
         >
           Email alerts
-        </Link>
-        <Link
-          href="/hire-talent"
-          className="h-12 px-6 rounded-lg border border-slate-200 text-slate-900 text-sm font-semibold inline-flex items-center justify-center hover:bg-slate-50"
-        >
-          For employers
         </Link>
       </div>
     </div>

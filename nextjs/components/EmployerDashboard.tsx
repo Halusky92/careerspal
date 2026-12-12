@@ -772,12 +772,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               {claimBox}
               {shortlist.length > 0 ? (
                 <div className="mt-5 border-t border-slate-100 pt-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-slate-900">Suggested seekers</p>
-                    <Link href="/people" className="text-sm font-medium text-indigo-600">
-                      People
-                    </Link>
-                  </div>
+                  <p className="text-sm font-medium text-slate-900">Suggested seekers</p>
                   <ul className="mt-3 space-y-2">
                     {shortlist.slice(0, 3).map((item) => (
                       <li key={item.id} className="flex items-center justify-between gap-3">

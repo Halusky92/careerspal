@@ -44,8 +44,8 @@ export default function PublicProfilePage() {
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
         <h1 className="text-xl font-semibold text-slate-900">This profile isn’t available</h1>
         <p className="mt-2 text-sm text-slate-500">It’s private, or the link is no longer valid.</p>
-        <Link href="/people" className="mt-5 inline-flex text-sm font-medium text-indigo-600">
-          Back to People
+        <Link href="/jobs" className="mt-5 inline-flex text-sm font-medium text-indigo-600">
+          Back to jobs
         </Link>
       </div>
     );
@@ -62,8 +62,8 @@ export default function PublicProfilePage() {
   return (
     <div className="bg-[#F8F9FD] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-        <Link href="/people" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-700">
-          <span aria-hidden="true">←</span> All people
+        <Link href="/jobs" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-700">
+          <span aria-hidden="true">←</span> Jobs
         </Link>
 
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4">

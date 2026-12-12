@@ -61,7 +61,6 @@ export default function Footer() {
           </Column>
           <Column title="Products">
             <Item href="/upgrade">Premium</Item>
-            <Item href="/pricing">Post a job</Item>
           </Column>
           <Column title="Company">
             <Item href="/about">About</Item>

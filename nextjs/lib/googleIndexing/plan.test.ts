@@ -59,6 +59,14 @@ test("visibility follows the public job page", () => {
     indexVisibility({ status: "published", onNiche: true, live: true, jobPosting: false }),
     "public_without_posting",
   );
+  assert.equal(
+    indexVisibility({ status: "published", onNiche: true, live: true, jobPosting: false, pastSource: true }),
+    "past_source",
+  );
+  assert.equal(
+    indexVisibility({ status: "published", onNiche: true, live: true, jobPosting: true, early: true, pastSource: true }),
+    "noindex",
+  );
 });
 
 test("live sending stays off until it is explicitly enabled", () => {
@@ -352,6 +360,16 @@ test("noindex deletes, a still-public page without JobPosting does not", () => {
   });
   assert.equal(publicPage.totalDeleted, 0);
   assert.equal(publicPage.totalUpdated, 0);
+  const pastSource = planIndexNotifications({
+    jobs: [job({ visibility: "past_source" })],
+    jobsReadOk: true,
+    scanComplete: true,
+    history: [sent()],
+    historyReadOk: true,
+    sentToday: 1,
+  });
+  assert.equal(pastSource.totalDeleted, 1);
+  assert.equal(pastSource.totalUpdated, 0);
 });
 
 test("a title change updates the new canonical URL and keeps the old alias", () => {

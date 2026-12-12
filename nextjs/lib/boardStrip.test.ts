@@ -45,16 +45,17 @@ test("an empty set stays at zero", () => {
 
 test("the jobs strip stays on the viewer catalog when the list is filtered", () => {
   const page = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /const strip = boardStripStats\(catalog\)/);
+  assert.match(page, /const strip = boardStripStats\(index\)/);
   assert.equal(page.includes("boardStripStats(jobs)"), false);
-  assert.match(page, /initialActive=\{strip\.active\}/);
   assert.match(page, /initialTotal=\{total\}/);
+  assert.equal(page.includes("initialCatalogPremium"), false);
 
   const client = fs.readFileSync(new URL("../app/jobs/JobsClient.tsx", import.meta.url), "utf8");
   assert.match(client, /const stats = boardStripStats\(catalog\)/);
   assert.match(client, /setBoardTotal\(filtered\.length\)/);
   assert.equal(client.includes("boardStripStats(filtered)"), false);
-  assert.match(client, /catalogActive=\{catalogActive\}/);
+  assert.equal(client.includes("catalogActive"), false);
+  assert.equal(client.includes("You see"), false);
 
   const route = fs.readFileSync(new URL("../app/api/jobs/route.ts", import.meta.url), "utf8");
   assert.match(route, /const strip = boardStripStats\(visible\)/);
@@ -66,8 +67,10 @@ test("the jobs strip stays on the viewer catalog when the list is filtered", () 
   assert.equal(route.includes("countJobsNewThisWeek(filtered)"), false);
 
   const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
-  assert.match(find, /CatalogWindowBar/);
-  assert.match(find, /catalogActive/);
+  assert.equal(find.includes("CatalogWindowBar"), false);
+  assert.equal(find.includes("You see"), false);
+  assert.match(find, /order-1 min-w-0 lg:order-2/);
+  assert.match(find, /order-2 mt-4 lg:sticky/);
   assert.equal(find.includes("active={listedCount}"), false);
   assert.match(find, /Show more jobs/);
   assert.match(find, /JOBS_PER_PAGE = 40/);
