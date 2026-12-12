@@ -2011,6 +2011,20 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.smartrecruiters.com/haltonhealthcare1",
     website: null,
   },
+  {
+    displayName: "Adverity",
+    sourceType: "workable" as const,
+    atsIdentifier: "adverity",
+    baseUrl: "https://apply.workable.com/adverity",
+    website: null,
+  },
+  {
+    displayName: "Limitless Agency",
+    sourceType: "workable" as const,
+    atsIdentifier: "limitless-agency",
+    baseUrl: "https://apply.workable.com/limitless-agency",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
