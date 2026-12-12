@@ -151,8 +151,15 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(home.includes("You see a new role as soon as it is published."), false);
   assert.equal(home.includes("You see"), false);
   assert.equal(home.includes("CatalogWindowBar"), false);
-  assert.equal(home.includes("For employers"), false);
-  assert.equal(home.includes("hire-talent"), false);
+  assert.match(home, /For candidates/);
+  assert.match(home, /For employers/);
+  assert.match(home, /router\.push\("\/alerts"\)/);
+  assert.match(home, /router\.push\("\/hire-talent"\)/);
+
+  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  assert.match(hero, /Find a job/);
+  assert.match(hero, /href="\/pricing"/);
+  assert.match(hero, /Post a job/);
   assert.match(home, /order-1 min-w-0 lg:order-2/);
   assert.match(home, /plan === "guest" \|\| plan === "account"/);
   assert.match(home, /PremiumFogCards/);

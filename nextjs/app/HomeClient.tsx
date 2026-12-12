@@ -393,22 +393,41 @@ export default function HomeClient({
         </div>
 
         <div className="mx-auto mt-4 max-w-3xl">
-          <button
-            type="button"
-            onClick={() => router.push("/alerts")}
-            className="flex h-12 w-full items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                <circle cx="12" cy="8" r="3.25" />
-                <path d="M5.5 19.25v-.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v.5" strokeLinecap="round" />
-              </svg>
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-slate-800">Job alerts</div>
-              {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-slate-500" />}
-            </div>
-          </button>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => router.push("/alerts")}
+              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.25" />
+                  <path d="M5.5 19.25v-.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v.5" strokeLinecap="round" />
+                </svg>
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-800">For candidates</div>
+                {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-slate-500" />}
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/hire-talent")}
+              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                  <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+                  <path d="M9 7.5V6.25A2.25 2.25 0 0 1 11.25 4h1.5A2.25 2.25 0 0 1 15 6.25V7.5" strokeLinecap="round" />
+                  <path d="M3.5 12.5h17" />
+                </svg>
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-800">For employers</div>
+                <div className="truncate text-[11px] leading-4 text-slate-500">Post a role</div>
+              </div>
+            </button>
+          </div>
 
         <div className="mt-3">
           {plan === null ? (
