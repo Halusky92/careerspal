@@ -1738,6 +1738,55 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://apply.workable.com/marathon-talent",
     website: null,
   },
+  {
+    displayName: "Atlas Privacy",
+    sourceType: "ashby" as const,
+    atsIdentifier: "atlas-privacy",
+    baseUrl: "https://jobs.ashbyhq.com/atlas-privacy",
+    website: null,
+  },
+  {
+    displayName: "Joinsherpa",
+    sourceType: "ashby" as const,
+    atsIdentifier: "joinsherpa",
+    baseUrl: "https://jobs.ashbyhq.com/joinsherpa",
+    website: null,
+  },
+  {
+    displayName: "Lambda",
+    sourceType: "ashby" as const,
+    atsIdentifier: "lambda",
+    baseUrl: "https://jobs.ashbyhq.com/lambda",
+    website: null,
+  },
+  {
+    displayName: "Leap",
+    sourceType: "ashby" as const,
+    atsIdentifier: "leap",
+    baseUrl: "https://jobs.ashbyhq.com/leap",
+    website: null,
+  },
+  {
+    displayName: "Veho Tech Inc",
+    sourceType: "ashby" as const,
+    atsIdentifier: "veho-tech-inc",
+    baseUrl: "https://jobs.ashbyhq.com/veho-tech-inc",
+    website: null,
+  },
+  {
+    displayName: "Eve",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "eve",
+    baseUrl: "https://boards.greenhouse.io/eve",
+    website: null,
+  },
+  {
+    displayName: "Tubi",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "tubitv",
+    baseUrl: "https://boards.greenhouse.io/tubitv",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
