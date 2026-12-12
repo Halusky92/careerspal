@@ -50,19 +50,35 @@ const getCompanyName = (job: JobRow) => {
   return job.companies?.name || "Company";
 };
 
+/** A few roles, not a link dump. */
+const DIGEST_NOTE_LIMIT = 3;
+
+function payFromListing(job: JobRow): string {
+  const formatted = formatJobSalary({
+    salary: job.salary,
+    description: job.description,
+    location: job.location,
+    remotePolicy: job.remote_policy,
+  });
+  if (formatted && formatted !== "Salary listed") return formatted;
+  const raw = (job.salary || "").trim();
+  if (raw) return raw;
+  return "Pay is not on the listing.";
+}
+
 function toDigestJobs(matches: JobRow[], baseUrl: string): DigestJob[] {
-  return matches.slice(0, 10).map((job) => ({
+  return matches.slice(0, DIGEST_NOTE_LIMIT).map((job) => ({
     title: job.title || "Role",
     company: getCompanyName(job),
-    location: job.location || "—",
-    salary: formatJobSalary({
-      salary: job.salary,
-      description: job.description,
-      location: job.location,
-      remotePolicy: job.remote_policy,
-    }),
+    location: job.location || "",
+    salary: payFromListing(job),
     href: `${baseUrl}/jobs/${createJobSlug({ title: job.title || "role", id: job.id })}?utm_source=alerts`,
   }));
+}
+
+function noteIntro(count: number, when: string): string {
+  const noun = count === 1 ? "role" : "roles";
+  return `<p style="margin:0 0 14px;">${count} ${noun}. ${when} Title, company, and pay are copied from the listing.</p>`;
 }
 
 export async function sendDigest(options: SendDigestOptions = {}) {
@@ -146,16 +162,21 @@ export async function sendDigest(options: SendDigestOptions = {}) {
       continue;
     }
     if (!dryRun) {
+      const noted = toDigestJobs(bundle, baseUrl);
       const sendResult = await resend.emails.send({
         from,
         to: toEmail,
-        subject: trial ? "Live roles on CareersPal" : "New roles on CareersPal",
+        subject: trial ? "Roles on CareersPal" : cadence === "daily" ? "Matching roles on CareersPal" : "Tuesday roles on CareersPal",
         html: renderAlertEmail({
-          title: trial ? "Roles on the board" : "New matching roles",
-          preheader: "Published Ops and Systems roles from CareersPal.",
-          introHtml: `<p style="margin:0 0 12px;">${trial ? "A short look at live roles on CareersPal." : "New published roles matching your saved category, salary floor, and tools."} Each one opens on CareersPal.</p>`,
-          jobs: toDigestJobs(bundle, baseUrl),
-          cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },
+          title: cadence === "daily" ? "Matching roles" : "Tuesday roles",
+          preheader: `${noted.length} ${noted.length === 1 ? "role" : "roles"} with the pay from the listing.`,
+          introHtml: noteIntro(
+            noted.length,
+            cadence === "daily"
+              ? "Premium match, including roles still in their first 72 hours."
+              : "Tuesday note, after the role is on the public board.",
+          ),
+          jobs: noted,
           unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
           footerNote:
             cadence === "daily"
@@ -185,18 +206,18 @@ export async function sendDigest(options: SendDigestOptions = {}) {
       const toEmail = String(row.email || "").trim().toLowerCase();
       if (!toEmail || emailed.has(toEmail) || !row.newsletter_opt_in) continue;
       if (liveFallback.length === 0) continue;
+      const noted = toDigestJobs(liveFallback, baseUrl);
       const sendResult = await resend.emails.send({
         from,
         to: toEmail,
-        subject: "Weekly jobs on CareersPal",
+        subject: "Tuesday roles on CareersPal",
         html: renderAlertEmail({
-          title: "This week on the board",
-          preheader: "A weekly roundup of live Ops and Systems roles.",
-          introHtml: `<p style="margin:0 0 12px;">You opted in to the weekly newsletter. Each role opens on CareersPal first.</p>`,
-          jobs: toDigestJobs(liveFallback, baseUrl),
-          cta: { label: "Browse jobs", href: `${baseUrl}/jobs` },
+          title: "Tuesday roles",
+          preheader: `${noted.length} ${noted.length === 1 ? "role" : "roles"} with the pay from the listing.`,
+          introHtml: noteIntro(noted.length, "Tuesday note, after the role is on the public board."),
+          jobs: noted,
           unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
-          footerNote: "Weekly newsletter. Turn it off in your account.",
+          footerNote: "Once a week, on Tuesday, after a role is on the public board. Turn it off in your account.",
         }),
       });
       if (!sendResult.error) {
@@ -219,18 +240,18 @@ export async function sendDigest(options: SendDigestOptions = {}) {
         recipients.push(toEmail);
         continue;
       }
+      const noted = toDigestJobs(liveFallback, baseUrl);
       const sendResult = await resend.emails.send({
         from,
         to: toEmail,
-        subject: "Live roles on CareersPal",
+        subject: "Roles on CareersPal",
         html: renderAlertEmail({
           title: "Roles on the board",
-          preheader: "A short look at live Ops and Systems roles.",
-          introHtml: `<p style="margin:0 0 12px;">You have a CareersPal account, so here is a sample of live roles. Set alerts if you want this regularly.</p>`,
-          jobs: toDigestJobs(liveFallback, baseUrl),
-          cta: { label: "Browse all jobs", href: `${baseUrl}/jobs` },
+          preheader: `${noted.length} ${noted.length === 1 ? "role" : "roles"} with the pay from the listing.`,
+          introHtml: noteIntro(noted.length, "One-time note for this account."),
+          jobs: noted,
           unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
-          footerNote: "This was a one-time sample. A weekly alert goes out on Tuesday if you save a search in your account.",
+          footerNote: "This was a one-time note. A weekly alert goes out on Tuesday if you save a search in your account.",
         }),
       });
       if (!sendResult.error) {

@@ -15,6 +15,7 @@ import JobViewCount from "./JobViewCount";
 import ListingPlanBadge from "./ListingPlanBadge";
 import { countCompanyPackUsage } from "../lib/listingPlan";
 import AdminDeskPulse from "./AdminDeskPulse";
+import OwnerWeekLine from "./OwnerWeekLine";
 import AdminCompanyAccess from "./AdminCompanyAccess";
 import type { SiteDayTraffic } from "../lib/siteTraffic";
 
@@ -703,6 +704,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5">
+      <OwnerWeekLine />
       <div className="sticky top-14 z-30 mb-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 shadow-lg">
         <div className="flex items-center justify-between gap-2 mb-2">
           <p className="text-sm font-medium text-emerald-300">Admin desk</p>

@@ -17,7 +17,6 @@ import { homeSeeAllLabel } from "../lib/boardAccess";
 import PlanComparison from "../components/PlanComparison";
 import PremiumFogCards from "../components/PremiumFogCards";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
-import CatalogWindowBar from "../components/CatalogWindowBar";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
 import { boardCategoryLabel, earlyCountForCategory } from "../lib/categories";
@@ -102,7 +101,6 @@ export default function HomeClient({
   const [liveTotal, setLiveTotal] = useState<number | null>(
     typeof initialLiveTotal === "number" && Number.isFinite(initialLiveTotal) ? initialLiveTotal : null,
   );
-  const [premiumTotal, setPremiumTotal] = useState<number | null>(null);
   const [premiumEarly, setPremiumEarly] = useState<Record<string, number> | null>(null);
   const [filters, setFilters] = useState<CompactFilterValue>(EMPTY_HOME_FILTERS);
   const [filteredJobs, setFilteredJobs] = useState<Job[] | null>(null);
@@ -111,7 +109,6 @@ export default function HomeClient({
   const publishCounts = useMemo(
     () => (counts: { roles: number; companies: number; premium?: number; earlyByCategory?: Record<string, number> | null }) => {
       setLiveTotal(counts.roles);
-      if (typeof counts.premium === "number" && Number.isFinite(counts.premium)) setPremiumTotal(counts.premium);
       if (counts.earlyByCategory) setPremiumEarly(counts.earlyByCategory);
     },
     [],
@@ -294,9 +291,8 @@ export default function HomeClient({
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
-        <CatalogWindowBar visible={liveTotal} premium={premiumTotal} />
-        <div className="mt-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-          <div className="lg:sticky lg:top-14 lg:z-30 lg:self-start">
+        <div className="flex flex-col lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+          <div className="order-2 mt-4 lg:sticky lg:top-14 lg:z-30 lg:order-1 lg:mt-0 lg:self-start">
           <CompactBoardFilters
             value={filters}
             onChange={setFilters}
@@ -308,7 +304,7 @@ export default function HomeClient({
             onClear={() => setFilters(EMPTY_HOME_FILTERS)}
           />
           </div>
-          <div className="mt-4 min-w-0 lg:mt-0">
+          <div className="order-1 min-w-0 lg:order-2">
             {plan === "guest" || plan === "account" || (plan === null && initialAccess !== "paid") ? (
               <PremiumFogCards
                 hidden={earlyCountForCategory(premiumEarly, filters.category)}
@@ -395,11 +391,10 @@ export default function HomeClient({
         </div>
 
         <div className="mx-auto mt-4 max-w-3xl">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => router.push("/alerts")}
-            className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
+            className="flex h-12 w-full items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -408,28 +403,10 @@ export default function HomeClient({
               </svg>
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-slate-800">For candidates</div>
+              <div className="text-xs font-semibold text-slate-800">Job alerts</div>
               {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-slate-500" />}
             </div>
           </button>
-          <button
-            type="button"
-            onClick={() => router.push("/hire-talent")}
-            className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
-                <path d="M9 7.5V6.25A2.25 2.25 0 0 1 11.25 4h1.5A2.25 2.25 0 0 1 15 6.25V7.5" strokeLinecap="round" />
-                <path d="M3.5 12.5h17" />
-              </svg>
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-slate-800">For employers</div>
-              <div className="truncate text-[11px] leading-4 text-slate-500">Post a role</div>
-            </div>
-          </button>
-        </div>
 
         <div className="mt-3">
           {plan === null ? (

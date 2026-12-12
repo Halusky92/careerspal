@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { cronRequestAuthorized } from "./cronAuth";
 
@@ -80,15 +80,12 @@ test("cron routes and callers use the bearer secret and not the old shortcuts", 
   assert.equal(runner.includes("?secret="), false);
 });
 
-test("the unused AI chat endpoint does not call a model", async () => {
-  const source = readFileSync(new URL("../app/api/ai/chat/route.ts", import.meta.url), "utf8");
-  assert.equal(source.includes("GoogleGenAI"), false);
-  assert.equal(source.includes("API_KEY"), false);
-  const { POST } = await import("../app/api/ai/chat/route.ts");
-  const response = await POST();
-  assert.equal(response.status, 404);
-  const body = await response.json();
-  assert.equal(body.error, "Not found.");
+test("the unused AI chat and job-description routes are removed", () => {
+  assert.equal(existsSync(new URL("../app/api/ai/chat/route.ts", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../app/api/ai/job-description/route.ts", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../app/api/metrics/quality/route.ts", import.meta.url)), false);
+  const flags = readFileSync(new URL("../app/api/system/flags/route.ts", import.meta.url), "utf8");
+  assert.equal(flags.includes("inviteOnly"), false);
 });
 
 test("cron handlers reject an unauthorized request before doing work", async () => {

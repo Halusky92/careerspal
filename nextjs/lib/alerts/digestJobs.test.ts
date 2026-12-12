@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { jobsForDigest } from "./digestJobs";
 
 test("trial digest uses live jobs when nothing new matched", () => {
   assert.deepEqual(jobsForDigest([], ["a", "b", "c"], true, 2), ["a", "b"]);
+});
+
+test("the tuesday note is a few roles, not a link dump", () => {
+  const source = readFileSync(new URL("./sendDigest.ts", import.meta.url), "utf8");
+  const template = readFileSync(new URL("./emailTemplate.ts", import.meta.url), "utf8");
+  assert.match(source, /DIGEST_NOTE_LIMIT = 3/);
+  assert.match(source, /isEarlyAccessListing/);
+  assert.match(source, /Pay is not on the listing/);
+  assert.equal(source.includes("Browse all jobs"), false);
+  assert.equal(template.includes("View on CareersPal"), false);
 });
 
 test("scheduled digest stays silent when nothing matched", () => {

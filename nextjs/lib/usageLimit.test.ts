@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { aiDailyRequestCap, consumeRateLimits, rateLimitIdentity, trustedClientIp } from "./usageLimit";
@@ -53,14 +53,13 @@ test("a missing limiter fails closed and does not allow the call", async () => {
   assert.deepEqual(decision, { ok: false, status: 503, retryAfter: 60 });
 });
 
-test("resume audit requires a signed-in profile and the unused description route does not call Gemini", () => {
+test("resume audit requires a signed-in profile and the unused description route is gone", () => {
   const resume = read("app/api/ai/resume-audit/route.ts");
-  const description = read("app/api/ai/job-description/route.ts");
   const dashboard = read("components/CandidateDashboard.tsx");
   assert.equal(resume.includes("getSupabaseProfile"), true);
   assert.equal(resume.includes("admitResumeAudit"), true);
-  assert.equal(description.includes("GoogleGenAI"), false);
-  assert.equal(description.includes("status: 404"), true);
+  assert.equal(existsSync(new URL("../app/api/ai/job-description/route.ts", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../app/api/ai/chat/route.ts", import.meta.url)), false);
   assert.equal(dashboard.includes("auditCandidateProfile(resumeText, accessToken)"), true);
 });
 

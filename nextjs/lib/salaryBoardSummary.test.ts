@@ -36,6 +36,42 @@ const revops = {
   company: "Northwind",
 };
 
+test("role names keep the job after a rank, and a place prefix does not split the role", () => {
+  assert.equal(salaryRoleStem("Director, Revenue Operations"), "Director, Revenue Operations");
+  assert.equal(salaryRoleStem("Senior Director, Revenue Operations"), "Director, Revenue Operations");
+  assert.equal(salaryRoleStem("Sr. Director, Revenue Operations - Amer"), "Director, Revenue Operations");
+  assert.equal(salaryRoleStem("(US) Sr. Revenue Operations Manager - Senior Living Partner"), "Revenue Operations Manager");
+  assert.equal(salaryRoleStem("Revenue Operations Manager, Remote"), "Revenue Operations Manager");
+  assert.equal(salaryRoleStem("Manager, Network Strategy & Operations"), "Manager, Network Strategy & Operations");
+
+  const director = {
+    category: "Marketing & Growth Ops",
+    location: "Remote",
+    remotePolicy: "Remote",
+    description: "",
+    company: "Northwind",
+    salary: "$180k–$200k a year",
+  };
+  const jobs = [
+    { ...director, id: "d1", title: "Director, Revenue Operations", company: "Northwind" },
+    { ...director, id: "d2", title: "Senior Director, Revenue Operations", company: "Contoso" },
+    { ...director, id: "d3", title: "Director, Revenue Operations (Mid-Market)", company: "Fabrikam" },
+    { ...director, id: "m1", title: "Manager, Sales Operations", company: "Northwind" },
+    { ...director, id: "m2", title: "Manager, Marketing Operations", company: "Contoso" },
+    { ...director, id: "m3", title: "Senior Manager, Deal Desk", company: "Fabrikam" },
+    { ...director, id: "x1", title: "BizOps Associate", salary: "$90k–$110k a year", company: "Other" },
+  ];
+  const index = salaryIndexFromJobs(jobs);
+  const labels = index.categories.flatMap((block) => block.roles.map((role) => role.label));
+  assert.equal(labels.includes("Director"), false);
+  assert.equal(labels.includes("Manager"), false);
+  assert.equal(labels.includes("Director, Revenue Operations"), true);
+  const block = index.categories.find((item) => item.slug === "revops");
+  assert.ok(block);
+  assert.equal(block.listedCount, block.roles.reduce((sum, role) => sum + role.count, 0));
+  assert.equal(block.count >= block.listedCount, true);
+});
+
 test("role pages use real listing midpoints and skip thin roles", () => {
   assert.equal(salaryRoleStem("Senior RevOps Manager (Remote)"), "RevOps Manager");
   const jobs = [

@@ -35,8 +35,6 @@ const setSaved = (ids: string[]) => {
 export default function JobsClient({
   initialJobs,
   initialLocked = [],
-  initialActive = 0,
-  initialCatalogPremium = null,
   initialPremiumEarly = null,
   initialCompanies = 0,
   initialNewThisWeek = 0,
@@ -55,8 +53,6 @@ export default function JobsClient({
   filterIndex: Job[];
   indexMode?: BoardIndexMode;
   initialLocked?: LockedBoardPreview[];
-  initialActive?: number;
-  initialCatalogPremium?: number | null;
   initialPremiumEarly?: Record<string, number> | null;
   initialCompanies?: number;
   initialNewThisWeek?: number;
@@ -74,7 +70,6 @@ export default function JobsClient({
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
   const [sourceJobs, setSourceJobs] = useState<Job[]>(() => initialJobs || []);
   const [lockedJobs] = useState<LockedBoardPreview[]>(() => initialLocked);
-  const [catalogActive, setCatalogActive] = useState(initialActive);
   const [companyCount, setCompanyCount] = useState(initialCompanies);
   const [newThisWeek, setNewThisWeek] = useState(initialNewThisWeek);
   const [boardAccess, setBoardAccess] = useState<"guest" | "registered" | "paid">(initialAccess);
@@ -114,7 +109,6 @@ export default function JobsClient({
     setJobs(filtered);
     setBoardTotal(filtered.length);
     mergeFacets(nextFacets);
-    setCatalogActive(stats.active);
     setCompanyCount(stats.companies);
     setNewThisWeek(stats.newThisWeek);
     return true;
@@ -152,7 +146,6 @@ export default function JobsClient({
             setRoleCatalog(catalogRef.current);
             setSourceJobs(catalogRef.current);
             const stats = boardStripStats(catalogRef.current);
-            setCatalogActive(stats.active);
             setCompanyCount(stats.companies);
             setNewThisWeek(stats.newThisWeek);
             const filters = filtersRef.current;
@@ -217,7 +210,6 @@ export default function JobsClient({
     setFacets(nextFacets);
     setCategoryTotals(nextFacets.categories);
     const stats = boardStripStats(base);
-    setCatalogActive(stats.active);
     setCompanyCount(stats.companies);
     setNewThisWeek(stats.newThisWeek);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -377,8 +369,6 @@ export default function JobsClient({
         boardAccess={boardAccess}
         boardTotal={boardTotal}
         lockedJobs={lockedJobs}
-        catalogActive={catalogActive}
-        catalogPremium={initialCatalogPremium}
         premiumEarly={initialPremiumEarly}
         companyCount={companyCount}
         newThisWeek={newThisWeek}

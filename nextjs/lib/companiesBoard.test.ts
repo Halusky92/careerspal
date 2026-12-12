@@ -88,7 +88,7 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   const page = fs.readFileSync(path.join(process.cwd(), "app/companies/page.tsx"), "utf8");
   assert.match(page, /<Suspense/);
   assert.equal(page.includes("getBoardCatalog"), false);
-  assert.match(page, /Post a job/);
+  assert.equal(page.includes("Post a job"), false);
   assert.match(page, /Browse jobs/);
   assert.match(page, /EmailAlertBar/);
   assert.match(page, /layout="inline"/);
@@ -102,7 +102,8 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
 
   const jobs = fs.readFileSync(path.join(process.cwd(), "components/FindJobs.tsx"), "utf8");
   assert.equal(jobs.includes("EmailAlertBar"), false);
-  assert.match(jobs, /CatalogWindowBar/);
+  assert.equal(jobs.includes("CatalogWindowBar"), false);
+  assert.equal(jobs.includes("You see"), false);
 
   const strip = fs.readFileSync(path.join(process.cwd(), "components/BoardStatsStrip.tsx"), "utf8");
   assert.match(strip, /sm:flex-nowrap/);

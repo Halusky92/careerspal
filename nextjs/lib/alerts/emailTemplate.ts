@@ -29,17 +29,11 @@ export function renderAlertEmail(args: {
   const rows = (args.jobs || [])
     .map(
       (job) => `
-        <tr>
-          <td style="padding:16px;border:1px solid #e8eaf0;border-radius:12px;background:#fbfbff;">
-            <div style="font-weight:600;color:#111827;margin-bottom:4px;">${escapeHtml(job.title)}</div>
-            <div style="color:#6b7280;font-size:13px;margin-bottom:6px;">${escapeHtml(job.company)} · ${escapeHtml(job.location)}</div>
-            <div style="color:#6b7280;font-size:13px;margin-bottom:12px;">${escapeHtml(job.salary)}</div>
-            <a href="${escapeHtml(job.href)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;">
-              View on CareersPal
-            </a>
-          </td>
-        </tr>
-        <tr><td style="height:12px;"></td></tr>
+        <p style="margin:0 0 14px;font-size:15px;line-height:1.45;color:#111827;">
+          <a href="${escapeHtml(job.href)}" style="color:#111827;font-weight:600;text-decoration:underline;">${escapeHtml(job.title)}</a><br />
+          <span style="color:#374151;">${escapeHtml(job.company)}</span><br />
+          <span style="color:#374151;">${escapeHtml(job.salary)}</span>
+        </p>
       `,
     )
     .join("");
@@ -61,16 +55,15 @@ export function renderAlertEmail(args: {
           <td align="center" style="padding:32px 16px;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border-radius:16px;overflow:hidden;">
               <tr>
-                <td style="padding:28px 28px 8px;">
-                  <img src="${siteUrl()}/logo.png" width="36" height="36" alt="CareersPal" style="display:block;margin-bottom:12px;" />
+                <td style="padding:22px 22px 4px;">
                   <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#64748b;">CareersPal</div>
-                  <h1 style="margin:10px 0 0;font-size:22px;line-height:1.3;color:#111827;">${escapeHtml(args.title)}</h1>
+                  <h1 style="margin:8px 0 0;font-size:18px;line-height:1.3;color:#111827;">${escapeHtml(args.title)}</h1>
                 </td>
               </tr>
               <tr>
-                <td style="padding:8px 28px 0;font-size:15px;line-height:1.6;color:#111827;">
+                <td style="padding:8px 22px 0;font-size:15px;line-height:1.5;color:#111827;">
                   ${args.introHtml}
-                  ${rows ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;">${rows}</table>` : ""}
+                  ${rows}
                 </td>
               </tr>
               ${

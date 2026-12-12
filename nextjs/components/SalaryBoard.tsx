@@ -46,9 +46,9 @@ function RangeBar({ role, axisMax }: { role: SalaryRoleSummary; axisMax: number 
 }
 
 function axisTicks(axisMax: number) {
-  const step = axisMax <= 150000 ? 50000 : axisMax / 4;
-  const ticks: number[] = [];
-  for (let value = 0; value <= axisMax + 1; value += step) ticks.push(Math.round(value));
+  const step = axisMax <= 200000 ? 50000 : 100000;
+  const ticks = [0];
+  for (let value = step; value < axisMax; value += step) ticks.push(value);
   if (ticks[ticks.length - 1] !== axisMax) ticks.push(axisMax);
   return ticks;
 }
@@ -56,20 +56,27 @@ function axisTicks(axisMax: number) {
 function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
   const ticks = axisTicks(block.axisMax);
   return (
-    <section className="overflow-hidden rounded-lg border border-[#c8c2dc] bg-white shadow-sm">
+    <section className="rounded-lg border border-[#c8c2dc] bg-white shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 sm:px-5">
         <Link href={`/jobs?category=${block.slug}`} className="text-base font-semibold text-teal-800 hover:text-teal-900">
           {block.label} →
         </Link>
-        <p className="text-xs text-slate-500">
-          All {block.label} listings: median {money(block.median)} · {block.count} {block.count === 1 ? "posting" : "postings"}
-        </p>
+        <div className="text-xs text-slate-500 sm:text-right">
+          <p>
+            {block.listedCount.toLocaleString("en-US")} {block.listedCount === 1 ? "posting" : "postings"} in these roles · median {money(block.listedMedian)}
+          </p>
+          {block.count > block.listedCount ? (
+            <p className="mt-0.5 text-slate-400">
+              {block.count.toLocaleString("en-US")} {block.label} listings have a USD range. A row needs at least 3 listings with the same role name.
+            </p>
+          ) : null}
+        </div>
       </div>
       <ul>
         {block.roles.map((role) => (
-          <li key={role.slug} className="grid grid-cols-1 items-center gap-1 border-t border-slate-100 px-4 py-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
+          <li key={role.slug} className="grid grid-cols-1 items-center gap-1 border-t border-slate-100 px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
             <Link href={`/salary-insights/${role.slug}`} className="min-w-0">
-              <span className="block truncate text-sm font-medium text-teal-800 hover:text-teal-900">{role.label}</span>
+              <span className="block text-sm font-medium text-teal-800 hover:text-teal-900">{role.label}</span>
               <span className="block text-xs text-slate-500">
                 {role.count} {role.count === 1 ? "posting" : "postings"}
               </span>
@@ -79,11 +86,15 @@ function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_6.5rem] gap-4 px-5 pb-3 max-sm:hidden">
+      <div className="grid grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] gap-4 px-5 pb-3 max-sm:hidden">
         <span />
         <div className="relative h-4 text-[10px] text-slate-400">
-          {ticks.map((tick) => (
-            <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${(tick / block.axisMax) * 100}%` }}>
+          {ticks.map((tick, index) => (
+            <span
+              key={tick}
+              className={`absolute ${index === 0 ? "" : index === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+              style={{ left: `${(tick / block.axisMax) * 100}%` }}
+            >
               {moneyShort(tick)}
             </span>
           ))}
@@ -145,11 +156,11 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
           <>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className={chipClass(hub === "all")} onClick={() => setHub("all")}>
-                All {roleCount}
+                All · {roleCount} {roleCount === 1 ? "role" : "roles"}
               </button>
               {index.categories.map((block) => (
                 <button key={block.slug} type="button" className={chipClass(hub === block.slug)} onClick={() => setHub(block.slug)}>
-                  {block.label} {block.roles.length}
+                  {block.label} · {block.roles.length} {block.roles.length === 1 ? "role" : "roles"}
                 </button>
               ))}
             </div>

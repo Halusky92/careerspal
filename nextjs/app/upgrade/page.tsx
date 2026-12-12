@@ -10,27 +10,6 @@ import {
 
 export const revalidate = 300;
 
-const EXAMPLES = [
-  {
-    title: "Senior Manager, Deal Desk",
-    company: "Deepgram",
-    place: "United States",
-    salary: "$168k–$206k / year",
-  },
-  {
-    title: "Revenue Operations Manager",
-    company: "GitLab",
-    place: "United States",
-    salary: "$115k–$194k / year",
-  },
-  {
-    title: "Product Operations Manager",
-    company: "Onebrief",
-    place: "United States",
-    salary: "$140k–$170k / year",
-  },
-] as const;
-
 const BENEFITS = [
   { title: "72h early access", text: "See new roles before a free account." },
   { title: "Faster alerts", text: "An email after each search when a role matches." },
@@ -70,29 +49,6 @@ export default function UpgradePage() {
             <p className="mt-1 text-xs leading-5 text-slate-500">{item.text}</p>
           </div>
         ))}
-      </div>
-
-      <div className="mt-10">
-        <h2 className="text-sm font-semibold text-slate-900">A preview of the first 72 hours</h2>
-        <p className="mt-1 text-sm text-slate-500">Examples only. These are not live listings.</p>
-        <div className="mt-3 space-y-3">
-          {EXAMPLES.map((job) => (
-            <div key={job.title} className="rounded-xl border border-[#c6a15b] bg-[#fbf8f2] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded bg-[#e4c56a] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-950">
-                  Premium
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Example</span>
-              </div>
-              <p className="mt-2 text-sm font-semibold text-slate-950">{job.title}</p>
-              <p className="text-xs text-slate-500">{job.company}</p>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <p className="text-xs text-slate-500">Remote · {job.place}</p>
-                <p className="text-sm font-semibold text-emerald-700">{job.salary}</p>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
 
       <div className="mt-10">

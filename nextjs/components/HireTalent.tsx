@@ -17,25 +17,25 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
 
   return (
     <div>
-      <section className="bg-indigo-700 text-white">
+      <section className="bg-[#2A2344] text-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-100">For employers</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-100">For employers</p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight">
             A listing on the board. Your apply link.
           </h1>
-          <p className="mt-3 text-[15px] sm:text-base text-indigo-50 max-w-lg mx-auto leading-relaxed">
+          <p className="mt-3 text-[15px] sm:text-base text-white/80 max-w-lg mx-auto leading-relaxed">
             Ops, Systems, Automation, RevOps, Product Ops, Chief of Staff. Candidates apply on your ATS or careers page.
           </p>
 
           <ol className="mt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-sm font-semibold">
             {STEPS.map((step, index) => (
               <li key={step.title} className="inline-flex items-center gap-2 sm:gap-3">
-                <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1.5">
-                  <span className="text-indigo-200 mr-1.5">{index + 1}.</span>
+                <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1.5">
+                  <span className="text-teal-200 mr-1.5">{index + 1}.</span>
                   {step.title}
                 </span>
                 {index < STEPS.length - 1 ? (
-                  <span className="text-indigo-200" aria-hidden>
+                  <span className="text-teal-200/80" aria-hidden>
                     →
                   </span>
                 ) : null}
@@ -46,23 +46,23 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
           <div className="mt-8 flex flex-col items-center">
             <Link
               href="/post-a-job"
-              className="inline-flex h-12 items-center px-10 rounded-lg bg-amber-400 text-slate-900 text-base font-semibold hover:bg-amber-300"
+              className="inline-flex h-12 items-center px-10 rounded-lg bg-teal-600 text-white text-base font-semibold hover:bg-teal-700"
             >
               Post a job
             </Link>
             <Link
               href="/pricing"
-              className="mt-3 text-sm font-medium text-indigo-100 hover:text-white"
+              className="mt-3 text-sm font-medium text-white/80 hover:text-white"
             >
               See pricing
             </Link>
           </div>
-          <p className="mt-4 text-sm text-indigo-100">{PLAN_PRICE_LINE}</p>
+          <p className="mt-4 text-sm text-white/75">{PLAN_PRICE_LINE}</p>
         </div>
       </section>
 
       {logosLabel && (
-        <section className="bg-indigo-800">
+        <section className="border-t border-white/10 bg-[#2A2344]">
           <div className="max-w-4xl mx-auto px-4 py-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
             {logosLabel.map((name) => (
               <span key={name} className="text-sm font-semibold text-white/90 tracking-tight">
@@ -70,7 +70,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
               </span>
             ))}
           </div>
-          <p className="pb-3 text-center text-[11px] text-indigo-200">Companies with live roles. Not endorsements.</p>
+          <p className="pb-3 text-center text-[11px] text-white/50">Companies with live roles. Not endorsements.</p>
         </section>
       )}
 
@@ -98,13 +98,13 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
         <div className="mt-8 flex flex-col items-center">
           <Link
             href="/post-a-job"
-            className="inline-flex h-11 items-center px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
+            className="inline-flex h-11 items-center px-6 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700"
           >
             Post a job
           </Link>
           <Link
             href="/jobs"
-            className="mt-3 text-sm font-medium text-slate-600 hover:text-indigo-700"
+            className="mt-3 text-sm font-medium text-slate-600 hover:text-teal-800"
           >
             See the board
           </Link>

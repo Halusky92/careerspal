@@ -45,9 +45,9 @@ function RangeRow({
   const right = Math.min(100, Math.max(left, (barHigh / span) * 100));
   const mark = Math.min(100, Math.max(0, (median / span) * 100));
   return (
-    <li className="grid grid-cols-1 items-center gap-1 border-t border-slate-100 px-4 py-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
+    <li className="grid grid-cols-1 items-center gap-1 border-t border-slate-100 px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-slate-900">{label}</p>
+        <p className="text-sm font-medium text-slate-900">{label}</p>
         <p className="text-xs text-slate-500">
           {count} {count === 1 ? "posting" : "postings"}
           {detail ? ` · ${detail}` : ""}
@@ -186,7 +186,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
             <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-lg border border-[#c8c2dc] bg-white">
               {role.jobs.map((job) => (
                 <li key={job.id}>
-                  <Link href={job.href} className="block px-4 py-3 hover:bg-indigo-50/40">
+                  <Link href={job.href} className="block px-4 py-3 hover:bg-teal-50/60">
                     <span className="block text-sm font-medium text-slate-900">{job.title}</span>
                     <span className="mt-0.5 block text-xs text-slate-500">{job.company || "Company"}</span>
                     {job.salaryText ? <span className="mt-1 block text-sm text-slate-700">{formatSalaryDisplay(job.salaryText)}</span> : null}

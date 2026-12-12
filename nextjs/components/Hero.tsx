@@ -38,12 +38,6 @@ const Hero: React.FC = () => {
           >
             Find a job
           </Link>
-          <Link
-            href="/pricing"
-            className="inline-flex h-10 items-center rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Post a job
-          </Link>
         </div>
       </div>
     </section>

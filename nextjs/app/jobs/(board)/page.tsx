@@ -156,7 +156,7 @@ export default async function JobsPage() {
   } catch {
     model = publicBoardModel([]);
   }
-  const { index, cards, total, indexMode, premiumCount } = model;
+  const { index, cards, total, indexMode } = model;
   const facets = boardFacets(index, EMPTY_BOARD_FILTERS);
   const strip = boardStripStats(index);
   const listCompanies = boardCompanyCount(index);
@@ -187,8 +187,6 @@ export default async function JobsPage() {
         filterIndex={index}
         indexMode={indexMode}
         initialLocked={[]}
-        initialActive={strip.active}
-        initialCatalogPremium={premiumCount}
         initialPremiumEarly={premiumEarly}
         initialCompanies={strip.companies}
         initialNewThisWeek={strip.newThisWeek}
