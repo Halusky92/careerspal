@@ -303,6 +303,8 @@ export type BoardFacets = {
   locations: string[];
   locationDepth: Record<string, number>;
   locationCounts: Record<string, number>;
+  /** Roles in this menu. Same set the board lists when no place is selected. */
+  locationTotal: number;
   tools: string[];
   toolCounts: Record<string, number>;
   seniority: Record<"junior" | "mid" | "senior" | "lead", number>;
@@ -382,6 +384,7 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
     locations,
     locationDepth,
     locationCounts,
+    locationTotal: locJobs.length,
     tools,
     toolCounts,
     seniority,

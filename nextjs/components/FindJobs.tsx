@@ -1340,6 +1340,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         locations: f.locations,
         locationDepth: f.locationDepth || {},
         locationCounts: f.locationCounts || {},
+        locationTotal: f.locationTotal || 0,
         workCounts: f.work,
         toolCounts: f.toolCounts || {},
         seniority: f.seniority || { junior: 0, mid: 0, senior: 0, lead: 0 },
@@ -1353,6 +1354,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         locations: serverFacets.locations,
         locationDepth: serverFacets.locationDepth || {},
         locationCounts: serverFacets.locationCounts || {},
+        locationTotal: serverFacets.locationTotal || 0,
         workCounts: serverFacets.work,
         toolCounts: serverFacets.toolCounts || {},
         seniority: serverFacets.seniority || { junior: 0, mid: 0, senior: 0, lead: 0 },
@@ -1386,6 +1388,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     const locations = places.options.map((item) => item.label);
     const locationDepth = Object.fromEntries(places.options.map((item) => [item.label, item.depth]));
     const locationCounts = places.counts;
+    const locationTotal = locationPool.length;
     const toolJobs = jobs.filter((job) => match(job, null));
     const toolCounts: Record<string, number> = {};
     for (const job of toolJobs) {
@@ -1405,6 +1408,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       locations,
       locationDepth,
       locationCounts,
+      locationTotal,
       workCounts: {
         Remote: workPool.filter((job) => inferWorkMode(job) === "Remote").length,
         Hybrid: workPool.filter((job) => inferWorkMode(job) === "Hybrid").length,
@@ -1522,6 +1526,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       onChange={applyCompact}
       locations={facet.locations}
       locationDepth={facet.locationDepth}
+      locationCounts={facet.locationCounts}
+      locationTotal={facet.locationTotal}
       categoryCounts={facet.counts}
       workCounts={facet.workCounts}
       seniorityCounts={facet.seniority}

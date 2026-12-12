@@ -80,6 +80,8 @@ export default function CompactBoardFilters({
   onChange,
   locations,
   locationDepth = {},
+  locationCounts = {},
+  locationTotal = 0,
   categoryCounts = {},
   workCounts = { Remote: 0, Hybrid: 0 },
   seniorityCounts = { junior: 0, mid: 0, senior: 0, lead: 0 },
@@ -89,6 +91,8 @@ export default function CompactBoardFilters({
   onChange: (next: CompactFilterValue) => void;
   locations: string[];
   locationDepth?: Record<string, number>;
+  locationCounts?: Record<string, number>;
+  locationTotal?: number;
   categoryCounts?: Record<string, number>;
   workCounts?: { Remote: number; Hybrid: number };
   seniorityCounts?: Record<"junior" | "mid" | "senior" | "lead", number>;
@@ -123,6 +127,7 @@ export default function CompactBoardFilters({
   const postedLabel = value.posted === "any" ? "Posted date" : POSTED_OPTIONS.find((item) => item.id === value.posted)?.label || "Posted date";
   const salaryActive = value.salaryMin > 0 || value.salaryMax > 0;
   const knownCounts = Object.keys(categoryCounts).length > 0;
+  const knownLocationCounts = locationTotal > 0 || Object.keys(locationCounts).length > 0;
   const categories = CATEGORY_HUBS.filter((hub) => !knownCounts || (categoryCounts[hub.slug] || 0) > 0 || selectedCategories.includes(hub.slug));
   const placeNeedle = placeQuery.trim().toLowerCase();
   const placeOptions = locations.filter((label) => label.toLowerCase().includes(placeNeedle));
@@ -194,9 +199,13 @@ export default function CompactBoardFilters({
                   patch({ location: "" });
                   setOpen(null);
                 }}
-                className="flex w-full items-center px-3 py-1.5 text-left text-sm text-slate-600 hover:bg-slate-50"
+                className={[
+                  "flex w-full items-center px-3 py-1.5 text-left text-sm text-slate-600 hover:bg-slate-50",
+                  knownLocationCounts ? "justify-between gap-2" : "",
+                ].join(" ")}
               >
-                Any location
+                <span className="min-w-0 flex-1">Any location</span>
+                {knownLocationCounts ? <span className="text-xs tabular-nums text-slate-400">{locationTotal}</span> : null}
               </button>
               {placeOptions.map((label) => (
                 <button
@@ -211,7 +220,10 @@ export default function CompactBoardFilters({
                     value.location === label ? "bg-indigo-50 text-indigo-800" : "text-slate-800",
                   ].join(" ")}
                 >
-                  <span className={locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""}>{label}</span>
+                  <span className={["min-w-0 flex-1", locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""].filter(Boolean).join(" ")}>{label}</span>
+                  {knownLocationCounts ? (
+                    <span className="text-xs tabular-nums text-slate-400">{locationCounts[label] || 0}</span>
+                  ) : null}
                 </button>
               ))}
               {placeOptions.length === 0 ? <p className="px-3 py-2 text-sm text-slate-500">No matching places on the board.</p> : null}
