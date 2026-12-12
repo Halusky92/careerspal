@@ -298,6 +298,8 @@ export default function HomeClient({
             onChange={setFilters}
             locations={filterFacets?.locations || []}
             locationDepth={filterFacets?.locationDepth}
+            locationCounts={filterFacets?.locationCounts}
+            locationTotal={filterFacets?.locationTotal}
             categoryCounts={filterFacets?.categories}
             workCounts={filterFacets?.work}
             seniorityCounts={filterFacets?.seniority}

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
 import { listingsForViewer } from "./listingWindow";
@@ -38,6 +39,7 @@ function role(partial: Partial<Job> & { id: string }): Job {
     matchScore: partial.matchScore,
     publishedAt: partial.publishedAt,
     createdAt: partial.createdAt,
+    origin: partial.origin,
     status: "published",
     companyVerified: partial.companyVerified,
     keywords: partial.keywords,
@@ -270,6 +272,65 @@ test("facet counts use the whole catalog, not the first page", () => {
   const narrowed = boardFacets(jobs, { ...EMPTY_BOARD_FILTERS, category: "chief-of-staff" }, now);
   assert.equal(narrowed.categories["All Roles"], 60);
   assert.equal(filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, category: "chief-of-staff" }, now).length, facets.categories["chief-of-staff"]);
+});
+
+test("location counts are the live roles that place would list", () => {
+  const listed = Date.parse("2026-12-12T12:00:00+01:00");
+  const day = 24 * 60 * 60 * 1000;
+  const open = (id: string, location: string, remotePolicy: string, ageDays: number) =>
+    role({
+      id,
+      location,
+      remotePolicy,
+      origin: "ashby",
+      timestamp: listed - ageDays * day,
+      publishedAt: new Date(listed - ageDays * day).toISOString(),
+    });
+  const hidden = open("hidden-austin", "Austin, TX", "Hybrid", 0);
+  hidden.publishedAt = new Date(listed - 2 * 60 * 60 * 1000).toISOString();
+  hidden.timestamp = listed - 2 * 60 * 60 * 1000;
+  const jobs = [
+    open("austin", "Austin, TX", "Hybrid", 10),
+    open("nyc", "New York, NY", "Hybrid", 8),
+    open("us-remote", "Remote, United States", "Remote", 6),
+    open("london", "London, United Kingdom", "Hybrid", 9),
+    open("bare", "Remote", "Remote", 12),
+    hidden,
+  ];
+  const visible = listingsForViewer(jobs, "guest", listed);
+  assert.deepEqual(visible.map((job) => job.id).sort(), ["austin", "bare", "london", "nyc", "us-remote"]);
+  const facets = boardFacets(visible, EMPTY_BOARD_FILTERS, listed);
+  assert.equal(facets.locationTotal, visible.length);
+  assert.equal(facets.locationTotal, filterAndSortBoard(visible, EMPTY_BOARD_FILTERS, listed).length);
+  for (const label of facets.locations) {
+    const shown = filterAndSortBoard(visible, { ...EMPTY_BOARD_FILTERS, location: label }, listed);
+    assert.equal(facets.locationCounts[label], shown.length, label);
+  }
+  assert.equal(facets.locationCounts.Austin, 1);
+  assert.equal(facets.locationCounts["New York"], 1);
+  assert.equal(facets.locationCounts["United States"], 3);
+  assert.equal(facets.locationCounts["North America"], 3);
+  assert.equal(facets.locationCounts.London, 1);
+  assert.equal(facets.locationCounts["United Kingdom"], 1);
+  assert.equal(facets.locationCounts.Europe, 1);
+  assert.ok((facets.locationCounts["North America"] || 0) >= (facets.locationCounts["United States"] || 0));
+  assert.ok((facets.locationCounts["United States"] || 0) >= (facets.locationCounts.Austin || 0) + (facets.locationCounts["New York"] || 0));
+  const withHidden = boardFacets(jobs, EMPTY_BOARD_FILTERS, listed);
+  assert.equal(withHidden.locationCounts.Austin, 2);
+  assert.ok(withHidden.locationTotal > facets.locationTotal);
+
+  const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(ui, /locationCounts\[label\] \|\| 0/);
+  assert.match(ui, /\{locationTotal\}/);
+  assert.equal(ui.includes("You see"), false);
+  assert.match(find, /locationTotal=\{facet\.locationTotal\}/);
+  assert.match(find, /PremiumFogCards/);
+  assert.equal(find.includes("You see"), false);
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.match(home, /locationTotal=\{filterFacets\?\.locationTotal\}/);
+  assert.equal(home.includes("You see"), false);
+  assert.equal(home.includes("CatalogWindowBar"), false);
 });
 
 test("simulated boards transfer less data after one shared index", () => {
