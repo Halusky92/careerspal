@@ -242,8 +242,8 @@ const Navbar: React.FC = () => {
               }}
               className="flex items-center gap-2"
             >
-              <BrandMark size={32} className="h-8 w-8" />
-              <span className="text-base font-semibold tracking-tight text-white">CareersPal</span>
+              <BrandMark size={44} className="h-11 w-11" />
+              <span className="text-[22px] font-semibold tracking-tight text-white">CareersPal</span>
             </Link>
 
             <div className="hidden items-center justify-center gap-1 md:flex">
