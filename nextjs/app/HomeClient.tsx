@@ -291,8 +291,8 @@ export default function HomeClient({
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
-        <div className="flex flex-col lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-          <div className="order-2 mt-4 lg:sticky lg:top-14 lg:z-30 lg:order-1 lg:mt-0 lg:self-start">
+        <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+          <div className="lg:sticky lg:top-14 lg:z-30 lg:self-start">
           <CompactBoardFilters
             value={filters}
             onChange={setFilters}
@@ -306,7 +306,7 @@ export default function HomeClient({
             onClear={() => setFilters(EMPTY_HOME_FILTERS)}
           />
           </div>
-          <div className="order-1 min-w-0 lg:order-2">
+          <div className="mt-4 min-w-0 lg:mt-0">
             {plan === "guest" || plan === "account" || (plan === null && initialAccess !== "paid") ? (
               <PremiumFogCards
                 hidden={earlyCountForCategory(premiumEarly, filters.category)}

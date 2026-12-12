@@ -69,8 +69,10 @@ test("the jobs strip stays on the viewer catalog when the list is filtered", () 
   const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   assert.equal(find.includes("CatalogWindowBar"), false);
   assert.equal(find.includes("You see"), false);
-  assert.match(find, /order-1 min-w-0 lg:order-2/);
-  assert.match(find, /order-2 mt-4 lg:sticky/);
+  assert.match(find, /relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0/);
+  assert.match(find, /<div className="min-w-0">/);
+  assert.equal(find.includes("order-1"), false);
+  assert.equal(find.includes("order-2"), false);
   assert.equal(find.includes("active={listedCount}"), false);
   assert.match(find, /Show more jobs/);
   assert.match(find, /JOBS_PER_PAGE = 40/);

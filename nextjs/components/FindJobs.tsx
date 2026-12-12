@@ -1552,12 +1552,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
   return (
     <div className="overflow-x-clip bg-[#f4f6f8]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
-        <div className="flex flex-col lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-        <aside className="relative z-20 order-2 mt-4 lg:sticky lg:top-16 lg:order-1 lg:mt-0">
+        <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
           {FilterContent({ variant: "sidebar" })}
           {premiumCardAccess ? <BoardPremiumCard access={premiumCardAccess} /> : null}
         </aside>
-        <div className="order-1 min-w-0 lg:order-2">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
             <div className="flex items-center gap-2">

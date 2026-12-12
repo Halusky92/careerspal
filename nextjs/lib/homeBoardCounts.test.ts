@@ -160,7 +160,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(hero, /Find a job/);
   assert.match(hero, /href="\/pricing"/);
   assert.match(hero, /Post a job/);
-  assert.match(home, /order-1 min-w-0 lg:order-2/);
+  assert.match(home, /lg:sticky lg:top-14 lg:z-30 lg:self-start/);
+  assert.match(home, /mt-4 min-w-0 lg:mt-0/);
+  assert.equal(home.includes("order-1"), false);
+  assert.equal(home.includes("order-2"), false);
   assert.match(home, /plan === "guest" \|\| plan === "account"/);
   assert.match(home, /PremiumFogCards/);
 
