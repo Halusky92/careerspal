@@ -1787,6 +1787,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/tubitv",
     website: null,
   },
+  {
+    displayName: "Glimp Se",
+    sourceType: "ashby" as const,
+    atsIdentifier: "glimp-se",
+    baseUrl: "https://jobs.ashbyhq.com/glimp-se",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
