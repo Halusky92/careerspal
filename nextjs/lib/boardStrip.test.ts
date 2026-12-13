@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { boardStripStats, countJobsNewThisWeek, newThisWeekCutoffMs, NEW_THIS_WEEK_MS, publicBoardHeaderStats } from "./boardStrip";
-import { listingsForViewer } from "./listingWindow";
+import { isEarlyAccessListing, isNewListing, listingsForViewer } from "./listingWindow";
 
 const now = Date.parse("2026-12-02T12:00:00.000Z");
 const hour = 60 * 60 * 1000;
@@ -87,7 +87,7 @@ test("counts follow the viewer-visible set", () => {
   const paid = listingsForViewer([early, employer, older], "paid", now);
   assert.deepEqual(boardStripStats(guest, now), { active: 2, companies: 2, newThisWeek: 1 });
   assert.deepEqual(boardStripStats(paid, now), { active: 3, companies: 2, newThisWeek: 1 });
-  assert.deepEqual(publicBoardHeaderStats([early, employer, older], now), { active: 2, companies: 2, newThisWeek: 1 });
+  assert.deepEqual(publicBoardHeaderStats([early, employer, older], now), { active: 3, companies: 2, newThisWeek: 2 });
 });
 
 test("new this week is the public time in Europe/Bratislava, not the New label", () => {
@@ -113,11 +113,42 @@ test("new this week is the public time in Europe/Bratislava, not the New label",
     publishedAt: new Date(at - 2 * day).toISOString(),
   };
   const stats = publicBoardHeaderStats([opened, onCutoff, stillPremium, employer], at);
-  assert.deepEqual(stats, { active: 3, companies: 3, newThisWeek: 2 });
+  assert.deepEqual(stats, { active: 4, companies: 4, newThisWeek: 3 });
   assert.equal(countJobsNewThisWeek([stillPremium], at), 0);
+  assert.equal(publicBoardHeaderStats([stillPremium], at).newThisWeek, 1);
   assert.equal(new Date(newThisWeekCutoffMs(at)).toISOString(), "2026-12-06T11:00:00.000Z");
   const summer = Date.parse("2026-04-01T10:00:00.000Z");
   assert.equal(new Date(newThisWeekCutoffMs(summer)).toISOString(), "2026-03-25T11:00:00.000Z");
+});
+
+test("the headline includes a Premium-window role and ignores the New label", () => {
+  const at = Date.parse("2026-12-20T11:00:00.000Z");
+  const stillPremium = {
+    company: "Newco",
+    origin: "greenhouse",
+    publishedAt: new Date(at - 2 * day).toISOString(),
+  };
+  const pastNew = {
+    company: "Wagmo",
+    origin: "ashby",
+    publishedAt: new Date(at - 8 * day).toISOString(),
+  };
+  const old = {
+    company: "Oldco",
+    origin: "ashby",
+    publishedAt: new Date(at - 20 * day).toISOString(),
+  };
+  assert.equal(isEarlyAccessListing(stillPremium, at), true);
+  assert.equal(isNewListing(pastNew, at), false);
+  assert.equal(isEarlyAccessListing(pastNew, at), false);
+  assert.deepEqual(publicBoardHeaderStats([stillPremium, pastNew, old], at), {
+    active: 3,
+    companies: 3,
+    newThisWeek: 2,
+  });
+  const guest = listingsForViewer([stillPremium, pastNew, old], "guest", at);
+  assert.equal(guest.length, 2);
+  assert.deepEqual(boardStripStats(guest, at), { active: 2, companies: 2, newThisWeek: 1 });
 });
 
 test("the board header is on the homepage and /jobs, and a missing figure is left out", () => {
@@ -157,4 +188,13 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(jobs, /PublicBoardHeader/);
   assert.match(jobs, /headerReady/);
   assert.match(jobs, /const strip = boardStripStats\(index\)/);
+  assert.match(jobs, /headerStats = publicBoardHeaderStats\(catalog\)/);
+  assert.match(jobs, /active=\{headerStats\.active\}/);
+  assert.match(jobs, /newThisWeek=\{headerStats\.newThisWeek\}/);
+  assert.match(jobs, /companies=\{headerStats\.companies\}/);
+  assert.equal(jobs.includes("publicBoardHeaderStats(index)"), false);
+  assert.equal(jobs.includes("You see"), false);
+
+  const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
+  assert.match(catalog, /header: publicBoardHeaderStats\(snap\.stamps, now\)/);
 });

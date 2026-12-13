@@ -1,5 +1,5 @@
 import { boardCompanyCount } from "./boardAccess";
-import { becamePublicAtMs, listingsForViewer } from "./listingWindow";
+import { becamePublicAtMs, isEarlyAccessListing, listedAtMs } from "./listingWindow";
 
 type BoardJob = {
   company?: string | null;
@@ -105,9 +105,40 @@ export function countJobsNewThisWeek(jobs: BoardJob[], now = Date.now()) {
   return count;
 }
 
-/** Public open roles only. Premium-window roles stay out of every figure. */
+/**
+ * Instant for New This Week on the full catalog.
+ * A role that is already public uses the time it became public.
+ * A role still inside the Premium window uses its publish time.
+ * The New label (hours 72–96) is not this instant.
+ */
+function headlineWeekAtMs(job: BoardJob, now: number): number | null {
+  if (isEarlyAccessListing(job, now)) return listedAtMs(job);
+  return becamePublicAtMs(job);
+}
+
+function countHeadlineNewThisWeek(jobs: BoardJob[], now: number) {
+  const cutoff = newThisWeekCutoffMs(now);
+  let count = 0;
+  for (const job of jobs) {
+    const at = headlineWeekAtMs(job, now);
+    if (at == null || at <= cutoff || at > now) continue;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * The three headline counts on the homepage and /jobs.
+ * Every live role counts, including ones still inside the Premium window.
+ * Pass the full live catalog. A role with no publish time is left out of
+ * New This Week only. This does not query the DB and does not cap the count.
+ */
 export function publicBoardHeaderStats(jobs: BoardJob[], now = Date.now()): BoardStripStats {
-  return boardStripStats(listingsForViewer(jobs, "guest", now), now);
+  return {
+    active: jobs.length,
+    companies: boardCompanyCount(jobs),
+    newThisWeek: countHeadlineNewThisWeek(jobs, now),
+  };
 }
 
 export function boardStripStats(jobs: BoardJob[], now = Date.now()): BoardStripStats {

@@ -8,7 +8,7 @@ import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import { ApplyClickLink } from "../../../components/JobAnalytics";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
-import { boardStripStats } from "../../../lib/boardStrip";
+import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
@@ -152,16 +152,19 @@ export default async function JobsPage() {
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
   let headerReady = false;
+  let headerStats: BoardStripStats | null = null;
   try {
     if (supabaseAdmin) {
       const catalog = await getBoardCatalog();
       model = publicBoardModel(catalog);
       premiumEarly = categoryAvailability(catalog, "guest").early;
+      headerStats = publicBoardHeaderStats(catalog);
       headerReady = true;
     }
   } catch {
     model = publicBoardModel([]);
     headerReady = false;
+    headerStats = null;
   }
   const { index, cards, total, indexMode } = model;
   const facets = boardFacets(index, EMPTY_BOARD_FILTERS);
@@ -171,8 +174,8 @@ export default async function JobsPage() {
 
   return (
     <div>
-      {headerReady ? (
-        <PublicBoardHeader active={strip.active} newThisWeek={strip.newThisWeek} companies={strip.companies} />
+      {headerReady && headerStats ? (
+        <PublicBoardHeader active={headerStats.active} newThisWeek={headerStats.newThisWeek} companies={headerStats.companies} />
       ) : null}
       <div className="pt-1">
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
