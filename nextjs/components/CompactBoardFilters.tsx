@@ -155,7 +155,7 @@ export default function CompactBoardFilters({
           value={value.query}
           onChange={(event) => patch({ query: event.target.value })}
           placeholder="Job title, keyword, or company"
-          className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400"
+          className="h-10 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400 sm:h-9 sm:text-sm"
         />
       </div>
 
@@ -189,7 +189,7 @@ export default function CompactBoardFilters({
                   setOpen(null);
                 }}
                 placeholder="Type to search a place"
-                className="h-8 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-indigo-400"
+                className="h-10 w-full rounded-md border border-slate-200 px-2 text-base outline-none focus:border-indigo-400 sm:h-8 sm:text-sm"
               />
             </div>
             <div className="max-h-48 overflow-y-auto py-1">

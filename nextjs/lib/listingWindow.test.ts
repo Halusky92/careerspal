@@ -118,6 +118,13 @@ test("phone cards show the same added date the desktop row already shows", () =>
     assert.match(phone, /\{timeAgo \? <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">\{timeAgo\}<\/span>/);
     assert.match(desktop, /text-slate-400[^"]*">\{timeAgo\}<\/span>/);
   }
+  assert.match(home.slice(home.indexOf("sm:hidden"), home.indexOf("hidden items-center")), /href=\{detailHref\}/);
+  assert.match(row, /onPhone\(\)\) \{\s*openJobPage\(\);/);
+  const panel = readFileSync(new URL("../components/JobDetailPanel.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(panel, /h-dvh max-h-dvh/);
+  assert.match(panel, /lg:max-w-\[34rem\]/);
+  assert.match(page, /min-h-dvh bg-\[#F8F9FD\]/);
 });
 
 test("premium cards keep the gold treatment and New cards use a lighter tint", () => {

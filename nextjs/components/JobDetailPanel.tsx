@@ -70,6 +70,7 @@ export default function JobDetailPanel({
   onCloseRef.current = onClose;
   const { accessToken, loading: authLoading } = useSupabaseAuth();
   const [mounted, setMounted] = useState(false);
+  const [phoneFrame, setPhoneFrame] = useState<{ top: number; height: number } | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -88,12 +89,43 @@ export default function JobDetailPanel({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCloseRef.current();
     };
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
+    const phoneQuery = window.matchMedia("(max-width: 1023px)");
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    let scrollY = 0;
+    const fit = () => {
+      const viewport = window.visualViewport;
+      setPhoneFrame({
+        top: viewport?.offsetTop ?? 0,
+        height: viewport?.height ?? window.innerHeight,
+      });
+    };
+    if (phoneQuery.matches) {
+      scrollY = window.scrollY;
+      body.style.position = "fixed";
+      body.style.top = `-${scrollY}px`;
+      body.style.left = "0";
+      body.style.right = "0";
+      body.style.width = "100%";
+      fit();
+      window.visualViewport?.addEventListener("resize", fit);
+      window.visualViewport?.addEventListener("scroll", fit);
+    } else {
+      body.style.overflow = "hidden";
+    }
     return () => {
-      document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKey);
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("scroll", fit);
+      body.style.position = "";
+      body.style.top = "";
+      body.style.left = "";
+      body.style.right = "";
+      body.style.width = "";
+      body.style.overflow = previousOverflow;
+      setPhoneFrame(null);
+      if (phoneQuery.matches) window.scrollTo(0, scrollY);
     };
   }, [job]);
 
@@ -162,13 +194,16 @@ export default function JobDetailPanel({
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact));
 
   return createPortal(
-    <div className="fixed inset-0 z-[80]">
-      <button type="button" aria-label="Close details" className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
+    <div
+      className="fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col bg-white lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+      style={phoneFrame ? { top: phoneFrame.top, height: phoneFrame.height, maxHeight: phoneFrame.height } : undefined}
+    >
+      <button type="button" aria-label="Close details" className="absolute inset-0 hidden bg-slate-900/30 lg:block" onClick={onClose} />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute inset-y-0 right-0 flex w-full max-w-[34rem] flex-col bg-white shadow-2xl"
+        className="relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
           <p className="min-w-0 truncate text-xs text-slate-500">
