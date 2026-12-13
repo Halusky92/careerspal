@@ -106,6 +106,20 @@ test("the card mark is Premium, then New, then nothing", () => {
   assert.equal(listingsForViewer([premium], "paid", now).length, 1);
 });
 
+test("phone cards show the same added date the desktop row already shows", () => {
+  const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
+  for (const source of [row, home]) {
+    const phoneStart = source.indexOf("px-3 py-2.5 sm:hidden");
+    const desktopStart = source.indexOf("hidden items-center gap-2.5 px-2.5 py-2 sm:flex");
+    assert.ok(phoneStart >= 0 && desktopStart > phoneStart);
+    const phone = source.slice(phoneStart, desktopStart);
+    const desktop = source.slice(desktopStart);
+    assert.match(phone, /\{timeAgo \? <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">\{timeAgo\}<\/span>/);
+    assert.match(desktop, /text-slate-400[^"]*">\{timeAgo\}<\/span>/);
+  }
+});
+
 test("premium cards keep the gold treatment and New cards use a lighter tint", () => {
   const badge = readFileSync(new URL("../components/PremiumWindowBadge.tsx", import.meta.url), "utf8");
   const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");

@@ -175,7 +175,12 @@ export default function JobRow({
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-[#e4e0ee] pt-2">
           <div className="min-w-0 text-[13px] leading-5 text-slate-600">
-            {place ? <p className="break-words">{place}</p> : null}
+            {place || timeAgo ? (
+              <p className="flex flex-wrap items-baseline gap-x-1.5">
+                {place ? <span className="min-w-0 break-words">{place}</span> : null}
+                {timeAgo ? <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{timeAgo}</span> : null}
+              </p>
+            ) : null}
             {modeLine ? <p>{modeLine}</p> : null}
           </div>
           <button
