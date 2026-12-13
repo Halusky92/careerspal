@@ -96,9 +96,9 @@ export default async function Footer() {
             <h2 className="text-sm font-semibold text-white">Professions</h2>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
               {professions.map((entry) => (
-                <li key={entry.page.path}>
-                  <Link href={entry.page.path} className={linkClass}>
-                    {professionLinkLabel(entry.page)}
+                <li key={entry.path}>
+                  <Link href={entry.path} className={linkClass}>
+                    {entry.label}
                   </Link>
                 </li>
               ))}
