@@ -50,7 +50,7 @@ const loadCatalog = cache(async (): Promise<Job[]> => {
   }
 });
 
-function RoleCard({ job }: { job: Job }) {
+export function RoleCard({ job }: { job: Job }) {
   const title = displayJobTitle(job.title);
   const href = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const companyHref = `/companies/${(job.companySlug || "").trim() || createCompanySlug({ name: job.company || "Company" })}`;

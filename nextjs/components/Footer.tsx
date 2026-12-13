@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import BrandMark from "./BrandMark";
 import { CATEGORY_HUBS } from "../lib/categories";
+import { indexableProfessionPages, professionLinkLabel } from "../lib/professionPages";
+import { getBoardCatalog } from "../lib/publicBoardCatalog";
 import { BROWSE_COUNTRIES, BROWSE_REGIONS } from "../lib/placeCatalog";
 import { POSTING_TOOLS } from "../lib/postingTools";
 
@@ -36,7 +39,20 @@ function Item({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export default function Footer() {
+const loadProfessionLinks = unstable_cache(
+  async () => {
+    const jobs = await getBoardCatalog().catch(() => []);
+    return indexableProfessionPages(jobs).map((entry) => ({
+      path: entry.page.path,
+      label: professionLinkLabel(entry.page),
+    }));
+  },
+  ["profession-footer-links-v1"],
+  { revalidate: 300 },
+);
+
+export default async function Footer() {
+  const professions = await loadProfessionLinks();
   return (
     <footer data-site-footer className="mt-8 bg-[#2A2344] text-indigo-100">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -74,6 +90,21 @@ export default function Footer() {
             <Item href="/accessibility">Accessibility</Item>
           </Column>
         </div>
+
+        {professions.length > 0 ? (
+          <div className="mt-10 border-t border-white/10 pt-8">
+            <h2 className="text-sm font-semibold text-white">Professions</h2>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              {professions.map((entry) => (
+                <li key={entry.page.path}>
+                  <Link href={entry.page.path} className={linkClass}>
+                    {professionLinkLabel(entry.page)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         <div className="mt-10 border-t border-white/10 pt-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200/70">Browse jobs</p>

@@ -67,6 +67,16 @@ function yearlyAmount(job: {
   return yearlyRange(job)?.mid ?? null;
 }
 
+/** USD yearly range already parsed for salary insights. Other currencies stay out. */
+export function usdYearlyRange(job: {
+  salary?: string | null;
+  description?: string | null;
+  location?: string | null;
+  remotePolicy?: string | null;
+}): { low: number; high: number; mid: number } | null {
+  return yearlyRange(job);
+}
+
 export function salaryBucketsFromJobs(
   jobs: Array<Pick<Job, "salary" | "description" | "category" | "location" | "remotePolicy">>,
 ): SalaryBucket[] {
