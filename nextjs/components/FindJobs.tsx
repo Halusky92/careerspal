@@ -22,6 +22,13 @@ import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
+import {
+  emptyExperienceCounts,
+  experienceLevelOf,
+  EXPERIENCE_LABEL,
+  EXPERIENCE_LEVELS,
+  type ExperienceFilter,
+} from "../lib/experienceLevel";
 import { spreadCompanies } from "../lib/companySpread";
 import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
@@ -59,11 +66,14 @@ interface FindJobsProps {
 
 const JOBS_PER_PAGE = 40;
 
-const SENIORITY_OPTIONS = ["any", "junior", "mid", "senior", "lead"] as const;
+const SENIORITY_OPTIONS = ["any", ...EXPERIENCE_LEVELS] as const;
 const TZ_OPTIONS = ["any", "eu", "us"] as const;
 
 type SortOption = "newest" | "salary" | "relevant";
-type SeniorityOption = (typeof SENIORITY_OPTIONS)[number];
+type SeniorityOption = ExperienceFilter;
+
+const isSeniorityOption = (value: string): value is SeniorityOption =>
+  (SENIORITY_OPTIONS as readonly string[]).includes(value);
 type TzOption = (typeof TZ_OPTIONS)[number];
 
 type PanelFilterSnapshot = {
@@ -97,16 +107,6 @@ const parseCsvParam = (value: string | null) => {
     .split(",")
     .map((v) => v.trim())
     .filter(Boolean);
-};
-
-const inferSeniority = (job: Job): Exclude<SeniorityOption, "any"> | "unknown" => {
-  const t = (job.title || "").toLowerCase();
-  if (t.includes("intern") || t.includes("junior") || t.includes("jr")) return "junior";
-  if (t.includes("principal") || t.includes("head") || t.includes("director") || t.includes("vp ")) return "lead";
-  if (t.includes("lead") || t.includes("staff")) return "lead";
-  if (t.includes("senior") || t.includes("sr")) return "senior";
-  if (t.includes("mid")) return "mid";
-  return "unknown";
 };
 
 const inferTimezoneBucket = (job: Job): Exclude<TzOption, "any"> | "unknown" => {
@@ -360,7 +360,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setSalaryMax(Math.max(0, parseNumberParam(urlSalaryMax, 0)));
     setSelectedTools(parseCsvParam(urlTools).slice(0, 8));
     if (urlTz && (urlTz === "any" || urlTz === "eu" || urlTz === "us")) setTimezone(urlTz);
-    if (urlSeniority && SENIORITY_OPTIONS.includes(urlSeniority as any)) setSeniority(urlSeniority as any);
+    if (urlSeniority && isSeniorityOption(urlSeniority)) setSeniority(urlSeniority);
     if (urlPosted === "1" || urlPosted === "3" || urlPosted === "7") setPosted(urlPosted);
     setVerifiedOnly(urlVerified === "1");
     setShowSavedOnly(urlSaved === "1");
@@ -385,9 +385,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           ? movedPlace
           : "All";
     const panelSeniority =
-      urlSeniority && SENIORITY_OPTIONS.includes(urlSeniority as SeniorityOption)
-        ? (urlSeniority as SeniorityOption)
-        : "any";
+      urlSeniority && isSeniorityOption(urlSeniority) ? urlSeniority : "any";
     setAppliedPanel({
       location: panelLocation,
       category: panelCategory,
@@ -934,9 +932,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const matchesTools = jobHasSelectedTools(j, useTools);
       const bucket = inferTimezoneBucket(j);
       const matchesTz = useTz === "any" ? true : bucket === useTz || bucket === "unknown";
-      const inferredSeniority = inferSeniority(j);
-      const matchesSeniority =
-        useSeniority === "any" ? true : inferredSeniority === useSeniority || inferredSeniority === "unknown";
+      const inferredSeniority = experienceLevelOf(j);
+      const matchesSeniority = useSeniority === "any" ? true : inferredSeniority === useSeniority;
       const postedAt = shownPostedAtMs(j);
       const postedDays = posted === "any" ? 0 : Number(posted);
       const matchesPosted =
@@ -983,7 +980,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             return acc + (signals.has(low) ? 6 : 0);
           }, 0);
           const seniorityBonus =
-            seniority !== "any" && inferSeniority(job) === seniority ? 6 : 0;
+            seniority !== "any" && experienceLevelOf(job) === seniority ? 6 : 0;
           return base + hit + toolBonus + seniorityBonus;
         };
         const scored = score(b) - score(a);
@@ -1239,7 +1236,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (salaryMax > 0) chips.push({ label: `Max ${formatSalaryFloor(salaryMax)}`, onClear: () => setSalaryMax(0) });
       if (selectedTools.length > 0) chips.push({ label: `Tools: ${selectedTools.join(", ")}`, onClear: () => setSelectedTools([]) });
       if (timezone !== "any") chips.push({ label: timezone === "eu" ? "EU-friendly" : "US-friendly", onClear: () => setTimezone("any") });
-      if (seniority !== "any") chips.push({ label: `Seniority: ${seniority}`, onClear: () => setSeniority("any") });
+      if (seniority !== "any") chips.push({ label: EXPERIENCE_LABEL[seniority], onClear: () => setSeniority("any") });
       if (posted !== "any") {
         const postedLabel = posted === "1" ? "Today" : posted === "3" ? "Last 3 days" : "Last 7 days";
         chips.push({ label: postedLabel, onClear: () => setPosted("any") });
@@ -1414,7 +1411,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         locationTotal: serverFacets.locationTotal || 0,
         workCounts: serverFacets.work,
         toolCounts: serverFacets.toolCounts || {},
-        seniority: serverFacets.seniority || { junior: 0, mid: 0, senior: 0, lead: 0 },
+        seniority: serverFacets.seniority || emptyExperienceCounts(),
         salaryInRange: serverFacets.salaryInRange || 0,
         toolJobs: [] as Job[],
       };
@@ -1435,7 +1432,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         locationTotal: f.locationTotal || 0,
         workCounts: f.work,
         toolCounts: f.toolCounts || {},
-        seniority: f.seniority || { junior: 0, mid: 0, senior: 0, lead: 0 },
+        seniority: f.seniority || emptyExperienceCounts(),
         salaryInRange: f.salaryInRange || 0,
         toolJobs: [] as Job[],
       };
@@ -1449,7 +1446,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         locationTotal: serverFacets.locationTotal || 0,
         workCounts: serverFacets.work,
         toolCounts: serverFacets.toolCounts || {},
-        seniority: serverFacets.seniority || { junior: 0, mid: 0, senior: 0, lead: 0 },
+        seniority: serverFacets.seniority || emptyExperienceCounts(),
         salaryInRange: serverFacets.salaryInRange || 0,
         toolJobs: [] as Job[],
       };
@@ -1490,9 +1487,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
         toolCounts[label] = (toolCounts[label] || 0) + 1;
       }
     }
-    const seniority = { junior: 0, mid: 0, senior: 0, lead: 0 };
+    const seniority = emptyExperienceCounts();
     for (const job of toolJobs) {
-      const level = inferSeniority(job);
+      const level = experienceLevelOf(job);
       if (level !== "unknown") seniority[level] += 1;
     }
     return {

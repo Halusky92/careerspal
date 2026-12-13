@@ -2,12 +2,19 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CATEGORY_HUBS, boardCategorySlugs, getCategoryHub, normalizeBoardCategory } from "../lib/categories";
+import {
+  EXPERIENCE_LABEL,
+  EXPERIENCE_LEVELS,
+  emptyExperienceCounts,
+  type ExperienceCounts,
+  type ExperienceFilter,
+} from "../lib/experienceLevel";
 import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 export type PostedWindow = "any" | "1" | "3" | "7";
 export type WorkModeValue = "All" | "Remote" | "Hybrid";
-export type SeniorityValue = "any" | "junior" | "mid" | "senior" | "lead";
+export type SeniorityValue = ExperienceFilter;
 
 export type CompactFilterValue = {
   query: string;
@@ -30,12 +37,10 @@ const POSTED_OPTIONS: { id: PostedWindow; label: string }[] = [
   { id: "7", label: "Last 7 days" },
 ];
 
-const SENIORITY_OPTIONS: { id: Exclude<SeniorityValue, "any">; label: string }[] = [
-  { id: "junior", label: "Junior" },
-  { id: "mid", label: "Mid level" },
-  { id: "senior", label: "Senior level" },
-  { id: "lead", label: "Lead" },
-];
+const SENIORITY_OPTIONS: { id: (typeof EXPERIENCE_LEVELS)[number]; label: string }[] = EXPERIENCE_LEVELS.map((id) => ({
+  id,
+  label: EXPERIENCE_LABEL[id],
+}));
 
 function Chevron() {
   return (
@@ -86,7 +91,7 @@ export default function CompactBoardFilters({
   locationTotal = 0,
   categoryCounts = {},
   workCounts = { Remote: 0, Hybrid: 0 },
-  seniorityCounts = { junior: 0, mid: 0, senior: 0, lead: 0 },
+  seniorityCounts = emptyExperienceCounts(),
   toolCounts = {},
   onClear,
 }: {
@@ -98,7 +103,7 @@ export default function CompactBoardFilters({
   locationTotal?: number;
   categoryCounts?: Record<string, number>;
   workCounts?: { Remote: number; Hybrid: number };
-  seniorityCounts?: Record<"junior" | "mid" | "senior" | "lead", number>;
+  seniorityCounts?: ExperienceCounts;
   toolCounts?: Record<string, number>;
   onClear: () => void;
 }) {
@@ -343,7 +348,7 @@ export default function CompactBoardFilters({
           />
           {open === "experience" ? (
             <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
-              {SENIORITY_OPTIONS.filter((item) => item.id === value.seniority || (seniorityCounts[item.id] || 0) > 0 || !Object.values(seniorityCounts).some((count) => count > 0)).map((item) => (
+              {SENIORITY_OPTIONS.filter((item) => item.id === value.seniority || (seniorityCounts[item.id] || 0) > 0).map((item) => (
                 <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
                   <input
                     type="checkbox"
