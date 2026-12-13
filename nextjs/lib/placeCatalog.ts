@@ -160,9 +160,16 @@ const JUNK = /^(remote|hybrid|onsite|on-site|on site|in-office|in office|office|
 
 const cityId = (countryId: string, label: string) => `city:${countryId}:${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 
+const WORD_PATTERNS = new Map<string, RegExp>();
+
 function word(text: string, token: string) {
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:^|[^a-z])${escaped}(?:[^a-z]|$)`, "i").test(text);
+  let pattern = WORD_PATTERNS.get(token);
+  if (!pattern) {
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    pattern = new RegExp(`(?:^|[^a-z])${escaped}(?:[^a-z]|$)`, "i");
+    WORD_PATTERNS.set(token, pattern);
+  }
+  return pattern.test(text);
 }
 
 function tidyToken(value: string) {

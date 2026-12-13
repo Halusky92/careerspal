@@ -15,6 +15,7 @@ import {
   publicBoardCacheControl,
   toBoardCard,
 } from "./boardListQuery";
+import { visibleBoardToolGroups } from "./postingTools";
 import { inferWorkMode } from "./workMode";
 
 const now = Date.parse("2026-11-25T12:00:00Z");
@@ -360,8 +361,58 @@ test("simulated boards transfer less data after one shared index", () => {
   console.log(lines.join("\n"));
 });
 
+test("a tool mentioned in the posting is counted and filters the live list", () => {
+  const mentioned = toBoardCard(role({
+    id: "sf",
+    title: "Revenue Operations Manager",
+    description: "Own the Salesforce forecast. The reporting is excellent. Outreach sequences are separate.",
+    tools: [],
+  }));
+  const quiet = toBoardCard(role({ id: "quiet", description: "Run the weekly review.", tools: [] }));
+  assert.equal(mentioned.description, "");
+  assert.equal(mentioned.tools.includes("Salesforce"), true);
+  assert.equal(mentioned.tools.includes("Outreach"), true);
+  assert.equal(mentioned.tools.includes("Excel"), false);
+  const facets = boardFacets([mentioned, quiet], EMPTY_BOARD_FILTERS, now);
+  assert.equal(facets.toolCounts.Salesforce, 1);
+  assert.equal(facets.toolCounts.Outreach, 1);
+  assert.equal(facets.toolCounts.Excel || 0, 0);
+  assert.deepEqual(filterAndSortBoard([mentioned, quiet], { ...EMPTY_BOARD_FILTERS, tools: ["Salesforce"] }, now).map((job) => job.id), ["sf"]);
+  const groups = visibleBoardToolGroups(facets.toolCounts);
+  assert.deepEqual(groups.find((group) => group.label === "CRM")?.tools, ["Salesforce"]);
+  assert.equal(groups.some((group) => group.tools.includes("HubSpot")), false);
+});
+
+test("the tools filter sits between salary and posted date", () => {
+  const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  const salary = ui.indexOf('open === "salary"');
+  const tools = ui.indexOf('open === "tools"');
+  const posted = ui.indexOf('open === "posted"');
+  assert.ok(salary >= 0 && tools > salary && posted > tools);
+  assert.match(ui, /visibleBoardToolGroups/);
+  assert.equal(ui.includes("Premium"), false);
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  const jobs = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(home, /toolCounts=\{filterFacets\?\.toolCounts\}/);
+  assert.match(jobs, /toolCounts=\{facet\.toolCounts\}/);
+});
+
 test("phone filter fields stay at least 16px so iOS does not zoom the page", () => {
   const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.match(ui, /placeholder="Job title, keyword, or company"[\s\S]*?text-base text-slate-900[\s\S]*?sm:h-9 sm:text-sm/);
   assert.match(ui, /placeholder="Type to search a place"[\s\S]*?text-base outline-none[\s\S]*?sm:h-8 sm:text-sm/);
+});
+
+test("phone search Enter submits the field and dismisses the keyboard", () => {
+  const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  const board = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  const search = ui.slice(ui.indexOf("<form"), ui.indexOf("</form>") + "</form>".length);
+  assert.equal(board.includes("const FilterContent"), false);
+  assert.match(board, /<CompactBoardFilters/);
+  assert.match(search, /<form[\s\S]*role="search"[\s\S]*onSubmit=\{[\s\S]*preventDefault\(\)[\s\S]*searchRef\.current\?\.blur\(\)/);
+  assert.match(search, /type="search"/);
+  assert.match(search, /enterKeyHint="search"/);
+  assert.match(search, /type="submit"/);
+  assert.match(search, /sm:text-sm/);
+  assert.doesNotMatch(search, /sm:hidden/);
 });

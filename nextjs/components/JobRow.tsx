@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
@@ -55,7 +54,6 @@ export default function JobRow({
   onOpenCompany,
   onOpenRole,
 }: JobRowProps) {
-  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const rawSlug = (job.companySlug || "").toString().trim();
@@ -71,11 +69,6 @@ export default function JobRow({
   const place = useMemo(() => cardPlaceLabel(job), [job]);
   const timeAgo = useMemo(() => formatTimeAgo(job), [job.timestamp, job.postedAt]);
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
-  const openJobPage = () => {
-    onOpenRole?.();
-    router.push(detailHref);
-  };
-  const onPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
   const title = displayJobTitle(job.title);
   const salary = formatJobSalary(job);
   const salaryKnown = Boolean(salary) && salary !== "Salary listed";
@@ -116,12 +109,7 @@ export default function JobRow({
       tabIndex={0}
       onClick={(event) => {
         const target = event.target as HTMLElement;
-        if (target.closest("button")) return;
-        if (onPhone()) {
-          openJobPage();
-          return;
-        }
-        if (target.closest("a")) return;
+        if (target.closest("button, a")) return;
         setMenuOpen(false);
         onSelect();
       }}
@@ -129,10 +117,6 @@ export default function JobRow({
         if (e.key !== "Enter" && e.key !== " ") return;
         if ((e.target as HTMLElement).closest("button, a")) return;
         e.preventDefault();
-        if (onPhone()) {
-          openJobPage();
-          return;
-        }
         setMenuOpen(false);
         onSelect();
       }}

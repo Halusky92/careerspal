@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CATEGORY_HUBS, boardCategorySlugs, getCategoryHub, normalizeBoardCategory } from "../lib/categories";
+import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 export type PostedWindow = "any" | "1" | "3" | "7";
@@ -16,10 +17,11 @@ export type CompactFilterValue = {
   seniority: SeniorityValue;
   salaryMin: number;
   salaryMax: number;
+  tools: string[];
   posted: PostedWindow;
 };
 
-type OpenMenu = null | "location" | "category" | "position" | "experience" | "salary" | "posted";
+type OpenMenu = null | "location" | "category" | "position" | "experience" | "salary" | "tools" | "posted";
 
 const POSTED_OPTIONS: { id: PostedWindow; label: string }[] = [
   { id: "any", label: "Any date" },
@@ -85,6 +87,7 @@ export default function CompactBoardFilters({
   categoryCounts = {},
   workCounts = { Remote: 0, Hybrid: 0 },
   seniorityCounts = { junior: 0, mid: 0, senior: 0, lead: 0 },
+  toolCounts = {},
   onClear,
 }: {
   value: CompactFilterValue;
@@ -96,9 +99,11 @@ export default function CompactBoardFilters({
   categoryCounts?: Record<string, number>;
   workCounts?: { Remote: number; Hybrid: number };
   seniorityCounts?: Record<"junior" | "mid" | "senior" | "lead", number>;
+  toolCounts?: Record<string, number>;
   onClear: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const searchId = useId();
   const [open, setOpen] = useState<OpenMenu>(null);
   const [placeQuery, setPlaceQuery] = useState("");
@@ -125,6 +130,10 @@ export default function CompactBoardFilters({
       ? "Experience"
       : SENIORITY_OPTIONS.find((item) => item.id === value.seniority)?.label || "Experience";
   const postedLabel = value.posted === "any" ? "Posted date" : POSTED_OPTIONS.find((item) => item.id === value.posted)?.label || "Posted date";
+  const toolCount = (name: string) => toolCounts[canonicalBoardTool(name)] || toolCounts[name] || 0;
+  const toolGroups = visibleBoardToolGroups(toolCounts, value.tools);
+  const toolsLabel =
+    value.tools.length === 0 ? "Tools" : value.tools.length === 1 ? value.tools[0] : `${value.tools[0]} +${value.tools.length - 1}`;
   const salaryActive = value.salaryMin > 0 || value.salaryMax > 0;
   const knownCounts = Object.keys(categoryCounts).length > 0;
   const knownLocationCounts = locationTotal > 0 || Object.keys(locationCounts).length > 0;
@@ -145,19 +154,32 @@ export default function CompactBoardFilters({
       <label htmlFor={searchId} className="sr-only">
         Job title, keyword, or company
       </label>
-      <div className="relative mt-2">
+      <form
+        className="relative mt-2"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          searchRef.current?.blur();
+        }}
+      >
         <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" aria-hidden="true">
           <circle cx="8.5" cy="8.5" r="5.5" strokeWidth="1.6" />
           <path d="M12.5 12.5 16.5 16.5" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
         <input
+          ref={searchRef}
           id={searchId}
+          type="search"
+          enterKeyHint="search"
           value={value.query}
           onChange={(event) => patch({ query: event.target.value })}
           placeholder="Job title, keyword, or company"
-          className="h-10 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400 sm:h-9 sm:text-sm"
+          className="h-10 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400 sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
-      </div>
+        <button type="submit" className="sr-only">
+          Search
+        </button>
+      </form>
 
       <div className="relative mt-2">
         <MenuButton
@@ -378,6 +400,47 @@ export default function CompactBoardFilters({
               >
                 Apply
               </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="relative">
+          <MenuButton
+            label={toolsLabel}
+            open={open === "tools"}
+            active={value.tools.length > 0}
+            onClick={() => toggle("tools")}
+            icon={
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
+                <path strokeWidth="1.6" strokeLinecap="round" d="M12.5 3.5 16.5 7.5 8 16H4v-4L12.5 3.5Z" />
+                <path strokeWidth="1.6" strokeLinecap="round" d="m10.5 5.5 4 4" />
+              </svg>
+            }
+          />
+          {open === "tools" ? (
+            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+              {toolGroups.length === 0 ? <p className="px-3 py-2 text-sm text-slate-500">No tools on this list.</p> : null}
+              {toolGroups.map((group) => (
+                <div key={group.label}>
+                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">{group.label}</p>
+                  {group.tools.map((name) => {
+                    const active = value.tools.some((tool) => tool.toLowerCase() === name.toLowerCase());
+                    const count = toolCount(name);
+                    return (
+                      <label key={name} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          onChange={() => patch({ tools: toggleTool(value.tools, name).slice(0, 8) })}
+                          className="h-3.5 w-3.5 accent-indigo-600"
+                        />
+                        <span className="min-w-0 flex-1">{name}</span>
+                        {count > 0 ? <span className="text-xs tabular-nums text-slate-400">{count}</span> : null}
+                      </label>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           ) : null}
         </div>

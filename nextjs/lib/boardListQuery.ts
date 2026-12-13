@@ -2,7 +2,7 @@ import type { Job } from "../types";
 import type { BoardTier } from "./boardAccess";
 import { PAID_JOBS_PAGE_MAX } from "./boardAccess";
 import { categoryCountsForJobs, jobMatchesBoardCategory, normalizeBoardCategory } from "./categories";
-import { KNOWN_TOOL_LABELS } from "./postingTools";
+import { boardToolsMentioned, canonicalBoardTool, KNOWN_TOOL_LABELS, roleMentionsBoardTool } from "./postingTools";
 import { spreadCompanies } from "./companySpread";
 import { relevanceLead, shownPostedAtMs } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "./locationFilter";
@@ -190,17 +190,9 @@ const inferTimezoneBucket = (job: Job): "eu" | "us" | "unknown" => {
   return "unknown";
 };
 
-const toolSignals = (job: Job) => new Set([...(job.tools || []), ...(job.tags || [])].map((value) => value.toLowerCase()));
-
 const jobHasSelectedTools = (job: Job, tools: string[]) => {
   if (tools.length === 0) return true;
-  const tokens = toolSignals(job);
-  return tools.every((tool) => {
-    const key = tool.toLowerCase();
-    if (key === "make") return tokens.has("make") || tokens.has("make.com");
-    if (key === "google sheets") return tokens.has("google sheets") || tokens.has("sheets");
-    return tokens.has(key);
-  });
+  return tools.every((tool) => roleMentionsBoardTool(tool, job));
 };
 
 /** Facet menus ignore their own dimension; everything else still applies. */
@@ -279,12 +271,7 @@ export function filterAndSortBoard(
         if (tokens.length === 0) return base;
         const hay = `${job.title} ${job.company} ${(job.tags || []).join(" ")} ${(job.tools || []).join(" ")} ${job.keywords || ""}`.toLowerCase();
         const hit = tokens.reduce((acc, token) => (hay.includes(token) ? acc + 10 : acc), 0);
-        const toolBonus = filters.tools.reduce((acc, tool) => {
-          const signals = toolSignals(job);
-          const key = tool.toLowerCase();
-          if (key === "make") return acc + (signals.has("make") || signals.has("make.com") ? 6 : 0);
-          return acc + (signals.has(key) ? 6 : 0);
-        }, 0);
+        const toolBonus = filters.tools.reduce((acc, tool) => acc + (roleMentionsBoardTool(tool, job) ? 6 : 0), 0);
         const seniorityBonus = filters.seniority !== "any" && inferSeniority(job) === filters.seniority ? 6 : 0;
         return base + hit + toolBonus + seniorityBonus;
       };
@@ -312,8 +299,9 @@ export type BoardFacets = {
 };
 
 const canonicalFacetTool = (label: string) => {
-  const key = label.trim().toLowerCase();
-  return KNOWN_TOOL_LABELS.find((tool) => tool.toLowerCase() === key) || label.trim();
+  const named = canonicalBoardTool(label);
+  const key = named.toLowerCase();
+  return KNOWN_TOOL_LABELS.find((tool) => tool.toLowerCase() === key) || named;
 };
 
 /** Counts for the whole filtered catalog. Each menu ignores its own selection so the other options stay visible. */
@@ -406,7 +394,17 @@ export function toBoardCard(job: Job): Job {
   const rawLocation = (job.location || "").trim();
   const shown = !rawLocation || /^(remote|hybrid)$/i.test(rawLocation) ? publicLocationLabel(job) : rawLocation;
   const mode = inferWorkMode(job);
-  const tools = (job.tools || []).map((tool) => tool.trim()).filter(Boolean).slice(0, 12);
+  const stored = (job.tools || []).map((tool) => tool.trim()).filter(Boolean).slice(0, 12);
+  const seen = new Set<string>();
+  const tools: string[] = [];
+  for (const raw of [...stored, ...boardToolsMentioned(job)]) {
+    const name = canonicalFacetTool(raw);
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    tools.push(name);
+    if (tools.length >= 32) break;
+  }
   const card = { ...job };
   delete card.stripePaymentStatus;
   delete card.stripeSessionId;

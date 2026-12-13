@@ -21,6 +21,7 @@ import CompactBoardFilters, { type CompactFilterValue } from "../components/Comp
 import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
 import { boardCategoryLabel, earlyCountForCategory } from "../lib/categories";
 import type { HiringEmployer } from "../lib/companyBoard";
+import type { StoredLocationMenu } from "../lib/homeBoardCounts";
 
 const EMPTY_HOME_FILTERS: CompactFilterValue = {
   query: "",
@@ -30,6 +31,7 @@ const EMPTY_HOME_FILTERS: CompactFilterValue = {
   seniority: "any",
   salaryMin: 0,
   salaryMax: 0,
+  tools: [],
   posted: "any",
 };
 
@@ -77,10 +79,27 @@ function homePlan(
 
 const PENDING_SAVE_KEY = "cp_pending_save_job";
 
+function facetsFromLocationMenu(menu: StoredLocationMenu | null | undefined): BoardFacets | null {
+  if (!menu || menu.locations.length === 0) return null;
+  return {
+    categories: {},
+    work: { Remote: 0, Hybrid: 0 },
+    locations: menu.locations,
+    locationDepth: menu.locationDepth,
+    locationCounts: menu.locationCounts,
+    locationTotal: menu.locationTotal,
+    tools: [],
+    toolCounts: {},
+    seniority: { junior: 0, mid: 0, senior: 0, lead: 0 },
+    salaryInRange: 0,
+  };
+}
+
 export default function HomeClient({
   initialJobs,
   initialLiveTotal = null,
   initialAccess = "guest",
+  initialLocationMenu = null,
   subscriberCount = null,
   subscriberNote = null,
   employers = [],
@@ -89,6 +108,7 @@ export default function HomeClient({
   initialJobs: Job[];
   initialLiveTotal?: number | null;
   initialAccess?: "guest" | "registered" | "paid";
+  initialLocationMenu?: StoredLocationMenu | null;
   subscriberCount?: number | null;
   subscriberNote?: ReactNode;
   employers?: HiringEmployer[];
@@ -104,7 +124,7 @@ export default function HomeClient({
   const [premiumEarly, setPremiumEarly] = useState<Record<string, number> | null>(null);
   const [filters, setFilters] = useState<CompactFilterValue>(EMPTY_HOME_FILTERS);
   const [filteredJobs, setFilteredJobs] = useState<Job[] | null>(null);
-  const [filterFacets, setFilterFacets] = useState<BoardFacets | null>(null);
+  const [filterFacets, setFilterFacets] = useState<BoardFacets | null>(() => facetsFromLocationMenu(initialLocationMenu));
   const [filterLoading, setFilterLoading] = useState(false);
   const publishCounts = useMemo(
     () => (counts: { roles: number; companies: number; premium?: number; earlyByCategory?: Record<string, number> | null }) => {
@@ -121,6 +141,7 @@ export default function HomeClient({
       filters.seniority !== "any" ||
       filters.salaryMin > 0 ||
       filters.salaryMax > 0 ||
+      filters.tools.length > 0 ||
       filters.posted !== "any",
   );
   const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
@@ -224,6 +245,7 @@ export default function HomeClient({
         seniority: filters.seniority,
         salaryMin: filters.salaryMin,
         salaryMax: filters.salaryMax,
+        tools: filters.tools,
         posted: filters.posted,
       };
       const qs = boardQueryString(boardFilters, 0, filtersActive ? 12 : 1);
@@ -303,6 +325,7 @@ export default function HomeClient({
             categoryCounts={filterFacets?.categories}
             workCounts={filterFacets?.work}
             seniorityCounts={filterFacets?.seniority}
+            toolCounts={filterFacets?.toolCounts}
             onClear={() => setFilters(EMPTY_HOME_FILTERS)}
           />
           </div>
@@ -377,6 +400,7 @@ export default function HomeClient({
                   seniority: filters.seniority,
                   salaryMin: filters.salaryMin,
                   salaryMax: filters.salaryMax,
+                  tools: filters.tools,
                   posted: filters.posted,
                 }),
               );

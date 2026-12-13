@@ -14,6 +14,7 @@ import { viewerTier } from "../../lib/viewerTier";
 import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import EmployerFlipGrid from "../../components/EmployerFlipGrid";
 import type { HiringEmployer } from "../../lib/companyBoard";
+import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 export const dynamic = "force-dynamic";
 
@@ -75,13 +76,18 @@ async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }
 
 async function HomeData() {
   const tier = await viewerTier();
-  const cards = await loadHomeCards(tier === "paid" ? "paid" : "public").catch(() => [] as Job[]);
+  const [cards, board] = await Promise.all([
+    loadHomeCards(tier === "paid" ? "paid" : "public").catch(() => [] as Job[]),
+    loadHomeBoardSnapshot(tier).catch(() => null),
+  ]);
+  const initialLocationMenu: StoredLocationMenu | null = board?.locationMenu ?? null;
   return (
     <>
       <StaticHomeJobs jobs={cards} />
       <HomeClient
         initialJobs={cards}
         initialAccess={tier}
+        initialLocationMenu={initialLocationMenu}
         subscriberNote={
           <Suspense fallback={null}>
             <HomeSubscriberNote />

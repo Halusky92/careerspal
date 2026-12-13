@@ -26,7 +26,7 @@ import { spreadCompanies } from "../lib/companySpread";
 import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
-import { KNOWN_TOOL_LABELS } from "../lib/postingTools";
+import { roleMentionsBoardTool } from "../lib/postingTools";
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, readJobsReturnPlace, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
@@ -126,19 +126,28 @@ const getToolSignals = (job: Job) => {
 
 const jobHasSelectedTools = (job: Job, tools: string[]) => {
   if (tools.length === 0) return true;
-  const tokens = getToolSignals(job);
-  return tools.every((tool) => {
-    const key = tool.toLowerCase();
-    if (key === "make") return tokens.has("make") || tokens.has("make.com");
-    if (key === "google sheets") return tokens.has("google sheets") || tokens.has("sheets");
-    return tokens.has(key);
-  });
+  return tools.every((tool) => roleMentionsBoardTool(tool, job));
 };
 
-const canonicalTool = (label: string) => {
-  const key = label.trim().toLowerCase();
-  return KNOWN_TOOL_LABELS.find((tool) => tool.toLowerCase() === key) || label.trim();
-};
+/** Place counts ignore the selected place. Other filters change them, so those still scan the catalog. */
+function serverPlaceMenuIsCurrent(filters: BoardListFilters, facets: BoardFacets, catalogLength: number, catalogComplete: boolean) {
+  const narrowed =
+    Boolean(filters.query.trim()) ||
+    (Boolean(filters.category) && filters.category !== "All Roles") ||
+    filters.workMode !== "All" ||
+    filters.type !== "All" ||
+    filters.salaryMin > 0 ||
+    filters.salaryMax > 0 ||
+    filters.tools.length > 0 ||
+    filters.tz !== "any" ||
+    filters.seniority !== "any" ||
+    filters.posted !== "any" ||
+    filters.verified ||
+    filters.saved;
+  if (narrowed) return false;
+  if (catalogComplete && catalogLength !== facets.locationTotal) return false;
+  return true;
+}
 
 const FindJobs: React.FC<FindJobsProps> = ({
   jobs,
@@ -1273,6 +1282,28 @@ const FindJobs: React.FC<FindJobsProps> = ({
     returnPlaceRef.current = null;
   }, [filteredAndSorted, boardJobs, featuredJobs, isDesktop, visibleCount, jobs.length]);
 
+  const closeJobInfo = () => {
+    setSelectedJobId(null);
+    setExpandedJobId(null);
+    initialJobIdRef.current = null;
+    restoredJobIdRef.current = null;
+    returnPlaceRef.current = null;
+    try {
+      window.sessionStorage.removeItem(JOBS_RETURN_KEY);
+    } catch {
+      // closing still clears the open role
+    }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has("jobId")) return;
+      params.delete("jobId");
+      const qs = params.toString();
+      window.history.replaceState(null, "", qs ? `/jobs?${qs}` : "/jobs");
+    } catch {
+      // the panel is already closed in state
+    }
+  };
+
   const handleSelectJobId = (jobId: string) => {
     if (!jobId) return;
     const idx = boardJobs.findIndex((j) => j.id === jobId);
@@ -1283,8 +1314,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setFeaturedOpen(true);
     }
     if (selectedJobId === jobId) {
-      setSelectedJobId(null);
-      setExpandedJobId(null);
+      closeJobInfo();
       return;
     }
     setSelectedJobId(jobId);
@@ -1327,6 +1357,24 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
 
   const facet = useMemo(() => {
+    if (
+      serverFiltered &&
+      serverFacets &&
+      serverPlaceMenuIsCurrent(draftBoardFilters, serverFacets, facetCatalog.length, facetCatalogComplete)
+    ) {
+      return {
+        counts: serverFacets.categories,
+        locations: serverFacets.locations,
+        locationDepth: serverFacets.locationDepth || {},
+        locationCounts: serverFacets.locationCounts || {},
+        locationTotal: serverFacets.locationTotal || 0,
+        workCounts: serverFacets.work,
+        toolCounts: serverFacets.toolCounts || {},
+        seniority: serverFacets.seniority || { junior: 0, mid: 0, senior: 0, lead: 0 },
+        salaryInRange: serverFacets.salaryInRange || 0,
+        toolJobs: [] as Job[],
+      };
+    }
     if (serverFiltered && facetCatalogComplete && facetCatalog.length > 0) {
       const f = boardFacets(facetCatalog, draftBoardFilters);
       const localCategories = f.categories;
@@ -1445,33 +1493,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     return `${first} +${selectedCategories.length - 1}`;
   })();
 
-  const skillOptions = useMemo(() => {
-    if (serverFiltered && facetCatalogComplete && facetCatalog.length > 0) {
-      return boardFacets(facetCatalog, draftBoardFilters).tools;
-    }
-    if (serverFiltered && serverFacets) return serverFacets.tools;
-    const seen = new Set<string>();
-    const out: string[] = [];
-    const known = new Set(KNOWN_TOOL_LABELS.map((tool) => tool.toLowerCase()));
-    for (const job of facet.toolJobs) {
-      for (const raw of job.tools || []) {
-        const label = canonicalTool(raw);
-        const key = label.toLowerCase();
-        if (!label || label.length > 28 || seen.has(key) || workModeFromPlaceLabel(label)) continue;
-        seen.add(key);
-        out.push(label);
-      }
-      for (const raw of job.tags || []) {
-        const label = canonicalTool(raw);
-        const key = label.toLowerCase();
-        if (!known.has(key) || seen.has(key)) continue;
-        seen.add(key);
-        out.push(label);
-      }
-    }
-    return out.sort((a, b) => a.localeCompare(b));
-  }, [facet.toolJobs, serverFiltered, serverFacets, facetCatalog, draftBoardFilters]);
-
   const skillsSummary = useMemo(() => {
     if (selectedTools.length === 0) return "";
     if (selectedTools.length === 1) return selectedTools[0];
@@ -1492,13 +1513,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
     seniority,
     salaryMin,
     salaryMax,
+    tools: selectedTools,
     posted,
   };
 
   const applyCompact = (next: CompactFilterValue) => {
+    // The search field is controlled. A transition leaves it on the previous
+    // value while the next key is typed, so the query has to update immediately.
+    setQuery(next.query);
+    setSelectedTools(next.tools.slice(0, 8));
     preserveFilterPosition(() => {
       const nextCategory = normalizeBoardCategory(next.category);
-      setQuery(next.query);
       setLocationQuery(next.location);
       setCategory(nextCategory);
       setWorkMode(next.workMode);
@@ -1514,26 +1539,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
           workMode: next.workMode,
           salaryMin: next.salaryMin,
           salaryMax: next.salaryMax,
+          tools: next.tools.slice(0, 8),
           seniority: next.seniority,
         }));
       }
     });
   };
-
-  const FilterContent = (_props: { variant: "sidebar" | "sheet" }) => (
-    <CompactBoardFilters
-      value={compactValue}
-      onChange={applyCompact}
-      locations={facet.locations}
-      locationDepth={facet.locationDepth}
-      locationCounts={facet.locationCounts}
-      locationTotal={facet.locationTotal}
-      categoryCounts={facet.counts}
-      workCounts={facet.workCounts}
-      seniorityCounts={facet.seniority}
-      onClear={clearAllFilters}
-    />
-  );
 
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
@@ -1554,7 +1565,19 @@ const FindJobs: React.FC<FindJobsProps> = ({
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
-          {FilterContent({ variant: "sidebar" })}
+          <CompactBoardFilters
+            value={compactValue}
+            onChange={applyCompact}
+            locations={facet.locations}
+            locationDepth={facet.locationDepth}
+            locationCounts={facet.locationCounts}
+            locationTotal={facet.locationTotal}
+            categoryCounts={facet.counts}
+            workCounts={facet.workCounts}
+            seniorityCounts={facet.seniority}
+            toolCounts={facet.toolCounts}
+            onClear={clearAllFilters}
+          />
           {premiumCardAccess ? <BoardPremiumCard access={premiumCardAccess} /> : null}
         </aside>
         <div className="min-w-0">
@@ -1813,10 +1836,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         <JobDetailPanel
           job={jobs.find((job) => job.id === selectedJobId) || null}
           allJobs={jobs}
-          onClose={() => {
-            setSelectedJobId(null);
-            setExpandedJobId(null);
-          }}
+          onClose={closeJobInfo}
           onApply={handleApply}
           onSelectJobId={handleSelectJobId}
           onToggleSave={onToggleBookmark}
