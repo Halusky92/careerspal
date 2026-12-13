@@ -22,6 +22,7 @@ import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/
 import { boardCategoryLabel, earlyCountForCategory } from "../lib/categories";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
+import { emptyExperienceCounts } from "../lib/experienceLevel";
 
 const EMPTY_HOME_FILTERS: CompactFilterValue = {
   query: "",
@@ -90,7 +91,7 @@ function facetsFromLocationMenu(menu: StoredLocationMenu | null | undefined): Bo
     locationTotal: menu.locationTotal,
     tools: [],
     toolCounts: {},
-    seniority: { junior: 0, mid: 0, senior: 0, lead: 0 },
+    seniority: emptyExperienceCounts(),
     salaryInRange: 0,
   };
 }

@@ -9,6 +9,13 @@ import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "
 import { isOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
 import { inferWorkMode, publicLocationLabel } from "./workMode";
+import {
+  emptyExperienceCounts,
+  experienceLevelOf,
+  isExperienceLevel,
+  type ExperienceCounts,
+  type ExperienceFilter,
+} from "./experienceLevel";
 
 export const BOARD_PAGE_SIZE = PAID_JOBS_PAGE_MAX;
 export const BOARD_INDEX_REVALIDATE_SECONDS = 300;
@@ -26,7 +33,7 @@ export type BoardListFilters = {
   salaryMax: number;
   tools: string[];
   tz: "any" | "eu" | "us";
-  seniority: "any" | "junior" | "mid" | "senior" | "lead";
+  seniority: ExperienceFilter;
   posted: "any" | "1" | "3" | "7";
   verified: boolean;
   saved: boolean;
@@ -100,10 +107,7 @@ export function filtersFromSearchParams(
       .filter(Boolean)
       .slice(0, 8),
     tz: tzRaw === "eu" || tzRaw === "us" ? tzRaw : "any",
-    seniority:
-      seniorityRaw === "junior" || seniorityRaw === "mid" || seniorityRaw === "senior" || seniorityRaw === "lead"
-        ? seniorityRaw
-        : "any",
+    seniority: isExperienceLevel(seniorityRaw) ? seniorityRaw : "any",
     posted: postedRaw === "1" || postedRaw === "3" || postedRaw === "7" ? postedRaw : "any",
     verified: get("verified") === "1",
     saved: get("saved") === "1",
@@ -170,16 +174,6 @@ export function parseSalaryRange(salary: string) {
   return { min, max };
 }
 
-const inferSeniority = (job: Job): "junior" | "mid" | "senior" | "lead" | "unknown" => {
-  const t = (job.title || "").toLowerCase();
-  if (t.includes("intern") || t.includes("junior") || t.includes("jr")) return "junior";
-  if (t.includes("principal") || t.includes("head") || t.includes("director") || t.includes("vp ")) return "lead";
-  if (t.includes("lead") || t.includes("staff")) return "lead";
-  if (t.includes("senior") || t.includes("sr")) return "senior";
-  if (t.includes("mid")) return "mid";
-  return "unknown";
-};
-
 const inferTimezoneBucket = (job: Job): "eu" | "us" | "unknown" => {
   if (job.boardTz === "eu" || job.boardTz === "us") return job.boardTz;
   const text = `${job.location || ""} ${job.remotePolicy || ""} ${(job.description || "").slice(0, 1200)}`.toLowerCase();
@@ -237,8 +231,8 @@ export function jobMatchesBoardListFilters(
   if (!relax.tools && !jobHasSelectedTools(job, filters.tools)) return false;
   const bucket = inferTimezoneBucket(job);
   if (filters.tz !== "any" && bucket !== filters.tz && bucket !== "unknown") return false;
-  const seniority = inferSeniority(job);
-  if (!relax.seniority && filters.seniority !== "any" && seniority !== filters.seniority && seniority !== "unknown") return false;
+  const seniority = experienceLevelOf(job);
+  if (!relax.seniority && filters.seniority !== "any" && seniority !== filters.seniority) return false;
   if (filters.posted !== "any") {
     const seen = shownPostedAtMs(job);
     const days = Number(filters.posted);
@@ -272,7 +266,7 @@ export function filterAndSortBoard(
         const hay = `${job.title} ${job.company} ${(job.tags || []).join(" ")} ${(job.tools || []).join(" ")} ${job.keywords || ""}`.toLowerCase();
         const hit = tokens.reduce((acc, token) => (hay.includes(token) ? acc + 10 : acc), 0);
         const toolBonus = filters.tools.reduce((acc, tool) => acc + (roleMentionsBoardTool(tool, job) ? 6 : 0), 0);
-        const seniorityBonus = filters.seniority !== "any" && inferSeniority(job) === filters.seniority ? 6 : 0;
+        const seniorityBonus = filters.seniority !== "any" && experienceLevelOf(job) === filters.seniority ? 6 : 0;
         return base + hit + toolBonus + seniorityBonus;
       };
       const scored = score(b) - score(a);
@@ -294,7 +288,7 @@ export type BoardFacets = {
   locationTotal: number;
   tools: string[];
   toolCounts: Record<string, number>;
-  seniority: Record<"junior" | "mid" | "senior" | "lead", number>;
+  seniority: ExperienceCounts;
   salaryInRange: number;
 };
 
@@ -347,9 +341,9 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
   tools.sort((a, b) => a.localeCompare(b));
   const toolCounts: Record<string, number> = {};
   for (const tool of tools) toolCounts[tool] = toolJobs.filter((job) => jobHasSelectedTools(job, [tool])).length;
-  const seniority = { junior: 0, mid: 0, senior: 0, lead: 0 };
+  const seniority = emptyExperienceCounts();
   for (const job of seniorJobs) {
-    const level = inferSeniority(job);
+    const level = experienceLevelOf(job);
     if (level !== "unknown") seniority[level] += 1;
   }
   const salaryInRange = salaryJobs.filter((job) => {
