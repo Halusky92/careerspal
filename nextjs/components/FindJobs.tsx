@@ -230,6 +230,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const returnPlaceRef = useRef<JobsReturnPlace | null>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const suppressUrlUpdateRef = useRef(false);
+  const phoneJobHistoryRef = useRef(false);
+  const skipJobHistoryWriteRef = useRef(false);
   const pendingUrlUpdateRef = useRef(false);
   const titleRef = useRef<HTMLDivElement>(null);
   const filterScrollRef = useRef<HTMLDivElement>(null);
@@ -461,6 +463,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!panelReady) return;
+    if (skipJobHistoryWriteRef.current) {
+      skipJobHistoryWriteRef.current = false;
+      return;
+    }
     if (suppressUrlUpdateRef.current) {
       pendingUrlUpdateRef.current = true;
       return;
@@ -493,13 +499,22 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setOrDelete("posted", posted !== "any" ? posted : null);
       setOrDelete("verified", verifiedOnly ? "1" : null);
       setOrDelete("saved", showSavedOnly ? "1" : null);
+      const hadJobId = params.get("jobId");
       const activeJobId = selectedJobId || initialJobIdRef.current;
       setOrDelete("jobId", activeJobId);
       const qs = params.toString();
       const nextUrl = qs ? `/jobs?${qs}` : "/jobs";
+      const here = `${window.location.pathname}${window.location.search}`;
+      if (here === nextUrl) return;
       // Avoid Next.js navigation on every keystroke (it can steal focus from inputs).
       // Still keeps a shareable URL for the current filter state.
+      const phone = window.matchMedia("(max-width: 1023px)").matches;
       try {
+        if (phone && activeJobId && !hadJobId) {
+          window.history.pushState({ cpJobInfo: true }, "", nextUrl);
+          phoneJobHistoryRef.current = true;
+          return;
+        }
         window.history.replaceState(null, "", nextUrl);
       } catch {
         router.replace(nextUrl, { scroll: false });
@@ -1293,6 +1308,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
     } catch {
       // closing still clears the open role
     }
+    if (phoneJobHistoryRef.current) {
+      phoneJobHistoryRef.current = false;
+      skipJobHistoryWriteRef.current = true;
+      window.history.back();
+      return;
+    }
     try {
       const params = new URLSearchParams(window.location.search);
       if (!params.has("jobId")) return;
@@ -1303,6 +1324,29 @@ const FindJobs: React.FC<FindJobsProps> = ({
       // the panel is already closed in state
     }
   };
+
+  useEffect(() => {
+    const onPop = () => {
+      phoneJobHistoryRef.current = false;
+      const id = new URLSearchParams(window.location.search).get("jobId");
+      if (!id) {
+        setSelectedJobId(null);
+        setExpandedJobId(null);
+        initialJobIdRef.current = null;
+        restoredJobIdRef.current = null;
+        returnPlaceRef.current = null;
+        try {
+          window.sessionStorage.removeItem(JOBS_RETURN_KEY);
+        } catch {
+          // the list is already the current page
+        }
+        return;
+      }
+      setSelectedJobId(id);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   const handleSelectJobId = (jobId: string) => {
     if (!jobId) return;
