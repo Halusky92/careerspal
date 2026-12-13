@@ -2156,7 +2156,9 @@ function toStoredSeedSource(row: SourceLookupRow): StoredSeedSource {
   };
 }
 
-async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly (typeof SOURCING_SEED_BOARDS)[number]) {
+type SeedBoard = (typeof SOURCING_SEED_BOARDS)[number];
+
+async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly SeedBoard[]) {
   const columns = "id,enabled,validation_state,source_type,ats_identifier,company_id,normalized_url";
   const byId = new Map<string, StoredSeedSource>();
   let lookups = 0;
@@ -2189,7 +2191,7 @@ async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly (typeo
  */
 export async function ensureSeedSlice(
   sb: SupabaseClient,
-  args?: { limit?: number; deadline?: number | null; boards?: readonly (typeof SOURCING_SEED_BOARDS)[number][] },
+  args?: { limit?: number; deadline?: number | null; boards?: readonly SeedBoard[] },
 ) {
   const boards = args?.boards || SOURCING_SEED_BOARDS;
   const { stored, lookups } = await loadStoredSeedSources(sb, boards);
