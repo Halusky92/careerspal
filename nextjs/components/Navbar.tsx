@@ -204,13 +204,6 @@ const Navbar: React.FC = () => {
   }, []);
 
   const closeMobile = () => setIsMenuOpen(false);
-  const canHire = profile?.role === "employer" || profile?.role === "admin";
-  const careerLinks = [
-    { label: "Career dashboard", href: "/account", icon: "dashboard" },
-    { label: "Saved jobs", href: "/account?tab=saved", icon: "saved" },
-    { label: "Job alerts", href: "/account?tab=alerts", icon: "alerts" },
-  ];
-  const employerLinks = canHire ? [{ label: "Employer dashboard", href: "/dashboard/employer", icon: "listings" }] : [];
   const adminLinks =
     profile?.role === "admin"
       ? [
@@ -303,51 +296,25 @@ const Navbar: React.FC = () => {
                     Account
                   </button>
                   {isAccountOpen && (
-                    <div className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white py-2 text-sm shadow-lg">
+                    <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white py-2 text-sm shadow-lg" role="menu">
                       <div className="truncate border-b border-slate-100 px-4 py-2 text-slate-500">{profile.email}</div>
-                      <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">My career</p>
-                      {careerLinks.map((item) => (
-                        <Link key={item.href} href={item.href} onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
-                          <span className="text-slate-400"><NavIcon name={item.icon} /></span>
-                          {item.label}
-                        </Link>
-                      ))}
-                      {employerLinks.length > 0 ? (
-                        <>
-                          <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">For employers</p>
-                          {employerLinks.map((item) => (
-                            <Link key={item.href} href={item.href} onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
-                              <span className="text-slate-400"><NavIcon name={item.icon} /></span>
-                              {item.label}
-                            </Link>
-                          ))}
-                        </>
-                      ) : null}
                       {adminLinks.length > 0 ? (
                         <>
                           <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Admin</p>
                           {adminLinks.map((item) => (
-                            <Link key={item.href} href={item.href} onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
+                            <Link key={item.href} href={item.href} role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
                               <span className="text-slate-400"><NavIcon name={item.icon} /></span>
                               {item.label}
                             </Link>
                           ))}
                         </>
                       ) : null}
-                      <div className="mt-2 border-t border-slate-100 pt-1">
-                        <Link href="/account?tab=profile" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
+                      <div className={adminLinks.length > 0 ? "mt-2 border-t border-slate-100 pt-1" : "pt-1"}>
+                        <Link href="/account" role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
                           <span className="text-slate-400"><NavIcon name="profile" /></span>
                           Profile
                         </Link>
-                        <Link href="/account?tab=settings" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
-                          <span className="text-slate-400"><NavIcon name="settings" /></span>
-                          Settings
-                        </Link>
-                        <Link href="/support" className="flex items-center gap-3 px-4 py-2 text-slate-700 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
-                          <span className="text-slate-400"><NavIcon name="help" /></span>
-                          Help
-                        </Link>
-                        <button type="button" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-teal-800 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
+                        <button type="button" role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-teal-800 transition-colors duration-200 hover:bg-slate-50 active:bg-slate-100">
                           <NavIcon name="sign-out" />
                           Sign out
                         </button>
@@ -434,24 +401,6 @@ const Navbar: React.FC = () => {
           ))}
           {profile?.email && (
             <>
-              <p className="pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">My career</p>
-              {careerLinks.map((item) => (
-                <Link key={item.href} href={item.href} onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
-                  <span className="text-slate-400"><NavIcon name={item.icon} /></span>
-                  {item.label}
-                </Link>
-              ))}
-              {employerLinks.length > 0 ? (
-                <>
-                  <p className="pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">For employers</p>
-                  {employerLinks.map((item) => (
-                    <Link key={item.href} href={item.href} onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
-                      <span className="text-slate-400"><NavIcon name={item.icon} /></span>
-                      {item.label}
-                    </Link>
-                  ))}
-                </>
-              ) : null}
               {adminLinks.length > 0 ? (
                 <>
                   <p className="pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Admin</p>
@@ -463,13 +412,9 @@ const Navbar: React.FC = () => {
                   ))}
                 </>
               ) : null}
-              <Link href="/account?tab=profile" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
+              <Link href="/account" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
                 <span className="text-slate-400"><NavIcon name="profile" /></span>
                 Profile
-              </Link>
-              <Link href="/account?tab=settings" onClick={closeMobile} className="flex items-center gap-3 border-b border-slate-100 py-3 text-slate-800">
-                <span className="text-slate-400"><NavIcon name="settings" /></span>
-                Settings
               </Link>
             </>
           )}
