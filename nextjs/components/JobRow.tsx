@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
@@ -54,6 +55,7 @@ export default function JobRow({
   onOpenCompany,
   onOpenRole,
 }: JobRowProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const rawSlug = (job.companySlug || "").toString().trim();
@@ -69,6 +71,11 @@ export default function JobRow({
   const place = useMemo(() => cardPlaceLabel(job), [job]);
   const timeAgo = useMemo(() => formatTimeAgo(job), [job.timestamp, job.postedAt]);
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
+  const openJobPage = () => {
+    onOpenRole?.();
+    router.push(detailHref);
+  };
+  const onPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
   const title = displayJobTitle(job.title);
   const salary = formatJobSalary(job);
   const salaryKnown = Boolean(salary) && salary !== "Salary listed";
@@ -107,13 +114,25 @@ export default function JobRow({
       ].join(" ")}
       role="button"
       tabIndex={0}
-      onClick={() => {
+      onClick={(event) => {
+        const target = event.target as HTMLElement;
+        if (target.closest("button")) return;
+        if (onPhone()) {
+          openJobPage();
+          return;
+        }
+        if (target.closest("a")) return;
         setMenuOpen(false);
         onSelect();
       }}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
+        if ((e.target as HTMLElement).closest("button, a")) return;
         e.preventDefault();
+        if (onPhone()) {
+          openJobPage();
+          return;
+        }
         setMenuOpen(false);
         onSelect();
       }}
@@ -143,20 +162,9 @@ export default function JobRow({
               ) : null}
             </div>
             <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-slate-600">
-              <a
-                className="font-medium text-slate-700 hover:text-teal-800"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onOpenCompany) {
-                    e.preventDefault();
-                    onOpenCompany(job.company);
-                  }
-                }}
-                title={job.company}
-                href={companyHref}
-              >
+              <span className="font-medium text-slate-700" title={job.company}>
                 {job.company}
-              </a>
+              </span>
               {isPrivate ? (
                 <span className="shrink-0 rounded bg-slate-900 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-white">
                   Invite only
@@ -175,7 +183,12 @@ export default function JobRow({
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-[#e4e0ee] pt-2">
           <div className="min-w-0 text-[13px] leading-5 text-slate-600">
-            {place ? <p className="break-words">{place}</p> : null}
+            {place || timeAgo ? (
+              <p className="flex flex-wrap items-baseline gap-x-1.5">
+                {place ? <span className="min-w-0 break-words">{place}</span> : null}
+                {timeAgo ? <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{timeAgo}</span> : null}
+              </p>
+            ) : null}
             {modeLine ? <p>{modeLine}</p> : null}
           </div>
           <button

@@ -359,3 +359,9 @@ test("simulated boards transfer less data after one shared index", () => {
   }
   console.log(lines.join("\n"));
 });
+
+test("phone filter fields stay at least 16px so iOS does not zoom the page", () => {
+  const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  assert.match(ui, /placeholder="Job title, keyword, or company"[\s\S]*?text-base text-slate-900[\s\S]*?sm:h-9 sm:text-sm/);
+  assert.match(ui, /placeholder="Type to search a place"[\s\S]*?text-base outline-none[\s\S]*?sm:h-8 sm:text-sm/);
+});
