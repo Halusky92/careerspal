@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
 import { CATEGORY_SLUGS } from "../lib/categories";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
+import { indexableProfessionPages } from "../lib/professionPages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
@@ -94,6 +95,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const entry of indexableRemoteRolePages(live)) {
     let lastModified: Date | undefined;
     for (const job of entry.jobs) {
+      const stamp = lastmodForJob(job);
+      if (stamp && (!lastModified || stamp.getTime() > lastModified.getTime())) lastModified = stamp;
+    }
+    entries.push({
+      url: `${baseUrl}${entry.page.path}`,
+      ...(lastModified ? { lastModified } : {}),
+    });
+  }
+
+  for (const entry of indexableProfessionPages(live)) {
+    let lastModified: Date | undefined;
+    for (const job of entry.jobs) {
+      if (!isFreshSourcePosting(job)) continue;
       const stamp = lastmodForJob(job);
       if (stamp && (!lastModified || stamp.getTime() > lastModified.getTime())) lastModified = stamp;
     }

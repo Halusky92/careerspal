@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CATEGORY_HUBS, categoryAvailability } from "../../lib/categories";
 import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
+import { indexableProfessionPages, professionHeading } from "../../lib/professionPages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import { getBoardCatalog } from "../../lib/publicBoardCatalog";
 
@@ -92,6 +93,7 @@ export default async function CategoriesPage() {
   const early = counts.early;
   const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
   const remotePages = indexableRemoteRolePages(jobs);
+  const professions = indexableProfessionPages(jobs);
 
   return (
     <div className="bg-[#F8F9FD] pb-8">
@@ -161,6 +163,28 @@ export default async function CategoriesPage() {
                     className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-3 hover:border-slate-300"
                   >
                     <span className="text-sm font-semibold text-slate-900">{entry.page.h1}</span>
+                    <span className="text-sm tabular-nums text-slate-500">{entry.count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {professions.length > 0 ? (
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-4">
+            <h2 className="text-sm font-semibold text-slate-900">Professions</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-600">
+              Remote listings for one profession. A page is linked here when at least five matching roles are public.
+            </p>
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {professions.map((entry) => (
+                <li key={entry.page.path}>
+                  <Link
+                    href={entry.page.path}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-3 hover:border-slate-300"
+                  >
+                    <span className="text-sm font-semibold text-slate-900">{professionHeading(entry.page)}</span>
                     <span className="text-sm tabular-nums text-slate-500">{entry.count}</span>
                   </Link>
                 </li>
