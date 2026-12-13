@@ -5,7 +5,7 @@ name: CareersPal - Greenhouse daily pipeline
 # 54 minutes, before the 60 minute job cancel, and exits successfully. The next slot continues
 # the same Bratislava day. An unchanged board is an id list
 # plus the new job ids only, so one night can cover the companies we already have. The three slots stay.
-# Greenhouse, Ashby, Lever, SmartRecruiters, and Workable share this queue. A seed-list board is inserted at the start of a refresh slice. There is no separate SmartRecruiters or Workable schedule.
+# Greenhouse, Ashby, Lever, SmartRecruiters, and Workable share this queue. A refresh slice stores at most a few seed-list boards that are not already enabled, then fetches one due board. It does not re-read the whole seed. There is no separate SmartRecruiters or Workable schedule.
 # A large board saves niche roles as it goes. A slice that stops early stays partial and the next slot continues that company. Off-niche titles are counted from the list and are not downloaded one by one.
 # After the search alerts, a separate logo pass retries any published company that is still missing a logo or site.
 # A new Ashby company is also read at publish time: the logo above the posting and the site that logo opens. Greenhouse still uses a site already stored or written once on the board. Names are not turned into domains.
@@ -84,7 +84,7 @@ jobs:
                 -H "Authorization: Bearer $CRON_SECRET" \
                 -G "$PIPELINE_URL" \
                 --data-urlencode "mode=$mode")
-              echo "$body" | jq '{ok,mode,done,timed_out:.summary.timed_out,sources:.summary.sources_processed,published:.summary.auto_publish.published,salary:.summary.salary_enrichment}'
+              echo "$body" | jq '{ok,mode,done,timed_out:.summary.timed_out,sources:.summary.sources_processed,published:.summary.auto_publish.published,salary:.summary.salary_enrichment,seed:.summary.seed}'
               if ! echo "$body" | jq -e '.ok == true' >/dev/null; then
                 echo "slice failed"
                 return 1

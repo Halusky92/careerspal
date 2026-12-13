@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { selectSeedSliceWork, SEED_LOOKUP_CHUNK, SEED_WRITES_PER_SLICE, seedBoardUrl, seedWriteAllowed, type StoredSeedSource } from "./pipeline/seedSlice";
 
 /** Mid-market ATS boards — not the employers we want to convert to paid listings. */
 export const SOURCING_SEED_BOARDS = [
@@ -2036,96 +2037,180 @@ function faviconForWebsite(website: string | null) {
   }
 }
 
-export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
-  const results: Array<{ name: string; action: "inserted" | "updated" | "unchanged"; id: string }> = [];
+type SeedWrite = { name: string; action: "inserted" | "updated" | "unchanged"; id: string };
 
-  for (const board of SOURCING_SEED_BOARDS) {
-    const { data: companyRow } = await sb
+async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SEED_BOARDS)[number]): Promise<SeedWrite> {
+  const { data: companyRow } = await sb
+    .from("companies")
+    .select("id,website,logo_url")
+    .eq("name", board.displayName)
+    .maybeSingle();
+
+  let companyId = companyRow?.id || null;
+  if (!companyId) {
+    const { data: created } = await sb
       .from("companies")
-      .select("id,website,logo_url")
-      .eq("name", board.displayName)
-      .maybeSingle();
-
-    let companyId = companyRow?.id || null;
-    if (!companyId) {
-      const { data: created } = await sb
-        .from("companies")
-        .upsert(
-          {
-            name: board.displayName,
-            website: board.website,
-            logo_url: faviconForWebsite(board.website),
-          },
-          { onConflict: "name" },
-        )
-        .select("id")
-        .single();
-      companyId = created?.id || null;
-    } else {
-      const patch: Record<string, unknown> = {};
-      if (!companyRow?.website && board.website) patch.website = board.website;
-      const logo = faviconForWebsite(board.website);
-      if (!companyRow?.logo_url && logo) patch.logo_url = logo;
-      if (Object.keys(patch).length > 0) {
-        await sb.from("companies").update(patch).eq("id", companyId);
-      }
-    }
-
-    const normalizedUrl = board.baseUrl.replace(/\/+$/, "");
-    const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id";
-    const { data: byToken } = await sb
-      .from("sourcing_sources")
-      .select(sourceColumns)
-      .eq("ats_identifier", board.atsIdentifier)
-      .limit(1)
-      .maybeSingle();
-    const { data: byUrl } = byToken?.id
-      ? { data: byToken }
-      : await sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle();
-    const existing = byToken?.id ? byToken : byUrl;
-
-    const payload = {
-      display_name: board.displayName,
-      base_url: board.baseUrl,
-      normalized_url: normalizedUrl,
-      source_type: board.sourceType,
-      ats_identifier: board.atsIdentifier,
-      company_id: companyId,
-      validation_state: "allowed",
-      validation_confidence: "high",
-      enabled: true,
-      approval_decision: "approved_as_official_ats",
-      approval_notes: "Seeded mid-market ATS board for daily ingest.",
-      last_validated_at: new Date().toISOString(),
-      approved_at: new Date().toISOString(),
-    };
-
-    if (!existing?.id) {
-      const { data: inserted, error } = await sb
-        .from("sourcing_sources")
-        .insert(payload)
-        .select("id")
-        .single();
-      if (error || !inserted?.id) throw new Error(`Unable to insert ${board.displayName}: ${error?.message || "unknown"}`);
-      results.push({ name: board.displayName, action: "inserted", id: inserted.id });
-      continue;
-    }
-
-    const needsUpdate =
-      existing.enabled !== true ||
-      existing.validation_state !== "allowed" ||
-      existing.source_type !== board.sourceType ||
-      existing.ats_identifier !== board.atsIdentifier ||
-      (!existing.company_id && Boolean(companyId));
-
-    if (needsUpdate) {
-      const { error } = await sb.from("sourcing_sources").update(payload).eq("id", existing.id);
-      if (error) throw new Error(`Unable to update ${board.displayName}: ${error.message}`);
-      results.push({ name: board.displayName, action: "updated", id: existing.id });
-    } else {
-      results.push({ name: board.displayName, action: "unchanged", id: existing.id });
+      .upsert(
+        {
+          name: board.displayName,
+          website: board.website,
+          logo_url: faviconForWebsite(board.website),
+        },
+        { onConflict: "name" },
+      )
+      .select("id")
+      .single();
+    companyId = created?.id || null;
+  } else {
+    const patch: Record<string, unknown> = {};
+    if (!companyRow?.website && board.website) patch.website = board.website;
+    const logo = faviconForWebsite(board.website);
+    if (!companyRow?.logo_url && logo) patch.logo_url = logo;
+    if (Object.keys(patch).length > 0) {
+      await sb.from("companies").update(patch).eq("id", companyId);
     }
   }
 
+  const normalizedUrl = seedBoardUrl(board.baseUrl);
+  const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id";
+  const { data: byToken } = await sb
+    .from("sourcing_sources")
+    .select(sourceColumns)
+    .eq("ats_identifier", board.atsIdentifier)
+    .limit(1)
+    .maybeSingle();
+  const { data: byUrl } = byToken?.id
+    ? { data: byToken }
+    : await sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle();
+  const existing = byToken?.id ? byToken : byUrl;
+
+  const payload = {
+    display_name: board.displayName,
+    base_url: board.baseUrl,
+    normalized_url: normalizedUrl,
+    source_type: board.sourceType,
+    ats_identifier: board.atsIdentifier,
+    company_id: companyId,
+    validation_state: "allowed",
+    validation_confidence: "high",
+    enabled: true,
+    approval_decision: "approved_as_official_ats",
+    approval_notes: "Seeded mid-market ATS board for daily ingest.",
+    last_validated_at: new Date().toISOString(),
+    approved_at: new Date().toISOString(),
+  };
+
+  if (!existing?.id) {
+    const { data: inserted, error } = await sb
+      .from("sourcing_sources")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error || !inserted?.id) throw new Error(`Unable to insert ${board.displayName}: ${error?.message || "unknown"}`);
+    return { name: board.displayName, action: "inserted", id: inserted.id };
+  }
+
+  const needsUpdate =
+    existing.enabled !== true ||
+    existing.validation_state !== "allowed" ||
+    existing.source_type !== board.sourceType ||
+    existing.ats_identifier !== board.atsIdentifier ||
+    (!existing.company_id && Boolean(companyId));
+
+  if (needsUpdate) {
+    const { error } = await sb.from("sourcing_sources").update(payload).eq("id", existing.id);
+    if (error) throw new Error(`Unable to update ${board.displayName}: ${error.message}`);
+    return { name: board.displayName, action: "updated", id: existing.id };
+  }
+
+  return { name: board.displayName, action: "unchanged", id: existing.id };
+}
+
+/** Offline full sync used by scripts. The nightly slice uses ensureSeedSlice instead. */
+export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
+  const results: SeedWrite[] = [];
+  for (const board of SOURCING_SEED_BOARDS) {
+    results.push(await ensureOneSeedBoard(sb, board));
+  }
   return results;
+}
+
+type SourceLookupRow = {
+  id: string;
+  enabled: boolean | null;
+  validation_state: string | null;
+  source_type: string | null;
+  ats_identifier: string | null;
+  company_id: string | null;
+  normalized_url: string | null;
+};
+
+function toStoredSeedSource(row: SourceLookupRow): StoredSeedSource {
+  return {
+    atsIdentifier: row.ats_identifier,
+    normalizedUrl: row.normalized_url,
+    enabled: row.enabled === true,
+    validationState: row.validation_state || "",
+    sourceType: row.source_type || "",
+    companyId: row.company_id,
+  };
+}
+
+async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly (typeof SOURCING_SEED_BOARDS)[number]) {
+  const columns = "id,enabled,validation_state,source_type,ats_identifier,company_id,normalized_url";
+  const byId = new Map<string, StoredSeedSource>();
+  let lookups = 0;
+  const identifiers = [...new Set(boards.map((board) => board.atsIdentifier))];
+  for (let index = 0; index < identifiers.length; index += SEED_LOOKUP_CHUNK) {
+    const chunk = identifiers.slice(index, index + SEED_LOOKUP_CHUNK);
+    lookups += 1;
+    const { data, error } = await sb.from("sourcing_sources").select(columns).in("ats_identifier", chunk);
+    if (error) throw new Error(`Unable to load seed sources: ${error.message}`);
+    for (const row of (data || []) as SourceLookupRow[]) byId.set(row.id, toStoredSeedSource(row));
+  }
+  const matched = new Set([...byId.values()].map((row) => row.atsIdentifier).filter((value): value is string => Boolean(value)));
+  const urls = [...new Set(boards.filter((board) => !matched.has(board.atsIdentifier)).map((board) => seedBoardUrl(board.baseUrl)))];
+  for (let index = 0; index < urls.length; index += SEED_LOOKUP_CHUNK) {
+    const chunk = urls.slice(index, index + SEED_LOOKUP_CHUNK);
+    lookups += 1;
+    const { data, error } = await sb.from("sourcing_sources").select(columns).in("normalized_url", chunk);
+    if (error) throw new Error(`Unable to load seed sources: ${error.message}`);
+    for (const row of (data || []) as SourceLookupRow[]) {
+      if (!byId.has(row.id)) byId.set(row.id, toStoredSeedSource(row));
+    }
+  }
+  return { stored: [...byId.values()], lookups };
+}
+
+/**
+ * Nightly slice seed step. A few bulk reads decide which boards are missing.
+ * At most SEED_WRITES_PER_SLICE of those are written. The rest stay in `remaining`
+ * for the next slice. Boards already enabled are left for the refresh queue.
+ */
+export async function ensureSeedSlice(
+  sb: SupabaseClient,
+  args?: { limit?: number; deadline?: number | null; boards?: readonly (typeof SOURCING_SEED_BOARDS)[number][] },
+) {
+  const boards = args?.boards || SOURCING_SEED_BOARDS;
+  const { stored, lookups } = await loadStoredSeedSources(sb, boards);
+  const selected = selectSeedSliceWork(boards, stored, args?.limit ?? SEED_WRITES_PER_SLICE);
+  if (!seedWriteAllowed(args?.deadline)) {
+    return { inserted: 0, updated: 0, remaining: selected.work.length + selected.remaining, lookups };
+  }
+  let inserted = 0;
+  let updated = 0;
+  let written = 0;
+  for (const board of selected.work) {
+    if (!seedWriteAllowed(args?.deadline)) break;
+    const result = await ensureOneSeedBoard(sb, board);
+    written += 1;
+    if (result.action === "inserted") inserted += 1;
+    else if (result.action === "updated") updated += 1;
+  }
+  return {
+    inserted,
+    updated,
+    remaining: selected.remaining + (selected.work.length - written),
+    lookups,
+  };
 }

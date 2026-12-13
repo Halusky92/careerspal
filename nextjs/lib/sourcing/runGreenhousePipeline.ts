@@ -7,7 +7,7 @@ import {
 } from "./pipeline/greenhouseSteps";
 import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, ingestWorkableRawJobs } from "./pipeline/atsIngest";
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
-import { ensureSeedSourcingBoards } from "./seedBoards";
+import { ensureSeedSlice } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
 import { closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
@@ -136,11 +136,13 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   const trigger = args.trigger || (args.actorId ? "manual" : "cron");
 
   let seedError: string | null = null;
+  let seedSlice = { inserted: 0, updated: 0, remaining: 0, lookups: 0 };
   if (!sourceId && mode !== "salary") {
     try {
-      await ensureSeedSourcingBoards(supabaseAdmin);
+      seedSlice = await ensureSeedSlice(supabaseAdmin, { deadline });
     } catch (error) {
       seedError = error instanceof Error ? error.message : "seed failed";
+      seedSlice = { inserted: 0, updated: 0, remaining: 1, lookups: 0 };
     }
   }
 
@@ -174,6 +176,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     mode,
     done: false,
     seed_error: seedError,
+    seed: seedSlice,
     sources_processed: eligibleSources.length,
     timed_out: false,
     failed_step: null as string | null,
@@ -379,7 +382,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   } else if (mode === "salary") {
     pipeSummary.done = (await pickSalarySource()) == null;
   } else {
-    pipeSummary.done = (await pickStaleEnabledSources(1)).length === 0;
+    pipeSummary.done = seedSlice.remaining === 0 && (await pickStaleEnabledSources(1)).length === 0;
   }
 
   if (includeLogos && !sliceExpired(deadline)) {
