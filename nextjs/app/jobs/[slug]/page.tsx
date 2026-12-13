@@ -5,7 +5,6 @@ import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import BackToBoard from "../../../components/BackToBoard";
-import PageSkeleton from "../../../components/PageSkeleton";
 import CompanyLogo from "../../../components/CompanyLogo";
 import FormattedDescriptionStatic from "../../../components/FormattedDescriptionStatic";
 import { extractJobDetailSections } from "../../../lib/sourcing/normalization/description";
@@ -20,8 +19,10 @@ import { displayJobTitle } from "../../../lib/displayTitle";
 import { publicPostedLabel } from "../../../lib/formatPosted";
 import { visiblePostingTools } from "../../../lib/postingTools";
 import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
-import { applyLiveBoardFilter, isLiveBoardJob } from "../../../lib/liveBoard";
-import { isEarlyAccessListing, listingsForViewer } from "../../../lib/listingWindow";
+import { isLiveBoardJob } from "../../../lib/liveBoard";
+import { isEarlyAccessListing } from "../../../lib/listingWindow";
+import { pickNextRole } from "../../../lib/jobs/nextRole";
+import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../../lib/boardAccess";
 import { viewerTier } from "../../../lib/viewerTier";
 import NewListingBadge from "../../../components/NewListingBadge";
@@ -170,40 +171,31 @@ const loadPublicJob = cache(fetchPublishedJobBySlug);
 type ViewerTier = Awaited<ReturnType<typeof viewerTier>>;
 
 const loadJobDetailExtras = cache(async (job: Job, tier: ViewerTier) => {
-  const [similarJobs, subscriberCount] = await Promise.all([
-    fetchSimilarPublishedJobs(job).then((jobs) => listingsForViewer(jobs, tier)),
+  const [nextRole, subscriberCount] = await Promise.all([
+    fetchNextRole(job, tier),
     getPublicSubscriberCount(),
   ]);
-  return { similarJobs, subscriberCount };
+  return { nextRole, subscriberCount };
 });
 
-async function SimilarRoles({
-  job,
-  tier,
-  categoryLabel,
-}: {
-  job: Job;
-  tier: ViewerTier;
-  categoryLabel: string | null;
-}) {
-  const { similarJobs } = await loadJobDetailExtras(job, tier);
-  if (similarJobs.length === 0) return null;
+async function NextRole({ job, tier }: { job: Job; tier: ViewerTier }) {
+  const { nextRole } = await loadJobDetailExtras(job, tier);
+  if (!nextRole || nextRole.id === job.id) return null;
+  const href = `/jobs/${createJobSlug({ id: nextRole.id, title: nextRole.title || "role" })}`;
+  const category = publicCategoryLabel(nextRole);
+  const company = (nextRole.company || "").trim();
+  const meta = [company, category].filter(Boolean).join(" · ");
   return (
-    <section>
-      <h2 className="text-sm font-semibold text-slate-900">More in {categoryLabel || "this category"}</h2>
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {similarJobs.map((similar) => (
-          <Link
-            key={similar.id}
-            href={`/jobs/${createJobSlug({ id: similar.id, title: similar.title || "role" })}`}
-            className="rounded-2xl border border-slate-200/60 bg-white px-4 py-4 hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors"
-          >
-            <div className="text-sm font-semibold text-slate-900 line-clamp-2">{similar.title}</div>
-            <div className="mt-1 text-xs text-slate-500 line-clamp-1">{similar.company}</div>
-            <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(similar)}</div>
-          </Link>
-        ))}
-      </div>
+    <section className="border-b border-slate-100 px-4 py-4 sm:px-6" aria-label="Next role">
+      <h2 className="text-sm font-semibold text-slate-900">Next role</h2>
+      <Link
+        href={href}
+        className="mt-3 block rounded-2xl border border-slate-200/60 bg-[#F8F9FD] px-4 py-4 transition-colors hover:border-indigo-200 hover:bg-indigo-50/40"
+      >
+        <div className="text-sm font-semibold text-slate-900">{displayJobTitle(nextRole.title)}</div>
+        {meta ? <div className="mt-1 text-xs text-slate-500">{meta}</div> : null}
+        <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(nextRole)}</div>
+      </Link>
     </section>
   );
 }
@@ -300,27 +292,12 @@ async function debugResolveJob(slug: string) {
   return out;
 }
 
-async function fetchSimilarPublishedJobs(job: Job): Promise<Job[]> {
-  if (!supabaseAdmin) return [];
-  const hub = resolveCategoryHub(job);
-  if (!hub) return [];
-
-  const { data } = await applyLiveBoardFilter(
-    supabaseAdmin
-      .from("jobs")
-      .select(
-        "id,title,salary,category,timestamp,published_at,created_at,status,companies(name)",
-      )
-      .eq("status", "published")
-      .neq("id", job.id)
-      .order("timestamp", { ascending: false })
-      .range(0, 39),
-  );
-
-  return (data as SupabaseJobRow[] | null || [])
-    .map(mapSupabaseJob)
-    .filter((item) => isOnNicheJob(item) && resolveCategoryHub(item)?.slug === hub.slug)
-    .slice(0, 3);
+async function fetchNextRole(job: Job, tier: ViewerTier): Promise<Job | null> {
+  try {
+    return pickNextRole(job, await getBoardCatalog(), tier);
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -597,6 +574,10 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
             </div>
           </div>
 
+          <Suspense fallback={null}>
+            <NextRole job={job} tier={tier} />
+          </Suspense>
+
           <div className="p-4 sm:p-6 space-y-5">
             {roleSections.map((section) => (
               <section key={section.heading}>
@@ -636,10 +617,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                 </ul>
               </section>
             )}
-
-            <Suspense fallback={<PageSkeleton />}>
-              <SimilarRoles job={job} tier={tier} categoryLabel={categoryLabel} />
-            </Suspense>
           </div>
         </div>
 
