@@ -19,6 +19,7 @@ import { isOnNicheJob } from "./nicheScope";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
 import { BOARD_INDEX_REVALIDATE_SECONDS, toBoardCard } from "./boardListQuery";
+import { publicBoardHeaderStats, type BoardStripStats } from "./boardStrip";
 
 type AdminSb = NonNullable<typeof supabaseAdmin>;
 
@@ -164,6 +165,7 @@ function projectHomeBoard(snap: HomeCountSnapshot, tier: BoardTier, now: number)
     premium: homeBoardFigures(snap.stamps, "paid", now).active,
     employers: homeEmployersForTier(snap, tier),
     earlyByCategory: snap.earlyByCategory,
+    header: publicBoardHeaderStats(snap.stamps, now),
   };
 }
 
@@ -236,9 +238,17 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   premium: number;
   employers: HiringEmployer[];
   earlyByCategory: Record<string, number> | null;
+  header: BoardStripStats | null;
 }> {
   const now = Date.now();
-  const empty = { active: 0, companies: 0, premium: 0, employers: [] as HiringEmployer[], earlyByCategory: null };
+  const empty = {
+    active: 0,
+    companies: 0,
+    premium: 0,
+    employers: [] as HiringEmployer[],
+    earlyByCategory: null,
+    header: null as BoardStripStats | null,
+  };
   if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
   if (!supabaseAdmin) return empty;
   const sb = supabaseAdmin;
