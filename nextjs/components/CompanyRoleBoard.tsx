@@ -6,6 +6,7 @@ import FilterMenu from "./FilterMenu";
 import WorkModeMark from "./WorkModeMark";
 import { jobMatchesLocationQuery, locationFacet } from "../lib/locationFilter";
 import { displayJobTitle } from "../lib/displayTitle";
+import { longerPublicCardClass } from "../lib/longerPublicCard";
 
 export type CompanyRoleItem = {
   id: string;
@@ -100,7 +101,7 @@ export default function CompanyRoleBoard({
   return (
     <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12">
       <aside className="lg:col-span-4">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:sticky lg:top-20">
+        <div className={`overflow-hidden rounded-xl border lg:sticky lg:top-20 ${longerPublicCardClass}`}>
           {profile}
           <div className={`space-y-2 px-4 py-3 ${profile ? "border-t border-slate-100" : ""}`}>
             <div className="flex items-center justify-between">
@@ -143,7 +144,7 @@ export default function CompanyRoleBoard({
         </div>
       </aside>
       <div className="space-y-3 lg:col-span-8">
-        <section id="roles" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <section id="roles" className={`rounded-xl border p-4 sm:p-5 ${longerPublicCardClass}`}>
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Roles</div>
           <h2 className="mt-1 text-base font-semibold text-slate-900">{companyName} roles on the board</h2>
           <p className="mt-1 text-sm text-slate-600">{note}</p>

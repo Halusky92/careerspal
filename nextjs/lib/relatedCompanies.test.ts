@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { longerPublicCardClass } from "./longerPublicCard";
+import { pickRelatedCompanies, type HiringCompany } from "./relatedCompanies";
+
+function company(partial: Partial<HiringCompany> & Pick<HiringCompany, "id" | "name" | "slug">): HiringCompany {
+  return {
+    liveRoles: 2,
+    hubs: ["automation"],
+    ...partial,
+  };
+}
+
+const atlasJobs = [{ title: "Senior Enterprise Automation Engineer", category: "Automation" }];
+
+test("related companies are other employers hiring in the same segment", () => {
+  const picked = pickRelatedCompanies(
+    { slug: "atlas-air", name: "Atlas Air" },
+    atlasJobs,
+    [
+      company({ id: "self", name: "Atlas Air", slug: "atlas-air", liveRoles: 1 }),
+      company({ id: "quiet", name: "Quiet Co", slug: "quiet-co", liveRoles: 0 }),
+      company({ id: "ops", name: "Ops Only", slug: "ops-only", hubs: ["operations"], liveRoles: 4 }),
+      company({ id: "north", name: "Northwind", slug: "northwind", liveRoles: 3 }),
+      company({ id: "fabrikam", name: "Fabrikam", slug: "fabrikam", liveRoles: 1 }),
+      company({ id: "blank", name: "No slug", slug: "  ", liveRoles: 9 }),
+    ],
+  );
+  assert.equal(picked.hub, "automation");
+  assert.deepEqual(
+    picked.companies.map((row) => row.slug),
+    ["northwind", "fabrikam"],
+  );
+});
+
+test("the main segment wins when a company hires in more than one", () => {
+  const picked = pickRelatedCompanies(
+    { slug: "acme", name: "Acme" },
+    [
+      { title: "Revenue Operations Manager", category: "Marketing & Growth Ops" },
+      { title: "Sales Operations Analyst", category: "Marketing & Growth Ops" },
+      { title: "Business Systems Analyst", category: "Systems Design" },
+    ],
+    [
+      company({ id: "rev", name: "Rev Co", slug: "rev-co", hubs: ["revops"], liveRoles: 1 }),
+      company({ id: "sys", name: "Systems Co", slug: "systems-co", hubs: ["systems"], liveRoles: 8 }),
+    ],
+  );
+  assert.equal(picked.hub, "revops");
+  assert.deepEqual(
+    picked.companies.map((row) => row.slug),
+    ["rev-co"],
+  );
+});
+
+test("a company with no resolvable segment gets no suggestions", () => {
+  const picked = pickRelatedCompanies(
+    { slug: "acme", name: "Acme" },
+    [{ title: "Account Executive", category: "Sales" }],
+    [company({ id: "north", name: "Northwind", slug: "northwind" })],
+  );
+  assert.equal(picked.hub, null);
+  assert.deepEqual(picked.companies, []);
+});
+
+test("suggestions stop at three and skip a repeated slug", () => {
+  const picked = pickRelatedCompanies({ slug: "atlas-air", name: "Atlas Air" }, atlasJobs, [
+    company({ id: "a", name: "Alpha", slug: "alpha", liveRoles: 1 }),
+    company({ id: "a2", name: "Alpha again", slug: "Alpha", liveRoles: 9 }),
+    company({ id: "b", name: "Beta", slug: "beta", liveRoles: 4 }),
+    company({ id: "c", name: "Gamma", slug: "gamma", liveRoles: 3 }),
+    company({ id: "d", name: "Delta", slug: "delta", liveRoles: 2 }),
+  ]);
+  assert.deepEqual(
+    picked.companies.map((row) => row.slug),
+    ["Alpha", "beta", "gamma"],
+  );
+});
+
+test("the same name is not suggested under a different slug", () => {
+  const picked = pickRelatedCompanies({ slug: "atlas-air", name: "Atlas Air" }, atlasJobs, [
+    company({ id: "twin", name: "atlas air", slug: "atlas-air-inc", liveRoles: 5 }),
+    company({ id: "other", name: "Other Air", slug: "other-air", liveRoles: 1 }),
+  ]);
+  assert.deepEqual(
+    picked.companies.map((row) => row.slug),
+    ["other-air"],
+  );
+});
+
+test("company panels reuse the longer-public job card surface", () => {
+  const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
+  const board = readFileSync(new URL("../components/CompanyRoleBoard.tsx", import.meta.url), "utf8");
+  assert.match(row, /bg-\[#fffdf8\] border-\[#c8c2dc\]/);
+  assert.match(home, /border-\[#c8c2dc\] bg-\[#fffdf8\]/);
+  assert.equal(longerPublicCardClass, "bg-[#fffdf8] border-[#c8c2dc]");
+  assert.match(page, /longerPublicCardClass/);
+  assert.match(page, /You might also be interested/);
+  assert.match(board, /longerPublicCardClass/);
+  assert.doesNotMatch(readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8"), /You might also be interested/);
+});
