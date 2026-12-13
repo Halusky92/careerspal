@@ -12,6 +12,7 @@ import {
   snapshotFromCards,
   stampsFromBoard,
 } from "./homeBoardCounts";
+import { boardFacets, EMPTY_BOARD_FILTERS } from "./boardListQuery";
 import { listingsForViewer } from "./listingWindow";
 
 const now = Date.parse("2026-12-03T12:00:00.000Z");
@@ -58,6 +59,57 @@ test("the catalog window is the visitor count against the Premium catalog", () =
   assert.equal(parseHomeCountSnapshot(legacy)?.earlyByCategory, null);
   assert.deepEqual(catalogWindow(stamps, "guest", now), { visible: 2, premium: 3 });
   assert.deepEqual(catalogWindow(stamps, "paid", now), { visible: 3, premium: 3 });
+});
+
+test("the stored place menu matches the board and leaves Premium-only roles out of the public menu", () => {
+  const austin = {
+    company: "Northwind",
+    title: "Revenue Operations Manager",
+    type: "Full-time",
+    location: "Austin, TX",
+    remotePolicy: "Remote",
+    origin: "greenhouse",
+    publishedAt: new Date(now - 3 * day).toISOString(),
+  };
+  const hidden = {
+    company: "Contoso",
+    title: "Revenue Operations Manager",
+    type: "Full-time",
+    location: "New York, NY",
+    remotePolicy: "Hybrid",
+    origin: "greenhouse",
+    publishedAt: new Date(now - 2 * hour).toISOString(),
+  };
+  const counted = snapshotFromCards([austin, hidden], now, null, now);
+  const guest = boardFacets(listingsForViewer([austin, hidden], "guest", now), EMPTY_BOARD_FILTERS, now);
+  const paid = boardFacets(listingsForViewer([austin, hidden], "paid", now), EMPTY_BOARD_FILTERS, now);
+  assert.deepEqual(counted.places?.guest.locations, guest.locations);
+  assert.deepEqual(counted.places?.guest.locationCounts, guest.locationCounts);
+  assert.deepEqual(counted.places?.guest.locationDepth, guest.locationDepth);
+  assert.equal(counted.places?.guest.locationTotal, guest.locationTotal);
+  assert.equal(counted.places?.guest.locationTotal, 1);
+  assert.equal(counted.places?.paid.locationTotal, paid.locationTotal);
+  assert.ok((counted.places?.paid.locationTotal || 0) > (counted.places?.guest.locationTotal || 0));
+  assert.equal(counted.places?.guest.locations[0], "North America");
+  assert.equal(counted.places?.guest.locationDepth["United States"], 1);
+  assert.equal(counted.places?.guest.locationDepth.Austin, 2);
+  assert.equal(JSON.stringify(counted.places?.guest).includes("hidden"), false);
+
+  const legacy = { ...counted } as { places?: unknown };
+  delete legacy.places;
+  assert.equal(parseHomeCountSnapshot(legacy)?.places, null);
+  const restored = parseHomeCountSnapshot(counted);
+  assert.deepEqual(restored?.places?.guest.locations, counted.places?.guest.locations);
+  assert.equal(restored?.places?.guest.locationCounts.Austin, counted.places?.guest.locationCounts.Austin);
+
+  const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  const client = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.equal(page.includes("getBoardCatalog"), false);
+  assert.match(page, /initialLocationMenu=\{initialLocationMenu\}/);
+  assert.match(client, /useState<BoardFacets \| null>\(\(\) => facetsFromLocationMenu\(initialLocationMenu\)\)/);
+  const jobs = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(jobs, /serverPlaceMenuIsCurrent/);
+  assert.equal(jobs.includes("boardFacets(facetCatalog, draftBoardFilters).tools"), false);
 });
 
 test("company totals use the board's name match", () => {

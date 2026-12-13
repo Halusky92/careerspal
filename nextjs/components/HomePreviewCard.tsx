@@ -15,7 +15,6 @@ import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import { publicPostedLabel } from "../lib/formatPosted";
 import { displayJobTitle } from "../lib/displayTitle";
-import { createJobSlug } from "../lib/jobs";
 import SaveRoleButton from "./SaveRoleButton";
 import { startApply } from "../lib/startApply";
 import { useSupabaseAuth } from "./Providers";
@@ -32,7 +31,6 @@ export default function HomePreviewCard({
   const router = useRouter();
   const { accessToken } = useSupabaseAuth();
   const href = `/jobs?jobId=${encodeURIComponent(job.id)}`;
-  const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const featured = isPaidFeaturedListing(job);
   const isEarly = isEarlyAccessListing(job);
   const isNew = isNewListing(job);
@@ -97,7 +95,7 @@ export default function HomePreviewCard({
       ].join(" ")}
     >
       <div className="relative px-3 py-2.5 sm:hidden">
-        <Link href={detailHref} className="absolute inset-0 z-0" aria-label={title} />
+        <Link href={href} className="absolute inset-0 z-0" aria-label={title} />
         <div className="pointer-events-none relative z-10">
           <div className="flex items-start gap-2.5">
             {logo("md")}

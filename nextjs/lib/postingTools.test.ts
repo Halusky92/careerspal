@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mentionedPostingTools, toggleTool, toolChipHolds, toolsForCategory, toolsToKeywords, visiblePostingTools } from "./postingTools";
+import { mentionedPostingTools, toggleTool, toolChipHolds, toolsForCategory, toolsToKeywords, visibleBoardToolGroups, visiblePostingTools } from "./postingTools";
 
 test("toggle adds then removes a tool without duplicates", () => {
   const once = toggleTool(["Notion"], "zapier");
@@ -34,4 +34,14 @@ test("a tool stack shows only tools written in the posting", () => {
 
 test("keywords stay a simple comma list for AI draft", () => {
   assert.equal(toolsToKeywords(["Notion", "Zapier"]), "Notion, Zapier");
+});
+
+test("the tools menu keeps a group only when a live role mentions that tool", () => {
+  const groups = visibleBoardToolGroups({ Salesforce: 4, Notion: 1 });
+  assert.deepEqual(groups.map((group) => group.label), ["CRM", "Collaboration"]);
+  assert.deepEqual(groups[0].tools, ["Salesforce"]);
+  assert.equal(groups.some((group) => group.tools.includes("HubSpot")), false);
+  assert.equal(JSON.stringify(groups).includes("86"), false);
+  const kept = visibleBoardToolGroups({ Salesforce: 4 }, ["HubSpot"]);
+  assert.deepEqual(kept[0].tools, ["Salesforce", "HubSpot"]);
 });

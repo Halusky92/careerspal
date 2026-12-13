@@ -205,8 +205,17 @@ export default function JobDetailPanel({
         aria-label={title}
         className="relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
-          <p className="min-w-0 truncate text-xs text-slate-500">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 lg:px-5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
+            aria-label="Back to jobs"
+          >
+            <span aria-hidden="true">←</span>
+            Back
+          </button>
+          <p className="min-w-0 flex-1 truncate text-xs text-slate-500">
             {category ? <span className="font-semibold text-teal-800">{category}</span> : null}
             {category && posted ? " · " : null}
             {posted ? `Posted ${posted}` : null}
@@ -214,7 +223,7 @@ export default function JobDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:flex"
             aria-label="Close"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

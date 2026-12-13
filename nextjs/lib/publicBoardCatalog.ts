@@ -11,8 +11,10 @@ import {
   homeEmployersForTier,
   earlyByCategoryFromJobs,
   parseHomeCountSnapshot,
+  locationMenuFor,
   snapshotFromCards,
   type HomeCountSnapshot,
+  type StoredLocationMenu,
 } from "./homeBoardCounts";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
@@ -166,21 +168,27 @@ function projectHomeBoard(snap: HomeCountSnapshot, tier: BoardTier, now: number)
     employers: homeEmployersForTier(snap, tier),
     earlyByCategory: snap.earlyByCategory,
     header: publicBoardHeaderStats(snap.stamps, now),
+    locationMenu: tier === "paid" ? snap.places?.paid ?? null : snap.places?.guest ?? null,
   };
 }
 
-/** Older count snapshots have no category split. One catalog read fills it, then the small snapshot keeps it. */
-async function ensureEarly(snap: HomeCountSnapshot, now: number): Promise<HomeCountSnapshot> {
-  if (snap.earlyByCategory) return snap;
-  const cards = await getBoardCatalog();
-  const next = { ...snap, earlyByCategory: earlyByCategoryFromJobs(cards, now) };
-  countMemory = { loadedAt: now, snap: next };
-  if (supabaseAdmin) void writeBoardCounts(supabaseAdmin, next);
-  return next;
-}
-
+/** Older count snapshots omit the category split or the place menu. One catalog read fills both, then one write keeps them. */
 async function projectReady(snap: HomeCountSnapshot, tier: BoardTier, now: number) {
-  return projectHomeBoard(await ensureEarly(snap, now), tier, now);
+  let next = snap;
+  if (!next.earlyByCategory || !next.places) {
+    const cards = await getBoardCatalog();
+    next = {
+      ...next,
+      earlyByCategory: next.earlyByCategory || earlyByCategoryFromJobs(cards, now),
+      places: next.places || {
+        guest: locationMenuFor(cards, "guest", now),
+        paid: locationMenuFor(cards, "paid", now),
+      },
+    };
+    countMemory = { loadedAt: now, snap: next };
+    if (supabaseAdmin) void writeBoardCounts(supabaseAdmin, next);
+  }
+  return projectHomeBoard(next, tier, now);
 }
 
 function rememberBoardCounts(cards: Job[], builtAt: number, sourceUpdatedAt: string | null) {
@@ -239,6 +247,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   employers: HiringEmployer[];
   earlyByCategory: Record<string, number> | null;
   header: BoardStripStats | null;
+  locationMenu: StoredLocationMenu | null;
 }> {
   const now = Date.now();
   const empty = {
@@ -248,6 +257,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
     employers: [] as HiringEmployer[],
     earlyByCategory: null,
     header: null as BoardStripStats | null,
+    locationMenu: null,
   };
   if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
   if (!supabaseAdmin) return empty;

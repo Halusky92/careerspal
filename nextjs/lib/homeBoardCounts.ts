@@ -1,9 +1,11 @@
 import { BOARD_INDEX_COALESCE_MS, BOARD_INDEX_MAX_AGE_MS } from "./boardIndexCoordinator";
 import type { BoardTier } from "./boardAccess";
+import { boardFacets, EMPTY_BOARD_FILTERS } from "./boardListQuery";
 import { boardStripStats } from "./boardStrip";
 import { topHiringEmployers, type HiringEmployer } from "./companyBoard";
 import { categoryAvailability } from "./categories";
 import { listingsForViewer } from "./listingWindow";
+import type { Job } from "../types";
 
 /** Fields the live counts need. The rest of a job card stays out of this snapshot. */
 export type BoardCountStamp = {
@@ -14,6 +16,14 @@ export type BoardCountStamp = {
   origin?: string | null;
 };
 
+/** The place menu for one viewer. Same labels, depth, and counts as the board filter. */
+export type StoredLocationMenu = {
+  locations: string[];
+  locationDepth: Record<string, number>;
+  locationCounts: Record<string, number>;
+  locationTotal: number;
+};
+
 export type HomeCountSnapshot = {
   v: 1;
   builtAt: number;
@@ -22,6 +32,8 @@ export type HomeCountSnapshot = {
   employers: { public: HiringEmployer[]; paid: HiringEmployer[] };
   /** Null until a snapshot is built with category titles. Counts are hidden roles per hub slug. */
   earlyByCategory: Record<string, number> | null;
+  /** Null on a snapshot saved before the place menu was stored. Guest and Premium are separate. */
+  places: { guest: StoredLocationMenu; paid: StoredLocationMenu } | null;
 };
 
 type CountCard = BoardCountStamp & {
@@ -56,6 +68,16 @@ export function stampsFromBoard(jobs: CountCard[]): BoardCountStamp[] {
   });
 }
 
+export function locationMenuFor(jobs: Job[], tier: BoardTier, now: number): StoredLocationMenu {
+  const facets = boardFacets(listingsForViewer(jobs, tier, now), EMPTY_BOARD_FILTERS, now);
+  return {
+    locations: facets.locations,
+    locationDepth: facets.locationDepth,
+    locationCounts: facets.locationCounts,
+    locationTotal: facets.locationTotal,
+  };
+}
+
 /** Same active and company totals as the /jobs strip for this viewer. */
 export function homeBoardFigures(stamps: BoardCountStamp[], tier: BoardTier, now = Date.now()) {
   const stats = boardStripStats(listingsForViewer(stamps, tier, now), now);
@@ -86,6 +108,10 @@ export function snapshotFromCards(
       paid: topHiringEmployers(listingsForViewer(cards, "paid", now), 20),
     },
     earlyByCategory: categoryAvailability(cards, "guest", now).early,
+    places: {
+      guest: locationMenuFor(cards as Job[], "guest", now),
+      paid: locationMenuFor(cards as Job[], "paid", now),
+    },
   };
 }
 
@@ -132,6 +158,41 @@ function parseEmployers(value: unknown): HiringEmployer[] {
   return employers;
 }
 
+function parseLocationMenu(value: unknown): StoredLocationMenu | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Partial<StoredLocationMenu>;
+  if (!Array.isArray(row.locations) || typeof row.locationTotal !== "number" || !Number.isFinite(row.locationTotal)) return null;
+  const locationCounts: Record<string, number> = {};
+  if (row.locationCounts && typeof row.locationCounts === "object" && !Array.isArray(row.locationCounts)) {
+    for (const [label, count] of Object.entries(row.locationCounts)) {
+      if (typeof count === "number" && Number.isFinite(count)) locationCounts[label] = count;
+    }
+  }
+  const locationDepth: Record<string, number> = {};
+  if (row.locationDepth && typeof row.locationDepth === "object" && !Array.isArray(row.locationDepth)) {
+    for (const [label, depth] of Object.entries(row.locationDepth)) {
+      if (depth === 0 || depth === 1 || depth === 2) locationDepth[label] = depth;
+    }
+  }
+  return {
+    locations: row.locations.filter((label): label is string => typeof label === "string" && label.trim().length > 0),
+    locationDepth,
+    locationCounts,
+    locationTotal: Math.max(0, Math.floor(row.locationTotal)),
+  };
+}
+
+function parsePlaceMenus(row: object): HomeCountSnapshot["places"] {
+  if (!("places" in row)) return null;
+  const value = (row as { places?: unknown }).places;
+  if (!value || typeof value !== "object") return null;
+  const menus = value as { guest?: unknown; paid?: unknown };
+  const guest = parseLocationMenu(menus.guest);
+  const paid = parseLocationMenu(menus.paid);
+  if (!guest || !paid) return null;
+  return { guest, paid };
+}
+
 function parseEarlyByCategory(row: object): Record<string, number> | null {
   if (!("earlyByCategory" in row)) return null;
   const value = (row as { earlyByCategory?: unknown }).earlyByCategory;
@@ -159,6 +220,7 @@ export function parseHomeCountSnapshot(value: unknown): HomeCountSnapshot | null
       paid: parseEmployers(employers.paid),
     },
     earlyByCategory: parseEarlyByCategory(row),
+    places: parsePlaceMenus(row),
   };
 }
 
