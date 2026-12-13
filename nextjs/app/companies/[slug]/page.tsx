@@ -6,14 +6,17 @@ import CompanyLogo from "../../../components/CompanyLogo";
 import { createCompanySlug } from "../../../lib/jobs";
 import type { Company } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
-import { companySalarySpan, isBoilerplateDescription, readableCompanyText } from "../../../lib/companyBoard";
+import { companySalarySpan, formatLiveRoleCount, isBoilerplateDescription, readableCompanyText, type BoardCompany } from "../../../lib/companyBoard";
+import { loadCompaniesForTier } from "../../../lib/companiesBoard";
 import { loadPublicCompanyBySlug } from "../../../lib/publicCompany";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import CompanyRoleBoard from "../../../components/CompanyRoleBoard";
-import { publicCategoryLabel } from "../../../lib/categories";
+import { getCategoryHub, publicCategoryLabel, type CategorySlug } from "../../../lib/categories";
+import { longerPublicCardClass } from "../../../lib/longerPublicCard";
+import { pickRelatedCompanies } from "../../../lib/relatedCompanies";
 import { cardPlaceLabel, shownWorkMode } from "../../../lib/workMode";
 
 // Ensure a consistent runtime (avoid edge differences that can cause production-only crashes).
@@ -145,7 +148,8 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   if (result.kind === "not_found") notFound();
 
   const { company, jobs: rawJobs } = result;
-  const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), await viewerTier());
+  const tier = await viewerTier();
+  const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), tier);
   const roleCards = jobs.map((job) => {
     const card = toPublicJobCard(job);
     const mode = shownWorkMode(job);
@@ -189,6 +193,18 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
     ),
   ).slice(0, 18);
 
+  let relatedCompanies: { hub: CategorySlug | null; companies: BoardCompany[] } = {
+    hub: null,
+    companies: [],
+  };
+  try {
+    const hiring = await loadCompaniesForTier(tier === "paid" ? "paid" : "guest");
+    relatedCompanies = pickRelatedCompanies({ slug, name: company.name }, jobs, hiring);
+  } catch (error) {
+    console.error("[companies/[slug]] related_failed", { slug, error: (error as Error)?.message || String(error) });
+  }
+  const relatedHubLabel = relatedCompanies.hub ? getCategoryHub(relatedCompanies.hub)?.label || null : null;
+
   return (
     <div className="bg-[#f4f6f8] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
@@ -196,7 +212,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className="mt-3 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+        <header className={`mt-3 flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5 ${longerPublicCardClass}`}>
           <div className="h-32 w-32 shrink-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_8px_20px_rgba(42,35,68,0.06)]">
             <CompanyLogo
               name={companyName}
@@ -265,7 +281,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
             ) : null}
 
             {stack.length > 0 && (
-              <section id="stack" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <section id="stack" className={`rounded-xl border p-4 sm:p-5 ${longerPublicCardClass}`}>
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Stack</div>
                 <h2 className="mt-1 text-base font-semibold text-slate-900">Tools & keywords seen in roles</h2>
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -297,6 +313,50 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
             </>
           }
         />
+
+        {relatedCompanies.companies.length > 0 ? (
+          <section className="mt-4" aria-label="You might also be interested">
+            <h2 className="text-sm font-semibold text-slate-900">You might also be interested</h2>
+            {relatedHubLabel ? (
+              <p className="mt-1 text-sm text-slate-600">Other companies hiring in {relatedHubLabel}.</p>
+            ) : null}
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {relatedCompanies.companies.map((item) => {
+                const roles = formatLiveRoleCount(item.liveRoles);
+                return (
+                  <li key={item.slug}>
+                    <Link
+                      href={`/companies/${item.slug}`}
+                      className={`flex h-full items-center gap-3 rounded-xl border p-3.5 transition-colors hover:border-teal-600 ${longerPublicCardClass}`}
+                    >
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5">
+                        <CompanyLogo
+                          name={item.name}
+                          logoUrl={item.logoUrl}
+                          website={item.website || undefined}
+                          className="h-full w-full overflow-hidden rounded-md bg-white"
+                          imageClassName="h-full w-full object-contain"
+                          fallbackClassName="text-[10px]"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="truncate text-sm font-semibold text-slate-900">{item.name}</div>
+                          {item.verified ? (
+                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-emerald-700">
+                              Verified
+                            </span>
+                          ) : null}
+                        </div>
+                        {roles ? <div className="mt-0.5 text-[12px] text-slate-500">{roles}</div> : null}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </div>
   );
