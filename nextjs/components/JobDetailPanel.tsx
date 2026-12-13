@@ -195,7 +195,7 @@ export default function JobDetailPanel({
 
   return createPortal(
     <div
-      className="fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col bg-white lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+      className="fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col bg-white pt-14 lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent lg:pt-0"
       style={phoneFrame ? { top: phoneFrame.top, height: phoneFrame.height, maxHeight: phoneFrame.height } : undefined}
     >
       <button type="button" aria-label="Close details" className="absolute inset-0 hidden bg-slate-900/30 lg:block" onClick={onClose} />
@@ -209,7 +209,7 @@ export default function JobDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
+            className="relative z-10 inline-flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
             aria-label="Back to jobs"
           >
             <span aria-hidden="true">←</span>

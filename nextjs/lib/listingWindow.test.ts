@@ -137,8 +137,13 @@ test("a phone card opens the job info, and back from that info returns to the li
   assert.doesNotMatch(row, /openJobPage|onPhone\(/);
   assert.match(row, /onSelect\(\)/);
   assert.match(panel, /aria-label="Back to jobs"/);
+  assert.match(panel, /pt-14/);
+  assert.match(panel, /lg:pt-0/);
   assert.match(panel, /lg:hidden/);
   assert.match(panel, /Full page/);
+  assert.match(board, /pushState\(\{ cpJobInfo: true \}/);
+  assert.match(board, /popstate/);
+  assert.match(board, /history\.back\(\)/);
   assert.match(board, /const closeJobInfo = \(\) => \{[\s\S]*removeItem\(JOBS_RETURN_KEY\)[\s\S]*params\.delete\("jobId"\)/);
   assert.match(board, /onClose=\{closeJobInfo\}/);
   assert.match(back, /matchMedia\("\(max-width: 1023px\)"\)/);
