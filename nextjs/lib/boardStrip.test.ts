@@ -130,6 +130,10 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(header, /if \(items\.length === 0\) return null/);
   assert.equal(header.includes("You see"), false);
   assert.equal(header.includes("grid-cols-3"), true);
+  assert.match(header, /sm:flex sm:w-fit sm:max-w-full sm:justify-start sm:gap-x-8/);
+  assert.match(header, /sm:shrink-0 sm:px-0 sm:text-left/);
+  assert.match(header, /text-lg font-semibold tabular-nums leading-none text-teal-300 sm:text-xl/);
+  assert.match(header, /text-\[11px\] font-medium leading-4 text-indigo-100\/80 sm:text-sm/);
 
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const findAt = hero.indexOf("Find a job");
