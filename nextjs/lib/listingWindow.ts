@@ -57,6 +57,18 @@ export function earlyAccessMs(job: Stamp): number {
   return EARLY_ACCESS_MS;
 }
 
+/**
+ * When a visitor on the public board can open the role.
+ * Employer listings are public at publish. Sourced listings wait out the Premium window.
+ * Null when no publish time is stored.
+ */
+export function becamePublicAtMs(job: Stamp): number | null {
+  const listed = listedAtMs(job);
+  if (listed == null) return null;
+  if ((job.origin || "") === "employer") return listed;
+  return listed + earlyAccessMs(job);
+}
+
 /** Sourced roles listed from 11 December 2026 measure New from publish, not the source date. */
 function usesPublishNewWindow(job: Stamp): boolean {
   if ((job.origin || "") === "employer") return false;

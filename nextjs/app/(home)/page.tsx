@@ -3,6 +3,7 @@ import Link from "next/link";
 import HomeClient, { PublishHomeLiveTotal } from "../HomeClient";
 import PublicSubscriberNote from "../../components/PublicSubscriberNote";
 import HomeHero from "../../components/HomeHero";
+import type { BoardStripStats } from "../../lib/boardStrip";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
@@ -109,10 +110,16 @@ function HomeFallback() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  let header: BoardStripStats | null = null;
+  try {
+    header = (await loadHomeBoardSnapshot("guest")).header;
+  } catch {
+    header = null;
+  }
   return (
     <>
-      <HomeHero />
+      <HomeHero header={header} />
       <Suspense fallback={<HomeFallback />}>
         <HomeData />
       </Suspense>

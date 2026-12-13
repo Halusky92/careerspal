@@ -3,9 +3,16 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import HeroAtlas from "./HeroAtlas";
+import PublicBoardHeader from "./PublicBoardHeader";
 import { useSupabaseAuth } from "./Providers";
 
-const Hero: React.FC = () => {
+type BoardHeader = {
+  active: number;
+  newThisWeek: number;
+  companies: number;
+} | null;
+
+const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
   const { profile } = useSupabaseAuth();
 
   const firstName = useMemo(() => {
@@ -31,7 +38,16 @@ const Hero: React.FC = () => {
         <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
           Salary-first listings with clear scope. Apply on the company site.
         </p>
-        <div className="mt-8 flex flex-wrap gap-2 sm:mt-9">
+        {header ? (
+          <PublicBoardHeader
+            variant="inline"
+            className="mt-5"
+            active={header.active}
+            newThisWeek={header.newThisWeek}
+            companies={header.companies}
+          />
+        ) : null}
+        <div className={`${header ? "mt-5 sm:mt-6" : "mt-8 sm:mt-9"} flex flex-wrap gap-2`}>
           <Link
             href="/jobs"
             className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-[#2A2344] hover:bg-slate-100"

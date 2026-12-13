@@ -10,6 +10,8 @@ import { ApplyClickLink } from "../../../components/JobAnalytics";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
 import { boardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
+import PublicBoardHeader from "../../../components/PublicBoardHeader";
+import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { publicBoardModel } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
@@ -149,12 +151,17 @@ function StaticJobsList({
 export default async function JobsPage() {
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
+  let headerReady = false;
   try {
-    const catalog = await getBoardCatalog();
-    model = publicBoardModel(catalog);
-    premiumEarly = categoryAvailability(catalog, "guest").early;
+    if (supabaseAdmin) {
+      const catalog = await getBoardCatalog();
+      model = publicBoardModel(catalog);
+      premiumEarly = categoryAvailability(catalog, "guest").early;
+      headerReady = true;
+    }
   } catch {
     model = publicBoardModel([]);
+    headerReady = false;
   }
   const { index, cards, total, indexMode } = model;
   const facets = boardFacets(index, EMPTY_BOARD_FILTERS);
@@ -163,7 +170,11 @@ export default async function JobsPage() {
   const initialFilterKey = boardFilterKey(EMPTY_BOARD_FILTERS);
 
   return (
-    <div className="pt-1">
+    <div>
+      {headerReady ? (
+        <PublicBoardHeader active={strip.active} newThisWeek={strip.newThisWeek} companies={strip.companies} />
+      ) : null}
+      <div className="pt-1">
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
       <script
         dangerouslySetInnerHTML={{
@@ -199,6 +210,7 @@ export default async function JobsPage() {
         initialCategory="All Roles"
         initialFilterKey={initialFilterKey}
       />
+      </div>
     </div>
   );
 }

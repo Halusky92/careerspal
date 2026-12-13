@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { boardStripStats, countJobsNewThisWeek, NEW_THIS_WEEK_MS } from "./boardStrip";
+import { boardStripStats, countJobsNewThisWeek, newThisWeekCutoffMs, NEW_THIS_WEEK_MS, publicBoardHeaderStats } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
 
 const now = Date.parse("2026-12-02T12:00:00.000Z");
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
 
-test("new this week uses the first publish time, not the source post date", () => {
+test("new this week uses publish time, not the source post date", () => {
   const listedThisWeek = {
     company: "Northwind",
     publishedAt: new Date(now - 3 * day).toISOString(),
@@ -23,12 +23,12 @@ test("new this week uses the first publish time, not the source post date", () =
 });
 
 test("createdAt and timestamp fill in only when publishedAt is missing", () => {
-  const created = { company: "A", createdAt: new Date(now - hour).toISOString(), timestamp: now - 10 * day };
-  const stamped = { company: "B", timestamp: now - 3 * day };
-  const blank = { company: "C" };
-  const future = { company: "D", publishedAt: new Date(now + hour).toISOString() };
-  const exactWeek = { company: "E", publishedAt: new Date(now - NEW_THIS_WEEK_MS).toISOString() };
-  const justInside = { company: "F", publishedAt: new Date(now - NEW_THIS_WEEK_MS + 1).toISOString() };
+  const created = { company: "A", origin: "employer", createdAt: new Date(now - hour).toISOString(), timestamp: now - 10 * day };
+  const stamped = { company: "B", origin: "employer", timestamp: now - 3 * day };
+  const blank = { company: "C", origin: "employer" };
+  const future = { company: "D", origin: "employer", publishedAt: new Date(now + hour).toISOString() };
+  const exactWeek = { company: "E", origin: "employer", publishedAt: new Date(now - NEW_THIS_WEEK_MS).toISOString() };
+  const justInside = { company: "F", origin: "employer", publishedAt: new Date(now - NEW_THIS_WEEK_MS + 1).toISOString() };
   assert.equal(countJobsNewThisWeek([created, stamped, blank, future, exactWeek, justInside], now), 3);
 });
 
@@ -86,5 +86,67 @@ test("counts follow the viewer-visible set", () => {
   const guest = listingsForViewer([early, employer, older], "guest", now);
   const paid = listingsForViewer([early, employer, older], "paid", now);
   assert.deepEqual(boardStripStats(guest, now), { active: 2, companies: 2, newThisWeek: 1 });
-  assert.deepEqual(boardStripStats(paid, now), { active: 3, companies: 2, newThisWeek: 2 });
+  assert.deepEqual(boardStripStats(paid, now), { active: 3, companies: 2, newThisWeek: 1 });
+  assert.deepEqual(publicBoardHeaderStats([early, employer, older], now), { active: 2, companies: 2, newThisWeek: 1 });
+});
+
+test("new this week is the public time in Europe/Bratislava, not the New label", () => {
+  const at = Date.parse("2026-12-13T11:00:00.000Z");
+  const opened = {
+    company: "Wagmo",
+    origin: "ashby",
+    publishedAt: new Date(at - 8 * day + hour).toISOString(),
+  };
+  const onCutoff = {
+    company: "Edge",
+    origin: "ashby",
+    publishedAt: new Date(at - 8 * day).toISOString(),
+  };
+  const stillPremium = {
+    company: "Newco",
+    origin: "greenhouse",
+    publishedAt: new Date(at - 2 * day).toISOString(),
+  };
+  const employer = {
+    company: "Contoso",
+    origin: "employer",
+    publishedAt: new Date(at - 2 * day).toISOString(),
+  };
+  const stats = publicBoardHeaderStats([opened, onCutoff, stillPremium, employer], at);
+  assert.deepEqual(stats, { active: 3, companies: 3, newThisWeek: 2 });
+  assert.equal(countJobsNewThisWeek([stillPremium], at), 0);
+  assert.equal(new Date(newThisWeekCutoffMs(at)).toISOString(), "2026-12-06T11:00:00.000Z");
+  const summer = Date.parse("2026-04-01T10:00:00.000Z");
+  assert.equal(new Date(newThisWeekCutoffMs(summer)).toISOString(), "2026-03-25T11:00:00.000Z");
+});
+
+test("the board header is on the homepage and /jobs, and a missing figure is left out", () => {
+  const header = fs.readFileSync(new URL("../components/PublicBoardHeader.tsx", import.meta.url), "utf8");
+  assert.match(header, /Active Jobs/);
+  assert.match(header, /New This Week/);
+  assert.match(header, /Companies Hiring/);
+  assert.match(header, /bg-\[#2A2344\]/);
+  assert.match(header, /text-teal-300/);
+  assert.match(header, /if \(items\.length === 0\) return null/);
+  assert.equal(header.includes("You see"), false);
+  assert.equal(header.includes("grid-cols-3"), true);
+
+  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  const findAt = hero.indexOf("Find a job");
+  const postAt = hero.indexOf("Post a job");
+  assert.ok(findAt > 0 && postAt > findAt && postAt - findAt < 500);
+  assert.match(hero, /flex flex-wrap gap-2/);
+  assert.match(hero, /PublicBoardHeader/);
+
+  const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  assert.match(home, /loadHomeBoardSnapshot\("guest"\)/);
+  assert.match(home, /header=\{header\}/);
+  const client = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.match(client, /For candidates/);
+  assert.match(client, /For employers/);
+
+  const jobs = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
+  assert.match(jobs, /PublicBoardHeader/);
+  assert.match(jobs, /headerReady/);
+  assert.match(jobs, /const strip = boardStripStats\(index\)/);
 });
