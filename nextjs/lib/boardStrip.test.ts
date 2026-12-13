@@ -132,6 +132,9 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.equal(header.includes("grid-cols-3"), true);
   assert.match(header, /sm:flex sm:w-fit sm:max-w-full sm:justify-start sm:gap-x-8/);
   assert.match(header, /sm:shrink-0 sm:px-0 sm:text-left/);
+  assert.equal(/inline \? "sm:flex/.test(header), false);
+  assert.equal(/inline \? "sm:shrink-0/.test(header), false);
+  assert.match(header, /mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-3\.5/);
   assert.match(header, /text-lg font-semibold tabular-nums leading-none text-teal-300 sm:text-xl/);
   assert.match(header, /text-\[11px\] font-medium leading-4 text-indigo-100\/80 sm:text-sm/);
 
@@ -140,6 +143,7 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   const postAt = hero.indexOf("Post a job");
   assert.ok(findAt > 0 && postAt > findAt && postAt - findAt < 500);
   assert.match(hero, /flex flex-wrap gap-2/);
+  assert.match(hero, /variant="inline"/);
   assert.match(hero, /PublicBoardHeader/);
 
   const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
