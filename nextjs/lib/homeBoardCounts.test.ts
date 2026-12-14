@@ -250,6 +250,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(home.includes("PlanComparison"), false);
   assert.match(sales, /Why look here/);
   assert.match(sales, /How you find a role first/);
+  assert.match(sales, /We search hundreds of companies daily/);
+  assert.match(sales, /Each role is checked/);
+  assert.match(sales, /Your fast apply alert/);
+  assert.equal(/more interviews/i.test(sales), false);
   assert.equal(home.includes('appearance="quiet"'), false);
   assert.match(home, /HOME_STACK_COUNT/);
 

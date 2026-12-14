@@ -59,22 +59,36 @@ const FACTS = [
   ["Premium", `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month.`],
 ] as const;
 
-const STEPS = [
-  {
-    src: "/home/step-boards.jpg",
-    title: "We read company boards",
-    body: "Listings start from company career pages.",
-  },
-  {
-    src: "/home/step-checked.jpg",
-    title: "New roles are checked",
-    body: "A role is reviewed before it is published.",
-  },
-  {
-    src: "/home/step-apply.jpg",
-    title: "You apply first",
-    body: "Apply goes to the company site.",
-  },
+function SearchMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="5.5" />
+      <path d="M15 15l4 4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CheckedMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M6 12.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function AlertMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M6.5 16.5h11l-1.2-2.1V10a4.3 4.3 0 0 0-8.6 0v4.4L6.5 16.5z" strokeLinejoin="round" />
+      <path d="M10 16.5a2 2 0 0 0 4 0" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const FIND_STEPS = [
+  { title: "We search hundreds of companies daily", mark: <SearchMark /> },
+  { title: "Each role is checked", mark: <CheckedMark /> },
+  { title: "Your fast apply alert", mark: <AlertMark /> },
 ] as const;
 
 const FAQ = [
@@ -125,23 +139,26 @@ export function WhyLookHere() {
 
 export function HowYouFind() {
   return (
-    <section className="bg-[#fffdf8] py-20" aria-label="How you find a role first">
-      <div className="mx-auto max-w-6xl px-4">
-      <h2 className="text-center text-3xl font-semibold tracking-tight text-slate-950">How you find a role first</h2>
-      <ol className="mt-10 grid gap-6 sm:grid-cols-3">
-        {STEPS.map((step) => (
-          <li key={step.title} className="rounded-3xl border border-[#e7e2f2] bg-[#f7f4ee] px-6 py-8 text-center">
-            <div className="mx-auto flex h-40 items-center justify-center">
-              <img src={step.src} alt="" width={160} height={160} className="h-32 w-32 object-contain" />
-            </div>
-            <h3 className="mt-2 text-lg font-semibold text-slate-950">{step.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{step.body}</p>
-          </li>
-        ))}
-      </ol>
-      <p className="mx-auto mt-10 max-w-xl text-center text-base leading-7 text-slate-700">
-        The search ends on a short list of Operations roles. The pay shown is the pay the employer included.
-      </p>
+    <section className="bg-[#2A2344] py-16 sm:py-20" aria-label="How you find a role first">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <h2 className="text-center text-3xl font-semibold tracking-tight text-white">How you find a role first</h2>
+        <ol className="relative mt-12 grid grid-cols-3 gap-3 sm:gap-8">
+          <div className="pointer-events-none absolute top-7 right-[16.67%] left-[16.67%] h-px bg-white/30" aria-hidden="true" />
+          {FIND_STEPS.map((step) => (
+            <li key={step.title} className="relative flex flex-col items-center text-center">
+              <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-[#2A2344] text-[#d5cef0]">
+                {step.mark}
+              </div>
+              <h3 className="mt-4 max-w-[12rem] text-sm font-semibold leading-5 text-white sm:text-base">{step.title}</h3>
+            </li>
+          ))}
+        </ol>
+        <div className="mx-auto mt-12 flex max-w-3xl items-center gap-4 rounded-2xl border border-white/15 bg-[#1c1733] px-5 py-4">
+          <Compass className="h-9 w-9 shrink-0 text-[#6ee7b7]" />
+          <p className="text-sm leading-6 text-white sm:text-base">
+            A short list of Operations roles. The pay shown is the pay the employer included.
+          </p>
+        </div>
       </div>
     </section>
   );
