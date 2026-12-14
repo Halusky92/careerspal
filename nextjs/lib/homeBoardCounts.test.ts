@@ -218,6 +218,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(nav, /href="\/pricing"/);
   const sales = fs.readFileSync(new URL("../components/HomeSales.tsx", import.meta.url), "utf8");
   assert.match(sales, /Companies hiring on the board/);
+  assert.match(sales, /What CareersPal requires/);
+  assert.match(sales, /Strict Operations filter/);
+  assert.match(sales, /Click through and fill the compass/);
+  assert.match(sales, /Specialists in their field, hiring for the work you do/);
+  assert.equal(/other boards/i.test(sales), false);
   assert.match(sales, /72-hour window/);
   assert.match(home, /Browse all jobs/);
   assert.equal(home.includes("How we find roles"), false);

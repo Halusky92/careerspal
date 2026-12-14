@@ -218,6 +218,10 @@ textarea::placeholder {
   animation: cp-logo-marquee 48s linear infinite;
 }
 
+.cp-logo-marquee-reverse {
+  animation-direction: reverse;
+}
+
 .cp-logo-fade {
   mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
 }
