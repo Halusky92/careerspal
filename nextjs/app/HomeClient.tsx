@@ -18,6 +18,7 @@ import { homeSeeAllLabel } from "../lib/boardAccess";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
 import CompassHomeStart from "../components/compass/CompassHomeStart";
+import { FactsTable, FindRoleAgain, HomeFaq, LogoRow } from "../components/HomeSales";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import {
@@ -337,9 +338,11 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <section id="home-board" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-5 sm:px-6 sm:py-6">
-        <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-          <div className="lg:sticky lg:top-14 lg:z-30 lg:self-start">
+      <div className="bg-[#2A2344]">
+      <LogoRow employers={employers} />
+      <section id="home-board" className="mx-auto max-w-xl scroll-mt-20 px-4 py-8">
+        <p className="text-center text-base text-white/85">Operations roles, with pay on the listing.</p>
+        <div className="mt-4 rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] p-4">
           <CompactBoardFilters
             appearance="quiet"
             value={filters}
@@ -355,8 +358,7 @@ export default function HomeClient({
             onClear={() => setFilters(EMPTY_HOME_FILTERS)}
             onShowMatches={showMatches}
           />
-          </div>
-          <div className="mt-4 min-w-0 lg:mt-0">
+          <div className="mt-4 min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
               {resultsLoading || filtersActive ? (
@@ -430,10 +432,10 @@ export default function HomeClient({
             ) : null}
             {!signedIn && !boardKnownEmpty ? (
               <div className="mt-3">
-                <div className="relative max-h-36 overflow-hidden" aria-hidden="true">
+                <div className="relative max-h-36 overflow-hidden">
                   <div className="cp-job-stack">
                     {Array.from({ length: HOME_STACK_COUNT }, (_, index) => (
-                      <div key={index} className="rounded-[10px] border border-[#c8c2dc] bg-[#fffdf8] px-3 py-2.5">
+                      <Link key={index} href="/compass" aria-label="Start the search" className="block rounded-[10px] border border-[#c8c2dc] bg-[#fffdf8] px-3 py-2.5">
                         <div className="flex items-start gap-2.5">
                           <div className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white" />
                           <div className="min-w-0 flex-1 pt-1">
@@ -443,10 +445,10 @@ export default function HomeClient({
                             <div className="mt-2 h-2.5 w-1/3 rounded bg-[#eceaf3]" />
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </div>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#f4f6f8] to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#fffdf8] to-transparent" />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Link
@@ -480,11 +482,19 @@ export default function HomeClient({
                 <span aria-hidden="true">→</span>
               </Link>
             ) : null}
-            <CompassHomeStart />
           </div>
         </div>
-
-        <div className="mx-auto mt-4 max-w-3xl">
+      </section>
+      <div className="mx-auto mt-2 max-w-xl px-4">
+        <div className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-5">
+          <h2 className="text-lg font-semibold text-slate-950">How we find roles</h2>
+          <CompassHomeStart />
+        </div>
+      </div>
+      <FactsTable />
+      <FindRoleAgain />
+      <HomeFaq />
+      <div className="mx-auto max-w-3xl px-4 pb-8">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
@@ -520,9 +530,16 @@ export default function HomeClient({
               </div>
             </button>
           </div>
+        {boardRest}
+      </div>
+      {employers.length > 0 ? (
+        <div className="mx-auto max-w-6xl px-4 pb-10">
+          <div className="rounded-2xl bg-[#fffdf8] px-4 py-2">
+            <EmployerFlipGrid employers={employers} />
+          </div>
         </div>
-        {boardRest ?? <EmployerFlipGrid employers={employers} />}
-      </section>
+      ) : null}
+      </div>
     </HomeLiveTotalContext.Provider>
   );
 }

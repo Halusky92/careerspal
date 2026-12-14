@@ -3,7 +3,7 @@ const POINTS = ["We read company boards.", "New roles are checked.", "You apply 
 /** Three short points under the homepage jobs. The hero button lights these dots, then opens Career Compass. */
 export default function CompassHomeStart() {
   return (
-    <section id="career-compass-start" aria-label="Career Compass" className="mt-6 border-t border-[#e4e0ee] pt-5">
+    <section id="career-compass-start" aria-label="Career Compass" className="mt-4">
       <ol className="space-y-2.5">
         {POINTS.map((point) => (
           <li key={point} className="flex items-center gap-2.5 text-sm text-slate-700">

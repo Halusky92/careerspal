@@ -28,26 +28,6 @@ const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
     return token;
   }, [profile?.name]);
 
-  const findNextRole = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    const block = document.getElementById("career-compass-start");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!block || reduce) return;
-    event.preventDefault();
-    const rect = block.getBoundingClientRect();
-    const inView = rect.top < window.innerHeight * 0.85 && rect.bottom > 80;
-    const go = () => window.setTimeout(() => window.location.assign("/compass"), 720);
-    if (inView) {
-      block.classList.add("is-lit");
-      go();
-      return;
-    }
-    block.scrollIntoView({ behavior: "smooth", block: "center" });
-    window.setTimeout(() => {
-      block.classList.add("is-lit");
-      go();
-    }, 420);
-  };
-
   return (
     <section className="relative overflow-hidden bg-[#2A2344] text-white">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -85,7 +65,6 @@ const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
         <div className={`${header ? "mt-5 sm:mt-6" : "mt-8 sm:mt-9"} flex flex-wrap gap-2`}>
           <a
             href="/compass"
-            onClick={findNextRole}
             className="inline-flex h-10 items-center gap-2 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
           >
             <Compass className="h-4 w-4" />

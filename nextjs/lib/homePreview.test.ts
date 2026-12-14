@@ -67,6 +67,8 @@ test("the homepage peek is five phone cards, and a guest signs in before the rol
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.equal(hero.includes('href="/jobs"'), false);
   assert.match(hero, /Browse all jobs/);
+  assert.match(home, /aria-label="Start the search"/);
+  assert.equal(hero.includes("scrollIntoView"), false);
   assert.match(filters, /Show my matches/);
 });
 

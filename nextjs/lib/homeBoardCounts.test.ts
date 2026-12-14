@@ -216,8 +216,30 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(hero.includes("Post a job"), false);
   assert.match(nav, /Post a job/);
   assert.match(nav, /href="\/pricing"/);
-  assert.match(home, /lg:sticky lg:top-14 lg:z-30 lg:self-start/);
-  assert.match(home, /mt-4 min-w-0 lg:mt-0/);
+  const sales = fs.readFileSync(new URL("../components/HomeSales.tsx", import.meta.url), "utf8");
+  assert.match(sales, /Companies hiring on the board/);
+  assert.match(sales, /72-hour window/);
+  assert.match(home, /Operations roles, with pay on the listing/);
+  assert.match(home, /How we find roles/);
+  assert.equal(sales.includes("Loved by"), false);
+  assert.equal(sales.includes("10,000"), false);
+  assert.equal(/100% remote/i.test(sales), false);
+  const order = [
+    "LogoRow employers",
+    "Operations roles, with pay on the listing",
+    'appearance="quiet"',
+    'layout="phone"',
+    "How we find roles",
+    "<FactsTable />",
+    "<FindRoleAgain />",
+    "<HomeFaq />",
+  ];
+  let at = -1;
+  for (const token of order) {
+    const next = home.indexOf(token, at + 1);
+    assert.ok(next > at, token);
+    at = next;
+  }
   assert.equal(home.includes("order-1"), false);
   assert.equal(home.includes("order-2"), false);
   assert.equal(home.includes("PremiumFogCards"), false);
