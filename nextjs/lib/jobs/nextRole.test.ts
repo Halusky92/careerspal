@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { pickNextRole, type NextRoleCandidate } from "./nextRole";
+import { pickNextRole, pickSimilarRoles, type NextRoleCandidate } from "./nextRole";
 
 const now = Date.parse("2026-12-13T18:00:00+01:00");
 
@@ -149,4 +150,59 @@ test("drafts and off-niche titles are not a next role", () => {
   const draft = role({ id: "draft", title: "Revenue Operations Manager", status: "draft" });
   const offNiche = role({ id: "it", title: "IT Operations Manager", company: "Contoso" });
   assert.equal(pickNextRole(current, [draft, offNiche], "guest", now), null);
+});
+
+test("a job page lists a few similar public roles and leaves Premium-window roles off the guest list", () => {
+  const hidden = role({
+    id: "hidden",
+    title: "Sales Operations Manager",
+    company: "Contoso",
+    publishedAt: "2026-12-13T12:00:00+01:00",
+  });
+  const newest = role({
+    id: "newest",
+    title: "Sales Operations Analyst",
+    company: "Northwind",
+    publishedAt: "2026-12-09T12:00:00+01:00",
+  });
+  const older = role({
+    id: "older",
+    title: "Revenue Operations Analyst",
+    company: "Litware",
+    publishedAt: "2026-12-08T12:00:00+01:00",
+  });
+  const third = role({
+    id: "third",
+    title: "Business Operations Manager",
+    company: "Coho",
+    publishedAt: "2026-12-07T12:00:00+01:00",
+  });
+  const fourth = role({
+    id: "fourth",
+    title: "Operations Manager",
+    company: "Fabrikam",
+    publishedAt: "2026-12-06T12:00:00+01:00",
+  });
+  const fifth = role({
+    id: "fifth",
+    title: "Operations Associate",
+    company: "Adventure",
+    publishedAt: "2026-12-05T12:00:00+01:00",
+  });
+  const guest = pickSimilarRoles(current, [hidden, fifth, fourth, third, older, newest], "guest", 4, now);
+  assert.deepEqual(guest.map((job) => job.id), ["newest", "older", "third", "fourth"]);
+  const paid = pickSimilarRoles(current, [hidden, newest], "paid", 4, now);
+  assert.equal(paid[0]?.id, "hidden");
+});
+
+test("the job page shows similar roles and View on board keeps the job id", () => {
+  const page = readFileSync(new URL("../../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /Similar roles/);
+  assert.match(page, /pickSimilarRoles/);
+  assert.match(page, /href=\{`\/jobs\?jobId=\$\{encodeURIComponent\(job\.id\)\}`\}/);
+  assert.match(page, /View on board/);
+  const at = page.indexOf("View on board");
+  const viewLink = page.slice(page.lastIndexOf("<Link", at), at);
+  assert.match(viewLink, /\/jobs\?jobId=/);
+  assert.equal(viewLink.includes("BackToBoard"), false);
 });
