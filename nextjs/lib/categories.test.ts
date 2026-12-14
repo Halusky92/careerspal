@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   boardCategoryLabel,
@@ -67,4 +68,21 @@ test("a guest count leaves the first 24 hours out, and Premium includes them", (
   assert.equal(earlyCountForCategory(guest.early, "revops,chief-of-staff"), 2);
   assert.equal(boardCategoryLabel("revops"), "RevOps");
   assert.equal(boardCategoryLabel("revops,product-ops"), "RevOps and Product Ops");
+});
+
+test("category pages use the jobs board and the index offers Premium at the monthly price", () => {
+  const index = readFileSync(new URL("../app/categories/page.tsx", import.meta.url), "utf8");
+  const hub = readFileSync(new URL("../app/categories/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(index, /PremiumPlanChoices/);
+  assert.match(index, /BOARD_PREMIUM_PRICE/);
+  assert.match(index, /bg-\[#2A2344\]/);
+  assert.equal(index.includes("viewerTier"), false);
+  assert.equal(index.includes("hidden total"), false);
+  assert.match(hub, /JobsClient/);
+  assert.match(hub, /lockedCategory=\{hub\.slug\}/);
+  assert.match(hub, /hideCategory|lockedCategory/);
+  assert.equal(hub.includes("CategoryRoleList"), false);
+  assert.equal(hub.includes("Work type"), false);
+  assert.equal(hub.includes("viewerTier"), false);
+  assert.match(hub, /export const revalidate = 300/);
 });

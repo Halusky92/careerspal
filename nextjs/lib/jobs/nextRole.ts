@@ -4,10 +4,13 @@ import { listedAtMs, viewerCanSeeListing } from "../listingWindow";
 import { isOnNicheJob } from "../nicheScope";
 
 /**
- * One other Operations role to open from a job page.
+ * Other roles to open from a job page.
  * Same category first, then a nearby category, then any other public niche role.
- * Guests and free accounts only receive a role that is already public.
+ * Guests and free accounts only receive roles that are already public.
  */
+
+/** A job page shows a few similar roles, not a single next card. */
+export const SIMILAR_ROLE_LIMIT = 4;
 
 export type NextRoleCandidate = {
   id: string;
@@ -55,19 +58,17 @@ function isPublishedNicheRole(job: NextRoleCandidate): boolean {
   return isOnNicheJob(job);
 }
 
-/** The single next role for this viewer. Null when no other visible role exists. */
-export function pickNextRole<T extends NextRoleCandidate>(
+function rankVisibleRoles<T extends NextRoleCandidate>(
   current: T,
   candidates: readonly T[],
   tier: BoardTier | null | undefined,
-  now = Date.now(),
-): T | null {
+  now: number,
+): T[] {
   const eligible = candidates.filter((job) => {
     if (job.id === current.id) return false;
     if (!isPublishedNicheRole(job)) return false;
     return viewerCanSeeListing(job, tier, now);
   });
-  if (eligible.length === 0) return null;
   eligible.sort((a, b) => {
     const distance = hubDistance(current, a) - hubDistance(current, b);
     if (distance !== 0) return distance;
@@ -77,5 +78,27 @@ export function pickNextRole<T extends NextRoleCandidate>(
     if (recent !== 0) return recent;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
-  return eligible[0] ?? null;
+  return eligible;
+}
+
+/** Similar public roles for this viewer. Premium-window roles stay off the guest list. */
+export function pickSimilarRoles<T extends NextRoleCandidate>(
+  current: T,
+  candidates: readonly T[],
+  tier: BoardTier | null | undefined,
+  limit = SIMILAR_ROLE_LIMIT,
+  now = Date.now(),
+): T[] {
+  const count = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : SIMILAR_ROLE_LIMIT;
+  return rankVisibleRoles(current, candidates, tier, now).slice(0, count);
+}
+
+/** The single next role for this viewer. Null when no other visible role exists. */
+export function pickNextRole<T extends NextRoleCandidate>(
+  current: T,
+  candidates: readonly T[],
+  tier: BoardTier | null | undefined,
+  now = Date.now(),
+): T | null {
+  return pickSimilarRoles(current, candidates, tier, 1, now)[0] ?? null;
 }

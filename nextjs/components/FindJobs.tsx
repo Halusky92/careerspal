@@ -35,7 +35,7 @@ import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { roleMentionsBoardTool } from "../lib/postingTools";
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type LockedBoardPreview } from "../lib/boardAccess";
-import { JOBS_RETURN_KEY, jobIdToRestore, readJobsReturnPlace, type JobsReturnPlace } from "../lib/jobsReturn";
+import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
 interface FindJobsProps {
@@ -62,6 +62,9 @@ interface FindJobsProps {
   suggestionJobs?: Job[];
   onBoardQuery?: (filters: BoardListFilters) => void;
   roleCatalog?: Job[];
+  lockedCategory?: string;
+  boardPath?: string;
+  catalogSettled?: boolean;
 }
 
 const JOBS_PER_PAGE = 40;
@@ -173,6 +176,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
   suggestionJobs,
   onBoardQuery,
   roleCatalog = [],
+  lockedCategory = "",
+  boardPath = "/jobs",
+  catalogSettled = false,
 }) => {
   const router = useRouter();
   const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
@@ -198,7 +204,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
   const [query, setQuery] = useState(initialQuery);
   const [locationQuery, setLocationQuery] = useState(initialLocationQuery);
-  const [category, setCategory] = useState(initialCategory);
+  const [category, setCategory] = useState(lockedCategory || initialCategory);
   const [workMode, setWorkMode] = useState<'All' | 'Remote' | 'Hybrid'>('All');
   const [employmentType, setEmploymentType] = useState<'All' | Job['type']>('All');
   const [sortBy, setSortBy] = useState<SortOption>("relevant");
@@ -225,6 +231,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [urlUpdateTick, setUrlUpdateTick] = useState(0);
   const initialJobIdRef = useRef<string | null>(null);
   const restoredJobIdRef = useRef<string | null>(null);
+  const loadRequestRef = useRef(0);
   const restoredByScrollRef = useRef(false);
   const pauseLoadRef = useRef(false);
   const returnPlaceRef = useRef<JobsReturnPlace | null>(null);
@@ -242,7 +249,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [appliedPanel, setAppliedPanel] = useState<PanelFilterSnapshot>(() => ({
     ...emptyPanelFilters(),
     location: initialLocationQuery.trim(),
-    category: initialCategory || "All Roles",
+    category: lockedCategory || initialCategory || "All Roles",
   }));
   const [applyingPanel, setApplyingPanel] = useState(false);
   
@@ -352,7 +359,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     } else if (typeof urlLocation === "string" && urlLocation !== locationQuery) {
       setLocationQuery(urlLocation);
     }
-    if (urlCategory) setCategory(normalizeBoardCategory(urlCategory));
+    if (lockedCategory) setCategory(lockedCategory);
+    else if (urlCategory) setCategory(normalizeBoardCategory(urlCategory));
     if (urlWorkMode && workModes.includes(urlWorkMode as any)) setWorkMode(urlWorkMode as any);
     if (urlType && employmentTypes.includes(urlType as any)) setEmploymentType(urlType as any);
     if (urlSort && (urlSort === "newest" || urlSort === "salary" || urlSort === "relevant")) setSortBy(urlSort);
@@ -370,14 +378,18 @@ const FindJobs: React.FC<FindJobsProps> = ({
     } catch {
       storedReturn = null;
     }
-    const place = readJobsReturnPlace(storedReturn);
-    if (place) returnPlaceRef.current = place;
+    const place = returnPlaceForJob(urlJobId, storedReturn);
+    returnPlaceRef.current = place;
     const restoreId = jobIdToRestore(urlJobId, storedReturn);
     if (restoreId) initialJobIdRef.current = restoreId;
     if (place && place.visibleCount > JOBS_PER_PAGE) setVisibleCount(place.visibleCount);
 
     const panelLocation = movedPlace ? "" : typeof urlLocation === "string" ? urlLocation : "";
-    const panelCategory = urlCategory ? normalizeBoardCategory(urlCategory) : "All Roles";
+    const panelCategory = lockedCategory
+      ? lockedCategory
+      : urlCategory
+        ? normalizeBoardCategory(urlCategory)
+        : "All Roles";
     const panelWork =
       urlWorkMode && workModes.includes(urlWorkMode as (typeof workModes)[number])
         ? (urlWorkMode as PanelFilterSnapshot["workMode"])
@@ -407,11 +419,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
     } catch {
       stored = null;
     }
-    const place = readJobsReturnPlace(stored);
     const params = new URLSearchParams(window.location.search);
-    const restoreId = jobIdToRestore(params.get("jobId"), stored);
+    const urlJobId = params.get("jobId");
+    const place = returnPlaceForJob(urlJobId, stored);
+    const restoreId = jobIdToRestore(urlJobId, stored);
     if (restoreId) initialJobIdRef.current = restoreId;
     if (!place) {
+      returnPlaceRef.current = null;
       document.documentElement.classList.remove("cp-restore-jobs");
       return;
     }
@@ -485,7 +499,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const urlSeniority = panel ? panel.seniority : seniority;
       setOrDelete("query", query.trim() || null);
       setOrDelete("location", urlLocation.trim() || null);
-      setOrDelete("category", urlCategory !== "All Roles" ? urlCategory : null);
+      if (lockedCategory) params.delete("category");
+      else setOrDelete("category", urlCategory !== "All Roles" ? urlCategory : null);
       setOrDelete("workMode", urlWorkMode !== "All" ? urlWorkMode : null);
       setOrDelete("type", employmentType !== "All" ? employmentType : null);
       setOrDelete("sort", sortBy !== "relevant" ? sortBy : null);
@@ -501,7 +516,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const activeJobId = selectedJobId || initialJobIdRef.current;
       setOrDelete("jobId", activeJobId);
       const qs = params.toString();
-      const nextUrl = qs ? `/jobs?${qs}` : "/jobs";
+      const path = boardPath || "/jobs";
+      const nextUrl = qs ? `${path}?${qs}` : path;
       const here = `${window.location.pathname}${window.location.search}`;
       if (here === nextUrl) return;
       // Avoid Next.js navigation on every keystroke (it can steal focus from inputs).
@@ -542,6 +558,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     serverFiltered,
     appliedPanel,
     panelReady,
+    lockedCategory,
+    boardPath,
   ]);
 
   const listPanel = serverFiltered ? appliedPanel : null;
@@ -1194,9 +1212,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
   );
 
   const clearAllFilters = () => {
+    const keptCategory = lockedCategory || "All Roles";
     setQuery('');
     setLocationQuery('');
-    setCategory('All Roles');
+    setCategory(keptCategory);
     setWorkMode('All');
     setEmploymentType('All');
     setSortBy("relevant");
@@ -1211,7 +1230,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setShowTitleSuggestions(false);
     if (serverFiltered) {
       setApplyingPanel(true);
-      setAppliedPanel(emptyPanelFilters());
+      setAppliedPanel({ ...emptyPanelFilters(), category: keptCategory });
     }
   };
 
@@ -1226,7 +1245,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         const display = locationQuery.length > 22 ? `${locationQuery.slice(0, 22)}…` : locationQuery;
         chips.push({ label: `Location: ${display}`, onClear: () => setLocationQuery('') });
       }
-      if (category !== 'All Roles') {
+      if (!lockedCategory && category !== 'All Roles') {
         const labels = boardCategorySlugs(category).map((slug) => getCategoryHub(slug)?.label || slug);
         chips.push({ label: labels.join(", "), onClear: () => setCategory('All Roles') });
       }
@@ -1245,7 +1264,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (showSavedOnly) chips.push({ label: 'Saved', onClear: () => setShowSavedOnly(false) });
       return chips;
     },
-    [query, locationQuery, category, workMode, employmentType, salaryMin, salaryMax, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
+    [query, locationQuery, category, lockedCategory, workMode, employmentType, salaryMin, salaryMax, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
   );
 
   const scrollToJob = (jobId: string, behavior: ScrollBehavior = "smooth") => {
@@ -1263,9 +1282,22 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (!initial) return;
     const place = returnPlaceRef.current;
     if (place && place.visibleCount > visibleCount) return;
-    const exists = filteredAndSorted.some((j) => j.id === initial);
-    if (!exists) {
-      if (jobs.length > 0) {
+    const action = jobRestoreAction({
+      jobId: initial,
+      loadedIds: filteredAndSorted.map((job) => job.id),
+      catalogIds: roleCatalog.map((job) => job.id),
+      boardTotal: typeof boardTotal === "number" ? boardTotal : null,
+      catalogSettled,
+    });
+    if (action.type === "load") {
+      if (onShowMore && loadRequestRef.current !== action.until) {
+        loadRequestRef.current = action.until;
+        void onShowMore(action.until);
+      }
+      return;
+    }
+    if (action.type !== "open") {
+      if (action.type === "drop") {
         initialJobIdRef.current = null;
         returnPlaceRef.current = null;
       }
@@ -1277,8 +1309,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setVisibleCount(Math.min(boardJobs.length, idx + 1));
       return;
     }
-    if (featuredJobs.some((j) => j.id === initial) && featuredJobs.length > FEATURED_ZONE_CAP) {
+    if (featuredJobs.some((j) => j.id === initial) && featuredJobs.length > FEATURED_ZONE_CAP && !featuredOpen) {
       setFeaturedOpen(true);
+      return;
     }
 
     // Returning from the role page should look like the card is still open:
@@ -1292,7 +1325,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     }
     initialJobIdRef.current = null;
     returnPlaceRef.current = null;
-  }, [filteredAndSorted, boardJobs, featuredJobs, isDesktop, visibleCount, jobs.length]);
+  }, [filteredAndSorted, boardJobs, featuredJobs, featuredOpen, isDesktop, visibleCount, jobs.length, roleCatalog, boardTotal, catalogSettled, onShowMore]);
 
   const closeJobInfo = () => {
     setSelectedJobId(null);
@@ -1316,7 +1349,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (!params.has("jobId")) return;
       params.delete("jobId");
       const qs = params.toString();
-      window.history.replaceState(null, "", qs ? `/jobs?${qs}` : "/jobs");
+      const path = boardPath || "/jobs";
+      window.history.replaceState(null, "", qs ? `${path}?${qs}` : path);
     } catch {
       // the panel is already closed in state
     }
@@ -1564,7 +1598,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setQuery(next.query);
     setSelectedTools(next.tools.slice(0, 8));
     preserveFilterPosition(() => {
-      const nextCategory = normalizeBoardCategory(next.category);
+      const nextCategory = lockedCategory || normalizeBoardCategory(next.category);
       setLocationQuery(next.location);
       setCategory(nextCategory);
       setWorkMode(next.workMode);
@@ -1618,6 +1652,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             seniorityCounts={facet.seniority}
             toolCounts={facet.toolCounts}
             onClear={clearAllFilters}
+            hideCategory={Boolean(lockedCategory)}
           />
           {premiumCardAccess ? <BoardPremiumCard access={premiumCardAccess} /> : null}
         </aside>
@@ -1753,7 +1788,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             {lockedShown.length > 0 ? (
               <div className="space-y-3">
                 {lockedShown.map((job) => {
-                  const href = boardAccess === "guest" ? "/auth?from=%2Fjobs" : "/upgrade";
+                  const href = boardAccess === "guest" ? `/auth?from=${encodeURIComponent(boardPath || "/jobs")}` : "/upgrade";
                   const label = boardAccess === "guest"
                     ? "Create a free account to unlock more jobs"
                     : "Upgrade to Premium to unlock all jobs";
@@ -1801,7 +1836,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   </p>
                   {boardAccess === "guest" ? (
                     <Link
-                      href="/auth?from=%2Fjobs"
+                      href={`/auth?from=${encodeURIComponent(boardPath || "/jobs")}`}
                       onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
                       className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                     >
@@ -1821,7 +1856,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 </p>
                 {boardAccess === "guest" ? (
                   <Link
-                    href="/auth?from=%2Fjobs"
+                    href={`/auth?from=${encodeURIComponent(boardPath || "/jobs")}`}
                     onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
                     className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
@@ -1842,6 +1877,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <p className="mt-2 text-slate-500 font-medium">
                   Try fewer keywords or reset filters. Or get an email when a matching role is published.
                 </p>
+                {lockedCategory ? null : (
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
                   {CATEGORY_HUBS.map((hub) => (
                     <button
@@ -1853,6 +1889,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     </button>
                   ))}
                 </div>
+                )}
                 <div className="mt-6 flex items-center justify-center gap-3">
                   <button
                     onClick={clearAllFilters}

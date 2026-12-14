@@ -21,7 +21,7 @@ import { visiblePostingTools } from "../../../lib/postingTools";
 import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
 import { isLiveBoardJob } from "../../../lib/liveBoard";
 import { isEarlyAccessListing } from "../../../lib/listingWindow";
-import { pickNextRole } from "../../../lib/jobs/nextRole";
+import { pickSimilarRoles } from "../../../lib/jobs/nextRole";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../../lib/boardAccess";
 import { viewerTier } from "../../../lib/viewerTier";
@@ -171,31 +171,40 @@ const loadPublicJob = cache(fetchPublishedJobBySlug);
 type ViewerTier = Awaited<ReturnType<typeof viewerTier>>;
 
 const loadJobDetailExtras = cache(async (job: Job, tier: ViewerTier) => {
-  const [nextRole, subscriberCount] = await Promise.all([
-    fetchNextRole(job, tier),
+  const [similarRoles, subscriberCount] = await Promise.all([
+    fetchSimilarRoles(job, tier),
     getPublicSubscriberCount(),
   ]);
-  return { nextRole, subscriberCount };
+  return { similarRoles, subscriberCount };
 });
 
-async function NextRole({ job, tier }: { job: Job; tier: ViewerTier }) {
-  const { nextRole } = await loadJobDetailExtras(job, tier);
-  if (!nextRole || nextRole.id === job.id) return null;
-  const href = `/jobs/${createJobSlug({ id: nextRole.id, title: nextRole.title || "role" })}`;
-  const category = publicCategoryLabel(nextRole);
-  const company = (nextRole.company || "").trim();
-  const meta = [company, category].filter(Boolean).join(" · ");
+async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
+  const { similarRoles } = await loadJobDetailExtras(job, tier);
+  const roles = similarRoles.filter((role) => role.id !== job.id);
+  if (roles.length === 0) return null;
   return (
-    <section className="border-b border-slate-100 px-4 py-4 sm:px-6" aria-label="Next role">
-      <h2 className="text-sm font-semibold text-slate-900">Next role</h2>
-      <Link
-        href={href}
-        className="mt-3 block rounded-2xl border border-slate-200/60 bg-[#F8F9FD] px-4 py-4 transition-colors hover:border-indigo-200 hover:bg-indigo-50/40"
-      >
-        <div className="text-sm font-semibold text-slate-900">{displayJobTitle(nextRole.title)}</div>
-        {meta ? <div className="mt-1 text-xs text-slate-500">{meta}</div> : null}
-        <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(nextRole)}</div>
-      </Link>
+    <section className="border-b border-slate-100 px-4 py-4 sm:px-6" aria-label="Similar roles">
+      <h2 className="text-sm font-semibold text-slate-900">Similar roles</h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {roles.map((role) => {
+          const href = `/jobs/${createJobSlug({ id: role.id, title: role.title || "role" })}`;
+          const category = publicCategoryLabel(role);
+          const company = (role.company || "").trim();
+          const meta = [company, category].filter(Boolean).join(" · ");
+          return (
+            <li key={role.id}>
+              <Link
+                href={href}
+                className="block h-full rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-4 transition-colors hover:border-teal-600"
+              >
+                <div className="text-sm font-semibold text-slate-900">{displayJobTitle(role.title)}</div>
+                {meta ? <div className="mt-1 text-xs text-slate-500">{meta}</div> : null}
+                <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(role)}</div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -292,11 +301,11 @@ async function debugResolveJob(slug: string) {
   return out;
 }
 
-async function fetchNextRole(job: Job, tier: ViewerTier): Promise<Job | null> {
+async function fetchSimilarRoles(job: Job, tier: ViewerTier): Promise<Job[]> {
   try {
-    return pickNextRole(job, await getBoardCatalog(), tier);
+    return pickSimilarRoles(job, await getBoardCatalog(), tier);
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -469,12 +478,12 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           >
             <span aria-hidden="true">←</span> Back to jobs
           </BackToBoard>
-          <BackToBoard
-            jobId={job.id}
+          <Link
+            href={`/jobs?jobId=${encodeURIComponent(job.id)}`}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
           >
             View on board →
-          </BackToBoard>
+          </Link>
         </div>
 
         <div className={["mt-3 rounded-xl border overflow-hidden", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#c6a15b] bg-[#fbf8f2]" : "border-[#ddd4ee] bg-[#f6f3fb]" : early ? "border-[#c6a15b] bg-white" : "border-slate-200 bg-white"].join(" ")}>
@@ -575,7 +584,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           </div>
 
           <Suspense fallback={null}>
-            <NextRole job={job} tier={tier} />
+            <SimilarRoles job={job} tier={tier} />
           </Suspense>
 
           <div className="p-4 sm:p-6 space-y-5">

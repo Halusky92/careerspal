@@ -101,6 +101,7 @@ export default function CompactBoardFilters({
   toolCounts = {},
   onClear,
   appearance = "panel",
+  hideCategory = false,
 }: {
   value: CompactFilterValue;
   onChange: (next: CompactFilterValue) => void;
@@ -114,6 +115,7 @@ export default function CompactBoardFilters({
   toolCounts?: Record<string, number>;
   onClear: () => void;
   appearance?: "panel" | "quiet";
+  hideCategory?: boolean;
 }) {
   const quiet = appearance === "quiet";
   const rootRef = useRef<HTMLDivElement>(null);
@@ -288,6 +290,7 @@ export default function CompactBoardFilters({
 
       {quiet ? null : <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filter by</p>}
       <div className={quiet ? "mt-2 space-y-1.5" : "space-y-2"}>
+        {hideCategory ? null : (
         <div className="relative">
           <MenuButton
           quiet={quiet}
@@ -329,6 +332,7 @@ export default function CompactBoardFilters({
             </div>
           ) : null}
         </div>
+        )}
 
         <div className="relative">
           <MenuButton

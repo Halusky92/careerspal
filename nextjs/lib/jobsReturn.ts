@@ -32,3 +32,46 @@ export function jobIdToRestore(searchJobId: string | null | undefined, stored: s
   if (fromUrl) return fromUrl;
   return readJobsReturnPlace(stored)?.jobId || null;
 }
+
+/** A stored list position applies only when it is the same role the address asked to open. */
+export function returnPlaceForJob(searchJobId: string | null | undefined, stored: string | null | undefined): JobsReturnPlace | null {
+  const place = readJobsReturnPlace(stored);
+  if (!place) return null;
+  const fromUrl = (searchJobId || "").trim();
+  if (fromUrl && place.jobId !== fromUrl) return null;
+  return place;
+}
+
+export type JobRestoreAction =
+  | { type: "open" }
+  | { type: "wait" }
+  | { type: "drop" }
+  | { type: "load"; until: number };
+
+/**
+ * How to open a role from /jobs?jobId=.
+ * The first paint is a short page, so a later role has to be loaded before it can scroll into view.
+ * A role that is not in the catalog yet waits until the signed-in catalog settles.
+ */
+export function jobRestoreAction(input: {
+  jobId: string;
+  loadedIds: readonly string[];
+  catalogIds: readonly string[];
+  boardTotal: number | null;
+  catalogSettled: boolean;
+}): JobRestoreAction {
+  const jobId = input.jobId.trim();
+  if (!jobId) return { type: "drop" };
+  if (input.loadedIds.includes(jobId)) return { type: "open" };
+  if (input.loadedIds.length === 0 && input.catalogIds.length === 0) return { type: "wait" };
+
+  const index = input.catalogIds.indexOf(jobId);
+  const loadedCount = input.loadedIds.length;
+  const total = input.boardTotal;
+
+  if (index >= 0 && loadedCount <= index) return { type: "load", until: index + 1 };
+  if (index >= 0 && total != null && loadedCount < total) return { type: "load", until: total };
+  if (!input.catalogSettled) return { type: "wait" };
+  if (loadedCount === 0) return { type: "wait" };
+  return { type: "drop" };
+}

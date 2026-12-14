@@ -11,6 +11,7 @@ import { paintBoardCatalog, type BoardIndexMode } from "../../lib/boardFilterInd
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
+import { jobMatchesBoardCategory } from "../../lib/categories";
 import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 
@@ -48,10 +49,14 @@ export default function JobsClient({
   initialFilterKey = "",
   filterIndex,
   indexMode = "card",
+  lockedCategory = "",
+  boardPath = "/jobs",
 }: {
   initialJobs: Job[];
   filterIndex: Job[];
   indexMode?: BoardIndexMode;
+  lockedCategory?: string;
+  boardPath?: string;
   initialLocked?: LockedBoardPreview[];
   initialPremiumEarly?: Record<string, number> | null;
   initialCompanies?: number;
@@ -76,6 +81,7 @@ export default function JobsClient({
   const [boardTotal, setBoardTotal] = useState(initialTotal);
   const [categoryTotals, setCategoryTotals] = useState(initialCategoryTotals);
   const [facets, setFacets] = useState(initialFacets);
+  const [catalogSettled, setCatalogSettled] = useState(false);
   const [savedJobIds, setSavedJobIds] = useState<string[]>(() => getSaved());
   const filtersRef = useRef<BoardListFilters>(
     (() => {
@@ -128,6 +134,7 @@ export default function JobsClient({
   useEffect(() => {
     const loadSaved = async () => {
       if (authLoading || !accessToken) return;
+      setCatalogSettled(false);
       try {
         const response = await authFetch("/api/jobs/board-delta", {}, accessToken);
         if (!response.ok) return;
@@ -140,7 +147,11 @@ export default function JobsClient({
         const extra = Array.isArray(data.jobs) ? data.jobs : [];
         if (extra.length && catalogRef.current) {
           const seen = new Set(catalogRef.current.map((job) => job.id));
-          const fresh = extra.filter((job) => job.id && !seen.has(job.id));
+          const fresh = extra.filter((job) => {
+            if (!job.id || seen.has(job.id)) return false;
+            if (lockedCategory && !jobMatchesBoardCategory(job, lockedCategory)) return false;
+            return true;
+          });
           if (fresh.length) {
             catalogRef.current = [...catalogRef.current, ...fresh];
             setRoleCatalog(catalogRef.current);
@@ -189,10 +200,12 @@ export default function JobsClient({
         }
       } catch {
         // noop
+      } finally {
+        setCatalogSettled(true);
       }
     };
     loadSaved();
-  }, [accessToken, authLoading]);
+  }, [accessToken, authLoading, lockedCategory]);
 
   useEffect(() => {
     if (authLoading || accessToken) return;
@@ -212,6 +225,7 @@ export default function JobsClient({
     const stats = boardStripStats(base);
     setCompanyCount(stats.companies);
     setNewThisWeek(stats.newThisWeek);
+    setCatalogSettled(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [accessToken, authLoading, filterIndex, initialJobs]);
 
@@ -347,7 +361,7 @@ export default function JobsClient({
       } catch {
         // ignore
       }
-      router.push(`/auth?from=${encodeURIComponent("/jobs")}`);
+      router.push(`/auth?from=${encodeURIComponent(boardPath || "/jobs")}`);
       return;
     }
     setSavedJobIds((prev) => {
@@ -382,6 +396,9 @@ export default function JobsClient({
         suggestionJobs={sourceJobs}
         onBoardQuery={onBoardQuery}
         roleCatalog={roleCatalog}
+        lockedCategory={lockedCategory}
+        boardPath={boardPath}
+        catalogSettled={catalogSettled}
       />
     </JobsFacetsSinkProvider>
   );

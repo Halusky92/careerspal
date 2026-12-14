@@ -50,12 +50,12 @@ function Icon({ slug }: { slug: string }) {
 }
 
 const ACCENT: Record<string, string> = {
-  operations: "bg-sky-50 text-sky-700",
-  systems: "bg-emerald-50 text-emerald-700",
-  automation: "bg-amber-50 text-amber-700",
-  revops: "bg-violet-50 text-violet-700",
-  "product-ops": "bg-indigo-50 text-indigo-700",
-  "chief-of-staff": "bg-teal-50 text-teal-700",
+  operations: "bg-teal-50 text-teal-800",
+  systems: "bg-[#efeaf8] text-[#625A90]",
+  automation: "bg-[#fbf8f2] text-[#8a6a2f]",
+  revops: "bg-indigo-50 text-indigo-800",
+  "product-ops": "bg-teal-50 text-teal-800",
+  "chief-of-staff": "bg-[#efeaf8] text-[#2A2344]",
 };
 
 export default function CategoryMark({ slug }: { slug: string }) {
