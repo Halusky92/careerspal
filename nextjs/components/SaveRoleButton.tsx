@@ -38,7 +38,7 @@ export default function SaveRoleButton({
         }}
         className={[
           "cp-hit relative inline-flex items-center justify-center bg-transparent transition-colors",
-          isSaved ? "text-red-700" : "text-slate-400 hover:text-red-700",
+          isSaved ? "text-red-700" : "text-slate-600 hover:text-red-700",
           className,
         ].join(" ")}
       >

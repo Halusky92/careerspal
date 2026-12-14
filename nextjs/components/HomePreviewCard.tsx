@@ -34,8 +34,8 @@ export default function HomePreviewCard({
   const facts = jobCardFacts(job);
   const payClass = compass ? "text-sm" : "text-xs";
   const action = () => (
-    <div className="pointer-events-auto relative z-10 mt-1.5 flex items-center justify-center gap-1.5">
-      {facts.pay ? <span className={`font-semibold text-teal-700 ${payClass}`}>{facts.pay}</span> : null}
+    <div className="pointer-events-auto relative z-10 mt-1.5 flex flex-nowrap items-center justify-center gap-1.5">
+      {facts.pay ? <span className={`whitespace-nowrap font-semibold text-teal-700 ${payClass}`}>{facts.pay}</span> : null}
       <ApplyRoleButton
         jobId={job.id}
         note={false}
@@ -96,13 +96,13 @@ export default function HomePreviewCard({
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <JobCardFacts job={job} compact={!compass} />
-            {action()}
           </div>
         </div>
+        {action()}
       </div>
 
-      <div className={phone ? "hidden" : "hidden items-start gap-2.5 px-2.5 py-2 sm:flex"}>
-        <Link href={href} className="flex min-w-0 flex-1 items-start gap-2.5">
+      <div className={phone ? "hidden" : "hidden px-2.5 py-2 sm:block"}>
+        <Link href={href} className="flex min-w-0 items-start gap-2.5">
           {logo("sm")}
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>

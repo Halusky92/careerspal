@@ -64,8 +64,8 @@ export default function JobRow({
   const title = displayJobTitle(job.title);
   const facts = jobCardFacts(job);
   const action = () => (
-    <div className="mt-1.5 flex items-center justify-center gap-1.5">
-      {facts.pay ? <span className="text-xs font-semibold text-teal-700">{facts.pay}</span> : null}
+    <div className="mt-1.5 flex flex-nowrap items-center justify-center gap-1.5">
+      {facts.pay ? <span className="whitespace-nowrap text-xs font-semibold text-teal-700">{facts.pay}</span> : null}
       <ApplyRoleButton
         jobId={job.id}
         note={false}
@@ -135,12 +135,13 @@ export default function JobRow({
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <JobCardFacts job={job} compact />
-            {action()}
           </div>
         </div>
+        {action()}
       </div>
 
-      <div className={phone ? "hidden" : "hidden items-start gap-2.5 px-2.5 py-2 sm:flex"}>
+      <div className={phone ? "hidden" : "hidden px-2.5 py-2 sm:block"}>
+        <div className="flex items-start gap-2.5">
         <div className="relative h-9 w-9 shrink-0">
           <div className="h-9 w-9 overflow-hidden rounded-md border border-slate-200 bg-white">
             <CompanyLogo
@@ -174,7 +175,6 @@ export default function JobRow({
             {isNew ? <NewListingBadge job={job} size="sm" /> : null}
           </p>
           <JobCardFacts job={job} compact />
-          {action()}
         </div>
         {showMenu ? (
           <div className="relative hidden sm:block">
@@ -229,6 +229,8 @@ export default function JobRow({
             ) : null}
           </div>
         ) : null}
+        </div>
+        {action()}
       </div>
     </div>
     {facts.posted ? <p className="cp-posted mt-1 px-0.5 text-xs text-slate-500">{facts.posted}</p> : null}

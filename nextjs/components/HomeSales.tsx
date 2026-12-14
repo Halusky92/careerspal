@@ -167,17 +167,17 @@ function withLogos(employers: HiringEmployer[]) {
 
 export function WhyLookHere() {
   return (
-    <section className="bg-[#3c3264] pb-16 pt-6" aria-label="Why look here">
+    <section className="bg-[#120e1c] pb-16 pt-6" aria-label="Why look here">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-3">
           {REASONS.map((reason) => (
-            <li key={reason.title} className="rounded-md border border-white/15 bg-[#2A2344] px-5 py-6">
-              <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-white/10 text-[#d5cef0]">
+            <li key={reason.title} className="rounded-md border border-white/20 bg-[#3c3264] px-5 py-6">
+              <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-[#2A2344] text-[#e4def8]">
                 {reason.mark}
               </div>
               <h3 className="text-base font-semibold text-white">{reason.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-white/70">{reason.body}</p>
+              <p className="mt-2 text-sm leading-6 text-white/90">{reason.body}</p>
             </li>
           ))}
         </ul>
@@ -253,7 +253,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
                   </span>
                   <span className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-white/30 bg-[#3c3264] px-2 text-center [transform:rotateY(180deg)] [backface-visibility:hidden]">
                     <span className="text-lg font-semibold leading-none text-white sm:text-2xl">{employer.roles}</span>
-                    <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-white/75 sm:text-xs">{roleWord}</span>
+                    <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-white sm:text-xs">{roleWord}</span>
                   </span>
                 </span>
               </Link>
@@ -292,7 +292,7 @@ export function FactsTable() {
                       </span>
                       <span>
                         <span className="block text-sm font-semibold text-white">{row.title}</span>
-                        <span className="mt-1 block text-sm font-normal leading-5 text-white/70">{row.detail}</span>
+                        <span className="mt-1 block text-sm font-normal leading-5 text-white/90">{row.detail}</span>
                       </span>
                     </span>
                   </th>
@@ -336,7 +336,7 @@ export function HomeFaq() {
         {FAQ.map((item) => (
           <details key={item.q} className="border-t border-white/15 last:border-b">
             <summary className="py-5 text-base font-semibold text-white">{item.q}</summary>
-            <p className="pb-5 pr-8 text-sm leading-6 text-white/75">{item.a}</p>
+            <p className="pb-5 pr-8 text-sm leading-6 text-white/90">{item.a}</p>
           </details>
         ))}
         <div className="pt-10 text-center">
