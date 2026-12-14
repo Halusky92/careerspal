@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const canonicalUrl = `${getCanonicalSiteUrl()}/jobs`;
   const title = "Ops jobs with salary — CareersPal";
   const description =
-    "Browse live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. Salary on every listing.";
+    "Browse live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. A listing shows the pay the employer included.";
   return {
     title,
     description,
@@ -68,7 +68,7 @@ function StaticJobsList({
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-slate-500">Jobs</div>
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
-            {typeof total === "number" && total > 0 ? `${total} roles` : "Roles reviewed daily"}
+            {typeof total === "number" && total > 0 ? `${total} roles` : "Reviewed before publish"}
           </div>
         </div>
 

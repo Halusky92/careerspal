@@ -326,7 +326,7 @@ body:has([data-compass-fit]) {
 .cp-job-stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 
 @media (max-width: 639px) {
@@ -340,7 +340,7 @@ body:has([data-compass-fit]) {
 }
 
 .cp-job-card {
-  border-radius: 6px;
+  border-radius: 14px;
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 

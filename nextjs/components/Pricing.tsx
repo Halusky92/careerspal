@@ -16,11 +16,11 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-col">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">Start pack</p>
+        <div className="flex flex-col rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-800">Start pack</p>
           <h2 className="mt-1 text-base font-semibold text-slate-900">First listing</h2>
-          <p className="mt-2 text-3xl font-semibold text-emerald-800">
-            Free <span className="text-sm font-medium text-emerald-700">/ 1 Standard</span>
+          <p className="mt-2 text-3xl font-semibold text-slate-950">
+            Free <span className="text-sm font-medium text-slate-500">/ 1 Standard</span>
           </p>
           <ul className="mt-3 space-y-1.5 text-sm text-slate-700 flex-1">
             <li>The same Standard listing, free once</li>
@@ -30,13 +30,13 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           <button
             type="button"
             onClick={() => onSelectPlan("Standard", PLAN_PRICES.startPack)}
-            className="mt-4 h-10 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+            className="mt-4 h-11 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700"
           >
             Use Start pack
           </button>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col">
+        <div className="flex flex-col rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] p-5">
           <h2 className="text-base font-semibold text-slate-900">Standard</h2>
           <p className="mt-2 text-3xl font-semibold text-slate-900">
             ${PLAN_PRICES.standard} <span className="text-sm font-medium text-slate-500">/ 30 days</span>
@@ -49,18 +49,18 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           <button
             type="button"
             onClick={() => onSelectPlan("Standard", PLAN_PRICES.standard)}
-            className="mt-4 h-10 rounded-lg border border-slate-200 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+            className="mt-4 h-11 rounded-xl border border-[#c8c2dc] text-sm font-semibold text-slate-800 hover:bg-white"
           >
             Select Standard
           </button>
         </div>
 
-        <div className="rounded-xl border border-indigo-600 bg-indigo-600 p-4 flex flex-col text-white sm:col-span-2 lg:col-span-1">
+        <div className="flex flex-col rounded-2xl bg-[#2A2344] p-5 text-white sm:col-span-2 lg:col-span-1">
           <h2 className="text-base font-semibold">Featured Pro</h2>
           <p className="mt-2 text-3xl font-semibold">
-            ${PLAN_PRICES.pro} <span className="text-sm font-medium text-indigo-100">/ 30 days</span>
+            ${PLAN_PRICES.pro} <span className="text-sm font-medium text-white/70">/ 30 days</span>
           </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-indigo-50 flex-1">
+          <ul className="mt-3 flex-1 space-y-1.5 text-sm text-white/85">
             <li>Everything on Standard</li>
             <li>Featured zone above the list for 30 days</li>
             <li>Pro label on the listing</li>
@@ -68,7 +68,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           <button
             type="button"
             onClick={() => onSelectPlan("Featured Pro", PLAN_PRICES.pro)}
-            className="mt-4 h-10 rounded-lg bg-white text-indigo-700 text-sm font-semibold hover:bg-indigo-50"
+            className="mt-4 h-11 rounded-xl bg-white text-sm font-semibold text-[#2A2344] hover:bg-[#fffdf8]"
           >
             Select Pro
           </button>

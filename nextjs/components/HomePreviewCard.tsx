@@ -120,6 +120,7 @@ export default function HomePreviewCard({
               {salary && place ? <span className="text-slate-300"> · </span> : null}
               {place ? <span className="text-slate-600">{place}</span> : null}
             </p>
+            {timeAgo ? <p className="mt-0.5 truncate text-xs text-slate-500">{timeAgo}</p> : null}
           </div>
           <button
             type="button"

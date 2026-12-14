@@ -211,7 +211,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
   assert.match(hero, /Find my next role/);
-  assert.match(hero, /Browse all jobs/);
+  assert.equal(hero.includes("Browse all jobs"), false);
   assert.match(hero, /Compass/);
   assert.equal(hero.includes("Post a job"), false);
   assert.match(nav, /Post a job/);
@@ -219,7 +219,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const sales = fs.readFileSync(new URL("../components/HomeSales.tsx", import.meta.url), "utf8");
   assert.match(sales, /Companies hiring on the board/);
   assert.match(sales, /72-hour window/);
-  assert.match(home, /Operations roles, with pay on the listing/);
+  assert.match(home, /Browse all jobs/);
   assert.equal(home.includes("How we find roles"), false);
   assert.equal(home.includes("We read company boards"), false);
   assert.equal(home.includes("New roles are checked"), false);
@@ -230,12 +230,13 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(/100% remote/i.test(sales), false);
   const order = [
     'layout="phone"',
-    "LogoRow employers",
-    "Operations roles, with pay on the listing",
-    'appearance="quiet"',
+    "Browse all jobs",
+    "<HowYouFind />",
     "<FactsTable />",
     "<FindRoleAgain />",
+    "LogoRow employers",
     "<HomeFaq />",
+    "{directory}",
   ];
   let at = -1;
   for (const token of order) {
@@ -247,8 +248,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(home.includes("order-2"), false);
   assert.equal(home.includes("PremiumFogCards"), false);
   assert.equal(home.includes("PlanComparison"), false);
-  assert.match(home, /appearance="quiet"/);
-  assert.match(home, /homeSeeAllLabel\(true, liveTotal\)/);
+  assert.match(sales, /Why look here/);
+  assert.match(sales, /How you find a role first/);
+  assert.equal(home.includes('appearance="quiet"'), false);
   assert.match(home, /HOME_STACK_COUNT/);
 
   const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const ITEMS = [
   {
     q: "What is on the board?",
-    a: "Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. Remote and hybrid. Each listing shows a salary range.",
+    a: "Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. Remote, hybrid, and onsite appear when the listing says so. A listing shows the pay the employer included.",
   },
   {
     q: "Do I need an account to read jobs?",
@@ -37,15 +37,15 @@ const ITEMS = [
 
 export default function FaqPage() {
   return (
-    <div className="bg-white">
+    <div className="bg-[#f3efe6]">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">FAQ</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-950">FAQ</h1>
         <p className="mt-2 text-sm text-slate-600">How the board works today.</p>
-        <dl className="mt-8 space-y-6">
+        <dl className="mt-8 space-y-3">
           {ITEMS.map((item) => (
-            <div key={item.q}>
+            <div key={item.q} className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-4">
               <dt className="text-sm font-semibold text-slate-900">{item.q}</dt>
-              <dd className="mt-1 text-sm leading-6 text-slate-700">{item.a}</dd>
+              <dd className="mt-1 text-sm leading-6 text-slate-600">{item.a}</dd>
             </div>
           ))}
         </dl>
