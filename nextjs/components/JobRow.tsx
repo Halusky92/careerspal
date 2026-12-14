@@ -104,10 +104,10 @@ export default function JobRow({
       }}
       aria-current={selected ? "true" : undefined}
     >
-      <div className={phone ? "px-4 py-4" : "px-3 py-2.5 sm:hidden"}>
-        <div className="flex items-start gap-2.5">
-          <div className="relative h-10 w-10 shrink-0">
-            <div className="h-10 w-10 overflow-hidden rounded-md border border-slate-200 bg-white">
+      <div className={phone ? "px-2.5 py-2" : "px-2.5 py-2 sm:hidden"}>
+        <div className="flex items-start gap-2">
+          <div className="relative h-9 w-9 shrink-0">
+            <div className="h-9 w-9 overflow-hidden rounded-md border border-slate-200 bg-white">
               <CompanyLogo
                 name={job.company}
                 logoUrl={job.logo}
@@ -120,19 +120,19 @@ export default function JobRow({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2">
-              <h3 className="min-w-0 flex-1 text-[15px] font-semibold leading-5 text-slate-900">{title}</h3>
+              <h3 className="min-w-0 flex-1 text-sm font-semibold leading-5 text-slate-900">{title}</h3>
               <ApplyRoleButton
                 jobId={job.id}
                 note={false}
-                className="h-8 shrink-0 rounded-md bg-teal-600 px-3 text-sm font-semibold text-white hover:bg-teal-700"
+                className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
               >
                 Apply
               </ApplyRoleButton>
               {showSave && onToggleSave ? (
-                <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-8 w-8" iconClassName="h-4 w-4" />
+                <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
               ) : null}
             </div>
-            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-slate-700" title={job.company}>
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700" title={job.company}>
               <span>{job.company}</span>
               {job.companyVerified ? (
                 <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
@@ -141,7 +141,7 @@ export default function JobRow({
               ) : null}
               {mark}
             </p>
-            <JobCardFacts job={job} />
+            <JobCardFacts job={job} compact />
           </div>
         </div>
       </div>

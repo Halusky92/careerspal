@@ -39,11 +39,13 @@ test("pay stays on its own line so a long place cannot hide it", () => {
   assert.equal(source.includes("truncate"), false);
 });
 
-test("the homepage and the jobs board use the same fact line", () => {
+test("the homepage and the jobs board use the same compact facts", () => {
   const home = readFileSync(new URL("./HomePreviewCard.tsx", import.meta.url), "utf8");
   const row = readFileSync(new URL("./JobRow.tsx", import.meta.url), "utf8");
-  assert.match(home, /<JobCardFacts job=\{job\} \/>/);
-  assert.match(home, /<JobCardFacts job=\{job\} compact \/>/);
-  assert.match(row, /<JobCardFacts job=\{job\} \/>/);
+  assert.match(home, /<JobCardFacts job=\{job\} compact=\{!compass\} \/>/);
   assert.match(row, /<JobCardFacts job=\{job\} compact \/>/);
+  assert.match(home, /note=\{false\}/);
+  assert.match(row, /note=\{false\}/);
+  assert.match(home, /px-2\.5 py-2/);
+  assert.match(row, /px-2\.5 py-2/);
 });

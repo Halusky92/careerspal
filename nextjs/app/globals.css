@@ -448,21 +448,11 @@ body:has([data-compass-fit]) nav {
 .cp-job-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-@media (max-width: 639px) {
-  .cp-job-stack {
-    gap: 8px;
-  }
-
-  .cp-job-card {
-    border-radius: 16px;
-  }
+  gap: 8px;
 }
 
 .cp-job-card {
-  border-radius: 18px;
+  border-radius: 12px;
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
