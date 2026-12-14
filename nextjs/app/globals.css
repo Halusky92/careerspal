@@ -103,8 +103,16 @@ textarea::placeholder {
     0 0 0 1px #5c5668;
 }
 
+a.bg-teal-600:hover,
+button.bg-teal-600:hover,
+.cp-glow:hover {
+  box-shadow:
+    0 0 0 1px rgba(94, 234, 212, 0.55),
+    0 0 20px rgba(13, 148, 136, 0.7);
+}
+
 #home-board .cp-home-search {
-  background-color: #1c1733;
+  background-color: #3c3264;
   color: #fff;
   border-color: #2dd4bf;
   box-shadow:
@@ -124,7 +132,7 @@ textarea::placeholder {
 }
 
 #home-board .cp-job-card {
-  background-color: #1c1733;
+  background-color: #3c3264;
   border-color: rgba(255, 255, 255, 0.16);
 }
 
