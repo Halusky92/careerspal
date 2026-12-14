@@ -96,7 +96,7 @@ const CheckoutPage = () => {
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-24 text-center">
-        <div className="inline-flex items-center gap-3 text-slate-500 font-bold">
+        <div className="inline-flex items-center gap-3 font-bold text-white/70">
           <span className="h-3 w-3 rounded-full bg-indigo-500 animate-pulse"></span>
           Preparing checkout...
         </div>
@@ -109,12 +109,12 @@ const CheckoutPage = () => {
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-indigo-600"
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/70 hover:text-white"
         >
           <span>← Back</span>
         </button>
-        <h1 className="text-3xl font-black text-slate-900 mt-6">No listing selected</h1>
-        <p className="text-slate-500 font-medium mt-3">
+        <h1 className="mt-6 text-3xl font-black text-white">No listing selected</h1>
+        <p className="mt-3 font-medium text-white/70">
           Pick a plan and submit a role before checking out.
         </p>
         <button
@@ -132,7 +132,7 @@ const CheckoutPage = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-indigo-600"
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/70 hover:text-white"
         >
           <span>← Back</span>
         </button>

@@ -131,42 +131,53 @@ button.bg-teal-600:hover,
   color: rgba(255, 255, 255, 0.82);
 }
 
-#home-board .cp-job-card {
+#home-board .cp-job-card,
+.cp-dark-board .cp-job-card {
   background-color: #1b1730;
   border-color: rgba(255, 255, 255, 0.2);
 }
 
 #home-board .cp-job-card h3,
-#home-board .cp-job-card .text-slate-900 {
+#home-board .cp-job-card .text-slate-900,
+.cp-dark-board .cp-job-card h3,
+.cp-dark-board .cp-job-card .text-slate-900 {
   color: #fff;
 }
 
-#home-board .cp-job-card .bg-\[\#f3e4bc\] {
+#home-board .cp-job-card .bg-\[\#f3e4bc\],
+.cp-dark-board .cp-job-card .bg-\[\#f3e4bc\] {
   color: #0f172a;
 }
 
-#home-board .cp-job-card .text-slate-700 {
+#home-board .cp-job-card .text-slate-700,
+.cp-dark-board .cp-job-card .text-slate-700 {
   color: rgba(255, 255, 255, 0.88);
 }
 
-#home-board .cp-job-card .text-slate-600 {
+#home-board .cp-job-card .text-slate-600,
+.cp-dark-board .cp-job-card .text-slate-600 {
   color: rgba(255, 255, 255, 0.92);
 }
 
 #home-board .cp-job-card .text-slate-500,
-#home-board .cp-job-card .text-slate-400 {
+#home-board .cp-job-card .text-slate-400,
+.cp-dark-board .cp-job-card .text-slate-500,
+.cp-dark-board .cp-job-card .text-slate-400 {
   color: rgba(255, 255, 255, 0.8);
 }
 
-#home-board .cp-job-card .font-semibold.text-teal-700 {
+#home-board .cp-job-card .font-semibold.text-teal-700,
+.cp-dark-board .cp-job-card .font-semibold.text-teal-700 {
   color: #5eead4;
 }
 
-#home-board .cp-posted {
+#home-board .cp-posted,
+.cp-dark-board .cp-posted {
   color: rgba(255, 255, 255, 0.8);
 }
 
-#home-board .cp-job-card:hover {
+#home-board .cp-job-card:hover,
+.cp-dark-board .cp-job-card:hover {
   border-color: #5eead4;
   box-shadow:
     0 0 0 1px rgba(94, 234, 212, 0.55),

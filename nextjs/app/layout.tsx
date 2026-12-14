@@ -84,7 +84,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#f4f6f8] text-slate-900`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#2A2344] text-slate-100`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

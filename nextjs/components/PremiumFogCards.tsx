@@ -17,14 +17,14 @@ function FogRow({ titleWidth, companyWidth }: { titleWidth: string; companyWidth
   );
 }
 
-const GENERIC_HEADLINE = "New roles from the first 72 hours are open to Premium";
+const GENERIC_HEADLINE = "Premium sends an email after each search";
 
 /** A category count is written only when more than three hidden roles are in that category. */
 export function premiumFogHeadline(hidden: number | null | undefined, categoryLabel: string | null | undefined): string {
   const count = typeof hidden === "number" && Number.isFinite(hidden) ? Math.floor(hidden) : 0;
   const label = (categoryLabel || "").trim();
   if (!label || count <= 3) return GENERIC_HEADLINE;
-  return `${count.toLocaleString("en-US")} roles in ${label} are on Premium for the first 72 hours`;
+  return `${count.toLocaleString("en-US")} roles in ${label} are on the public board`;
 }
 
 /** Two fogged role cards. The middle line is the real Premium offer and opens /upgrade. */

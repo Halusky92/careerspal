@@ -54,8 +54,8 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
   if (!jobData) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center">
-        <h2 className="text-2xl font-bold text-slate-900 mb-4">Missing job details</h2>
-        <p className="text-slate-500 font-medium mb-8">Please return and complete the job submission first.</p>
+        <h2 className="mb-4 text-2xl font-bold text-white">Missing job details</h2>
+        <p className="mb-8 font-medium text-white/70">Please return and complete the job submission first.</p>
         <button onClick={onCancel} className="bg-slate-900 text-white px-8 py-4 rounded-2xl font-semibold">
           Back to Form
         </button>
@@ -305,9 +305,9 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center animate-in zoom-in-95 duration-500">
         <div className="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-10 text-4xl shadow-xl">✓</div>
-        <h1 className="text-5xl font-bold text-slate-900 mb-6 tracking-tight">Payment Successful!</h1>
-        <p className="text-lg text-slate-500 mb-2 font-medium">The role &quot;{jobData?.title}&quot; has been successfully activated.</p>
-        <p className="text-sm text-slate-600 font-medium mb-12">Confirmation sent to your email. Your listing is now active on the board.</p>
+        <h1 className="mb-6 text-5xl font-bold tracking-tight text-white">Payment Successful!</h1>
+        <p className="mb-2 text-lg font-medium text-white/80">The role &quot;{jobData?.title}&quot; has been successfully activated.</p>
+        <p className="mb-12 text-sm font-medium text-white/70">Confirmation sent to your email. Your listing is now active on the board.</p>
         <button onClick={onSuccess} className="bg-indigo-600 text-white px-10 py-5 rounded-3xl font-semibold text-xl shadow-xl hover:scale-105 transition-all">Go to Dashboard</button>
       </div>
     );
@@ -317,8 +317,8 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
     return (
       <div className="max-w-2xl mx-auto px-4 py-24 text-center flex flex-col items-center animate-in fade-in">
         <div className="w-20 h-20 border-4 border-indigo-50 border-t-indigo-600 rounded-full animate-spin mb-10"></div>
-        <h2 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Processing Payment...</h2>
-        <p className="text-slate-600 font-medium uppercase tracking-wide text-xs">Creating checkout session...</p>
+        <h2 className="mb-4 text-3xl font-bold tracking-tight text-white">Processing Payment...</h2>
+        <p className="text-xs font-medium uppercase tracking-wide text-white/70">Creating checkout session...</p>
       </div>
     );
   }

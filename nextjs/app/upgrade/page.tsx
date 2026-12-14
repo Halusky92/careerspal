@@ -30,28 +30,28 @@ export default function UpgradePage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
       <div className="text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">CareersPal Premium</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5eead4]">CareersPal Premium</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">
           Your next opportunity. Before everyone else on CareersPal.
         </h1>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/80">
           Every live role is on the board. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.
         </p>
         <PremiumPlanChoices from="upgrade" layout="cards" checkoutOpen={checkoutOpen} className="mx-auto mt-6 max-w-lg text-left" />
-        <p className="mt-3 text-xs text-slate-500">Payment via Stripe · Cancel anytime</p>
+        <p className="mt-3 text-xs text-white/60">Payment via Stripe · Cancel anytime</p>
         <UpgradeManageLink />
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {BENEFITS.map((item) => (
-          <div key={item.title} className="rounded-xl border border-slate-200 px-3 py-3 text-center">
+          <div key={item.title} className="rounded-xl border border-[#e4dff2] bg-white px-3 py-3 text-center text-slate-900">
             <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">{item.text}</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">{item.text}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-10">
+      <div className="mt-10 rounded-2xl border border-[#e4dff2] bg-white p-4 text-slate-900">
         <h2 className="text-sm font-semibold text-slate-900">Choose your advantage</h2>
         <table className="mt-3 w-full text-sm">
           <thead>
@@ -81,7 +81,7 @@ export default function UpgradePage() {
         <PremiumPlanChoices from="upgrade_table" layout="cards" checkoutOpen={checkoutOpen} className="mt-5" />
       </div>
 
-      <p className="mt-8 text-center text-xs leading-5 text-slate-500">
+      <p className="mt-8 text-center text-xs leading-5 text-white/60">
         Monthly Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} and renews each month. Yearly Premium is {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} and renews each year. Either plan renews automatically until you cancel. Canceling keeps Premium until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends Premium immediately.
       </p>
     </div>

@@ -27,10 +27,10 @@ function medianShare(bucket: SalaryBucket) {
 
 export default function SalaryInsights({ buckets }: { buckets: SalaryBucket[] }) {
   return (
-    <div className="bg-[#F8F9FD]">
+    <div className="bg-[#2A2344]">
       <div className="mx-auto max-w-xl px-4 py-6">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Pay on the board</h1>
-        <p className="mt-1.5 text-sm leading-6 text-slate-600">
+        <h1 className="text-xl font-semibold tracking-tight text-white">Pay on the board</h1>
+        <p className="mt-1.5 text-sm leading-6 text-white/80">
           The bar is the lowest to highest listing midpoint. The mark is the median. USD roles only. Not a market-wide salary survey.
         </p>
 

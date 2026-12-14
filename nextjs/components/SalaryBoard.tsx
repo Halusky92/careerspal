@@ -123,7 +123,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
     `h-8 rounded-full border px-3 text-xs font-medium ${on ? "border-teal-700 bg-teal-600 text-white" : "border-[#c8c2dc] bg-white text-slate-700 hover:border-teal-300"}`;
 
   return (
-    <div className="bg-[#f4f6f8]">
+    <div className="bg-[#2A2344]">
       <section className="bg-[#2A2344] px-4 pb-24 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">Salary data</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Pay on the board by role</h1>
@@ -164,13 +164,13 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
                 </button>
               ))}
             </div>
-            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/70">
               <span className="inline-flex items-center gap-2">
                 <span className="inline-block h-1.5 w-8 rounded-full bg-teal-600" />
                 Middle half when a role has at least 4 listings. Otherwise the bar is the observed midpoints.
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="inline-block h-3.5 w-0.5 bg-slate-900" />
+                <span className="inline-block h-3.5 w-0.5 bg-white" />
                 Median, US dollars a year
               </span>
             </p>

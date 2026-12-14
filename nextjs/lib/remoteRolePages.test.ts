@@ -100,7 +100,7 @@ test("a page lists remote roles in that family and leaves the others out", () =>
   assert.deepEqual(jobsOnRemoteRolePage(jobs, productOps, now).map((job) => job.id), ["product"]);
 });
 
-test("the first 24 hours stay off the public page, and an employer post does not", () => {
+test("a fresh sourced role stays on the public page with an employer post", () => {
   const recent = new Date(now - 60 * 60 * 1000).toISOString();
   const jobs = [
     role({ id: "public", title: "Revenue Operations Manager", publishedAt: "2026-11-01T12:00:00.000Z" }),
@@ -115,7 +115,7 @@ test("the first 24 hours stay off the public page, and an employer post does not
   ];
   assert.deepEqual(
     jobsOnRemoteRolePage(jobs, revops, now).map((job) => job.id).sort(),
-    ["employer", "public"],
+    ["early", "employer", "public"],
   );
 });
 

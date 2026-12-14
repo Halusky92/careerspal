@@ -85,8 +85,8 @@ const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ onBrowse, user,
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
         <div>
-          <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight mb-2">My Career Hub.</h1>
-          <p className="text-slate-500 font-medium">
+          <h1 className="mb-2 text-4xl font-black tracking-tight text-white md:text-5xl">My Career Hub.</h1>
+          <p className="font-medium text-white/70">
             Welcome back{user?.email ? `, ${user.email.split('@')[0]}` : ''}.
           </p>
         </div>

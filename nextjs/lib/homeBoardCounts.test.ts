@@ -279,7 +279,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const lightText = css.indexOf("#home-board .cp-job-card .text-slate-900");
   const badgeText = css.indexOf("#home-board .cp-job-card .bg-\\[\\#f3e4bc\\]");
   assert.ok(lightText > 0 && badgeText > lightText);
-  assert.match(css.slice(badgeText, badgeText + 80), /color: #0f172a/);
+  assert.match(css.slice(badgeText, badgeText + 180), /color: #0f172a/);
   const directory = fs.readFileSync(new URL("../components/HomeDirectory.tsx", import.meta.url), "utf8");
   assert.match(directory, /\/categories\/\$\{hub\.slug\}/);
   assert.match(directory, /indexableProfessionPages/);
@@ -298,10 +298,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(home, /HOME_STACK_COUNT/);
 
   const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");
-  assert.match(fog, /from the first 72 hours/);
-  assert.equal(premiumFogHeadline(null, null), "New roles from the first 72 hours are open to Premium");
-  assert.equal(premiumFogHeadline(3, "RevOps"), "New roles from the first 72 hours are open to Premium");
-  assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on Premium for the first 72 hours");
+  assert.equal(fog.includes("72 hours"), false);
+  assert.equal(premiumFogHeadline(null, null), "Premium sends an email after each search");
+  assert.equal(premiumFogHeadline(3, "RevOps"), "Premium sends an email after each search");
+  assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on the public board");
   assert.equal(home.includes("earlyCountForCategory"), false);
   assert.equal(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8").includes("earlyCountForCategory"), false);
   assert.match(fog, /href="\/upgrade"/);

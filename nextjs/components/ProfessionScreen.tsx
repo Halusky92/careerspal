@@ -56,7 +56,7 @@ function SalaryLine({ jobs }: { jobs: Job[] }) {
   if (!stat) return null;
   const span = stat.low === stat.high ? "" : ` The stored yearly ranges span ${money(stat.low)} to ${money(stat.high)}.`;
   return (
-    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600" data-profession-salary={stat.count}>
+    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80" data-profession-salary={stat.count}>
       Median midpoint from {stat.count} of these listings with a USD yearly range: {money(stat.median)} a year.{span} USD only. Not a market-wide survey.
     </p>
   );
@@ -94,7 +94,7 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
       : {};
 
   return (
-    <div className="bg-[#F8F9FD] pb-8">
+    <div className="bg-[#2A2344] pb-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -110,16 +110,16 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
         }}
       />
       <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
-        <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900">
+        <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-white/75 hover:text-white">
           <span aria-hidden="true">←</span> Categories
         </Link>
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{heading}</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Public remote {page.label} roles on CareersPal. A role in its first 72 hours stays on Premium and is not listed here.
+            <h1 className="text-3xl font-semibold tracking-tight text-white">{heading}</h1>
+            <p className="mt-2 text-sm leading-6 text-white/80">
+              Public remote {page.label} roles on CareersPal.
             </p>
-            <p className="mt-2 text-sm font-medium text-slate-800" data-profession-count={entry.count}>
+            <p className="mt-2 text-sm font-medium text-white" data-profession-count={entry.count}>
               {countLabel}
             </p>
             <SalaryLine jobs={entry.jobs} />
@@ -132,7 +132,7 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
           </Link>
         </div>
 
-        <div className="mt-4 space-y-2 lg:space-y-3">
+        <div className="cp-dark-board cp-job-stack mt-4">
           {entry.jobs.map((job) => (
             <RoleCard key={job.id} job={job} />
           ))}

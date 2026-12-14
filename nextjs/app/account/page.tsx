@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import PublicRoleCard from "../../components/PublicRoleCard";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
@@ -372,7 +373,7 @@ const AccountPageInner = () => {
         subData.pendingConfirm
           ? "Check your email. Click the confirm link before we send roles."
           : seesPremium(user)
-            ? "Alert saved. It goes out after each search, including roles from the first 72 hours."
+            ? "Alert saved. It goes out after each search."
             : "Alert saved. Once a week, on Tuesday, after a role is on the public board.",
       );
     } finally {
@@ -494,7 +495,7 @@ const AccountPageInner = () => {
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                   : user?.subscriptionStatus
                     ? `Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}. It renews at ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} each month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} each year, whichever price is on that subscription, until you cancel. Canceling keeps Premium until the end of the paid period.`
-                    : `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and renews until you cancel. The email goes out after each search, uses the same category, salary floor, and stored tools, and includes roles from the first 72 hours. Canceling keeps it until the end of the paid period.`}
+                    : `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and renews until you cancel. The email goes out after each search and uses the same category, salary floor, and stored tools. Canceling keeps it until the end of the paid period.`}
               </p>
               <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Premium includes</p>
               <ul className="mt-2 space-y-2 text-sm text-slate-700">
@@ -541,7 +542,7 @@ const AccountPageInner = () => {
                   <BenefitMark />
                   <span>
                     {seesPremium(user)
-                      ? "An email after each search, including the first 72 hours."
+                      ? "An email after each search."
                       : "Once a week, on Tuesday, after a role is public."}
                   </span>
                 </li>
@@ -822,26 +823,22 @@ const AccountPageInner = () => {
                   </div>
                 ) : (
                   savedJobRows.map(({ jobId, job }) => (
-                    <div key={jobId} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
-                      <div className="min-w-0">
-                        <Link
-                          href={job ? `/jobs/${createJobSlug(job)}` : "/jobs"}
-                          className="block truncate text-sm font-medium text-slate-900 hover:text-teal-800"
-                        >
-                          {job?.title || jobId}
-                        </Link>
-                        <p className="truncate text-xs text-slate-500">
-                          {[job?.company, job?.location, job ? formatJobSalary(job) : ""].filter(Boolean).join(" · ")}
-                        </p>
+                    job ? (
+                      <div key={jobId} className="cp-dark-board">
+                        <PublicRoleCard job={job} />
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSaved(jobId)}
-                        className="shrink-0 text-xs text-slate-500 hover:text-red-600"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    ) : (
+                      <div key={jobId} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
+                        <p className="truncate text-sm font-medium text-slate-900">{jobId}</p>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSaved(jobId)}
+                          className="shrink-0 text-xs text-slate-500 hover:text-red-600"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )
                   ))
                 )}
               </section>

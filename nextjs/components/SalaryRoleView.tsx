@@ -1,7 +1,26 @@
 import Link from "next/link";
 import SalaryFigure from "./SalaryFigure";
-import { formatSalaryDisplay } from "../lib/formatSalary";
-import type { SalaryRolePage } from "../lib/salaryBoardSummary";
+import PublicRoleCard from "./PublicRoleCard";
+import type { Job } from "../types";
+import type { SalaryOpenJob, SalaryRolePage } from "../lib/salaryBoardSummary";
+
+function listedJob(row: SalaryOpenJob): Job {
+  return {
+    id: row.id,
+    title: row.title,
+    company: row.company,
+    logo: "",
+    location: "",
+    type: "Unknown",
+    salary: row.salaryText,
+    postedAt: "",
+    category: "",
+    description: "",
+    tags: [],
+    remotePolicy: "",
+    applyUrl: "",
+  };
+}
 
 function money(amount: number) {
   return `$${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(amount))}`;
@@ -77,7 +96,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
   const binMax = Math.max(1, ...role.bins.map((bin) => bin.count));
 
   return (
-    <div className="bg-[#f4f6f8]">
+    <div className="bg-[#2A2344] text-white">
       <section className="bg-[#2A2344] px-4 pb-28 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">{role.categoryLabel}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{role.label} pay</h1>
@@ -128,8 +147,8 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
 
         {role.bins.length > 0 ? (
           <section className="mt-8">
-            <h2 className="text-lg font-semibold text-slate-900">How pay is spread</h2>
-            <p className="mt-1 text-sm text-slate-600">Share of these listings in each step of yearly midpoint.</p>
+            <h2 className="text-lg font-semibold text-white">How pay is spread</h2>
+            <p className="mt-1 text-sm text-white/75">Share of these listings in each step of yearly midpoint.</p>
             <div className="mt-4 rounded-lg border border-[#c8c2dc] bg-white px-4 py-4">
               <div className="flex h-36 items-end gap-1">
                 {role.bins.map((bin) => {
@@ -162,8 +181,8 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
 
         {role.experience.length > 0 ? (
           <section className="mt-8">
-            <h2 className="text-lg font-semibold text-slate-900">By experience level</h2>
-            <p className="mt-1 text-sm text-slate-600">Bar: the same range as the role list. Mark: the median.</p>
+            <h2 className="text-lg font-semibold text-white">By experience level</h2>
+            <p className="mt-1 text-sm text-white/75">Bar: the same range as the role list. Mark: the median.</p>
             <ul className="mt-3 overflow-hidden rounded-lg border border-[#c8c2dc] bg-white">
               {role.experience.map((row) => (
                 <RangeRow
@@ -182,33 +201,27 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
 
         {role.jobs.length > 0 ? (
           <section className="mt-8">
-            <h2 className="text-lg font-semibold text-slate-900">Open listings with pay</h2>
-            <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-lg border border-[#c8c2dc] bg-white">
+            <h2 className="text-lg font-semibold text-white">Open listings with pay</h2>
+            <div className="cp-dark-board cp-job-stack mt-3">
               {role.jobs.map((job) => (
-                <li key={job.id}>
-                  <Link href={job.href} className="block px-4 py-3 hover:bg-teal-50/60">
-                    <span className="block text-sm font-medium text-slate-900">{job.title}</span>
-                    <span className="mt-0.5 block text-xs text-slate-500">{job.company || "Company"}</span>
-                    {job.salaryText ? <span className="mt-1 block text-sm text-slate-700">{formatSalaryDisplay(job.salaryText)}</span> : null}
-                  </Link>
-                </li>
+                <PublicRoleCard key={job.id} job={listedJob(job)} />
               ))}
-            </ul>
+            </div>
           </section>
         ) : null}
 
-        <section className="mt-8 max-w-2xl text-sm leading-6 text-slate-600">
-          <h2 className="text-lg font-semibold text-slate-900">About these numbers</h2>
-          <h3 className="mt-4 font-semibold text-slate-800">Source</h3>
+        <section className="mt-8 max-w-2xl text-sm leading-6 text-white/80">
+          <h2 className="text-lg font-semibold text-white">About these numbers</h2>
+          <h3 className="mt-4 font-semibold text-white">Source</h3>
           <p>Pay ranges employers published on listings on CareersPal. This is posted pay, not what people report earning.</p>
-          <h3 className="mt-4 font-semibold text-slate-800">Method</h3>
+          <h3 className="mt-4 font-semibold text-white">Method</h3>
           <p>
             Each listing counts once, at the midpoint of its published range, in US dollars a year. A role page needs at least three of those
             listings. The middle half is the 25th to 75th percentile of the midpoints, and only when there are at least four. With fewer, the bar
             is the lowest and highest midpoint.
           </p>
           <p className="mt-4">
-            <Link href="/salary-insights" className="font-medium text-teal-800 hover:underline">
+            <Link href="/salary-insights" className="font-medium text-[#5eead4] hover:text-white">
               All roles
             </Link>
           </p>

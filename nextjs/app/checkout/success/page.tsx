@@ -122,7 +122,7 @@ export default function CheckoutSuccessPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-lg mx-auto px-4 py-16 text-sm text-slate-500">Confirming payment…</div>
+        <div className="mx-auto max-w-lg px-4 py-16 text-sm text-white/70">Confirming payment…</div>
       }
     >
       <CheckoutSuccessInner />

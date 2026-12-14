@@ -33,7 +33,6 @@ export default async function CategoriesPage() {
   const jobs = await getBoardCatalog().catch(() => []);
   const counts = categoryAvailability(jobs, "guest");
   const open = counts.open;
-  const early = counts.early;
   const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
   const remotePages = indexableRemoteRolePages(jobs);
   const professions = indexableProfessionPages(jobs);
@@ -41,7 +40,7 @@ export default async function CategoriesPage() {
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
 
   return (
-    <div className="bg-[#f4f6f8] pb-10">
+    <div className="bg-[#2A2344] pb-10">
       <section className="bg-[#2A2344] text-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-200">CareersPal</p>
@@ -49,7 +48,7 @@ export default async function CategoriesPage() {
             <div className="max-w-2xl">
               <h1 className="text-3xl font-semibold tracking-tight">Categories</h1>
               <p className="mt-2 text-sm leading-6 text-indigo-100/80">
-                The number is how many roles you can open. The first 72 hours are on Premium.
+                The number is how many roles are on the board.
               </p>
             </div>
             <Link
@@ -62,7 +61,7 @@ export default async function CategoriesPage() {
           <div className="mt-6 max-w-xl rounded-xl bg-white/10 p-4 ring-1 ring-white/15">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e4c56a]">Premium</p>
             <p className="mt-2 text-sm leading-6 text-indigo-100/90">
-              New roles for the first 72 hours. Premium is {monthly} a month. Cancel any time.
+              Premium sends an email after each search. Premium is {monthly} a month. Cancel any time.
             </p>
             <PremiumPlanChoices
               from="categories"
@@ -79,28 +78,24 @@ export default async function CategoriesPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORY_HUBS.map((hub) => {
             const count = open[hub.slug] || 0;
-            const earlyCount = early[hub.slug] || 0;
             const share = Math.max(8, Math.round((count / maxOpen) * 100));
             return (
               <Link
                 key={hub.slug}
                 href={`/categories/${hub.slug}`}
-                className="group rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] p-4 shadow-[0_8px_20px_rgba(42,35,68,0.05)] transition-colors hover:border-teal-600"
+                className="group rounded-2xl border border-white/20 bg-[#1b1730] p-4 transition-colors hover:border-teal-300"
               >
                 <div className="flex items-center gap-3">
                   <CategoryMark slug={hub.slug} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-base font-semibold text-[#2A2344]">{hub.label}</div>
-                    {earlyCount > 0 ? (
-                      <p className="mt-0.5 text-xs text-slate-500">{earlyCount} in the first 72 hours</p>
-                    ) : null}
+                    <div className="text-base font-semibold text-white">{hub.label}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-2xl font-semibold tabular-nums leading-none text-teal-800">{count}</div>
-                    <div className="mt-1 text-xs text-slate-500">{count === 1 ? "role" : "roles"}</div>
+                    <div className="text-2xl font-semibold tabular-nums leading-none text-[#5eead4]">{count}</div>
+                    <div className="mt-1 text-xs text-white/70">{count === 1 ? "role" : "roles"}</div>
                   </div>
                 </div>
-                <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#efeaf8]">
+                <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/15">
                   <div className="h-full rounded-full bg-teal-600" style={{ width: `${share}%` }} />
                 </div>
               </Link>
@@ -109,9 +104,9 @@ export default async function CategoriesPage() {
         </div>
 
         {remotePages.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-4">
-            <h2 className="text-sm font-semibold text-[#2A2344]">Remote roles</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-600">
+          <div className="mt-4 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-4">
+            <h2 className="text-sm font-semibold text-white">Remote roles</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-white/80">
               Remote listings from the jobs board. A page is linked here when at least three matching roles are public.
             </p>
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -119,10 +114,10 @@ export default async function CategoriesPage() {
                 <li key={entry.page.path}>
                   <Link
                     href={entry.page.path}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#d4cfe2] bg-white px-3 py-3 hover:border-teal-600"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#2A2344] px-3 py-3 hover:border-teal-300"
                   >
-                    <span className="text-sm font-semibold text-[#2A2344]">{entry.page.h1}</span>
-                    <span className="text-sm tabular-nums text-teal-800">{entry.count}</span>
+                    <span className="text-sm font-semibold text-white">{entry.page.h1}</span>
+                    <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
                   </Link>
                 </li>
               ))}
@@ -131,9 +126,9 @@ export default async function CategoriesPage() {
         ) : null}
 
         {professions.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-4">
-            <h2 className="text-sm font-semibold text-[#2A2344]">Professions</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-600">
+          <div className="mt-4 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-4">
+            <h2 className="text-sm font-semibold text-white">Professions</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-white/80">
               Remote listings for one profession. A page is linked here when at least five matching roles are public.
             </p>
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -141,10 +136,10 @@ export default async function CategoriesPage() {
                 <li key={entry.page.path}>
                   <Link
                     href={entry.page.path}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#d4cfe2] bg-white px-3 py-3 hover:border-teal-600"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#2A2344] px-3 py-3 hover:border-teal-300"
                   >
-                    <span className="text-sm font-semibold text-[#2A2344]">{professionHeading(entry.page)}</span>
-                    <span className="text-sm tabular-nums text-teal-800">{entry.count}</span>
+                    <span className="text-sm font-semibold text-white">{professionHeading(entry.page)}</span>
+                    <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
                   </Link>
                 </li>
               ))}
@@ -152,11 +147,11 @@ export default async function CategoriesPage() {
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-sm font-semibold text-[#2A2344]">Email for one of these categories</div>
-            <p className="mt-1 max-w-xl text-sm leading-5 text-slate-600">
-              A free account sends that search once a week, on Tuesday, after the role is public. Premium sends it after each search, including the first 72 hours.
+            <div className="text-sm font-semibold text-white">Email for one of these categories</div>
+            <p className="mt-1 max-w-xl text-sm leading-5 text-white/80">
+              A free account sends that search once a week, on Tuesday. Premium sends it after each search.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -168,7 +163,7 @@ export default async function CategoriesPage() {
             </Link>
             <Link
               href="/salary-insights"
-              className="inline-flex h-10 items-center rounded-lg border border-[#c8c2dc] bg-white px-4 text-sm font-medium text-[#2A2344] hover:border-teal-600"
+              className="inline-flex h-10 items-center rounded-lg border border-white/25 bg-[#2A2344] px-4 text-sm font-medium text-white hover:border-teal-300"
             >
               Pay on the board
             </Link>

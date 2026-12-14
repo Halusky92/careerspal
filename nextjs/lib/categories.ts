@@ -148,7 +148,7 @@ type CountedJob = {
   created_at?: string | null;
 };
 
-/** Open roles for this tier, plus roles still inside the first 72 hours when this tier cannot see them. */
+/** Open roles for this tier. Early roles stay in the count beside them. */
 export function categoryAvailability(jobs: CountedJob[], tier: BoardTier, now = Date.now()) {
   const open = categoryCountsForJobs(listingsForViewer(jobs, tier, now));
   const early: Record<string, number> = {};
@@ -163,7 +163,7 @@ export function categoryAvailability(jobs: CountedJob[], tier: BoardTier, now = 
   return { open, early };
 }
 
-/** Hidden first-72-hour roles in the selected categories. No selection has no count. */
+/** Roles still marked early in the selected categories. No selection has no count. */
 export function earlyCountForCategory(
   early: Record<string, number> | null | undefined,
   category?: string | null,

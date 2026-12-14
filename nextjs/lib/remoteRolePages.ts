@@ -9,7 +9,6 @@ import type { CategorySlug } from "./categories";
 import { getCategoryHub } from "./categories";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard } from "./boardListQuery";
 import { formatJobSalary } from "./formatSalary";
-import { isEarlyAccessListing } from "./listingWindow";
 import { withoutHiddenStatuses } from "./publicListPreview";
 
 export const REMOTE_ROLE_INDEX_MIN = 3;
@@ -118,13 +117,12 @@ export function remoteRoleSalaryLabel(job: { salary?: string | null; description
 }
 
 /**
- * Published roles a guest can open that the jobs board would show for this
- * family with the Remote filter. The first 72 hours stay off the page.
+ * Published roles the jobs board would show for this family with the Remote filter.
  */
 export function jobsOnRemoteRolePage(jobs: Job[], page: RemoteRolePage, now = Date.now()): Job[] {
   const hub = getCategoryHub(page.hub);
   if (!hub) return [];
-  const published = withoutHiddenStatuses(jobs).filter((job) => !isEarlyAccessListing(job, now));
+  const published = withoutHiddenStatuses(jobs);
   const matched = filterAndSortBoard(
     published,
     { ...EMPTY_BOARD_FILTERS, category: page.hub, workMode: "Remote", sort: "relevant" },

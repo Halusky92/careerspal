@@ -645,7 +645,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
+    <div className="mx-auto max-w-5xl rounded-2xl bg-white px-4 py-3 text-slate-900 sm:px-6">
       {foundingStatus?.enabled && foundingEligible ? (
         <div className="mb-4">
           <StartPackMeter status={foundingStatus} pendingUse={showStartPack} />

@@ -6,8 +6,8 @@ const PrivacyPolicy: React.FC = () => {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-      <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Privacy</h1>
-      <p className="mt-2 text-sm text-slate-600">How we handle your data.</p>
+      <h1 className="text-2xl font-semibold tracking-tight text-white">Privacy</h1>
+      <p className="mt-2 text-sm text-white/75">How we handle your data.</p>
 
       <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-6 text-sm text-slate-700 leading-relaxed">
         <section>
