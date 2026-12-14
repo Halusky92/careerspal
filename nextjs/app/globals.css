@@ -210,9 +210,13 @@ body:has([data-compass-fit]) {
   overflow: hidden;
 }
 
+body:has([data-compass-fit]) nav {
+  display: none;
+}
+
 [data-compass-fit] {
-  height: calc(100dvh - 3.5rem);
-  max-height: calc(100dvh - 3.5rem);
+  height: 100dvh;
+  max-height: 100dvh;
   overflow: hidden;
 }
 

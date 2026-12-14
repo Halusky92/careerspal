@@ -356,7 +356,7 @@ export default function HomeClient({
             Search
           </button>
         </form>
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
           {CATEGORY_HUBS.map((hub) => (
             <button
               key={hub.slug}

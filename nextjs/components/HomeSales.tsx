@@ -199,14 +199,14 @@ export function HomeFaq() {
     <section className="mx-auto mt-14 max-w-xl px-4" aria-label="FAQ">
       <div className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
         <h2 className="text-lg font-semibold text-slate-950">FAQ</h2>
-        <dl className="mt-4 space-y-4">
-          {FAQ.map((item) => (
-            <div key={item.q}>
-              <dt className="text-sm font-semibold text-slate-900">{item.q}</dt>
-              <dd className="mt-1 text-sm leading-6 text-slate-600">{item.a}</dd>
-            </div>
+        <div className="mt-2">
+          {FAQ.map((item, index) => (
+            <details key={item.q} open={index === 0} className="border-t border-[#e7e2f2] py-3 first:border-t-0">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-900">{item.q}</summary>
+              <p className="mt-1 text-sm leading-6 text-slate-600">{item.a}</p>
+            </details>
           ))}
-        </dl>
+        </div>
       </div>
     </section>
   );
