@@ -107,6 +107,30 @@ textarea::placeholder {
   }
 }
 
+.cp-hero-face {
+  opacity: 0;
+  transform: scale(0.82);
+}
+
+.cp-hero-face.is-in {
+  animation: cp-hero-face-in 420ms ease forwards;
+}
+
+@keyframes cp-hero-face-in {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-hero-face.is-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes cp-city-pulse {
   0%,
   100% {

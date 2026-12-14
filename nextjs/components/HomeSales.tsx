@@ -62,33 +62,6 @@ function withLogos(employers: HiringEmployer[]) {
   return employers.filter((employer) => employer.logo && employer.name);
 }
 
-export function LogoStack({ employers }: { employers: HiringEmployer[] }) {
-  const logos = withLogos(employers).slice(0, 5);
-  if (logos.length === 0) return null;
-  return (
-    <ul className="flex items-center justify-center sm:justify-end" aria-label="Companies hiring on the board">
-      {logos.map((employer, index) => (
-        <li key={employer.slug} className={index === 0 ? "relative" : "relative -ml-4"} style={{ zIndex: logos.length - index }}>
-          <Link
-            href={`/companies/${employer.slug}`}
-            aria-label={employer.name}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#2A2344] bg-[#fffdf8] shadow-[0_8px_20px_rgba(12,8,24,0.28)]"
-          >
-            <CompanyLogo
-              name={employer.name}
-              logoUrl={employer.logo}
-              website={employer.website}
-              className="h-9 w-9"
-              imageClassName="mx-auto h-9 w-9 object-contain"
-              fallbackClassName="text-[10px]"
-            />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function WhyLookHere() {
   return (
     <section className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6" aria-label="Why look here">
