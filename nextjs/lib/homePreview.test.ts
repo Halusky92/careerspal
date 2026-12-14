@@ -55,11 +55,17 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   assert.match(home, /layout="phone"/);
+  const card = fs.readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
+  const row = fs.readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
+  assert.match(card, /note=\{false\}/);
+  assert.match(row, /note=\{false\}/);
+  assert.equal(card.includes("mt-2 flex justify-end"), false);
+  assert.equal(row.includes("mt-2 flex justify-end"), false);
   assert.equal(home.includes("Sign in to see these roles"), false);
   assert.match(home, /shownJobs\.slice\(0, HOME_STACK_COUNT\)/);
   assert.match(home, /showMatches\(\)/);
   assert.match(home, /openCategory\(hub\.slug\)/);
-  assert.match(home, /window\.location\.assign\("\/compass"\)/);
+  assert.match(home, /window\.location\.assign\("\/onboard"\)/);
   assert.equal(home.includes("exploreHref"), false);
   assert.equal(home.includes("Testimonials"), false);
   assert.match(page, /const preview = cards/);
@@ -78,9 +84,9 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(filters, /Show my matches/);
 });
 
-test("a guest does not see a role from the last 24 hours", () => {
+test("a guest sees the same homepage cards, including a role from the last day", () => {
   assert.deepEqual(
     selectHomeCards(jobs, "guest", now).map((job) => job.id),
-    ["elite", "featured", "standard"],
+    ["elite", "featured", "early", "standard"],
   );
 });

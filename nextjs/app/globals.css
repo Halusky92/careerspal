@@ -104,7 +104,7 @@ textarea::placeholder {
 }
 
 #home-board .cp-home-search {
-  background-color: #4a4274;
+  background-color: #1c1733;
   color: #fff;
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -115,7 +115,7 @@ textarea::placeholder {
 }
 
 #home-board .cp-job-card {
-  background-color: #4a4274;
+  background-color: #1c1733;
   border-color: rgba(255, 255, 255, 0.16);
 }
 
@@ -144,11 +144,6 @@ textarea::placeholder {
 
 .cp-home-ground {
   background-color: #2A2344;
-  background-image:
-    radial-gradient(ellipse 92% 58% at 50% -18%, rgba(236, 230, 255, 0.38), transparent 56%),
-    radial-gradient(ellipse 36% 48% at 0% 72%, rgba(8, 6, 18, 0.42), transparent 70%),
-    radial-gradient(ellipse 48% 62% at 100% 108%, rgba(8, 6, 18, 0.58), transparent 60%),
-    linear-gradient(180deg, #3c3264 0%, #2a2344 46%, #181328 100%);
 }
 
 .cp-hero-map {
@@ -253,13 +248,66 @@ textarea::placeholder {
   animation: cp-open-fill 2.4s ease-out forwards;
 }
 
+@keyframes cp-globe-turn {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+.cp-globe-turn {
+  transform-origin: center;
+  animation: cp-globe-turn 2.4s ease-in-out forwards;
+}
+
+@keyframes cp-globe-blink {
+  0%,
+  68%,
+  100% {
+    opacity: 0.12;
+  }
+  76%,
+  84% {
+    opacity: 1;
+  }
+}
+
+.cp-globe-dot {
+  opacity: 0.12;
+  animation: cp-globe-blink 4.6s ease-in-out infinite;
+}
+
+.cp-stage-line {
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 700ms ease;
+}
+
+.cp-stage-line.is-on {
+  transform: scaleY(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cp-open-fill {
     animation: none;
+    width: 100%;
   }
 
-  .cp-open-fill {
-    width: 100%;
+  .cp-globe-turn,
+  .cp-globe-dot,
+  .cp-stage-line {
+    animation: none;
+    transition: none;
+  }
+
+  .cp-globe-dot {
+    opacity: 0.45;
+  }
+
+  .cp-stage-line.is-on {
+    transform: none;
   }
 }
 
@@ -400,21 +448,11 @@ body:has([data-compass-fit]) nav {
 .cp-job-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-@media (max-width: 639px) {
-  .cp-job-stack {
-    gap: 8px;
-  }
-
-  .cp-job-card {
-    border-radius: 16px;
-  }
+  gap: 8px;
 }
 
 .cp-job-card {
-  border-radius: 18px;
+  border-radius: 12px;
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 

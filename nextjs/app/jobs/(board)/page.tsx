@@ -116,6 +116,7 @@ function StaticJobsList({
                     <ApplyRoleButton
                       jobId={job.id}
                       tier={access}
+                      note={false}
                       className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors whitespace-nowrap inline-flex items-center"
                     >
                       Apply

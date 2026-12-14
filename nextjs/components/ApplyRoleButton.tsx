@@ -12,12 +12,15 @@ export default function ApplyRoleButton({
   wrapClassName,
   children = "Apply",
   tier,
+  note = true,
 }: {
   jobId: string;
   className?: string;
   wrapClassName?: string;
   children?: ReactNode;
   tier?: BoardTier | null;
+  /** Cards leave this off. The click still opens the paywall. */
+  note?: boolean;
 }) {
   const router = useRouter();
   const { accessToken, profile, loading } = useSupabaseAuth();
@@ -56,7 +59,7 @@ export default function ApplyRoleButton({
 
   return (
     <span className={wrapClassName || "inline-flex flex-col items-end gap-1"} onClick={(event) => event.stopPropagation()}>
-      {showNote ? <span className="text-[11px] font-medium leading-4 text-slate-600">{PREMIUM_APPLY_NOTE}</span> : null}
+      {note && showNote ? <span className="text-[11px] font-medium leading-4 text-slate-600">{PREMIUM_APPLY_NOTE}</span> : null}
       <button type="button" onClick={onClick} disabled={busy} className={className}>
         {label}
       </button>

@@ -239,6 +239,7 @@ const Navbar: React.FC = () => {
                 }
               }}
               className="flex items-center gap-2"
+              aria-label="CareersPal home"
             >
               <BrandMark size={44} className="h-11 w-11" />
               <span className="text-[22px] font-semibold tracking-tight text-white">CareersPal</span>

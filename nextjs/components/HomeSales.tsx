@@ -167,7 +167,7 @@ function withLogos(employers: HiringEmployer[]) {
 
 export function WhyLookHere() {
   return (
-    <section className="bg-[#3c3264] pb-16 pt-6" aria-label="Why look here">
+    <section className="bg-[#2A2344] pb-16 pt-6" aria-label="Why look here">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -188,7 +188,7 @@ export function WhyLookHere() {
 
 export function HowYouFind() {
   return (
-    <section className="bg-[#3c3264] py-16 sm:py-20" aria-label="How you find a role first">
+    <section className="bg-[#2A2344] py-16 sm:py-20" aria-label="How you find a role first">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">How you find a role first</h2>
         <ol className="relative mt-12 grid grid-cols-3 gap-3 sm:gap-8">
@@ -241,7 +241,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
                 className="group block h-20 [perspective:800px] sm:h-24"
               >
                 <span className="pointer-events-none relative block h-full w-full transition-transform duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)] group-focus-visible:[transform:rotateY(180deg)] motion-reduce:transition-none motion-reduce:group-hover:[transform:rotateY(180deg)] motion-reduce:group-focus-visible:[transform:rotateY(180deg)]">
-                  <span className="absolute inset-0 flex items-center justify-center rounded-xl border border-white/15 bg-[#4a4274] px-2 [backface-visibility:hidden]">
+                  <span className="absolute inset-0 flex items-center justify-center rounded-xl border border-white/15 bg-[#1c1733] px-2 [backface-visibility:hidden]">
                     <CompanyLogo
                       name={employer.name}
                       logoUrl={employer.logo}
@@ -251,7 +251,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
                       fallbackClassName="text-[10px]"
                     />
                   </span>
-                  <span className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-white/15 bg-[#4a4274] px-2 text-center [transform:rotateY(180deg)] [backface-visibility:hidden]">
+                  <span className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-white/15 bg-[#1c1733] px-2 text-center [transform:rotateY(180deg)] [backface-visibility:hidden]">
                     <span className="text-lg font-semibold leading-none text-white sm:text-2xl">{employer.roles}</span>
                     <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-white/75 sm:text-xs">{roleWord}</span>
                   </span>
@@ -270,7 +270,7 @@ export function FactsTable() {
     <section className="bg-[#2A2344] py-16" aria-label="What CareersPal requires">
       <div className="mx-auto max-w-3xl px-4">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">What CareersPal requires</h2>
-        <div className="mt-8 overflow-hidden rounded-2xl border border-white/15 bg-[#4a4274]">
+        <div className="mt-8 overflow-hidden rounded-2xl border border-white/15 bg-[#1c1733]">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-white/15">
@@ -316,10 +316,10 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <section className="bg-[#3c3264] px-4 py-16 text-center" aria-label="Find my next role">
+    <section className="bg-[#2A2344] px-4 py-16 text-center" aria-label="Find my next role">
       <p className="text-lg font-semibold tracking-tight text-white">Click through and fill the compass.</p>
       <Link
-        href="/compass"
+        href="/onboard"
         className="mt-5 inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
         <Compass className="h-5 w-5" />
@@ -341,7 +341,7 @@ export function HomeFaq() {
         ))}
         <div className="pt-10 text-center">
           <Link
-            href="/compass"
+            href="/onboard"
             className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
           >
             <Compass className="h-5 w-5" />
@@ -355,9 +355,9 @@ export function HomeFaq() {
 
 export function StartCompass() {
   return (
-    <section className="bg-[#3c3264] px-4 pb-4 pt-16 text-center" aria-label="Start the compass">
+    <section className="bg-[#2A2344] px-4 pb-4 pt-16 text-center" aria-label="Start the compass">
       <Link
-        href="/compass"
+        href="/onboard"
         className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
         <Compass className="h-5 w-5" />
@@ -376,7 +376,7 @@ export function HomeJobLinks({ categories, professions }: { categories: HomeLink
   if (categories.length > 0) columns.push({ title: "Categories", items: categories });
   if (professions.length > 0) columns.push({ title: "Professions", items: professions });
   return (
-    <section className="bg-[#3c3264] px-4 pb-16" aria-label="Jobs on the board">
+    <section className="bg-[#2A2344] px-4 pb-16" aria-label="Jobs on the board">
       <div className="mx-auto max-w-4xl">
         <p className="text-center text-base font-semibold text-white">
           Categories and professions with roles on the board.

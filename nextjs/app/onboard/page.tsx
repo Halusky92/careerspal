@@ -6,9 +6,9 @@ import { compassStep } from "../../lib/compass";
 const step = compassStep("open");
 
 export const metadata: Metadata = {
-  title: "Career Compass — CareersPal",
+  title: "Find your next role — CareersPal",
   description: step?.description || "A short search for your next Operations role on CareersPal.",
-  alternates: { canonical: `${getCanonicalSiteUrl()}/compass` },
+  alternates: { canonical: `${getCanonicalSiteUrl()}/onboard` },
 };
 
 export default function CompassOpenPage() {
