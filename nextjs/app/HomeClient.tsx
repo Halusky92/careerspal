@@ -335,8 +335,8 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <div className="bg-[#f3efe6] pb-12">
-      <section id="home-board" className="mx-auto max-w-xl scroll-mt-20 px-4 pt-10">
+      <div className="bg-[#f3efe6]">
+      <section id="home-board" className="mx-auto max-w-2xl scroll-mt-20 px-4 pb-6 pt-16">
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -436,7 +436,7 @@ export default function HomeClient({
       <LogoRow employers={employers} />
       <HomeFaq />
       {directory}
-      <div className="mx-auto mt-10 max-w-3xl px-4">
+      <div className="mx-auto mt-4 max-w-3xl px-4 pb-16">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"

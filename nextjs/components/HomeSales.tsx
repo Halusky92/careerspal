@@ -91,11 +91,11 @@ export function LogoStack({ employers }: { employers: HiringEmployer[] }) {
 
 export function WhyLookHere() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-14 pt-2 sm:px-6" aria-label="Why look here">
-      <h2 className="text-center text-2xl font-semibold tracking-tight text-white">Why look here</h2>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+    <section className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6" aria-label="Why look here">
+      <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
+      <ul className="mt-8 grid gap-5 sm:grid-cols-3">
         {REASONS.map(([title, body]) => (
-          <li key={title} className="rounded-2xl border border-white/10 bg-[#fffdf8] px-5 py-6 shadow-[0_10px_28px_rgba(12,8,24,0.18)]">
+          <li key={title} className="rounded-3xl border border-white/10 bg-[#fffdf8] px-6 py-7 shadow-[0_16px_36px_rgba(12,8,24,0.22)]">
             <h3 className="text-base font-semibold text-slate-950">{title}</h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
           </li>
@@ -107,20 +107,24 @@ export function WhyLookHere() {
 
 export function HowYouFind() {
   return (
-    <section className="mx-auto mt-14 max-w-6xl px-4" aria-label="How you find a role first">
-      <h2 className="text-center text-2xl font-semibold tracking-tight text-slate-950">How you find a role first</h2>
-      <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+    <section className="bg-[#fffdf8] py-20" aria-label="How you find a role first">
+      <div className="mx-auto max-w-6xl px-4">
+      <h2 className="text-center text-3xl font-semibold tracking-tight text-slate-950">How you find a role first</h2>
+      <ol className="mt-10 grid gap-6 sm:grid-cols-3">
         {STEPS.map((step) => (
-          <li key={step.title} className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 text-center shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
-            <img src={step.src} alt="" width={112} height={112} className="mx-auto h-28 w-28 rounded-2xl object-cover" />
-            <h3 className="mt-4 text-base font-semibold text-slate-950">{step.title}</h3>
+          <li key={step.title} className="rounded-3xl border border-[#e7e2f2] bg-[#f7f4ee] px-6 py-8 text-center">
+            <div className="mx-auto flex h-40 items-center justify-center">
+              <img src={step.src} alt="" width={160} height={160} className="h-32 w-32 object-contain" />
+            </div>
+            <h3 className="mt-2 text-lg font-semibold text-slate-950">{step.title}</h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">{step.body}</p>
           </li>
         ))}
       </ol>
-      <p className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-slate-700">
+      <p className="mx-auto mt-10 max-w-xl text-center text-base leading-7 text-slate-700">
         The search ends on a short list of Operations roles. The pay shown is the pay the employer included.
       </p>
+      </div>
     </section>
   );
 }
@@ -130,16 +134,16 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
   if (logos.length === 0) return null;
   const loop = logos.length > 3 ? [...logos, ...logos] : logos;
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-14">
+    <section className="bg-[#fffdf8] py-16">
       <p className="text-center text-sm text-slate-600">Companies hiring on the board.</p>
-      <div className="mt-4 overflow-hidden">
+      <div className="cp-logo-fade mt-6 overflow-hidden">
         <ul className={logos.length > 3 ? "cp-logo-marquee flex w-max gap-3" : "flex flex-wrap justify-center gap-3"}>
           {loop.map((employer, index) => (
             <li key={`${employer.slug}-${index}`}>
               <Link
                 href={`/companies/${employer.slug}`}
                 aria-label={employer.name}
-                className="flex h-16 w-32 items-center justify-center rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-3 shadow-[0_8px_20px_rgba(42,35,68,0.05)]"
+                className="flex h-20 w-40 items-center justify-center rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-4 shadow-[0_8px_20px_rgba(42,35,68,0.05)]"
               >
                 <CompanyLogo
                   name={employer.name}
@@ -154,13 +158,13 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
           ))}
         </ul>
       </div>
-    </div>
+    </section>
   );
 }
 
 export function FactsTable() {
   return (
-    <section className="mx-auto mt-14 max-w-xl px-4" aria-label="What CareersPal publishes">
+    <section className="mx-auto max-w-2xl px-4 py-16" aria-label="What CareersPal publishes">
       <div className="overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
         <h2 className="px-5 pt-5 text-lg font-semibold text-slate-950">What CareersPal publishes</h2>
         <table className="mt-3 w-full text-left text-sm">
@@ -182,7 +186,7 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <div className="mx-auto mt-10 max-w-xl px-4 text-center">
+    <div className="mx-auto max-w-2xl px-4 pb-4 text-center">
       <Link
         href="/compass"
         className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
@@ -196,14 +200,14 @@ export function FindRoleAgain() {
 
 export function HomeFaq() {
   return (
-    <section className="mx-auto mt-14 max-w-xl px-4" aria-label="FAQ">
-      <div className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
-        <h2 className="text-lg font-semibold text-slate-950">FAQ</h2>
-        <div className="mt-2">
+    <section className="mx-auto max-w-2xl px-4 py-16" aria-label="FAQ">
+      <div className="cp-faq rounded-3xl border border-[#e7e2f2] bg-[#fffdf8] px-6 py-7 shadow-[0_8px_24px_rgba(42,35,68,0.05)] sm:px-8">
+        <h2 className="text-2xl font-semibold text-slate-950">FAQ</h2>
+        <div className="mt-4">
           {FAQ.map((item, index) => (
-            <details key={item.q} open={index === 0} className="border-t border-[#e7e2f2] py-3 first:border-t-0">
-              <summary className="cursor-pointer text-sm font-semibold text-slate-900">{item.q}</summary>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{item.a}</p>
+            <details key={item.q} open={index === 0} className="border-t border-[#e7e2f2] py-4 first:border-t-0">
+              <summary className="text-base font-semibold text-slate-900">{item.q}</summary>
+              <p className="mt-2 pr-6 text-sm leading-6 text-slate-600">{item.a}</p>
             </details>
           ))}
         </div>
@@ -215,7 +219,7 @@ export function HomeFaq() {
 export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
   if (categories.length === 0 && professions.length === 0) return null;
   return (
-    <section className="mx-auto mt-14 max-w-6xl px-4" aria-label="Jobs on the board">
+    <section className="mx-auto max-w-6xl px-4 pb-16" aria-label="Jobs on the board">
       {categories.length > 0 ? (
         <div>
           <h2 className="text-sm font-semibold text-slate-950">Categories</h2>

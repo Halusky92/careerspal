@@ -79,7 +79,6 @@ export default function HomePreviewCard({
           fallbackClassName="text-[9px]"
         />
       </div>
-      {mark ? <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">{mark}</span> : null}
     </div>
   );
 
@@ -98,7 +97,7 @@ export default function HomePreviewCard({
               : "border-[#c8c2dc] bg-[#fffdf8]",
       ].join(" ")}
     >
-      <div className={compass ? "relative px-4 py-3.5" : phone ? "relative px-3 py-2.5" : "relative px-3 py-2.5 sm:hidden"}>
+      <div className={compass ? "relative px-4 py-4" : phone ? "relative px-4 py-4" : "relative px-3 py-2.5 sm:hidden"}>
         <Link href={href} className="absolute inset-0 z-0" aria-label={title} />
         <div className="pointer-events-none relative z-10 flex items-start gap-2.5">
           {logo(compass ? "lg" : "md")}
@@ -114,7 +113,10 @@ export default function HomePreviewCard({
                 />
               ) : null}
             </div>
-            <p className="truncate text-sm font-medium text-slate-700">{job.company}</p>
+            <p className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-slate-700">
+              <span className="truncate">{job.company}</span>
+              {mark}
+            </p>
             <p className="mt-0.5 truncate text-sm leading-5">
               {salary ? <span className={salaryKnown ? "font-semibold text-teal-700" : "text-slate-500"}>{salary}</span> : null}
               {salary && place ? <span className="text-slate-300"> · </span> : null}
@@ -139,6 +141,7 @@ export default function HomePreviewCard({
             <h3 className="truncate text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>
             <p className="mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden text-xs text-slate-500">
               <span className="min-w-0 truncate font-medium text-slate-700">{job.company}</span>
+              {mark}
               {mode ? <WorkModeMark mode={mode} type={job.type} className="shrink-0 px-1.5 py-px text-[10px]" /> : null}
               {place ? <span className="min-w-0 truncate">{place}</span> : null}
               {timeAgo ? <span className="shrink-0 text-slate-400">{timeAgo}</span> : null}

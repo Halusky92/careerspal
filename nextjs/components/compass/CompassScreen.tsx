@@ -219,7 +219,7 @@ function Actions({ stepId }: { stepId: CompassStepId }) {
   if (!step) return null;
   const quiet = "text-sm font-medium text-slate-600 hover:text-slate-900";
   return (
-    <div className="mt-5">
+    <div>
       {next ? (
         <Link
           href={next.path}
@@ -383,8 +383,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className="cp-compass-panel w-full rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
-          <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
+          <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
             <Compass
               className={`h-8 w-8 text-teal-700 ${step.id === "ready" ? "invisible" : ""}`}
               spinning={loading}
@@ -399,6 +399,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               <span className="text-xs font-medium text-slate-500">Career Compass</span>
             )}
           </div>
+          <div className="cp-compass-scroll min-h-0 flex-1">
 
         {step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
@@ -610,7 +611,10 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
         ) : null}
 
+          </div>
+        <div className="shrink-0 border-t border-[#e7e2f2] pt-4">
         <Actions stepId={step.id} />
+        </div>
         </div>
       </div>
     </section>
