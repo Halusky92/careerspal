@@ -14,7 +14,7 @@ import { formatRelativePosted } from "../lib/formatPosted";
 import { trackJobView } from "../lib/trackJobEvent";
 import FeaturedBadge from "./FeaturedBadge";
 import { useSupabaseAuth } from "./Providers";
-import { startApply } from "../lib/startApply";
+import { openCandidateApply } from "../lib/candidateApply";
 import { displayJobTitle } from "../lib/displayTitle";
 
 interface JobDetailProps {
@@ -56,23 +56,17 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
 
   const isPrivate = job.status === 'private' || job.status === 'invite_only';
   const stack = visiblePostingTools(job.tools, job.description || "");
-  const hasApplyUrl = Boolean(job.applyUrl && job.applyUrl.trim() && job.applyUrl !== '#');
   const displayType = job.type && job.type !== "Unknown" ? job.type : null;
   // description rendering is centralized in <FormattedDescription />
   const postedDate = formatRelativePosted(job.timestamp, job.postedAt || "");
 
   const handleApply = async () => {
-    const result = startApply({
-      accessToken,
+    await openCandidateApply({
       jobId: job.id,
-      applyUrl: job.applyUrl,
-      isPrivate,
+      accessToken,
+      navigate: (href) => router.push(href),
+      onNotice: (message) => alert(message),
     });
-    if (result.missing) {
-      alert("Apply link is not available yet.");
-      return;
-    }
-    if (result.href) router.push(result.href);
   };
 
   const handleShare = (target: "linkedin" | "twitter") => {
@@ -237,16 +231,13 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                <div className="w-full md:w-auto">
                   <button
                     onClick={handleApply}
-                    disabled={!isPrivate && !hasApplyUrl}
                     className={`block w-full text-center px-8 sm:px-10 py-4 sm:py-5 rounded-2xl font-black text-base sm:text-lg shadow-[0_20px_60px_rgba(15,23,42,0.35)] hover:scale-[1.02] transition-all ${
                       isPrivate
                         ? 'bg-slate-900 text-white hover:bg-slate-950'
-                        : hasApplyUrl
-                          ? 'bg-teal-600 text-white hover:bg-teal-700 shadow-[0_20px_60px_rgba(13,148,136,0.28)]'
-                          : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                        : 'bg-teal-600 text-white hover:bg-teal-700 shadow-[0_20px_60px_rgba(13,148,136,0.28)]'
                     }`}
                   >
-                    {isPrivate ? 'Request Access' : hasApplyUrl ? 'Apply Now' : 'Apply Soon'}
+                    {isPrivate ? 'Request Access' : 'Apply Now'}
                   </button>
                   <p className="text-center text-[10px] font-bold text-slate-400 mt-3 uppercase tracking-wider">Takes 2 minutes</p>
                </div>

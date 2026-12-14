@@ -2,10 +2,9 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSupabaseAuth } from "../../../components/Providers";
 import { authFetch } from "../../../lib/authFetch";
-import { trackFunnelOnce } from "../../../lib/funnelTrack";
 import { trackPublicEvent } from "../../../lib/publicEvents";
 import { premiumPaidConfirmation, premiumPendingConfirmation, type PremiumInterval } from "../../../lib/boardAccess";
 
@@ -17,12 +16,15 @@ type SessionPayload = {
   amount?: number;
   interval?: PremiumInterval;
   boardAccess?: boolean;
+  returnJobId?: string;
   error?: string;
 };
 
 function CheckoutSuccessInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id") || "";
+  const jobFromQuery = searchParams.get("job") || "";
   const { accessToken, loading } = useSupabaseAuth();
   const [payload, setPayload] = useState<SessionPayload | null>(null);
 
@@ -46,12 +48,14 @@ function CheckoutSuccessInner() {
 
   const paid = payload?.paid === true;
   const title = payload?.title;
+  const returnJobId = jobFromQuery || payload?.returnJobId || "";
   useEffect(() => {
-    if (paid && payload?.boardAccess) {
-      trackFunnelOnce("checkout_paid", { purpose: "board_access" });
-      trackPublicEvent("subscription_completed");
-    }
+    if (paid && payload?.boardAccess) trackPublicEvent("subscription_completed");
   }, [paid, payload?.boardAccess]);
+  useEffect(() => {
+    if (!paid || !payload?.boardAccess || !returnJobId) return;
+    router.replace(`/jobs?jobId=${encodeURIComponent(returnJobId)}&continue=1`);
+  }, [paid, payload?.boardAccess, returnJobId, router]);
   const waiting = Boolean(sessionId && accessToken && !payload) || loading;
 
   return (

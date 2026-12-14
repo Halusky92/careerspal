@@ -95,6 +95,11 @@ export async function GET(request: Request) {
     checkoutStarted,
     checkoutPaid,
     boardPaid,
+    paymentConfirmed,
+    signupComplete,
+    checkoutStart,
+    paywallView,
+    employerRedirect,
   ] = await Promise.all([
     fetchActionLogs("page_view", fromIso),
     fetchActionLogs("apply_click", fromIso),
@@ -107,6 +112,11 @@ export async function GET(request: Request) {
     fetchActionLogs("checkout_started", fromIso),
     fetchActionLogs("checkout_paid", fromIso),
     fetchActionLogs("board_access_paid", fromIso),
+    fetchActionLogs("payment_confirmed", fromIso),
+    fetchActionLogs("signup_complete", fromIso),
+    fetchActionLogs("checkout_start", fromIso),
+    fetchActionLogs("paywall_view", fromIso),
+    fetchActionLogs("employer_redirect", fromIso),
   ]);
   const applyCombined = [...applyLogs, ...matchLogs];
   const weekDays = buildDailySiteTraffic(monthLogs, applyCombined, 7, now);
@@ -153,11 +163,16 @@ export async function GET(request: Request) {
     subscribers,
     funnel: {
       signupStarted: signupStarted.length,
-      signupCompleted: signupCompleted.length,
+      signupCompleted: signupCompleted.length + signupComplete.length,
+      signupComplete: signupComplete.length,
       searchLimitReached: searchLimit.length,
       premiumClick: premiumClick.length,
-      checkoutStarted: checkoutStarted.length,
-      checkoutPaid: checkoutPaid.length,
+      checkoutStarted: checkoutStarted.length + checkoutStart.length,
+      checkoutStart: checkoutStart.length,
+      checkoutPaid: checkoutPaid.length + paymentConfirmed.length,
+      paymentConfirmed: paymentConfirmed.length,
+      paywallView: paywallView.length,
+      employerRedirect: employerRedirect.length,
       boardAccessPaid: boardPaid.length,
     },
     pages: {

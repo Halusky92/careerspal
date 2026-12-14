@@ -15,9 +15,9 @@ import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
 import { publicCategoryLabel } from "../lib/categories";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
-import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
-import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
+import { isNewListing } from "../lib/listingWindow";
+import ApplyRoleButton from "./ApplyRoleButton";
 import { trackJobView } from "../lib/trackJobEvent";
 import SaveRoleButton from "./SaveRoleButton";
 import { displayJobTitle } from "../lib/displayTitle";
@@ -30,7 +30,7 @@ type JobDetailPanelProps = {
   job: Job | null;
   allJobs: Job[];
   onClose: () => void;
-  onApply: (job: Job) => void;
+  onApply?: (job: Job) => void;
   onSelectJobId?: (jobId: string) => void;
   onToggleSave?: (jobId: string) => void;
   isSaved?: (jobId: string) => boolean;
@@ -58,7 +58,7 @@ export default function JobDetailPanel({
   job,
   allJobs,
   onClose,
-  onApply,
+  onApply: _onApply,
   onSelectJobId,
   onToggleSave,
   isSaved,
@@ -184,7 +184,6 @@ export default function JobDetailPanel({
   const companyRolesLabel = formatLiveRoleCount(countCompanyRoles(roleCatalog, job));
   const saved = isSaved ? isSaved(job.id) : false;
   const featured = isPaidFeaturedListing(job);
-  const early = isEarlyAccessListing(job);
   const fresh = isNewListing(job);
   const facts = [
     formatJobSalary(job) ? { label: "Compensation", value: formatJobSalary(job) } : null,
@@ -239,15 +238,15 @@ export default function JobDetailPanel({
                 <CompanyLogo
                   name={job.company}
                   logoUrl={job.logo}
-                  website={job.companyWebsite || job.applyUrl}
+                  website={job.companyWebsite}
                   className="h-full w-full bg-white"
                   imageClassName="h-full w-full object-contain"
                   fallbackClassName="text-[10px]"
                 />
               </div>
-              {featured || early || fresh ? (
+              {featured || fresh ? (
                 <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">
-                  {featured ? <FeaturedBadge job={job} size="sm" /> : early ? <PremiumWindowBadge job={job} size="sm" /> : <NewListingBadge job={job} size="sm" />}
+                  {featured ? <FeaturedBadge job={job} size="sm" /> : <NewListingBadge job={job} size="sm" />}
                 </span>
               ) : null}
             </div>
@@ -274,13 +273,9 @@ export default function JobDetailPanel({
           ) : null}
 
           <div className="mt-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onApply(job)}
-              className="h-9 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
-            >
+            <ApplyRoleButton jobId={job.id} className="h-9 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700">
               Apply
-            </button>
+            </ApplyRoleButton>
             {onToggleSave && isSaved ? (
               <SaveRoleButton isSaved={saved} onToggle={() => onToggleSave(job.id)} className="h-9 w-9" />
             ) : null}

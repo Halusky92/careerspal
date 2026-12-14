@@ -37,10 +37,10 @@ test("anonymous to free and anonymous to Premium fetch the account list", () => 
   assert.equal(homeViewerTier("token", { role: "candidate", premiumUntil: new Date(Date.now() + 86_400_000).toISOString() }), "paid");
 });
 
-test("Premium sign-out and a downgrade to Free hide early roles immediately", () => {
+test("sign-out and a downgrade to Free keep every live role on the board", () => {
   assert.deepEqual(jobsForHomeViewer(cards, "paid", now).map((job) => job.id), ["early", "open"]);
-  assert.deepEqual(jobsForHomeViewer(cards, "guest", now).map((job) => job.id), ["open"]);
-  assert.deepEqual(jobsForHomeViewer(cards, "registered", now).map((job) => job.id), ["open"]);
+  assert.deepEqual(jobsForHomeViewer(cards, "guest", now).map((job) => job.id), ["early", "open"]);
+  assert.deepEqual(jobsForHomeViewer(cards, "registered", now).map((job) => job.id), ["early", "open"]);
   const sync = settle({ tier: null, request: 0 }, "paid", "paid").sync;
   const signedOut = settle(sync, "guest", "paid");
   assert.equal(signedOut.fetch, true);

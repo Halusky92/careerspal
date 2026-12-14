@@ -6,7 +6,7 @@ import { Job } from "../../../types";
 import { createJobSlug } from "../../../lib/jobs";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
-import { ApplyClickLink } from "../../../components/JobAnalytics";
+import ApplyRoleButton from "../../../components/ApplyRoleButton";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
 import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
@@ -75,10 +75,6 @@ function StaticJobsList({
         <ul className="mt-4 space-y-3">
           {preview.map((job) => {
             const href = `/jobs/${createJobSlug({ id: job.id, title: job.title })}`;
-            const applyUrl = job.applyUrl || "#";
-            const isExternal =
-              applyUrl !== "#" && !applyUrl.startsWith("/") && !applyUrl.startsWith("mailto:");
-            const showApply = applyUrl !== "#";
             return (
               <li
                 key={job.id}
@@ -117,20 +113,13 @@ function StaticJobsList({
                     <span className="text-[12px] sm:text-sm font-black text-slate-900 whitespace-nowrap">
                       {formatJobSalary(job)}
                     </span>
-                    {showApply ? (
-                      <ApplyClickLink
-                        jobId={job.id}
-                        href={applyUrl}
-                        external={isExternal}
-                        className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors whitespace-nowrap inline-flex items-center"
-                      >
-                        Apply
-                      </ApplyClickLink>
-                    ) : (
-                      <span className="h-9 px-4 rounded-lg bg-slate-100 text-slate-500 text-sm font-medium whitespace-nowrap inline-flex items-center">
-                        Details
-                      </span>
-                    )}
+                    <ApplyRoleButton
+                      jobId={job.id}
+                      tier={access}
+                      className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors whitespace-nowrap inline-flex items-center"
+                    >
+                      Apply
+                    </ApplyRoleButton>
                   </div>
                 </div>
               </li>

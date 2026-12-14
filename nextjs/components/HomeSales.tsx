@@ -44,8 +44,8 @@ const REASONS = [
     mark: <PayMark />,
   },
   {
-    title: "72-hour window",
-    body: "A new role from a company board stays with Premium for the first 72 hours.",
+    title: "Tuesday email",
+    body: "A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.",
     mark: <WindowMark />,
   },
 ] as const;
@@ -102,8 +102,8 @@ const REQUIREMENTS = [
     mark: <CheckedGlyph />,
   },
   {
-    title: "72-hour window",
-    detail: "A new role from a company board stays with Premium for the first 72 hours.",
+    title: "Tuesday email",
+    detail: "A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.",
     mark: <WindowGlyph />,
   },
 ] as const;
@@ -155,7 +155,7 @@ const FAQ = [
   },
   {
     q: "What is Premium?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. A new role from a company board stays with Premium for the first 72 hours, then it joins the public board. A role an employer posts is public once it is approved.`,
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. Every live role stays on the board. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.`,
   },
 ] as const;
 

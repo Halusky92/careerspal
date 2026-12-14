@@ -144,12 +144,12 @@ test("an older posting added today does not lead a newer card date", () => {
   assert.deepEqual(sorted.map((job) => job.id), ["posted-recently", "older-card", "added-today"]);
 });
 
-test("early access stays off the public page and on Premium", () => {
+test("a role posted an hour ago stays on the public page", () => {
   const early = role({ id: "early", publishedAt: new Date(now - 60 * 60 * 1000).toISOString(), timestamp: now });
   const open = role({ id: "open", publishedAt: new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString() });
   const jobs = [early, open];
-  assert.deepEqual(listingsForViewer(jobs, "guest", now).map((job) => job.id), ["open"]);
-  assert.deepEqual(listingsForViewer(jobs, "registered", now).map((job) => job.id), ["open"]);
+  assert.deepEqual(listingsForViewer(jobs, "guest", now).map((job) => job.id), ["early", "open"]);
+  assert.deepEqual(listingsForViewer(jobs, "registered", now).map((job) => job.id), ["early", "open"]);
   assert.deepEqual(listingsForViewer(jobs, "paid", now).map((job) => job.id), ["early", "open"]);
   const params = new URLSearchParams("tier=paid&access=paid&early=1");
   const filters = filtersFromSearchParams(params);
@@ -302,7 +302,7 @@ test("location counts are the live roles that place would list", () => {
     hidden,
   ];
   const visible = listingsForViewer(jobs, "guest", listed);
-  assert.deepEqual(visible.map((job) => job.id).sort(), ["austin", "bare", "london", "nyc", "us-remote"]);
+  assert.deepEqual(visible.map((job) => job.id).sort(), ["austin", "bare", "hidden-austin", "london", "nyc", "us-remote"]);
   const facets = boardFacets(visible, EMPTY_BOARD_FILTERS, listed);
   assert.equal(facets.locationTotal, visible.length);
   assert.equal(facets.locationTotal, filterAndSortBoard(visible, EMPTY_BOARD_FILTERS, listed).length);
@@ -310,10 +310,10 @@ test("location counts are the live roles that place would list", () => {
     const shown = filterAndSortBoard(visible, { ...EMPTY_BOARD_FILTERS, location: label }, listed);
     assert.equal(facets.locationCounts[label], shown.length, label);
   }
-  assert.equal(facets.locationCounts.Austin, 1);
+  assert.equal(facets.locationCounts.Austin, 2);
   assert.equal(facets.locationCounts["New York"], 1);
-  assert.equal(facets.locationCounts["United States"], 3);
-  assert.equal(facets.locationCounts["North America"], 3);
+  assert.equal(facets.locationCounts["United States"], 4);
+  assert.equal(facets.locationCounts["North America"], 4);
   assert.equal(facets.locationCounts.London, 1);
   assert.equal(facets.locationCounts["United Kingdom"], 1);
   assert.equal(facets.locationCounts.Europe, 1);
@@ -321,7 +321,7 @@ test("location counts are the live roles that place would list", () => {
   assert.ok((facets.locationCounts["United States"] || 0) >= (facets.locationCounts.Austin || 0) + (facets.locationCounts["New York"] || 0));
   const withHidden = boardFacets(jobs, EMPTY_BOARD_FILTERS, listed);
   assert.equal(withHidden.locationCounts.Austin, 2);
-  assert.ok(withHidden.locationTotal > facets.locationTotal);
+  assert.equal(withHidden.locationTotal, facets.locationTotal);
 
   const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
@@ -329,10 +329,10 @@ test("location counts are the live roles that place would list", () => {
   assert.match(ui, /\{locationTotal\}/);
   assert.equal(ui.includes("You see"), false);
   assert.match(find, /locationTotal=\{facet\.locationTotal\}/);
-  assert.match(find, /PremiumFogCards/);
+  assert.match(find, /openCandidateApply/);
   assert.equal(find.includes("You see"), false);
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
-  assert.match(home, /locationTotal=\{filterFacets\?\.locationTotal\}/);
+  assert.match(home, /locationTotal: menu\.locationTotal/);
   assert.equal(home.includes("You see"), false);
   assert.equal(home.includes("CatalogWindowBar"), false);
 });
@@ -394,9 +394,7 @@ test("the tools filter sits between salary and posted date", () => {
   assert.ok(salary >= 0 && tools > salary && posted > tools);
   assert.match(ui, /visibleBoardToolGroups/);
   assert.equal(ui.includes("Premium"), false);
-  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   const jobs = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
-  assert.match(home, /toolCounts=\{filterFacets\?\.toolCounts\}/);
   assert.match(jobs, /toolCounts=\{facet\.toolCounts\}/);
 });
 

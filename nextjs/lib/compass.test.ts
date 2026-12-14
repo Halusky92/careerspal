@@ -155,18 +155,18 @@ test("matches use salary, work mode, place, seniority, and role, and skip the 72
     { work: ["remote"], seniority: "15-20", salaryMin: 80000, locations: ["United States"], roles: ["revops"], looking: null, applied: null },
     now,
   );
-  assert.deepEqual(seniorRemote.map((item) => item.id), ["rev"]);
+  assert.deepEqual(seniorRemote.map((item) => item.id), ["early", "rev"]);
 
   const pay = compassPayCount(jobs, 80000, now);
-  assert.equal(pay, 4);
-  assert.equal(compassPayCount(jobs, null, now), 5);
+  assert.equal(pay, 5);
+  assert.equal(compassPayCount(jobs, null, now), 6);
 
   const office = compassMatchJobs(jobs, { ...parseCompassAnswers(null), work: ["office"] }, now);
   assert.deepEqual(office.map((item) => item.id), ["office"]);
 
   const starting = compassMatchJobs(jobs, { ...parseCompassAnswers(null), roles: ["unsure"] }, now);
   assert.equal(starting[0]?.id, "low");
-  assert.equal(starting.some((item) => item.id === "early"), false);
+  assert.equal(starting.some((item) => item.id === "early"), true);
 });
 
 test("a homepage search starts Compass with the fields it already asks for", () => {

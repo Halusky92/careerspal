@@ -96,6 +96,7 @@ export async function POST(request: Request) {
     purpose?: string;
     interval?: string;
     screenToken?: string;
+    returnJobId?: string;
   };
   if (body.purpose === "board_access") {
     const interval = premiumIntervalFromBody(body.interval);
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: "Premium is already active on this account." }, { status: 409 });
         }
       }
+      const returnJobId = /^[A-Za-z0-9_-]{1,80}$/.test(body.returnJobId || "") ? String(body.returnJobId) : "";
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         payment_method_types: ["card"],
@@ -147,7 +149,7 @@ export async function POST(request: Request) {
                   currency: charge.currency,
                   product_data: {
                     name: interval === "year" ? "CareersPal Premium yearly" : "CareersPal Premium",
-                    description: "An email after each search, and new roles for the first 72 hours",
+                    description: "Instant alerts while Premium is active. A free account keeps the Tuesday email.",
                   },
                   unit_amount: charge.unitAmount,
                   recurring: { interval: charge.interval },
@@ -155,8 +157,10 @@ export async function POST(request: Request) {
                 quantity: 1,
               },
         ],
-        success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/upgrade`,
+        success_url: returnJobId
+          ? `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}&job=${encodeURIComponent(returnJobId)}`
+          : `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: returnJobId ? `${origin}/jobs?jobId=${encodeURIComponent(returnJobId)}` : `${origin}/upgrade`,
         client_reference_id: auth.profile.id,
         customer: existingCustomer,
         customer_email: existingCustomer ? undefined : auth.profile.email || undefined,
@@ -164,6 +168,7 @@ export async function POST(request: Request) {
           purpose: "board_access",
           profileId: auth.profile.id,
           premiumInterval: interval,
+          ...(returnJobId ? { returnJobId } : {}),
         }),
         subscription_data: {
           metadata: stripeScopeMetadata({

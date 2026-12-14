@@ -46,7 +46,7 @@ test("homepage figures match the viewer-visible board", () => {
     const strip = boardStripStats(visible, now);
     assert.deepEqual(homeBoardFigures(stamps, tier, now), { active: strip.active, companies: strip.companies });
   }
-  assert.deepEqual(homeBoardFigures(stamps, "guest", now), { active: 2, companies: 2 });
+  assert.deepEqual(homeBoardFigures(stamps, "guest", now), { active: 3, companies: 2 });
   assert.deepEqual(homeBoardFigures(stamps, "paid", now), { active: 3, companies: 2 });
 });
 
@@ -57,7 +57,7 @@ test("the catalog window is the visitor count against the Premium catalog", () =
   const legacy = { ...counted } as { earlyByCategory?: unknown };
   delete legacy.earlyByCategory;
   assert.equal(parseHomeCountSnapshot(legacy)?.earlyByCategory, null);
-  assert.deepEqual(catalogWindow(stamps, "guest", now), { visible: 2, premium: 3 });
+  assert.deepEqual(catalogWindow(stamps, "guest", now), { visible: 3, premium: 3 });
   assert.deepEqual(catalogWindow(stamps, "paid", now), { visible: 3, premium: 3 });
 });
 
@@ -87,9 +87,8 @@ test("the stored place menu matches the board and leaves Premium-only roles out 
   assert.deepEqual(counted.places?.guest.locationCounts, guest.locationCounts);
   assert.deepEqual(counted.places?.guest.locationDepth, guest.locationDepth);
   assert.equal(counted.places?.guest.locationTotal, guest.locationTotal);
-  assert.equal(counted.places?.guest.locationTotal, 1);
-  assert.equal(counted.places?.paid.locationTotal, paid.locationTotal);
-  assert.ok((counted.places?.paid.locationTotal || 0) > (counted.places?.guest.locationTotal || 0));
+  assert.equal(counted.places?.guest.locationTotal, paid.locationTotal);
+  assert.ok((counted.places?.guest.locationTotal || 0) >= 2);
   assert.equal(counted.places?.guest.locations[0], "North America");
   assert.equal(counted.places?.guest.locationDepth["United States"], 1);
   assert.equal(counted.places?.guest.locationDepth.Austin, 2);
@@ -120,7 +119,7 @@ test("company totals use the board's name match", () => {
 test("stored stamps still follow the clock after the snapshot is saved", () => {
   const published = new Date(now - 23 * hour).toISOString();
   const stamps = stampsFromBoard([{ company: "A", publishedAt: published, origin: "greenhouse" }]);
-  assert.equal(homeBoardFigures(stamps, "guest", now).active, 0);
+  assert.equal(homeBoardFigures(stamps, "guest", now).active, 1);
   assert.equal(homeBoardFigures(stamps, "paid", now).active, 1);
   assert.equal(homeBoardFigures(stamps, "guest", now + 2 * hour).active, 1);
 });
@@ -140,7 +139,7 @@ test("a fresh snapshot does not load the catalog", async () => {
   });
   assert.equal(loaded, false);
   assert.equal(result.loadedCatalog, false);
-  assert.equal(result.active, 2);
+  assert.equal(result.active, 3);
   assert.equal(result.companies, 2);
 });
 
@@ -223,7 +222,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /Click through and fill the compass/);
   assert.match(sales, /Specialists in their field, hiring for the work you do/);
   assert.equal(/other boards/i.test(sales), false);
-  assert.match(sales, /72-hour window/);
+  assert.match(sales, /A free account gets one email on Tuesday/);
+  assert.match(sales, /Instant alerts are Premium/);
   assert.match(home, /Browse all jobs/);
   assert.equal(home.includes("How we find roles"), false);
   assert.equal(home.includes("We read company boards"), false);
@@ -275,7 +275,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(premiumFogHeadline(3, "RevOps"), "New roles from the first 72 hours are open to Premium");
   assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on Premium for the first 72 hours");
   assert.equal(home.includes("earlyCountForCategory"), false);
-  assert.match(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8"), /earlyCountForCategory/);
+  assert.equal(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8").includes("earlyCountForCategory"), false);
   assert.match(fog, /href="\/upgrade"/);
   assert.equal(fog.includes("Tue & Fri"), false);
 
@@ -296,7 +296,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const account = fs.readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   assert.equal(account.includes("24 hour early access"), false);
-  assert.match(account, /72 hour early access/);
+  assert.match(account, /Instant alerts, until the membership ends/);
+  assert.equal(account.includes("72 hour early access"), false);
 
   const strip = fs.readFileSync(new URL("../components/BoardStatsStrip.tsx", import.meta.url), "utf8");
   assert.equal(strip.includes("You're seeing new roles first."), false);

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
-import { trackFunnel } from "../lib/funnelTrack";
+import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
+import { rememberedApplyRole } from "../lib/candidateApply";
 import {
   BOARD_PREMIUM_PRICE,
   BOARD_PREMIUM_YEARLY_PRICE,
@@ -44,6 +45,10 @@ export default function PremiumPlanChoices({
   const inverse = tone === "inverse";
 
   useEffect(() => {
+    trackFunnelOnce("paywall_view", { from });
+  }, [from]);
+
+  useEffect(() => {
     if (checkoutOpen != null) return;
     let cancelled = false;
     authFetch("/api/stripe/checkout", {}, accessToken)
@@ -68,7 +73,7 @@ export default function PremiumPlanChoices({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ purpose: "board_access", interval }),
+          body: JSON.stringify({ purpose: "board_access", interval, returnJobId: rememberedApplyRole() }),
         },
         token,
       );
@@ -79,6 +84,7 @@ export default function PremiumPlanChoices({
         return;
       }
       trackFunnel("checkout_started", { purpose: "board_access" });
+      trackFunnel("checkout_start", { purpose: "board_access" });
       window.location.href = data.url;
     } catch {
       setError("Checkout is not available.");

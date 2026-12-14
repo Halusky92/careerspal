@@ -7,6 +7,7 @@ import { isOnNicheJob, NICHE_REJECT_MESSAGE } from "../../../lib/nicheScope";
 import { formatSalaryForStorage } from "../../../lib/formatSalary";
 import { publicListTierFromRequest } from "../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../lib/listingWindow";
+import { omitPublicApplyUrl } from "../../../lib/applyAccess";
 import { boardCap, lockedBoardPreviews, PAID_JOBS_PAGE_MAX } from "../../../lib/boardAccess";
 import { boardStripStats } from "../../../lib/boardStrip";
 import { categoryCountsForJobs } from "../../../lib/categories";
@@ -84,7 +85,7 @@ export const GET = async (request: Request) => {
     const personalized = filters.saved || savedIds.length > 0;
     return NextResponse.json(
       {
-        jobs: page.jobs,
+        jobs: page.jobs.map(omitPublicApplyUrl),
         total: page.total,
         visible: page.visible,
         access: tier,
@@ -121,7 +122,7 @@ export const GET = async (request: Request) => {
   if (company) query = query.ilike("companies.name", `%${company}%`);
   query = query.range(0, Math.min(limit, 20) - 1);
   const { data } = await query;
-  const mapped = (data as SupabaseJobRow[] | null || []).map(mapSupabaseJob);
+  const mapped = (data as SupabaseJobRow[] | null || []).map(mapSupabaseJob).map(omitPublicApplyUrl);
   return NextResponse.json(
     { jobs: mapped, total: mapped.length, access: "guest" },
     { headers: { "Cache-Control": "private, no-store" } },

@@ -5,13 +5,13 @@ import { isEarlyAccessListing, isNewListing, isPriorityListing, listingAgeBadge,
 
 const now = Date.parse("2026-11-16T12:00:00.000Z");
 
-test("a role published today is premium-only and a current card date stays priority", () => {
+test("a role published today stays on the board and a current card date stays priority", () => {
   const job = { publishedAt: "2026-11-16T02:00:00.000Z", timestamp: Date.parse("2026-11-16T02:00:00.000Z") };
   assert.equal(isEarlyAccessListing(job, now), true);
   assert.equal(isNewListing(job, now), true);
   assert.equal(isPriorityListing(job, now), true);
-  assert.equal(listingsForViewer([job], "guest", now).length, 0);
-  assert.equal(listingsForViewer([job], "registered", now).length, 0);
+  assert.equal(listingsForViewer([job], "guest", now).length, 1);
+  assert.equal(listingsForViewer([job], "registered", now).length, 1);
   assert.equal(listingsForViewer([job], "paid", now).length, 1);
   const stale = { publishedAt: "2026-11-16T02:00:00.000Z", timestamp: Date.parse("2026-11-01T00:00:00.000Z") };
   assert.equal(isEarlyAccessListing(stale, now), true);
@@ -102,7 +102,7 @@ test("the card mark is Premium, then New, then nothing", () => {
   assert.equal(listingAgeBadge(premium, now), "premium");
   assert.equal(listingAgeBadge(fresh, now), "new");
   assert.equal(listingAgeBadge(quiet, now), null);
-  assert.equal(listingsForViewer([premium], "guest", now).length, 0);
+  assert.equal(listingsForViewer([premium], "guest", now).length, 1);
   assert.equal(listingsForViewer([premium], "paid", now).length, 1);
 });
 

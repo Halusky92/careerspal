@@ -7,6 +7,15 @@ test("trial digest uses live jobs when nothing new matched", () => {
   assert.deepEqual(jobsForDigest([], ["a", "b", "c"], true, 2), ["a", "b"]);
 });
 
+test("a free account stays on Tuesday and instant alerts stay on Premium", () => {
+  const source = readFileSync(new URL("./sendDigest.ts", import.meta.url), "utf8");
+  assert.match(source, /if \(cadence === "daily" && !paid && !trial\) continue/);
+  assert.match(source, /if \(cadence === "weekly" && paid && !trial\) continue/);
+  assert.match(source, /Tuesday roles on CareersPal/);
+  assert.match(source, /Once a week, on Tuesday/);
+  assert.match(source, /It stops when Premium ends/);
+});
+
 test("the tuesday note is a few roles, not a link dump", () => {
   const source = readFileSync(new URL("./sendDigest.ts", import.meta.url), "utf8");
   const template = readFileSync(new URL("./emailTemplate.ts", import.meta.url), "utf8");

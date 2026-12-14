@@ -5,6 +5,7 @@ import { isOnNicheJob } from "../../../../lib/nicheScope";
 import { applyLiveBoardFilter } from "../../../../lib/liveBoard";
 import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../../lib/listingWindow";
+import { omitPublicApplyUrl } from "../../../../lib/applyAccess";
 import { cappedListTake } from "../../../../lib/publicJobBoard";
 
 export async function GET(request: Request) {
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
     .limit(40);
 
   return NextResponse.json(
-    { jobs: listingsForViewer(((data as SupabaseJobRow[]) || []).map(mapSupabaseJob).filter((job) => isOnNicheJob(job)), tier).slice(0, take) },
+    { jobs: listingsForViewer(((data as SupabaseJobRow[]) || []).map(mapSupabaseJob).filter((job) => isOnNicheJob(job)), tier).slice(0, take).map(omitPublicApplyUrl) },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

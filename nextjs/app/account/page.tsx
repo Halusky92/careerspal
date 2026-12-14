@@ -498,7 +498,7 @@ const AccountPageInner = () => {
               </p>
               <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Premium includes</p>
               <ul className="mt-2 space-y-2 text-sm text-slate-700">
-                {["72 hour early access", "Email after each search", "More than one saved search"].map((item) => (
+                {["Instant alerts, until the membership ends", "Email after each search", "More than one saved search"].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <BenefitMark />
                     {item}

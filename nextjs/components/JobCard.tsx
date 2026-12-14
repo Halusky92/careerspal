@@ -12,7 +12,7 @@ import { visiblePostingTools } from "../lib/postingTools";
 import { inferWorkMode } from "../lib/workMode";
 import { formatRelativePosted } from "../lib/formatPosted";
 import { useSupabaseAuth } from "./Providers";
-import { startApply } from "../lib/startApply";
+import { openCandidateApply } from "../lib/candidateApply";
 import { displayJobTitle } from "../lib/displayTitle";
 import SaveRoleButton from "./SaveRoleButton";
 
@@ -69,7 +69,6 @@ export default function JobCard({
   const isNew = isNewListing(job.postedAt);
   const isPrivate = job.status === "private" || job.status === "invite_only";
   const workModeLabel = getWorkMode(job);
-  const hasApplyUrl = Boolean(job.applyUrl && job.applyUrl.trim() && job.applyUrl !== "#");
   const tools = useMemo(() => visiblePostingTools(job.tools, job.description || ""), [job.description, job.tools]);
 
   const containerClass =
@@ -251,24 +250,20 @@ export default function JobCard({
         <button
           onClick={async (event) => {
             event.stopPropagation();
-            const result = startApply({
-              accessToken,
+            await openCandidateApply({
               jobId: job.id,
-              applyUrl: job.applyUrl,
-              isPrivate,
+              accessToken,
+              navigate: (href) => router.push(href),
+              onNotice: (message) => alert(message),
             });
-            if (result.href) router.push(result.href);
           }}
-          disabled={!isPrivate && !hasApplyUrl}
           className={`inline-flex items-center justify-center h-9 px-4 rounded-lg text-sm font-medium transition-colors ${
             isElite
               ? "bg-slate-900 text-white hover:bg-black"
-              : hasApplyUrl
-                ? "bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800"
-                : "bg-slate-100 text-slate-400 cursor-not-allowed"
+              : "bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800"
           }`}
         >
-          {isPrivate ? "Request access" : hasApplyUrl ? "Apply" : "Apply soon"}
+          Apply
         </button>
       </div>
 

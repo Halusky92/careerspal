@@ -6,18 +6,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Job, UserSession } from '../types';
 import { createCompanySlug } from '../lib/jobs';
-import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, earlyCountForCategory, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
+import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
 import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import JobRow from "./JobRow";
 import JobDetailPanel from "./JobDetailPanel";
-import { startApply } from "../lib/startApply";
+import { openCandidateApply } from "../lib/candidateApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
 import BoardPremiumCard from "./BoardPremiumCard";
-import PremiumFogCards from "./PremiumFogCards";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -163,7 +162,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   boardAccess,
   boardTotal,
   lockedJobs = [],
-  premiumEarly = null,
+  premiumEarly: _premiumEarly = null,
   companyCount = 0,
   newThisWeek = 0,
   categoryTotals,
@@ -1134,18 +1133,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
 
   const handleApply = async (job: Job) => {
-    const isPrivate = job.status === "private" || job.status === "invite_only";
-    const result = startApply({
-      accessToken,
+    await openCandidateApply({
       jobId: job.id,
-      applyUrl: job.applyUrl,
-      isPrivate,
+      accessToken,
+      navigate: (href) => router.push(href),
+      onNotice: (message) => alert(message),
     });
-    if (result.missing) {
-      alert("Apply link is not available yet.");
-      return;
-    }
-    if (result.href) router.push(result.href);
   };
 
   const handleSaveSearch = async () => {
@@ -1687,15 +1680,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
           {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
 
           <div className="cp-job-stack mt-1.5 min-w-0 [overflow-anchor:none]">
-            {premiumCardAccess === "guest" || premiumCardAccess === "registered" || (premiumCardAccess == null && boardAccess !== "paid") ? (
-              <PremiumFogCards
-                hidden={earlyCountForCategory(premiumEarly, listCategory)}
-                categoryLabel={boardCategoryLabel(listCategory)}
-                from="jobs_fog"
-                className="mb-2"
-              />
-            ) : null}
-
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
@@ -1833,7 +1817,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
                     {boardAccess === "guest" && hiddenNote?.tier === "guest" && hiddenNote.premiumMore > 0
-                      ? "Premium adds more than one saved search, an email after each search, and roles from the first 72 hours."
+                      ? "Premium adds more than one saved search, and an instant alert when a saved search matches. Instant alerts stop when the membership ends."
                       : "More than one saved search and an email after each search are on Premium."}
                   </p>
                   {boardAccess === "guest" ? (
