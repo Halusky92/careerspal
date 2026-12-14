@@ -17,7 +17,6 @@ import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { homeSeeAllLabel } from "../lib/boardAccess";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
-import CompassHomeStart from "../components/compass/CompassHomeStart";
 import { FactsTable, FindRoleAgain, HomeFaq, LogoRow } from "../components/HomeSales";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
@@ -303,12 +302,10 @@ export default function HomeClient({
   };
 
   const signedIn = tier !== "guest";
-  const openJobs = signedIn ? shownJobs : [];
+  const openJobs = shownJobs.slice(0, HOME_STACK_COUNT);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
   const resultsLoading = jobsLoading || filterLoading;
-  const signInHref = `/auth?from=${encodeURIComponent("/")}`;
-  const restHref = `/auth?from=${encodeURIComponent("/compass")}`;
 
   const handleToggleSave = (jobId: string) => {
     if (!accessToken) {
@@ -338,9 +335,73 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <div className="bg-[#2A2344]">
+      <div className="cp-home-ground">
+      <section id="home-board" className="mx-auto max-w-xl scroll-mt-20 px-4 pt-6">
+        {resultsLoading ? <span className="sr-only">Loading roles</span> : null}
+        {signedIn && resultsLoading && !hasJobs ? (
+          <div className="cp-job-stack">
+            <div className="flex justify-center py-3">
+              <Compass className="h-8 w-8 text-teal-200" spinning />
+            </div>
+            <div className="h-16 rounded-[10px] bg-[#fffdf8]/70" />
+            <div className="h-16 rounded-[10px] bg-[#fffdf8]/70" />
+            <div className="h-16 rounded-[10px] bg-[#fffdf8]/70" />
+          </div>
+        ) : null}
+        {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
+          <div className="rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
+            <p className="text-sm font-medium text-slate-900">
+              {filtersActive ? "No roles match these filters." : "No live roles right now."}
+            </p>
+            {filtersActive ? (
+              <button
+                type="button"
+                onClick={() => setFilters(EMPTY_HOME_FILTERS)}
+                className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
+              >
+                Clear filters
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => router.push("/alerts")}
+                className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
+              >
+                Get alerts
+              </button>
+            )}
+          </div>
+        ) : null}
+        {hasJobs ? (
+          <div className={`cp-job-stack transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
+            {openJobs.map((job) => (
+              <div key={job.id} className="cp-job-slot">
+                <HomePreviewCard
+                  job={job}
+                  layout="phone"
+                  isSaved={savedJobIds.includes(job.id)}
+                  onToggleSave={() => handleToggleSave(job.id)}
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {hasJobs ? (
+          <Link
+            href="/compass"
+            onClick={(event) => {
+              event.preventDefault();
+              showMatches();
+            }}
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 transition-colors duration-200 hover:text-white"
+          >
+            {homeSeeAllLabel(true, liveTotal)}
+            <span aria-hidden="true">→</span>
+          </Link>
+        ) : null}
+      </section>
       <LogoRow employers={employers} />
-      <section id="home-board" className="mx-auto max-w-xl scroll-mt-20 px-4 py-8">
+      <section className="mx-auto max-w-xl scroll-mt-20 px-4 py-8">
         <p className="text-center text-base text-white/85">Operations roles, with pay on the listing.</p>
         <div className="mt-4 rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] p-4">
           <CompactBoardFilters
@@ -359,18 +420,7 @@ export default function HomeClient({
             onShowMatches={showMatches}
           />
           <div className="mt-4 min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
-              {resultsLoading || filtersActive ? (
-                <Compass
-                  className="h-5 w-5 text-teal-700 transition-opacity duration-300"
-                  spinning={resultsLoading}
-                  oriented={filtersActive && !resultsLoading}
-                />
-              ) : null}
-              {resultsLoading ? <span className="sr-only">Loading roles</span> : null}
-            </div>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {CATEGORY_HUBS.map((hub) => (
                 <button
                   key={hub.slug}
@@ -382,115 +432,9 @@ export default function HomeClient({
                 </button>
               ))}
             </div>
-            {signedIn && resultsLoading && !hasJobs ? (
-              <div className="cp-job-stack mt-3">
-                <div className="flex justify-center py-3">
-                  <Compass className="h-8 w-8 text-teal-700" spinning />
-                </div>
-                <div className="h-12 rounded-md bg-white/70" />
-                <div className="h-12 rounded-md bg-white/70" />
-                <div className="h-12 rounded-md bg-white/70" />
-              </div>
-            ) : null}
-            {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
-              <div className="mt-3 rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
-                <p className="text-sm font-medium text-slate-900">
-                  {filtersActive ? "No roles match these filters." : "No live roles right now."}
-                </p>
-                {filtersActive ? (
-                  <button
-                    type="button"
-                    onClick={() => setFilters(EMPTY_HOME_FILTERS)}
-                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
-                  >
-                    Clear filters
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => router.push("/alerts")}
-                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
-                  >
-                    Get alerts
-                  </button>
-                )}
-              </div>
-            ) : null}
-            {hasJobs ? (
-              <div className={`cp-job-stack mt-3 transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
-                {openJobs.map((job) => (
-                  <div key={job.id} className="cp-job-slot">
-                    <HomePreviewCard
-                      job={job}
-                      layout="phone"
-                      isSaved={savedJobIds.includes(job.id)}
-                      onToggleSave={() => handleToggleSave(job.id)}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            {!signedIn && !boardKnownEmpty ? (
-              <div className="mt-3">
-                <div className="relative max-h-36 overflow-hidden">
-                  <div className="cp-job-stack">
-                    {Array.from({ length: HOME_STACK_COUNT }, (_, index) => (
-                      <Link key={index} href="/compass" aria-label="Start the search" className="block rounded-[10px] border border-[#c8c2dc] bg-[#fffdf8] px-3 py-2.5">
-                        <div className="flex items-start gap-2.5">
-                          <div className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white" />
-                          <div className="min-w-0 flex-1 pt-1">
-                            <div className="h-3 w-3/5 rounded bg-[#e4e0ee]" />
-                            <div className="mt-2 h-2.5 w-2/5 rounded bg-[#eceaf3]" />
-                            <div className="mt-3 h-px bg-[#e4e0ee]" />
-                            <div className="mt-2 h-2.5 w-1/3 rounded bg-[#eceaf3]" />
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#fffdf8] to-transparent" />
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <Link
-                    href={signInHref}
-                    className="inline-flex h-10 items-center rounded-md bg-teal-600 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
-                  >
-                    Sign in to see these roles
-                  </Link>
-                  {typeof liveTotal === "number" && liveTotal > HOME_STACK_COUNT ? (
-                    <Link
-                      href={restHref}
-                      onClick={() => rememberCompass(compassPatchFromHomeFilters(filters))}
-                      className="text-sm font-semibold text-teal-800 hover:text-teal-950"
-                    >
-                      Sign in to open all {liveTotal.toLocaleString("en-US")} roles
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-            {hasJobs ? (
-              <Link
-                href="/compass"
-                onClick={(event) => {
-                  event.preventDefault();
-                  showMatches();
-                }}
-                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition-colors duration-200 hover:text-teal-950"
-              >
-                {homeSeeAllLabel(true, liveTotal)}
-                <span aria-hidden="true">→</span>
-              </Link>
-            ) : null}
           </div>
         </div>
       </section>
-      <div className="mx-auto mt-2 max-w-xl px-4">
-        <div className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-5">
-          <h2 className="text-lg font-semibold text-slate-950">How we find roles</h2>
-          <CompassHomeStart />
-        </div>
-      </div>
       <FactsTable />
       <FindRoleAgain />
       <HomeFaq />
