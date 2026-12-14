@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import JobsClient from "../JobsClient";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { Job } from "../../../types";
-import { createJobSlug } from "../../../lib/jobs";
-import { formatJobSalary } from "../../../lib/formatSalary";
-import { displayJobTitle } from "../../../lib/displayTitle";
-import ApplyRoleButton from "../../../components/ApplyRoleButton";
+import PublicRoleCard from "../../../components/PublicRoleCard";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
 import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
@@ -56,7 +52,7 @@ function StaticJobsList({
   const preview = jobs;
   const headline = boardAccessHeadline("guest", total, listCompanies);
   return (
-    <section className="cp-static-jobs">
+    <section className="cp-dark-board cp-static-jobs bg-[#2A2344] py-4">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <BoardStatsStrip
           active={active}
@@ -66,67 +62,17 @@ function StaticJobsList({
           alertHref={alertHref}
         />
         <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-slate-500">Jobs</div>
+          <div className="text-xs font-black uppercase tracking-widest text-white/70">Jobs</div>
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
             {typeof total === "number" && total > 0 ? `${total} roles` : "Reviewed before publish"}
           </div>
         </div>
 
-        <ul className="mt-4 space-y-3">
-          {preview.map((job) => {
-            const href = `/jobs/${createJobSlug({ id: job.id, title: job.title })}`;
-            return (
-              <li
-                key={job.id}
-                className="rounded-3xl border border-amber-200/80 bg-amber-50/70 px-4 py-4 sm:px-6 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <Link
-                      href={href}
-                      className="block truncate text-base sm:text-lg font-black text-slate-900 hover:text-indigo-600"
-                    >
-                      {displayJobTitle(job.title)}
-                    </Link>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-bold text-slate-600">
-                      <span className="truncate">{job.company}</span>
-                      <span className="text-slate-300">•</span>
-                      <span className="truncate">{job.location}</span>
-                      {job.type && job.type !== "Unknown" ? (
-                        <>
-                          <span className="text-slate-300">•</span>
-                          <span className="truncate">{job.type}</span>
-                        </>
-                      ) : null}
-                      {job.companyVerified && (
-                        <>
-                          <span className="text-slate-300">•</span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-teal-800">
-                            Verified
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <span className="text-[12px] sm:text-sm font-black text-slate-900 whitespace-nowrap">
-                      {formatJobSalary(job)}
-                    </span>
-                    <ApplyRoleButton
-                      jobId={job.id}
-                      tier={access}
-                      note={false}
-                      className="h-9 px-4 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 active:bg-teal-800 transition-colors whitespace-nowrap inline-flex items-center"
-                    >
-                      Apply
-                    </ApplyRoleButton>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="cp-job-stack mt-4">
+          {preview.map((job) => (
+            <PublicRoleCard key={job.id} job={job} />
+          ))}
+        </div>
 
         {typeof total === "number" && total > preview.length && (
           <div className="mt-4">

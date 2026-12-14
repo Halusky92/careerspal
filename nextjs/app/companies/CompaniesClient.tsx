@@ -96,7 +96,7 @@ const CompaniesClient = ({ companies }: Props) => {
   };
 
   const Filters = () => (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-[#e4dff2] bg-white p-4 text-slate-900">
       <div className="flex items-start justify-between gap-3">
         <div className="text-sm font-semibold text-slate-900">Filter companies</div>
         <button type="button" onClick={clear} className="text-xs font-medium text-slate-500 hover:text-slate-900">
@@ -296,7 +296,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     <li key={c.id}>
                       <Link
                         href={`/companies/${c.slug}`}
-                        className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-indigo-200"
+                        className="flex gap-3 rounded-xl border border-[#e4dff2] bg-white p-3.5 text-slate-900 hover:border-teal-600"
                       >
                         <div className="w-11 h-11 rounded-lg overflow-hidden bg-white border border-slate-200 p-0.5 shrink-0">
                           <CompanyLogo
@@ -357,7 +357,7 @@ const CompaniesClient = ({ companies }: Props) => {
 
       {isFilterOpen && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/30" onClick={() => setIsFilterOpen(false)}>
-          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-[#F8F9FD] p-4" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-[#e4dff2] bg-white p-4 text-slate-900" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3">
               <div className="text-sm font-semibold">Filters</div>
               <button type="button" onClick={() => setIsFilterOpen(false)} className="text-sm text-slate-500">

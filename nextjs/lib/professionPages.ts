@@ -11,7 +11,6 @@ import type { CategorySlug } from "./categories";
 import { CATEGORY_SLUGS } from "./categories";
 import { isFreshSourcePosting } from "./jobPostingLd";
 import { isLiveBoardJob } from "./liveBoard";
-import { isEarlyAccessListing } from "./listingWindow";
 import { withoutHiddenStatuses } from "./publicListPreview";
 import { REMOTE_ROLE_PAGES } from "./remoteRolePages";
 import { SALARY_ROLE_MIN, usdYearlyRange } from "./salaryBoardSummary";
@@ -118,12 +117,12 @@ export function professionPathsCollide(): string[] {
 }
 
 /**
- * Remote roles a guest can open. The first 72 hours stay off the page.
+ * Remote roles on the public board.
  * Hybrid and onsite roles stay off, because the URL is a remote jobs page.
  */
 export function jobsOnProfessionPage(jobs: Job[], page: ProfessionPage, now = Date.now()): Job[] {
   const published = withoutHiddenStatuses(jobs).filter(
-    (job) => !isEarlyAccessListing(job, now) && isLiveBoardJob(job, now) && inferWorkMode(job) === "Remote",
+    (job) => isLiveBoardJob(job, now) && inferWorkMode(job) === "Remote",
   );
   return published
     .filter((job) => page.titlePattern.test(job.title || ""))

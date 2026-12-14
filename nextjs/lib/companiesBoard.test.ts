@@ -28,7 +28,7 @@ function job(partial: Partial<Job> & Pick<Job, "id" | "title" | "company">): Job
   } as Job;
 }
 
-test("the companies list keeps a short blurb and drops a fresh sourced role for guests", () => {
+test("the companies list keeps a short blurb and shows a fresh sourced role", () => {
   const blurb = "A".repeat(180);
   const companies = companiesForViewer(
     [
@@ -56,11 +56,12 @@ test("the companies list keeps a short blurb and drops a fresh sourced role for 
     ],
     "guest",
   );
-  assert.equal(companies.length, 1);
-  assert.equal(companies[0]?.name, "Acme");
-  assert.equal(companies[0]?.liveRoles, 2);
-  assert.equal(companies[0]?.description.length <= 140, true);
-  assert.equal(companies[0]?.locationsBlob.includes("\n"), false);
+  assert.equal(companies.length, 2);
+  const acme = companies.find((company) => company.name === "Acme");
+  assert.equal(acme?.liveRoles, 2);
+  assert.equal(acme?.description.length <= 140, true);
+  assert.equal(acme?.locationsBlob.includes("\n"), false);
+  assert.equal(companies.some((company) => company.name === "Newco"), true);
 
   const paid = companiesForViewer(
     [
@@ -110,7 +111,7 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   assert.match(strip, /MailIcon/);
   assert.match(strip, /Email alert/);
   assert.match(strip, /Set alert/);
-  assert.match(strip, /New roles are on Premium for 72 hours/);
+  assert.equal(strip.includes("72 hours"), false);
   assert.equal(strip.includes("Once a week, on Tuesday, after a role is public."), false);
   assert.equal(strip.includes("Instant email"), false);
 

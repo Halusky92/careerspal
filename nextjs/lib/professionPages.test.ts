@@ -81,7 +81,7 @@ test("a page lists remote public roles in that profession and leaves the others 
       timestamp: now - 2 * 60 * 60 * 1000,
     }),
   ];
-  assert.deepEqual(jobsOnProfessionPage(jobs, revenue, now).map((job) => job.id).sort(), ["employer", "rev", "revops"]);
+  assert.deepEqual(jobsOnProfessionPage(jobs, revenue, now).map((job) => job.id).sort(), ["early", "employer", "rev", "revops"]);
   assert.deepEqual(jobsOnProfessionPage(jobs, sales, now).map((job) => job.id).sort(), ["both", "sales"]);
   assert.deepEqual(jobsOnProfessionPage(jobs, deal, now).map((job) => job.id), ["both"]);
 });

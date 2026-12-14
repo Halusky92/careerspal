@@ -24,7 +24,6 @@ const CARDS: {
       { ok: true, text: "Apply on the company site" },
       { ok: false, text: "Saved search" },
       { ok: false, text: "Weekly email" },
-      { ok: false, text: "First 72 hours" },
     ],
   },
   {
@@ -38,7 +37,6 @@ const CARDS: {
       { ok: true, text: "Apply on the company site" },
       { ok: true, text: "One saved search" },
       { ok: true, text: "Weekly email" },
-      { ok: false, text: "First 72 hours" },
     ],
   },
   {
@@ -52,7 +50,6 @@ const CARDS: {
       { ok: true, text: "Apply on the company site" },
       { ok: true, text: "More than one saved search" },
       { ok: true, text: "Email after each search" },
-      { ok: true, text: "First 72 hours" },
     ],
   },
 ];
@@ -69,7 +66,6 @@ export default function PlanComparison({
   if (current === "premium") {
     const greeting = (memberName || "").trim() || "Your Premium account";
     const owned = [
-      { title: "First 72 hours", text: "New roles as soon as they are published." },
       { title: "Email after each search", text: "When a saved search matches." },
       { title: "More than one search", text: "Keep a separate search for each kind of role." },
     ];

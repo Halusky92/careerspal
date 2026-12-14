@@ -15,6 +15,7 @@ import type { Job } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
 import { formatJobSalary } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
+import PublicRoleCard from "../../../components/PublicRoleCard";
 import { publicPostedLabel } from "../../../lib/formatPosted";
 import { visiblePostingTools } from "../../../lib/postingTools";
 import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
@@ -177,26 +178,11 @@ async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
   return (
     <section className="border-b border-slate-100 px-4 py-4 sm:px-6" aria-label="Similar roles">
       <h2 className="text-sm font-semibold text-slate-900">Similar roles</h2>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-        {roles.map((role) => {
-          const href = `/jobs/${createJobSlug({ id: role.id, title: role.title || "role" })}`;
-          const category = publicCategoryLabel(role);
-          const company = (role.company || "").trim();
-          const meta = [company, category].filter(Boolean).join(" · ");
-          return (
-            <li key={role.id}>
-              <Link
-                href={href}
-                className="block h-full rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-4 transition-colors hover:border-teal-600"
-              >
-                <div className="text-sm font-semibold text-slate-900">{displayJobTitle(role.title)}</div>
-                {meta ? <div className="mt-1 text-xs text-slate-500">{meta}</div> : null}
-                <div className="mt-2 text-sm font-semibold text-slate-900">{formatJobSalary(role)}</div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="cp-dark-board cp-job-stack mt-3">
+        {roles.map((role) => (
+          <PublicRoleCard key={role.id} job={role} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -217,7 +203,7 @@ async function RoleAlerts({
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Email for roles like this</h2>
           <p className="mt-2 text-slate-600 font-medium max-w-2xl">
-            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search and shows new roles for their first 72 hours.
+            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search.
           </p>
           <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm text-slate-600 font-medium" />
         </div>
@@ -373,7 +359,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     if (debug === "1") {
       const info = await debugResolveJob(slug);
       return (
-        <div className="bg-[#F8F9FD] min-h-screen">
+        <div className="min-h-screen">
           <div className="max-w-4xl mx-auto px-6 pt-16 pb-24">
             <div className="rounded-[2.75rem] border border-slate-200/60 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.06)] p-10">
               <h1 className="text-2xl font-black text-slate-900">Job resolve debug</h1>
@@ -429,7 +415,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
   const alertsHref = alertHub ? `/alerts?category=${encodeURIComponent(alertHub.slug)}` : "/alerts";
 
   return (
-    <div className="min-h-dvh bg-[#F8F9FD] pb-8 max-lg:pb-28">
+    <div className="min-h-dvh bg-[#2A2344] pb-8 max-lg:pb-28">
       <div>
       <JobViewTracker jobId={job.id} />
       {jobPostingLd ? (
@@ -440,7 +426,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
         <div className="flex items-center justify-between gap-3">
           <BackToBoard
             jobId={job.id}
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-2 text-sm font-bold text-white/80 hover:text-white"
           >
             <span aria-hidden="true">←</span> Back to jobs
           </BackToBoard>

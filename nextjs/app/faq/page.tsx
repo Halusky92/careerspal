@@ -15,7 +15,7 @@ const ITEMS = [
   },
   {
     q: "Do I need an account to read jobs?",
-    a: "No. Job pages are public. A new role stays on Premium for its first 72 hours, then it joins the public board.",
+    a: "No. Job pages are public as soon as a listing is published.",
   },
   {
     q: "How do I apply?",
@@ -27,7 +27,7 @@ const ITEMS = [
   },
   {
     q: "What does Premium add?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It adds more than one saved search, an email after each search, and roles from the first 72 hours. Canceling keeps Premium until the end of the paid period.`,
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It adds more than one saved search and an email after each search. Canceling keeps Premium until the end of the paid period.`,
   },
   {
     q: "What does an employer pay?",
@@ -37,13 +37,13 @@ const ITEMS = [
 
 export default function FaqPage() {
   return (
-    <div className="bg-[#f3efe6]">
+    <div className="bg-[#2A2344]">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-950">FAQ</h1>
-        <p className="mt-2 text-sm text-slate-600">How the board works today.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-white">FAQ</h1>
+        <p className="mt-2 text-sm text-white/75">How the board works today.</p>
         <dl className="mt-8 space-y-3">
           {ITEMS.map((item) => (
-            <div key={item.q} className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-4">
+            <div key={item.q} className="rounded-2xl border border-[#e4dff2] bg-white px-5 py-4 text-slate-900">
               <dt className="text-sm font-semibold text-slate-900">{item.q}</dt>
               <dd className="mt-1 text-sm leading-6 text-slate-600">{item.a}</dd>
             </div>

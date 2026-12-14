@@ -50,7 +50,7 @@ async function CompaniesCount() {
     count = 0;
   }
   return (
-    <p className="mt-0.5 text-sm text-slate-600">
+    <p className="mt-0.5 text-sm text-white/75">
       {count} {count === 1 ? "company" : "companies"}
     </p>
   );
@@ -81,14 +81,14 @@ async function CompaniesResults() {
 
 export default function CompaniesPage() {
   return (
-    <div className="bg-[#F8F9FD] pb-6">
+    <div className="bg-[#2A2344] pb-6">
       <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Companies with live roles</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-white">Companies with live roles</h1>
         <Suspense fallback={<CountFallback />}>
           <CompaniesCount />
         </Suspense>
         <div className="mt-2 flex flex-nowrap items-center gap-2">
-          <Link href="/jobs" className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700">
+          <Link href="/jobs" className="inline-flex h-8 shrink-0 items-center rounded-lg border border-white/20 bg-[#1b1730] px-3 text-xs font-medium text-white">
             Browse jobs
           </Link>
           <EmailAlertBar href="/alerts" audience="guest" layout="inline" />

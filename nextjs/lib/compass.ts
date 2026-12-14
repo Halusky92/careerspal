@@ -1,6 +1,6 @@
 /**
  * Career Compass. Answers stay on the device. Job counts use the public board
- * (the same guest list as /jobs). The first 72 hours stay off that list.
+ * (the same guest list as /jobs).
  */
 
 import type { Job } from "../types";
@@ -275,7 +275,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Premium",
-    description: "CareersPal Premium is $11.99 a month or $74.99 a year. New roles for the first 72 hours, and an email after each search.",
+    description: "CareersPal Premium is $11.99 a month or $74.99 a year. An email after each search.",
     next: "Continue",
     skip: false,
   },

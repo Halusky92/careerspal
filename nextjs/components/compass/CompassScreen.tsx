@@ -50,7 +50,6 @@ import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 
 const BENEFITS = [
-  "New roles for the first 72 hours.",
   "An email after each search when a role matches.",
   "More than one saved search.",
 ] as const;

@@ -18,10 +18,10 @@ export default async function ConfirmAlertsPage({
   }
 
   return (
-    <div className="bg-[#F8F9FD] pb-8">
+    <div className="bg-[#2A2344] pb-8 text-white">
       <div className="max-w-lg mx-auto px-4 sm:px-6 pt-10">
         <AlertSubscribedEvent done={done && !error} />
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="rounded-xl border border-[#e4dff2] bg-white p-5 text-slate-900">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Job alerts</p>
           <h1 className="mt-1 text-xl font-semibold text-slate-900">
             {error ? "Could not confirm" : done ? "Alerts are on" : "Confirm alerts"}

@@ -125,7 +125,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   };
 
   return (
-    <div className="rounded-lg border border-[#c8c2dc] bg-white px-5 py-6 shadow-[0_16px_40px_rgba(28,23,51,0.12)] sm:px-7">
+    <div className="rounded-lg border border-[#e4dff2] bg-white px-5 py-6 text-slate-900 shadow-[0_16px_40px_rgba(0,0,0,0.28)] sm:px-7">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -225,7 +225,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             </Link>
           )}
           <p className="mt-3 text-center text-xs leading-5 text-slate-500">
-            A free account gets one email a week, on Tuesday, after a role is public. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search, including the first 72 hours.
+            A free account gets one email a week, on Tuesday, after a role is public. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search.
           </p>
           <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
           <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-slate-500" />

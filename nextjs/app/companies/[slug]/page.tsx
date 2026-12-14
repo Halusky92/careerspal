@@ -10,14 +10,12 @@ import { companySalarySpan, formatLiveRoleCount, isBoilerplateDescription, reada
 import { loadCompaniesForTier } from "../../../lib/companiesBoard";
 import { loadPublicCompanyBySlug } from "../../../lib/publicCompany";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
-import { toPublicJobCard, withoutHiddenStatuses } from "../../../lib/publicListPreview";
+import { withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import CompanyRoleBoard from "../../../components/CompanyRoleBoard";
-import { getCategoryHub, publicCategoryLabel, type CategorySlug } from "../../../lib/categories";
-import { longerPublicCardClass } from "../../../lib/longerPublicCard";
+import { getCategoryHub, type CategorySlug } from "../../../lib/categories";
 import { pickRelatedCompanies } from "../../../lib/relatedCompanies";
-import { cardPlaceLabel, shownWorkMode } from "../../../lib/workMode";
 
 // Ensure a consistent runtime (avoid edge differences that can cause production-only crashes).
 export const runtime = "nodejs";
@@ -118,7 +116,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   if (!result || result.kind === "error") {
     // Prefer a clean fallback over crashing into the global error boundary.
     return (
-      <div className="bg-[#F8F9FD] pb-8">
+      <div className="bg-[#2A2344] pb-8 text-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10">
           <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company</div>
@@ -150,22 +148,6 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const { company, jobs: rawJobs } = result;
   const tier = await viewerTier();
   const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), tier);
-  const roleCards = jobs.map((job) => {
-    const card = toPublicJobCard(job);
-    const mode = shownWorkMode(job);
-    return {
-      id: job.id,
-      title: card.title,
-      location: cardPlaceLabel(job),
-      postedAt: card.postedAt,
-      salary: card.salaryLabel,
-      href: card.href,
-      rawLocation: job.location || "",
-      remotePolicy: job.remotePolicy || "",
-      work: mode === "Remote" || mode === "Hybrid" ? mode : "",
-      category: publicCategoryLabel(job) || "",
-    };
-  });
   const pay = companySalarySpan(jobs.map((job) => job.salary || ""));
   const companyName = company.name || "Company";
   const companyWebsite = (company.website || "").trim();
@@ -206,13 +188,13 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const relatedHubLabel = relatedCompanies.hub ? getCategoryHub(relatedCompanies.hub)?.label || null : null;
 
   return (
-    <div className="bg-[#f4f6f8] pb-8">
+    <div className="bg-[#2A2344] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-        <Link href="/companies" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-teal-800">
+        <Link href="/companies" className="inline-flex items-center gap-1.5 text-xs font-medium text-white/70 hover:text-white">
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className={`mt-3 flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5 ${longerPublicCardClass}`}>
+        <header className="mt-3 flex flex-col gap-4 rounded-2xl border border-[#e4dff2] bg-white p-4 text-slate-900 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
           <div className="h-32 w-32 shrink-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_8px_20px_rgba(42,35,68,0.06)]">
             <CompanyLogo
               name={companyName}
@@ -261,7 +243,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
         </header>
 
         <CompanyRoleBoard
-          roles={roleCards}
+          jobs={jobs}
           companyName={companyName}
           initialQuery={roleQuery}
           initialPlace={placeQuery}
@@ -281,7 +263,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
             ) : null}
 
             {stack.length > 0 && (
-              <section id="stack" className={`rounded-xl border p-4 sm:p-5 ${longerPublicCardClass}`}>
+              <section id="stack" className="rounded-xl border border-[#e4dff2] bg-white p-4 text-slate-900 sm:p-5">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Stack</div>
                 <h2 className="mt-1 text-base font-semibold text-slate-900">Tools & keywords seen in roles</h2>
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -316,9 +298,9 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
 
         {relatedCompanies.companies.length > 0 ? (
           <section className="mt-4" aria-label="You might also be interested">
-            <h2 className="text-sm font-semibold text-slate-900">You might also be interested</h2>
+            <h2 className="text-sm font-semibold text-white">You might also be interested</h2>
             {relatedHubLabel ? (
-              <p className="mt-1 text-sm text-slate-600">Other companies hiring in {relatedHubLabel}.</p>
+              <p className="mt-1 text-sm text-white/75">Other companies hiring in {relatedHubLabel}.</p>
             ) : null}
             <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {relatedCompanies.companies.map((item) => {
@@ -327,7 +309,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                   <li key={item.slug}>
                     <Link
                       href={`/companies/${item.slug}`}
-                      className={`flex h-full items-center gap-3 rounded-xl border p-3.5 transition-colors hover:border-teal-600 ${longerPublicCardClass}`}
+                      className="flex h-full items-center gap-3 rounded-xl border border-[#e4dff2] bg-white p-3.5 text-slate-900 transition-colors hover:border-teal-600"
                     >
                       <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5">
                         <CompanyLogo

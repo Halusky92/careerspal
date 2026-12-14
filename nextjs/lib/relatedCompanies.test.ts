@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { longerPublicCardClass } from "./longerPublicCard";
 import { pickRelatedCompanies, type HiringCompany } from "./relatedCompanies";
 
 function company(partial: Partial<HiringCompany> & Pick<HiringCompany, "id" | "name" | "slug">): HiringCompany {
@@ -89,16 +88,16 @@ test("the same name is not suggested under a different slug", () => {
   );
 });
 
-test("company panels reuse the longer-public job card surface", () => {
-  const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
+test("company pages use white panels and the homepage job card", () => {
   const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
   const board = readFileSync(new URL("../components/CompanyRoleBoard.tsx", import.meta.url), "utf8");
-  assert.match(row, /bg-\[#fffdf8\] border-\[#c8c2dc\]/);
+  const jobs = readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   assert.match(home, /border-\[#c8c2dc\] bg-\[#fffdf8\]/);
-  assert.equal(longerPublicCardClass, "bg-[#fffdf8] border-[#c8c2dc]");
-  assert.match(page, /longerPublicCardClass/);
+  assert.match(page, /border-\[#e4dff2\] bg-white/);
   assert.match(page, /You might also be interested/);
-  assert.match(board, /longerPublicCardClass/);
+  assert.match(board, /border-\[#e4dff2\] bg-white/);
+  assert.match(board, /PublicRoleCard/);
+  assert.match(jobs, /HomePreviewCard/);
   assert.doesNotMatch(readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8"), /You might also be interested/);
 });

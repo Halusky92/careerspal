@@ -65,7 +65,7 @@ const OnboardingPage = () => {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <button
         onClick={() => router.back()}
-        className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-indigo-600 mb-6"
+        className="mb-6 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/70 hover:text-white"
       >
         <span>← Back</span>
       </button>

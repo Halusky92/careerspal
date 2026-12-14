@@ -126,7 +126,7 @@ test("a board card stays short and the full role stays in the side panel", () =>
   const page = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(panel, /h-dvh max-h-dvh/);
   assert.match(panel, /lg:max-w-\[34rem\]/);
-  assert.match(page, /min-h-dvh bg-\[#F8F9FD\]/);
+  assert.match(page, /min-h-dvh bg-\[#2A2344\]/);
 });
 
 test("a phone card opens the job info, and back from that info returns to the list", () => {

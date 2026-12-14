@@ -24,7 +24,7 @@ export const revalidate = 300;
 
 export default function AlertsPage() {
   return (
-    <div className="bg-[#f4f6f8]">
+    <div className="bg-[#2A2344]">
       <section className="bg-[#2A2344] px-4 pb-20 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200">Job alerts</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">New Ops roles by email.</h1>

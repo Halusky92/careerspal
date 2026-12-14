@@ -70,9 +70,10 @@ test("employer pages do not promise a 24 hour Premium window or an Elite plan", 
   assert.equal(terms.includes("A new listing is on Premium for 72 hours"), false);
   assert.equal(terms.includes("then Premium for 72 hours, then the public board"), false);
   assert.equal(terms.includes("After review, the listing is on the public board and available to Google."), true);
-  assert.equal(terms.includes("Those roles join the public board after 72 hours."), true);
-  assert.equal(about.includes("After review it is on the public board."), true);
-  assert.equal(about.includes("A new role stays with Premium for 72 hours, then its page is public."), true);
+  assert.equal(terms.includes("72 hours"), false);
+  assert.equal(about.includes("A listing is checked before it is published."), true);
+  assert.equal(about.includes("72 hours"), false);
+  assert.equal(about.includes("A published role is on the public board."), true);
   assert.equal(email.includes("It is on Premium for the first 72 hours"), false);
   assert.equal(email.includes("It is on the public board."), true);
   assert.equal(page.includes("employerStandardPrice"), true);

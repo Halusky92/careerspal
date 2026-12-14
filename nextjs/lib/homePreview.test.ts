@@ -75,7 +75,7 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(home, /bg-\[#1b1730\]/);
   assert.match(home, /data\.jobs\.slice\(0, HOME_STACK_COUNT\)/);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /#home-board \.cp-job-card \{\s*background-color: #1b1730;/);
+  assert.match(css, /#home-board \.cp-job-card,\s*\.cp-dark-board \.cp-job-card \{\s*background-color: #1b1730;/);
   assert.equal(home.includes("exploreHref"), false);
   assert.equal(home.includes("Testimonials"), false);
   assert.match(page, /const preview = cards/);

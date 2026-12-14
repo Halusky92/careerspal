@@ -10,13 +10,12 @@ import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, getCategoryHub, 
 import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
-import JobRow from "./JobRow";
+import HomePreviewCard from "./HomePreviewCard";
 import JobDetailPanel from "./JobDetailPanel";
 import { openCandidateApply } from "../lib/candidateApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
-import BoardPremiumCard from "./BoardPremiumCard";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
@@ -33,7 +32,7 @@ import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { roleMentionsBoardTool } from "../lib/postingTools";
-import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type LockedBoardPreview } from "../lib/boardAccess";
+import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
@@ -180,17 +179,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   catalogSettled = false,
 }) => {
   const router = useRouter();
-  const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
-  const sessionTier = authLoading
-    ? null
-    : tierForPublicList({
-        signedIn: Boolean(accessToken),
-        role: profile?.role,
-        premiumUntil: profile?.premiumUntil,
-        subscriptionStatus: profile?.subscriptionStatus,
-      });
-  const premiumCardAccess =
-    sessionTier === "paid" || boardAccess === "paid" ? "paid" : sessionTier == null ? null : boardAccess || sessionTier;
+  const { accessToken } = useSupabaseAuth();
   const advancedOk = true;
   const searchCap = boardAccess ? boardCap(boardAccess) : null;
   const goCompany = (companyName: string) => {
@@ -1103,22 +1092,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
       .slice(0, 6);
   }, [locationQuery, jobs]);
 
-  const rememberPlace = (jobId: string) => {
-    try {
-      window.sessionStorage.setItem(
-        JOBS_RETURN_KEY,
-        JSON.stringify({
-          jobId,
-          scrollY: window.scrollY,
-          visibleCount,
-          loadedCount: jobs.length,
-        }),
-      );
-    } catch {
-      // the back link still carries the job id
-    }
-  };
-
   const showMoreJobs = async () => {
     if (showAllLock.current) return;
     showAllLock.current = true;
@@ -1629,7 +1602,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     .join(" · ");
 
   return (
-    <div className="overflow-x-clip bg-[#f3efe6]">
+    <div className="cp-dark-board overflow-x-clip bg-[#2A2344]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
@@ -1647,18 +1620,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
             onClear={clearAllFilters}
             hideCategory={Boolean(lockedCategory)}
           />
-          {premiumCardAccess ? <BoardPremiumCard access={premiumCardAccess} /> : null}
         </aside>
         <div className="min-w-0 max-w-xl">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
+            <h2 className="text-lg font-semibold text-white">Jobs</h2>
             <div className="flex items-center gap-2">
               <label className="sr-only" htmlFor="board-sort">Sort</label>
               <select
                 id="board-sort"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
-                className="h-9 rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-2 text-sm text-slate-800"
+                className="h-9 rounded-md border border-white/20 bg-[#1b1730] px-2 text-sm text-white"
               >
                 <option value="relevant">Most relevant</option>
                 <option value="newest">Newest</option>
@@ -1670,20 +1642,19 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   onClick={() => setShowSavedOnly((prev) => !prev)}
                   disabled={savedCount === 0}
                   aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-[#c8c2dc] bg-[#fffdf8] text-slate-700 hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#1b1730] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
                 </button>
               ) : null}
             </div>
           </div>
-          {activeSummary ? <p className="mt-1 truncate text-xs text-slate-500 lg:hidden">{activeSummary}</p> : null}
+          {activeSummary ? <p className="mt-1 truncate text-xs text-white/70 lg:hidden">{activeSummary}</p> : null}
 
           <div className="cp-job-stack mt-1.5 min-w-0 [overflow-anchor:none]">
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
-                  const selected = isDesktop && selectedJobId === job.id;
                   return (
                     <div
                       key={job.id}
@@ -1693,19 +1664,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       data-job-id={job.id}
                       className="cp-job-slot"
                     >
-                      <JobRow
+                      <HomePreviewCard
                         job={job}
                         layout="phone"
-                        variant="board"
-                        selected={selected}
-                        expanded={!isDesktop && expandedJobId === job.id}
                         isSaved={Boolean(isSaved)}
-                        showSave
-                        showMenu={true}
                         onToggleSave={() => onToggleBookmark(job.id)}
-                        onSelect={() => handleSelectJobId(job.id)}
-                        onApply={() => handleApply(job)}
-                        onOpenRole={() => rememberPlace(job.id)}
                       />
                     </div>
                   );
@@ -1724,12 +1687,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
               </FeaturedBoardZone>
 
             {featuredJobs.length > 0 && boardJobs.length > 0 && (
-              <p className="pt-1 px-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">All roles</p>
+              <p className="pt-1 px-1 text-[11px] font-medium uppercase tracking-wide text-white/60">All roles</p>
             )}
 
             {boardJobs.slice(0, visibleCount).map((job) => {
               const isSaved = user?.savedJobIds?.includes(job.id);
-              const selected = isDesktop && selectedJobId === job.id;
 
               return (
                 <div
@@ -1740,19 +1702,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   data-job-id={job.id}
                   className="cp-job-slot"
                 >
-                  <JobRow
+                  <HomePreviewCard
                     job={job}
                     layout="phone"
-                    variant="board"
-                    selected={selected}
-                    expanded={!isDesktop && expandedJobId === job.id}
                     isSaved={Boolean(isSaved)}
-                    showSave
-                    showMenu={true}
                     onToggleSave={() => onToggleBookmark(job.id)}
-                    onSelect={() => handleSelectJobId(job.id)}
-                    onApply={() => handleApply(job)}
-                    onOpenRole={() => rememberPlace(job.id)}
                   />
                 </div>
               );
@@ -1764,7 +1718,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   type="button"
                   onClick={showMoreJobs}
                   disabled={loadingMore}
-                  className="h-11 w-full rounded-md border border-[#c8c2dc] bg-white text-sm font-medium text-slate-800 hover:border-teal-600 hover:text-teal-800 disabled:opacity-60"
+                  className="h-11 w-full rounded-md border border-white/20 bg-[#1b1730] text-sm font-medium text-white hover:border-teal-300 disabled:opacity-60"
                 >
                   {loadingMore ? "Loading jobs" : "Show more jobs"}
                 </button>
