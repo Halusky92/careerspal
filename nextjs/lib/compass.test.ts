@@ -237,7 +237,6 @@ test("compass copy does not invent a hidden-job market", () => {
   const files = [
     "../lib/compass.ts",
     "../components/compass/CompassScreen.tsx",
-    "../components/compass/CompassHomeStart.tsx",
     "../app/compass/page.tsx",
     "../app/compass/[step]/page.tsx",
   ];
@@ -263,10 +262,10 @@ test("compass copy does not invent a hidden-job market", () => {
   const jobs = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   assert.match(jobs, /layout="phone"/);
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
-  assert.match(home, /CompassHomeStart/);
+  assert.equal(home.includes("CompassHomeStart"), false);
+  assert.equal(home.includes("We read company boards"), false);
+  assert.equal(home.includes("New roles are checked"), false);
+  assert.equal(home.includes("You apply first"), false);
+  assert.equal(home.includes("Then a short list of Operations roles, with pay."), false);
   assert.equal(home.includes("You see"), false);
-  const start = fs.readFileSync(new URL("../components/compass/CompassHomeStart.tsx", import.meta.url), "utf8");
-  assert.match(start, /We read company boards/);
-  assert.match(start, /New roles are checked/);
-  assert.match(start, /You apply first/);
 });

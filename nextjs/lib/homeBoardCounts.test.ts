@@ -220,16 +220,19 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /Companies hiring on the board/);
   assert.match(sales, /72-hour window/);
   assert.match(home, /Operations roles, with pay on the listing/);
-  assert.match(home, /How we find roles/);
+  assert.equal(home.includes("How we find roles"), false);
+  assert.equal(home.includes("We read company boards"), false);
+  assert.equal(home.includes("New roles are checked"), false);
+  assert.equal(home.includes("You apply first"), false);
+  assert.equal(home.includes("Then a short list of Operations roles, with pay."), false);
   assert.equal(sales.includes("Loved by"), false);
   assert.equal(sales.includes("10,000"), false);
   assert.equal(/100% remote/i.test(sales), false);
   const order = [
+    'layout="phone"',
     "LogoRow employers",
     "Operations roles, with pay on the listing",
     'appearance="quiet"',
-    'layout="phone"',
-    "How we find roles",
     "<FactsTable />",
     "<FindRoleAgain />",
     "<HomeFaq />",

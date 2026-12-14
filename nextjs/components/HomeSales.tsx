@@ -17,7 +17,7 @@ const FAQ = [
   },
   {
     q: "How are roles found?",
-    a: "We read company boards. New roles are checked. You apply on the company site.",
+    a: "Roles are read from company boards, then checked before they are published. You apply on the company site.",
   },
   {
     q: "What is the 72-hour window?",
@@ -25,7 +25,7 @@ const FAQ = [
   },
   {
     q: "Do I need an account?",
-    a: "Career Compass does not require one. You can skip the account step and still see the matching public roles. The homepage preview asks you to sign in.",
+    a: "Career Compass does not require one. You can skip the account step and still see the matching public roles. The homepage shows five roles, then Compass continues.",
   },
   {
     q: "What does Premium cost?",

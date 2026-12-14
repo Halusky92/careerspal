@@ -51,24 +51,28 @@ test("the homepage stacks 5 roles when the board has them", () => {
   assert.equal(selectHomeCards(many, "paid", now).length, 5);
 });
 
-test("the homepage peek is five phone cards, and a guest signs in before the roles", () => {
+test("the homepage peek is five real phone cards, and a guest continues for the rest", () => {
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   assert.match(home, /layout="phone"/);
-  assert.match(home, /Sign in to see these roles/);
-  assert.match(home, /HOME_STACK_COUNT/);
+  assert.equal(home.includes("Sign in to see these roles"), false);
+  assert.match(home, /shownJobs\.slice\(0, HOME_STACK_COUNT\)/);
   assert.match(home, /onShowMatches=\{showMatches\}/);
   assert.match(home, /openCategory\(hub\.slug\)/);
-  assert.match(home, /encodeURIComponent\("\/compass"\)/);
+  assert.match(home, /window\.location\.assign\("\/compass"\)/);
   assert.equal(home.includes("exploreHref"), false);
   assert.equal(home.includes("Testimonials"), false);
-  assert.match(page, /tier === "guest" \? \[\] : cards/);
+  assert.match(page, /const preview = cards/);
+  assert.match(page, /initialJobs=\{preview\}/);
+  assert.equal(page.includes('tier === "guest" ? [] : cards'), false);
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.equal(hero.includes('href="/jobs"'), false);
   assert.match(hero, /Browse all jobs/);
-  assert.match(home, /aria-label="Start the search"/);
+  assert.equal(home.includes('aria-label="Start the search"'), false);
   assert.equal(hero.includes("scrollIntoView"), false);
+  assert.equal(hero.includes("cp-home-ground"), false);
+  assert.match(home, /cp-home-ground/);
   assert.match(filters, /Show my matches/);
 });
 

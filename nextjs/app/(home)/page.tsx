@@ -56,7 +56,7 @@ async function HomeData() {
     loadHomeBoardSnapshot(tier).catch(() => null),
   ]);
   const initialLocationMenu: StoredLocationMenu | null = board?.locationMenu ?? null;
-  const preview = tier === "guest" ? [] : cards;
+  const preview = cards;
   return (
     <>
       <StaticHomeJobs jobs={preview} />
