@@ -7,7 +7,7 @@ import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import { formatJobSalary } from "../lib/formatSalary";
 import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
-import WorkModeMark, { workModeMarkLabel } from "./WorkModeMark";
+import WorkModeMark from "./WorkModeMark";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
@@ -46,7 +46,6 @@ export default function HomePreviewCard({
   const title = displayJobTitle(job.title);
   const salary = formatJobSalary(job);
   const salaryKnown = Boolean(salary) && salary !== "Salary listed";
-  const modeLine = mode ? workModeMarkLabel(mode, job.type) : "";
   const isPrivate = job.status === "private" || job.status === "invite_only";
   const mark = featured ? (
     <FeaturedBadge job={job} size="sm" />
@@ -101,57 +100,34 @@ export default function HomePreviewCard({
     >
       <div className={compass ? "relative px-4 py-3.5" : phone ? "relative px-3 py-2.5" : "relative px-3 py-2.5 sm:hidden"}>
         <Link href={href} className="absolute inset-0 z-0" aria-label={title} />
-        <div className="pointer-events-none relative z-10">
-          <div className="flex items-start gap-2.5">
-            {logo(compass ? "lg" : "md")}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start gap-2">
-                <h3 className={`min-w-0 flex-1 font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-[15px] leading-5"}`}>{title}</h3>
-                {onToggleSave ? (
-                  <SaveRoleButton
-                    isSaved={isSaved}
-                    onToggle={onToggleSave}
-                    className="pointer-events-auto relative z-10 h-8 w-8"
-                    iconClassName="h-4 w-4"
-                  />
-                ) : null}
-              </div>
-              <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-slate-600">
-                <span className="font-medium text-slate-700">{job.company}</span>
-                {isPrivate ? (
-                  <span className="shrink-0 rounded bg-slate-900 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-white">
-                    Invite only
-                  </span>
-                ) : null}
-                {job.companyVerified ? (
-                  <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
-                    Verified
-                  </span>
-                ) : null}
-              </p>
-              {salary ? (
-                <p className={`mt-1 text-sm font-semibold leading-5 ${salaryKnown ? "text-teal-700" : "text-slate-500"}`}>{salary}</p>
+        <div className="pointer-events-none relative z-10 flex items-start gap-2.5">
+          {logo(compass ? "lg" : "md")}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-2">
+              <h3 className={`min-w-0 flex-1 truncate font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-[15px] leading-5"}`}>{title}</h3>
+              {onToggleSave ? (
+                <SaveRoleButton
+                  isSaved={isSaved}
+                  onToggle={onToggleSave}
+                  className="pointer-events-auto relative z-10 h-8 w-8"
+                  iconClassName="h-4 w-4"
+                />
               ) : null}
             </div>
+            <p className="truncate text-sm font-medium text-slate-700">{job.company}</p>
+            <p className="mt-0.5 truncate text-sm leading-5">
+              {salary ? <span className={salaryKnown ? "font-semibold text-teal-700" : "text-slate-500"}>{salary}</span> : null}
+              {salary && place ? <span className="text-slate-300"> · </span> : null}
+              {place ? <span className="text-slate-600">{place}</span> : null}
+            </p>
           </div>
-          <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-[#e4e0ee] pt-2">
-            <div className="min-w-0 text-[13px] leading-5 text-slate-600">
-              {place || timeAgo ? (
-                <p className="flex flex-wrap items-baseline gap-x-1.5">
-                  {place ? <span className="min-w-0 break-words">{place}</span> : null}
-                  {timeAgo ? <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{timeAgo}</span> : null}
-                </p>
-              ) : null}
-              {modeLine ? <p>{modeLine}</p> : null}
-            </div>
-            <button
-              type="button"
-              onClick={apply}
-              className={`pointer-events-auto relative z-10 shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-10 px-5 text-sm" : "h-9 px-4 text-sm"}`}
-            >
-              Apply
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={apply}
+            className={`pointer-events-auto relative z-10 shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-10 px-5 text-sm" : "h-9 px-4 text-sm"}`}
+          >
+            Apply
+          </button>
         </div>
       </div>
 

@@ -106,7 +106,7 @@ test("the card mark is Premium, then New, then nothing", () => {
   assert.equal(listingsForViewer([premium], "paid", now).length, 1);
 });
 
-test("phone cards show the same added date the desktop row already shows", () => {
+test("a board card stays short and the full role stays in the side panel", () => {
   const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
   for (const source of [row, home]) {
@@ -114,11 +114,14 @@ test("phone cards show the same added date the desktop row already shows", () =>
     const desktopStart = source.indexOf("hidden items-center gap-2.5 px-2.5 py-2 sm:flex");
     assert.ok(phoneStart >= 0 && desktopStart > phoneStart);
     const phone = source.slice(phoneStart, desktopStart);
-    const desktop = source.slice(desktopStart);
-    assert.match(phone, /\{timeAgo \? <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">\{timeAgo\}<\/span>/);
-    assert.match(desktop, /text-slate-400[^"]*">\{timeAgo\}<\/span>/);
+    assert.match(phone, />\s*Apply\s*</);
+    assert.equal(phone.includes("description"), false);
+    assert.equal(phone.includes("preview"), false);
   }
+  assert.equal(row.includes("rolePreviewBullets"), false);
   const panel = readFileSync(new URL("../components/JobDetailPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /About the role/);
+  assert.match(panel, /Posted /);
   const page = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(panel, /h-dvh max-h-dvh/);
   assert.match(panel, /lg:max-w-\[34rem\]/);

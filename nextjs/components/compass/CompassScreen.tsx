@@ -366,6 +366,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const placeOptions =
     places && places.length > 0 ? places : ready && !loading && (failed || places != null) ? fallbackCompassPlaces() : [];
 
+  if (step.id === "open") return <OpeningScreen logos={logos} />;
+  if (step.id === "start") return <StageScreen />;
+
   return (
     <section data-compass-tone="light" className="relative min-h-[calc(100vh-4.5rem)] bg-[#241e3b]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -624,6 +627,108 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
     </section>
+  );
+}
+
+function useHoldScroll() {
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+}
+
+function OpeningScreen({ logos }: { logos: { name: string; logo: string; website: string }[] }) {
+  const [ready, setReady] = useState(false);
+  useHoldScroll();
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setReady(true), reduce ? 0 : 2400);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
+          <GlobeGround />
+        </div>
+      </div>
+      <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
+        <Link href="/" className="absolute left-5 top-5 text-sm font-semibold text-white/80">
+          CareersPal
+        </Link>
+        <p className="max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+          A short search for your next Operations role.
+        </p>
+        <div
+          className="mt-8 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={ready ? 100 : 0}
+          aria-label="Preparing your search"
+        >
+          <div className={`h-full rounded-full bg-[#6ee7b7] ${ready ? "w-full" : "cp-open-fill"}`} />
+        </div>
+        <CompanyMarks logos={logos} />
+        {ready ? (
+          <Link
+            href="/compass/start"
+            className="mt-8 inline-flex h-12 items-center rounded-xl bg-teal-600 px-8 text-sm font-semibold text-white hover:bg-teal-700"
+          >
+            Continue
+          </Link>
+        ) : (
+          <p className="sr-only">The search is getting ready.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StageScreen() {
+  const [lit, setLit] = useState(-1);
+  useHoldScroll();
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setLit(2);
+      return;
+    }
+    const timers = [0, 1, 2].map((index) => window.setTimeout(() => setLit(index), 400 + index * 1000));
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+  return (
+    <div data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
+          <GlobeGround />
+        </div>
+      </div>
+      <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
+        <Link href="/compass" className="absolute left-5 top-5 text-sm font-medium text-white/70">
+          Back
+        </Link>
+        <p className="max-w-md text-center text-2xl font-semibold tracking-tight">Three parts.</p>
+        <div className="mt-8 w-full max-w-sm">
+          <PhaseMarks lit={lit} labeled onDark />
+        </div>
+        {lit >= 2 ? (
+          <Link
+            href="/compass/work"
+            className="mt-8 inline-flex h-12 items-center rounded-xl bg-teal-600 px-8 text-sm font-semibold text-white hover:bg-teal-700"
+          >
+            Continue
+          </Link>
+        ) : (
+          <p className="sr-only">Ideal role, your search, your matches.</p>
+        )}
+      </div>
+    </div>
   );
 }
 

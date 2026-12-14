@@ -251,8 +251,12 @@ test("compass copy does not invent a hidden-job market", () => {
   const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
   assert.match(screen, /GlobeGround/);
   assert.match(screen, /RollingSearch/);
+  assert.match(screen, /cp-open-fill/);
+  assert.match(screen, /400 \+ index \* 1000/);
+  assert.match(screen, /A short search for your next Operations role/);
   assert.equal(screen.includes("Loved by"), false);
   assert.equal(screen.includes("10,000"), false);
+  assert.equal(/100% remote/i.test(screen), false);
   const jobs = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   assert.match(jobs, /layout="phone"/);
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");

@@ -432,10 +432,10 @@ export default function HomeClient({
             ) : null}
             {!signedIn && !boardKnownEmpty ? (
               <div className="mt-3">
-                <div className="relative max-h-36 overflow-hidden" aria-hidden="true">
+                <div className="relative max-h-36 overflow-hidden">
                   <div className="cp-job-stack">
                     {Array.from({ length: HOME_STACK_COUNT }, (_, index) => (
-                      <div key={index} className="rounded-[10px] border border-[#c8c2dc] bg-[#fffdf8] px-3 py-2.5">
+                      <Link key={index} href="/compass" aria-label="Start the search" className="block rounded-[10px] border border-[#c8c2dc] bg-[#fffdf8] px-3 py-2.5">
                         <div className="flex items-start gap-2.5">
                           <div className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white" />
                           <div className="min-w-0 flex-1 pt-1">
@@ -445,7 +445,7 @@ export default function HomeClient({
                             <div className="mt-2 h-2.5 w-1/3 rounded bg-[#eceaf3]" />
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </div>
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#fffdf8] to-transparent" />

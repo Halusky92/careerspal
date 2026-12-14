@@ -165,9 +165,28 @@ textarea::placeholder {
   animation: cp-logo-marquee 42s linear infinite;
 }
 
+@keyframes cp-open-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.cp-open-fill {
+  width: 0%;
+  animation: cp-open-fill 2.4s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cp-logo-marquee {
+  .cp-logo-marquee,
+  .cp-open-fill {
     animation: none;
+  }
+
+  .cp-open-fill {
+    width: 100%;
   }
 }
 
