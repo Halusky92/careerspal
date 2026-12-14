@@ -2,7 +2,7 @@ import { BOARD_INDEX_COALESCE_MS, BOARD_INDEX_MAX_AGE_MS } from "./boardIndexCoo
 import type { BoardTier } from "./boardAccess";
 import { boardFacets, EMPTY_BOARD_FILTERS } from "./boardListQuery";
 import { boardStripStats } from "./boardStrip";
-import { topHiringEmployers, type HiringEmployer } from "./companyBoard";
+import { employersWithMostRoles, type HiringEmployer } from "./companyBoard";
 import { categoryAvailability } from "./categories";
 import { listingsForViewer } from "./listingWindow";
 import type { Job } from "../types";
@@ -104,8 +104,8 @@ export function snapshotFromCards(
     sourceUpdatedAt,
     stamps: stampsFromBoard(cards),
     employers: {
-      public: topHiringEmployers(listingsForViewer(cards, "guest", now), 20),
-      paid: topHiringEmployers(listingsForViewer(cards, "paid", now), 20),
+      public: employersWithMostRoles(listingsForViewer(cards, "guest", now), 15),
+      paid: employersWithMostRoles(listingsForViewer(cards, "paid", now), 15),
     },
     earlyByCategory: categoryAvailability(cards, "guest", now).early,
     places: {

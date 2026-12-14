@@ -120,13 +120,13 @@ export default function JobRow({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2">
-              <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-5 text-slate-900">{title}</h3>
+              <h3 className="min-w-0 flex-1 text-[15px] font-semibold leading-5 text-slate-900">{title}</h3>
               {showSave && onToggleSave ? (
                 <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-8 w-8" iconClassName="h-4 w-4" />
               ) : null}
             </div>
-            <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-slate-700" title={job.company}>
-              <span className="truncate">{job.company}</span>
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-slate-700" title={job.company}>
+              <span>{job.company}</span>
               {job.companyVerified ? (
                 <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
                   Verified
@@ -136,6 +136,8 @@ export default function JobRow({
             </p>
             <JobCardFacts job={job} />
           </div>
+        </div>
+        <div className="mt-2 flex justify-end">
           <ApplyRoleButton
             jobId={job.id}
             className="h-9 shrink-0 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"

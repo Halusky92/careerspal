@@ -221,6 +221,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /Strict Operations filter/);
   assert.match(sales, /Click through and fill the compass/);
   assert.match(sales, /Specialists in their field, hiring for the work you do/);
+  assert.match(sales, /grid-cols-5/);
+  assert.match(sales, /rotateY\(180deg\)/);
+  assert.equal(sales.includes("cp-logo-marquee"), false);
   assert.equal(/other boards/i.test(sales), false);
   assert.match(sales, /A free account gets one email on Tuesday/);
   assert.match(sales, /Instant alerts are Premium/);

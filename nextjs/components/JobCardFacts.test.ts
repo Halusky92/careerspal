@@ -33,6 +33,12 @@ test("a missing fact is left off the card", () => {
   assert.equal(facts.pay, "");
 });
 
+test("pay stays on its own line so a long place cannot hide it", () => {
+  const source = readFileSync(new URL("./JobCardFacts.tsx", import.meta.url), "utf8");
+  assert.match(source, /flex-wrap/);
+  assert.equal(source.includes("truncate"), false);
+});
+
 test("the homepage and the jobs board use the same fact line", () => {
   const home = readFileSync(new URL("./HomePreviewCard.tsx", import.meta.url), "utf8");
   const row = readFileSync(new URL("./JobRow.tsx", import.meta.url), "utf8");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addJobToCompany, companyMatchesLocation, companySalarySpan, countCompanyRoles, formatLiveRoleCount, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, liveRolesForCompany, readableCompanyText, topHiringEmployers } from "./companyBoard";
+import { addJobToCompany, companyMatchesLocation, companySalarySpan, countCompanyRoles, employersWithMostRoles, formatLiveRoleCount, isBoilerplateDescription, isForeignCompanyBlurb, landedOnAnotherHost, liveRolesForCompany, readableCompanyText, topHiringEmployers } from "./companyBoard";
 
 const walmart = "Shop Walmart.com today for Every Day Low Prices. Join Walmart+ for unlimited free delivery and free shipping with no order minimum.";
 
@@ -170,6 +170,22 @@ test("a company role count follows the slug and stays off when the company is un
     10,
   );
   assert.equal(liveRolesForCompany([{ slug: "other", name: "Other", liveRoles: 1 }], { company: "Lambda", companySlug: "lambda" }), null);
+});
+
+test("the logo grid keeps the companies with the most roles", () => {
+  const jobs = [
+    { company: "Small", companySlug: "small", logo: "https://small.example/logo.png", origin: "employer", planType: "Featured Pro", plan: { type: "Featured Pro", price: 149 }, stripePaymentStatus: "paid" },
+    { company: "Busy", companySlug: "busy", logo: "https://busy.example/logo.png", origin: "greenhouse" },
+    { company: "Busy", companySlug: "busy", logo: "https://busy.example/logo.png", origin: "greenhouse" },
+    { company: "Busy", companySlug: "busy", logo: "https://busy.example/logo.png", origin: "greenhouse" },
+    { company: "Mid", companySlug: "mid", logo: "https://mid.example/logo.png", origin: "ashby" },
+    { company: "Mid", companySlug: "mid", logo: "https://mid.example/logo.png", origin: "ashby" },
+  ];
+  assert.deepEqual(
+    employersWithMostRoles(jobs, 2).map((employer) => employer.slug),
+    ["busy", "mid"],
+  );
+  assert.equal(topHiringEmployers(jobs, 2)[0]?.slug, "small");
 });
 
 test("a homepage card keeps the company site when the stored logo file is gone", () => {

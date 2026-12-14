@@ -335,8 +335,9 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <div className="bg-[#f3efe6]">
-      <section id="home-board" className="mx-auto max-w-2xl scroll-mt-20 px-4 pb-6 pt-16">
+      <div>
+      <section id="home-board" className="scroll-mt-20 bg-[#2A2344] pb-10 pt-16">
+      <div className="mx-auto max-w-2xl px-4">
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -350,9 +351,9 @@ export default function HomeClient({
             value={filters.query}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Job title, keyword, or company"
-            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl bg-[#fffdf8] px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl px-4 text-sm outline-none"
           />
-          <button type="submit" className="h-12 shrink-0 rounded-xl bg-[#1c1733] px-5 text-sm font-semibold text-white hover:bg-[#120e22]">
+          <button type="submit" className="h-12 shrink-0 rounded-xl border border-white/20 bg-[#4a4274] px-5 text-sm font-semibold text-white hover:bg-[#5a5284]">
             Search
           </button>
         </form>
@@ -362,7 +363,7 @@ export default function HomeClient({
               key={hub.slug}
               type="button"
               onClick={() => openCategory(hub.slug)}
-              className="h-9 shrink-0 rounded-full border border-[#2A2344] bg-[#2A2344] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1c1733]"
+              className="h-9 shrink-0 rounded-full border border-white/15 bg-[#4a4274] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#5a5284]"
             >
               {hub.label}
             </button>
@@ -374,14 +375,14 @@ export default function HomeClient({
             <div className="flex justify-center py-3">
               <Compass className="h-8 w-8 text-teal-700" spinning />
             </div>
-            <div className="h-16 rounded-2xl bg-[#fffdf8]/80" />
-            <div className="h-16 rounded-2xl bg-[#fffdf8]/80" />
-            <div className="h-16 rounded-2xl bg-[#fffdf8]/80" />
+            <div className="h-16 rounded-2xl bg-[#4a4274]" />
+            <div className="h-16 rounded-2xl bg-[#4a4274]" />
+            <div className="h-16 rounded-2xl bg-[#4a4274]" />
           </div>
         ) : null}
         {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
-          <div className="mt-5 rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
-            <p className="text-sm font-medium text-slate-900">
+          <div className="mt-5 rounded-2xl border border-white/15 bg-[#4a4274] px-4 py-6 text-center">
+            <p className="text-sm font-medium text-white">
               {filtersActive ? "No roles match these filters." : "No live roles right now."}
             </p>
             {filtersActive ? (
@@ -429,35 +430,37 @@ export default function HomeClient({
             Browse all jobs
           </Link>
         </div>
+      </div>
       </section>
       <HowYouFind />
       <FactsTable />
       <FindRoleAgain />
       <LogoRow employers={employers} />
-      <div className="mx-auto mt-4 max-w-3xl px-4 pb-4">
+      <section className="bg-[#3c3264] px-4 py-10" aria-label="Who CareersPal is for">
+      <div className="mx-auto max-w-3xl">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => router.push("/alerts")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-[#c8c2dc] bg-[#fffdf8] px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-[#1c1733] px-3 text-left transition-colors duration-200 hover:border-white/25"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                   <circle cx="12" cy="8" r="3.25" />
                   <path d="M5.5 19.25v-.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v.5" strokeLinecap="round" />
                 </svg>
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-slate-800">For candidates</div>
-                {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-slate-500" />}
+                <div className="text-xs font-semibold text-white">For candidates</div>
+                {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-white/70" />}
               </div>
             </button>
             <button
               type="button"
               onClick={() => router.push("/hire-talent")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-[#c8c2dc] bg-[#fffdf8] px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-[#1c1733] px-3 text-left transition-colors duration-200 hover:border-white/25"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                   <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
                   <path d="M9 7.5V6.25A2.25 2.25 0 0 1 11.25 4h1.5A2.25 2.25 0 0 1 15 6.25V7.5" strokeLinecap="round" />
@@ -465,12 +468,13 @@ export default function HomeClient({
                 </svg>
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-slate-800">For employers</div>
-                <div className="truncate text-[11px] leading-4 text-slate-500">Post a role</div>
+                <div className="text-xs font-semibold text-white">For employers</div>
+                <div className="truncate text-[11px] leading-4 text-white/70">Post a role</div>
               </div>
             </button>
           </div>
       </div>
+      </section>
       <HomeFaq />
       <StartCompass />
       {directory}

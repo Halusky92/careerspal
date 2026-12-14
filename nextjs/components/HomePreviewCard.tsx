@@ -74,7 +74,7 @@ export default function HomePreviewCard({
           {logo(compass ? "lg" : "md")}
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2">
-              <h3 className={`min-w-0 flex-1 truncate font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-[15px] leading-5"}`}>{title}</h3>
+              <h3 className={`min-w-0 flex-1 font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-[15px] leading-5"}`}>{title}</h3>
               {onToggleSave ? (
                 <SaveRoleButton
                   isSaved={isSaved}
@@ -84,8 +84,8 @@ export default function HomePreviewCard({
                 />
               ) : null}
             </div>
-            <p className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-slate-700">
-              <span className="truncate">{job.company}</span>
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-slate-700">
+              <span>{job.company}</span>
               {job.companyVerified ? (
                 <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
                   Verified
@@ -95,6 +95,8 @@ export default function HomePreviewCard({
             </p>
             <JobCardFacts job={job} />
           </div>
+        </div>
+        <div className="mt-2 flex justify-end">
           <ApplyRoleButton
             jobId={job.id}
             className={`pointer-events-auto relative z-10 shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-10 px-5 text-sm" : "h-9 px-4 text-sm"}`}
