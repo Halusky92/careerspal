@@ -175,12 +175,15 @@ function RollingSearch({
   options,
   selected,
   onToggle,
+  stayOpen = false,
 }: {
   name: string;
   placeholder: string;
   options: { id: string; label: string; mark: string }[];
   selected: string[];
   onToggle: (id: string) => void;
+  /** Keep the next unselected option on screen. Closing and refetching makes the next row wait. */
+  stayOpen?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -193,7 +196,10 @@ function RollingSearch({
     return () => document.removeEventListener("mousedown", onPointer);
   }, []);
   const needle = query.trim().toLowerCase();
-  const matches = options.filter((item) => !needle || item.label.toLowerCase().includes(needle));
+  const matches = options.filter((item) => {
+    if (stayOpen && selected.includes(item.id)) return false;
+    return !needle || item.label.toLowerCase().includes(needle);
+  });
   const picked = options.filter((item) => selected.includes(item.id));
   return (
     <div ref={rootRef} className="relative">
@@ -239,7 +245,8 @@ function RollingSearch({
                   onClick={() => {
                     onToggle(item.id);
                     setQuery("");
-                    setOpen(false);
+                    if (stayOpen) setOpen(true);
+                    else setOpen(false);
                   }}
                   className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-teal-50 text-slate-950" : "text-slate-800 hover:bg-slate-50"}`}
                 >
@@ -349,12 +356,15 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     return () => window.clearTimeout(timer);
   }, [router, step.id]);
 
+  const boardQuery =
+    step.id === "location" ? "places" : step.id === "pay" ? `pay:${answers.salaryMin ?? ""}` : compassSearchParams(answers).toString();
+
   useEffect(() => {
     if (!ready) return;
     const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account" || step.id === "premium";
     if (!needsBoard) return;
     const controller = new AbortController();
-    const params = compassSearchParams(answers);
+    const params = step.id === "location" ? new URLSearchParams() : compassSearchParams(answers);
     if (step.id === "pay") params.set("view", "pay");
     else if (step.id === "location") params.set("view", "places");
     else {
@@ -381,7 +391,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     };
     void load();
     return () => controller.abort();
-  }, [answers, ready, step.id]);
+  }, [boardQuery, ready, step.id]);
 
   const patch = (next: Partial<CompassAnswers>) => save({ ...answers, ...next });
 
@@ -407,7 +417,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   };
 
   const jobsHref = compassJobsHref(answers);
-  const visibleJobs = jobs.slice(0, shown);
+  const visibleJobs = jobs.slice(0, step.id === "premium" ? 3 : shown);
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions =
     places && places.length > 0 ? places : ready && !loading && (failed || places != null) ? fallbackCompassPlaces() : [];
@@ -429,7 +439,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className="cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
+        <div className={`cp-compass-panel flex w-full flex-col rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)] ${matchesOnScreen ? "" : "max-h-full overflow-hidden"}`}>
           <div className="mb-4 shrink-0">
             <HomeBrand tone="light" />
           </div>
@@ -446,7 +456,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               </div>
             ) : null}
           </div>
-          <div className="cp-compass-scroll min-h-0 flex-1">
+          <div className={`cp-compass-scroll min-h-0 ${matchesOnScreen ? "" : "flex-1"}`}>
 
         {step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
@@ -497,6 +507,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             <RollingSearch
               name="Location"
               placeholder="Type a place"
+              stayOpen
               options={placeOptions.map((place) => ({
                 id: place.label,
                 label: place.label,
