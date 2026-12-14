@@ -16,17 +16,28 @@ export function jobCardFacts(job: Job) {
   return { mode, roleType, place, pay, posted };
 }
 
-/** The same fact line on the homepage and on /jobs. Missing facts stay off the card. */
+/** The same facts on the homepage and on /jobs. Pay sits on its own line so a long place cannot hide it. */
 export default function JobCardFacts({ job, compact = false }: { job: Job; compact?: boolean }) {
   const facts = jobCardFacts(job);
-  if (!facts.mode && !facts.roleType && !facts.place && !facts.pay && !facts.posted) return null;
+  const hasPlace = Boolean(facts.mode || facts.roleType || facts.place);
+  const hasPay = Boolean(facts.pay || facts.posted);
+  if (!hasPlace && !hasPay) return null;
+  const text = compact ? "text-xs leading-4" : "text-sm leading-5";
   return (
-    <p className={`mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden ${compact ? "text-xs leading-4" : "text-sm leading-5"}`}>
-      {facts.mode ? <WorkModeMark mode={facts.mode} className="px-1.5 py-px text-[10px]" /> : null}
-      {facts.roleType ? <span className="shrink-0 text-slate-600">{facts.roleType}</span> : null}
-      {facts.place ? <span className="min-w-0 truncate text-slate-600">{facts.place}</span> : null}
-      {facts.pay ? <span className="shrink-0 font-semibold text-teal-700">{facts.pay}</span> : null}
-      {facts.posted ? <span className="shrink-0 text-slate-400">{facts.posted}</span> : null}
-    </p>
+    <div className={`mt-0.5 min-w-0 ${text}`}>
+      {hasPlace ? (
+        <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          {facts.mode ? <WorkModeMark mode={facts.mode} className="px-1.5 py-px text-[10px]" /> : null}
+          {facts.roleType ? <span className="text-slate-600">{facts.roleType}</span> : null}
+          {facts.place ? <span className="text-slate-600">{facts.place}</span> : null}
+        </p>
+      ) : null}
+      {hasPay ? (
+        <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5">
+          {facts.pay ? <span className="font-semibold text-teal-700">{facts.pay}</span> : null}
+          {facts.posted ? <span className="text-slate-400">{facts.posted}</span> : null}
+        </p>
+      ) : null}
+    </div>
   );
 }
