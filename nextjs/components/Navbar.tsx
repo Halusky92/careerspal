@@ -226,7 +226,7 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#2A2344]">
+      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#120e1c]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <Link
@@ -282,7 +282,7 @@ const Navbar: React.FC = () => {
             <div className="hidden items-center justify-end gap-1 md:flex">
               <Link
                 href="/pricing"
-                className={`rounded-md px-2.5 py-1.5 text-sm text-white/90 transition-colors duration-200 hover:bg-white/10 hover:text-white ${pathname === "/pricing" || pathname.startsWith("/post-a-job") ? "bg-white/10 font-medium text-white" : ""}`}
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white transition-colors duration-200 hover:bg-white/10 ${pathname === "/pricing" || pathname.startsWith("/post-a-job") ? "bg-white/10 font-medium" : ""}`}
               >
                 Post a job
               </Link>

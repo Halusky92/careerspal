@@ -265,10 +265,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /bg-\[#3c3264\] px-4 pb-4 pt-16 text-center" aria-label="Start the compass"/);
   assert.match(sales, /bg-\[#2A2344\] px-4 pb-16" aria-label="Jobs on the board"/);
   assert.match(sales, /bg-\[#2A2344\] py-16" aria-label="Companies hiring on the board"/);
-  assert.match(sales, /bg-\[#3c3264\] pb-16 pt-6" aria-label="Why look here"/);
+  assert.match(sales, /bg-\[#120e1c\] pb-16 pt-6" aria-label="Why look here"/);
   assert.match(sales, /border-white\/30 bg-\[#2A2344\]/);
   const board = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
-  assert.match(board, /min-w-0 max-w-2xl/);
+  assert.match(board, /min-w-0 max-w-xl/);
   assert.match(board, /layout="phone"/);
   const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
   assert.match(footer, /bg-\[#3f3c4e\]/);

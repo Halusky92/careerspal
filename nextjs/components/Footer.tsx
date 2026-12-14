@@ -8,7 +8,7 @@ import { getBoardCatalog } from "../lib/publicBoardCatalog";
 import { BROWSE_COUNTRIES, BROWSE_REGIONS } from "../lib/placeCatalog";
 import { POSTING_TOOLS } from "../lib/postingTools";
 
-const linkClass = "text-sm text-indigo-100/75 hover:text-white";
+const linkClass = "text-sm text-indigo-100 hover:text-white";
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -62,7 +62,7 @@ export default async function Footer() {
               <BrandMark size={32} className="h-8 w-8" />
               <span className="text-base font-semibold text-white">CareersPal</span>
             </Link>
-            <p className="mt-3 max-w-xs text-sm leading-6 text-indigo-100/75">
+            <p className="mt-3 max-w-xs text-sm leading-6 text-indigo-100">
               Salary-first Ops roles. Remote and hybrid. Apply on the company site.
             </p>
           </div>
@@ -107,7 +107,7 @@ export default async function Footer() {
         ) : null}
 
         <div className="mt-10 border-t border-white/10 pt-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200/70">Browse jobs</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-100">Browse jobs</p>
           <div className="mt-5 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <BrowseColumn title="By category">
               {CATEGORY_HUBS.map((hub) => (
@@ -140,7 +140,7 @@ export default async function Footer() {
           </div>
         </div>
 
-        <p className="mt-8 border-t border-white/10 pt-5 text-xs text-indigo-100/60">
+        <p className="mt-8 border-t border-white/10 pt-5 text-xs text-indigo-100">
           © 2026 CareersPal.{" "}
           <a href="mailto:info@careerspal.com" className="hover:text-white">
             info@careerspal.com

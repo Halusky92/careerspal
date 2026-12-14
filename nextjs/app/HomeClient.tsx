@@ -337,7 +337,7 @@ export default function HomeClient({
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <div>
       <section id="home-board" className="scroll-mt-20 bg-[#2A2344] pb-10 pt-16">
-      <div className="mx-auto max-w-2xl px-4">
+      <div className="mx-auto max-w-xl px-4">
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -452,7 +452,7 @@ export default function HomeClient({
               </span>
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white">For candidates</div>
-                {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-white/70" />}
+                {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-white/90" />}
               </div>
             </button>
             <button
@@ -469,7 +469,7 @@ export default function HomeClient({
               </span>
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white">For employers</div>
-                <div className="truncate text-[11px] leading-4 text-white/70">Post a role</div>
+                <div className="truncate text-[11px] leading-4 text-white/90">Post a role</div>
               </div>
             </button>
           </div>
