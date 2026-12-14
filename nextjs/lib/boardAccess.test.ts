@@ -212,18 +212,18 @@ test("locked previews keep titles and drop everything past the cap", () => {
   assert.equal(boardAccessHeadline("registered", 48, 1), "You're viewing all 48 live jobs from 1 company");
   assert.equal(boardAccessHeadline("paid", 48, 20), "You're viewing all 48 live jobs from 20 companies");
   assert.equal(boardAccessHeadline("guest", 3, 2), "You're viewing all 3 live jobs from 2 companies");
-  assert.equal(homeSeeAllLabel(false, 62), "Browse jobs");
-  assert.equal(homeSeeAllLabel(true, null), "See all jobs");
-  assert.equal(homeSeeAllLabel(true, undefined), "See all jobs");
-  assert.equal(homeSeeAllLabel(true, Number.NaN), "See all jobs");
-  assert.equal(homeSeeAllLabel(true, 1), "See all 1 job");
-  assert.equal(homeSeeAllLabel(true, 50), "See all 50 jobs");
-  assert.equal(homeSeeAllLabel(true, 62), "See all 62 jobs");
-  assert.equal(homeSeeAllLabel(true, 200), "See all 200 jobs");
-  assert.equal(homeSeeAllLabel(true, 501), "See all 501 jobs");
+  assert.equal(homeSeeAllLabel(false, 62), "Browse all jobs");
+  assert.equal(homeSeeAllLabel(true, null), "Explore all jobs");
+  assert.equal(homeSeeAllLabel(true, undefined), "Explore all jobs");
+  assert.equal(homeSeeAllLabel(true, Number.NaN), "Explore all jobs");
+  assert.equal(homeSeeAllLabel(true, 1), "Explore all 1 job");
+  assert.equal(homeSeeAllLabel(true, 50), "Explore all 50 jobs");
+  assert.equal(homeSeeAllLabel(true, 62), "Explore all 62 jobs");
+  assert.equal(homeSeeAllLabel(true, 200), "Explore all 200 jobs");
+  assert.equal(homeSeeAllLabel(true, 501), "Explore all 501 jobs");
   const pageLength = 50;
-  assert.equal(homeSeeAllLabel(true, 62), "See all 62 jobs");
-  assert.notEqual(homeSeeAllLabel(true, 62), `See all ${pageLength} jobs`);
+  assert.equal(homeSeeAllLabel(true, 62), "Explore all 62 jobs");
+  assert.notEqual(homeSeeAllLabel(true, 62), `Explore all ${pageLength} jobs`);
   assert.equal(boardAccessHeadline("guest", null, 4), "You're viewing live jobs from 4 companies");
   assert.equal(boardHiddenNote("guest", 71), null);
   assert.equal(boardHiddenNote("registered", 71), null);
@@ -281,7 +281,7 @@ test("live published count ignores one page and hidden statuses", () => {
     501,
   );
   assert.equal(totalFromCountPages([{ fetched: 200, counted: 200 }], 200), null);
-  assert.equal(homeSeeAllLabel(true, totalFromCountPages([{ fetched: 200, counted: 200 }], 200)), "See all jobs");
+  assert.equal(homeSeeAllLabel(true, totalFromCountPages([{ fetched: 200, counted: 200 }], 200)), "Explore all jobs");
 });
 
 test("public lists stay capped when the board paywall switch is off", async () => {

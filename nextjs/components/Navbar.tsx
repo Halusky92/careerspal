@@ -107,6 +107,14 @@ function NavIcon({ name }: { name: string }) {
       </svg>
     );
   }
+  if (name === "post") {
+    return (
+      <svg {...props}>
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M12 11v6M9 14h6" />
+      </svg>
+    );
+  }
   if (name === "list") {
     return (
       <svg {...props}>
@@ -270,7 +278,13 @@ const Navbar: React.FC = () => {
               </Link>
             </div>
 
-            <div className="hidden items-center justify-end md:flex">
+            <div className="hidden items-center justify-end gap-1 md:flex">
+              <Link
+                href="/pricing"
+                className={`rounded-md px-2.5 py-1.5 text-sm text-white/90 transition-colors duration-200 hover:bg-white/10 hover:text-white ${pathname === "/pricing" || pathname.startsWith("/post-a-job") ? "bg-white/10 font-medium text-white" : ""}`}
+              >
+                Post a job
+              </Link>
               {!profile?.email ? (
                 <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} className="inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-teal-100 hover:bg-white/10 hover:text-white">
                   Log in
@@ -393,12 +407,16 @@ const Navbar: React.FC = () => {
             { href: "/jobs", label: "Jobs", icon: "jobs" },
             { href: "/categories", label: "Categories", icon: "categories" },
             { href: "/companies", label: "Companies", icon: "companies" },
-          ].map((item) => (
-            <Link key={item.href} href={item.href} onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-teal-700" : "text-slate-800"}`}>
-              <span className={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "text-teal-700" : "text-slate-400"}><NavIcon name={item.icon} /></span>
+            { href: "/pricing", label: "Post a job", icon: "post" },
+          ].map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/pricing" && pathname.startsWith("/post-a-job"));
+            return (
+            <Link key={item.href} href={item.href} onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${active ? "text-teal-700" : "text-slate-800"}`}>
+              <span className={active ? "text-teal-700" : "text-slate-400"}><NavIcon name={item.icon} /></span>
               {item.label}
             </Link>
-          ))}
+            );
+          })}
           {profile?.email && (
             <>
               {adminLinks.length > 0 ? (

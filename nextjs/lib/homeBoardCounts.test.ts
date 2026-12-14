@@ -209,22 +209,29 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(home, /router\.push\("\/hire-talent"\)/);
 
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
-  assert.match(hero, /Find a job/);
-  assert.match(hero, /href="\/pricing"/);
-  assert.match(hero, /Post a job/);
+  const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  assert.match(hero, /Find my next role/);
+  assert.match(hero, /Browse all jobs/);
+  assert.match(hero, /Compass/);
+  assert.equal(hero.includes("Post a job"), false);
+  assert.match(nav, /Post a job/);
+  assert.match(nav, /href="\/pricing"/);
   assert.match(home, /lg:sticky lg:top-14 lg:z-30 lg:self-start/);
   assert.match(home, /mt-4 min-w-0 lg:mt-0/);
   assert.equal(home.includes("order-1"), false);
   assert.equal(home.includes("order-2"), false);
-  assert.match(home, /plan === "guest" \|\| plan === "account"/);
-  assert.match(home, /PremiumFogCards/);
+  assert.equal(home.includes("PremiumFogCards"), false);
+  assert.equal(home.includes("PlanComparison"), false);
+  assert.match(home, /appearance="quiet"/);
+  assert.match(home, /homeSeeAllLabel\(true, liveTotal\)/);
+  assert.match(home, /HOME_STACK_COUNT/);
 
   const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");
   assert.match(fog, /from the first 72 hours/);
   assert.equal(premiumFogHeadline(null, null), "New roles from the first 72 hours are open to Premium");
   assert.equal(premiumFogHeadline(3, "RevOps"), "New roles from the first 72 hours are open to Premium");
   assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on Premium for the first 72 hours");
-  assert.match(home, /earlyCountForCategory/);
+  assert.equal(home.includes("earlyCountForCategory"), false);
   assert.match(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8"), /earlyCountForCategory/);
   assert.match(fog, /href="\/upgrade"/);
   assert.equal(fog.includes("Tue & Fri"), false);

@@ -320,10 +320,10 @@ export function boardCompanyCount(jobs: Array<{ company?: string | null }>) {
 
 /** Full live-board total. The jobs API returns at most one page, so the homepage must not count that page. */
 export function homeSeeAllLabel(hasJobs: boolean, total: number | null | undefined): string {
-  if (!hasJobs) return "Browse jobs";
-  if (typeof total !== "number" || !Number.isFinite(total) || total < 1) return "See all jobs";
+  if (!hasJobs) return "Browse all jobs";
+  if (typeof total !== "number" || !Number.isFinite(total) || total < 1) return "Explore all jobs";
   const count = Math.floor(total);
-  return count === 1 ? "See all 1 job" : `See all ${count} jobs`;
+  return count === 1 ? "Explore all 1 job" : `Explore all ${count} jobs`;
 }
 
 export function boardAccessHeadline(
