@@ -152,6 +152,14 @@ textarea::placeholder {
   }
 }
 
+.cp-compass-stage {
+  display: flex;
+  min-height: calc(100vh - 4.5rem);
+  align-items: safe center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+}
+
 .cp-compass-dot {
   background: #e4e0ee;
   transition: background-color 280ms ease, transform 280ms ease;

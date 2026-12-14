@@ -100,6 +100,7 @@ export default function CompactBoardFilters({
   seniorityCounts = emptyExperienceCounts(),
   toolCounts = {},
   onClear,
+  onShowMatches,
   appearance = "panel",
   hideCategory = false,
 }: {
@@ -114,6 +115,8 @@ export default function CompactBoardFilters({
   seniorityCounts?: ExperienceCounts;
   toolCounts?: Record<string, number>;
   onClear: () => void;
+  /** Homepage search. Starts Career Compass instead of opening the job list. */
+  onShowMatches?: () => void;
   appearance?: "panel" | "quiet";
   hideCategory?: boolean;
 }) {
@@ -123,6 +126,7 @@ export default function CompactBoardFilters({
   const searchId = useId();
   const [open, setOpen] = useState<OpenMenu>(null);
   const [placeQuery, setPlaceQuery] = useState("");
+  const [toolQuery, setToolQuery] = useState("");
   const [salaryDraft, setSalaryDraft] = useState({ min: value.salaryMin, max: value.salaryMax });
 
   useEffect(() => {
@@ -192,7 +196,8 @@ export default function CompactBoardFilters({
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          searchRef.current?.blur();
+          if (onShowMatches) onShowMatches();
+          else searchRef.current?.blur();
         }}
       >
         <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" aria-hidden="true">
@@ -213,6 +218,15 @@ export default function CompactBoardFilters({
           Search
         </button>
       </form>
+      {onShowMatches ? (
+        <button
+          type="button"
+          onClick={onShowMatches}
+          className="mt-2 inline-flex h-10 w-full items-center justify-center rounded-md bg-teal-600 px-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+        >
+          Show my matches
+        </button>
+      ) : null}
 
       <div className="relative mt-2">
         <MenuButton
@@ -459,12 +473,26 @@ export default function CompactBoardFilters({
             }
           />
           {open === "tools" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+              <div className="border-b border-slate-100 p-2">
+                <input
+                  value={toolQuery}
+                  onChange={(event) => setToolQuery(event.target.value)}
+                  placeholder="Type to search a tool"
+                  aria-label="Search tools"
+                  className="h-10 w-full rounded-md border border-slate-200 px-2 text-base outline-none focus:border-teal-600 sm:h-8 sm:text-sm"
+                />
+              </div>
+              <div className="max-h-56 overflow-y-auto py-1">
               {toolGroups.length === 0 ? <p className="px-3 py-2 text-sm text-slate-500">No tools on this list.</p> : null}
-              {toolGroups.map((group) => (
+              {toolGroups.map((group) => {
+                const needle = toolQuery.trim().toLowerCase();
+                const tools = group.tools.filter((name) => !needle || name.toLowerCase().includes(needle));
+                if (tools.length === 0) return null;
+                return (
                 <div key={group.label}>
                   <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">{group.label}</p>
-                  {group.tools.map((name) => {
+                  {tools.map((name) => {
                     const active = value.tools.some((tool) => tool.toLowerCase() === name.toLowerCase());
                     const count = toolCount(name);
                     return (
@@ -481,7 +509,9 @@ export default function CompactBoardFilters({
                     );
                   })}
                 </div>
-              ))}
+                );
+              })}
+              </div>
             </div>
           ) : null}
         </div>

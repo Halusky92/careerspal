@@ -92,7 +92,7 @@ const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
             Find my next role
           </a>
           <Link
-            href="/jobs"
+            href="/compass"
             className="inline-flex h-10 items-center rounded-md border border-white/30 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
           >
             Browse all jobs

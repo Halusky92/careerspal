@@ -1711,6 +1711,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     >
                       <JobRow
                         job={job}
+                        layout="phone"
                         variant="board"
                         selected={selected}
                         expanded={!isDesktop && expandedJobId === job.id}
@@ -1757,6 +1758,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 >
                   <JobRow
                     job={job}
+                    layout="phone"
                     variant="board"
                     selected={selected}
                     expanded={!isDesktop && expandedJobId === job.id}

@@ -5,7 +5,7 @@
 
 import type { Job } from "../types";
 import { EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters } from "./boardListQuery";
-import { resolveCategoryHub, type CategorySlug } from "./categories";
+import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
 import { experienceLevelOf, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
 import { listingsForViewer, isPriorityListing } from "./listingWindow";
@@ -22,59 +22,60 @@ export const COMPASS_SALARY_BANDS = [60000, 80000, 100000, 120000] as const;
 export type CompassSalary = (typeof COMPASS_SALARY_BANDS)[number];
 
 export const COMPASS_WORK = [
-  { id: "remote", label: "Remote" },
-  { id: "hybrid", label: "Hybrid" },
-  { id: "office", label: "Office" },
+  { id: "remote", label: "Remote", mark: "🏠" },
+  { id: "hybrid", label: "Hybrid", mark: "🔁" },
+  { id: "office", label: "Office", mark: "🏢" },
 ] as const;
 
 export type CompassWork = (typeof COMPASS_WORK)[number]["id"];
 
 export const COMPASS_SENIORITY = [
-  { id: "under-3", label: "Under 3 years", levels: ["junior"] },
-  { id: "3-5", label: "3–5 years", levels: ["mid"] },
-  { id: "5-10", label: "5–10 years", levels: ["senior"] },
-  { id: "10-15", label: "10–15 years", levels: ["lead"] },
-  { id: "15-20", label: "15–20 years", levels: ["manager"] },
-  { id: "20-plus", label: "20+ years", levels: ["director"] },
+  { id: "under-3", label: "Under 3 years", mark: "🌱", levels: ["junior"] },
+  { id: "3-5", label: "3–5 years", mark: "🌿", levels: ["mid"] },
+  { id: "5-10", label: "5–10 years", mark: "🌳", levels: ["senior"] },
+  { id: "10-15", label: "10–15 years", mark: "🧭", levels: ["lead"] },
+  { id: "15-20", label: "15–20 years", mark: "📌", levels: ["manager"] },
+  { id: "20-plus", label: "20+ years", mark: "🏔️", levels: ["director"] },
 ] as const;
 
 export type CompassSeniority = (typeof COMPASS_SENIORITY)[number]["id"];
 
 export const COMPASS_ROLES = [
-  { id: "revops", label: "RevOps", hub: "revops", pattern: /\b(revops|revenue operations)\b/i },
-  { id: "operations", label: "Operations", hub: "operations", pattern: null },
-  { id: "product-ops", label: "Product Ops", hub: "product-ops", pattern: /\b(product ops|product operations)\b/i },
-  { id: "bizops", label: "BizOps", hub: "operations", pattern: /\b(bizops|biz ops|business ops|business operations)\b/i },
-  { id: "sales-ops", label: "Sales Ops", hub: "revops", pattern: /\b(sales operations|sales ops)\b/i },
-  { id: "marketing-ops", label: "Marketing Ops", hub: "revops", pattern: /\b(marketing operations|marketing ops)\b/i },
-  { id: "business-systems", label: "Business Systems", hub: "systems", pattern: /\bbusiness systems\b/i },
-  { id: "deal-desk", label: "Deal Desk", hub: "revops", pattern: /\bdeal desk\b/i },
-  { id: "chief-of-staff", label: "Chief of Staff", hub: "chief-of-staff", pattern: /\bchief of staff\b/i },
+  { id: "revops", label: "RevOps", mark: "📈", hub: "revops", pattern: /\b(revops|revenue operations)\b/i },
+  { id: "operations", label: "Operations", mark: "⚙️", hub: "operations", pattern: null },
+  { id: "product-ops", label: "Product Ops", mark: "📦", hub: "product-ops", pattern: /\b(product ops|product operations)\b/i },
+  { id: "bizops", label: "BizOps", mark: "📊", hub: "operations", pattern: /\b(bizops|biz ops|business ops|business operations)\b/i },
+  { id: "sales-ops", label: "Sales Ops", mark: "🤝", hub: "revops", pattern: /\b(sales operations|sales ops)\b/i },
+  { id: "marketing-ops", label: "Marketing Ops", mark: "📣", hub: "revops", pattern: /\b(marketing operations|marketing ops)\b/i },
+  { id: "business-systems", label: "Business Systems", mark: "🖥️", hub: "systems", pattern: /\bbusiness systems\b/i },
+  { id: "deal-desk", label: "Deal Desk", mark: "📝", hub: "revops", pattern: /\bdeal desk\b/i },
+  { id: "chief-of-staff", label: "Chief of Staff", mark: "🗂️", hub: "chief-of-staff", pattern: /\bchief of staff\b/i },
   {
     id: "strategy-and-operations",
     label: "Strategy and Operations",
+    mark: "🧭",
     hub: "operations",
     pattern: /\bstrategy\s*(?:and|&)\s*(?:operations|ops)\b/i,
   },
-  { id: "unsure", label: "Not sure, show me a starting role", hub: null, pattern: null },
+  { id: "unsure", label: "Not sure, show me a starting role", mark: "❓", hub: null, pattern: null },
 ] as const;
 
 export type CompassRole = (typeof COMPASS_ROLES)[number]["id"];
 
 export const COMPASS_LOOKING = [
-  { id: "started", label: "Just started" },
-  { id: "weeks", label: "A few weeks" },
-  { id: "months", label: "One to three months" },
-  { id: "longer", label: "More than three months" },
+  { id: "started", label: "Just started", mark: "🌱" },
+  { id: "weeks", label: "A few weeks", mark: "📅" },
+  { id: "months", label: "One to three months", mark: "🗓️" },
+  { id: "longer", label: "More than three months", mark: "⏳" },
 ] as const;
 
 export type CompassLooking = (typeof COMPASS_LOOKING)[number]["id"];
 
 export const COMPASS_APPLIED = [
-  { id: "none", label: "None yet" },
-  { id: "few", label: "1–5" },
-  { id: "some", label: "6–20" },
-  { id: "many", label: "More than 20" },
+  { id: "none", label: "None yet", mark: "📭" },
+  { id: "few", label: "1–5", mark: "✉️" },
+  { id: "some", label: "6–20", mark: "📨" },
+  { id: "many", label: "More than 20", mark: "📬" },
 ] as const;
 
 export type CompassApplied = (typeof COMPASS_APPLIED)[number]["id"];
@@ -396,6 +397,59 @@ export function compassAnswersFromParams(params: URLSearchParams): CompassAnswer
     looking: params.get("looking") || "",
     applied: params.get("applied") || "",
   });
+}
+
+const HOME_SENIORITY: Record<string, CompassSeniority> = {
+  junior: "under-3",
+  mid: "3-5",
+  senior: "5-10",
+  lead: "10-15",
+  manager: "15-20",
+  director: "20-plus",
+};
+
+/** One Compass role for a homepage category chip. Automation has no matching title, so it starts the search unset. */
+const CATEGORY_ROLE: Record<string, CompassRole> = {
+  operations: "operations",
+  systems: "business-systems",
+  revops: "revops",
+  "product-ops": "product-ops",
+  "chief-of-staff": "chief-of-staff",
+};
+
+export function compassRoleForCategory(slug: string): CompassRole | null {
+  return CATEGORY_ROLE[slug] ?? null;
+}
+
+export type HomeCompassFilters = {
+  query: string;
+  location: string;
+  category: string;
+  workMode: string;
+  seniority: string;
+  salaryMin: number;
+};
+
+/** Homepage search fields that Career Compass already asks for. Unmapped fields stay off the saved search. */
+export function compassPatchFromHomeFilters(
+  filters: HomeCompassFilters,
+): Pick<CompassAnswers, "work" | "seniority" | "salaryMin" | "locations" | "roles"> {
+  const work: CompassWork[] = filters.workMode === "Remote" ? ["remote"] : filters.workMode === "Hybrid" ? ["hybrid"] : [];
+  const seniority = HOME_SENIORITY[filters.seniority] ?? null;
+  const salaryMin = [...COMPASS_SALARY_BANDS].reverse().find((band) => filters.salaryMin >= band) ?? null;
+  const location = filters.location.trim().slice(0, 80);
+  const fromCategory = boardCategorySlugs(filters.category)
+    .map((slug) => CATEGORY_ROLE[slug])
+    .filter((role): role is CompassRole => Boolean(role));
+  const query = filters.query.trim();
+  const fromQuery = COMPASS_ROLES.filter((role) => role.pattern && query && role.pattern.test(query)).map((role) => role.id);
+  return {
+    work,
+    seniority,
+    salaryMin,
+    locations: location ? [location] : [],
+    roles: unique([...fromCategory, ...fromQuery], ROLE_IDS),
+  };
 }
 
 export function compassSearchParams(answers: CompassAnswers): URLSearchParams {

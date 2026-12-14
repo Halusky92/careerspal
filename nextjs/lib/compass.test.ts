@@ -6,6 +6,8 @@ import {
   COMPASS_FLOW,
   COMPASS_SALARY_BANDS,
   compassBoardFilters,
+  compassPatchFromHomeFilters,
+  compassRoleForCategory,
   compassJobsHref,
   compassMatchCountLine,
   compassMatchJobs,
@@ -167,6 +169,26 @@ test("matches use salary, work mode, place, seniority, and role, and skip the 72
   assert.equal(starting.some((item) => item.id === "early"), false);
 });
 
+test("a homepage search starts Compass with the fields it already asks for", () => {
+  const patch = compassPatchFromHomeFilters({
+    query: "deal desk",
+    location: "United States",
+    category: "revops",
+    workMode: "Remote",
+    seniority: "senior",
+    salaryMin: 90000,
+  });
+  assert.deepEqual(patch.work, ["remote"]);
+  assert.equal(patch.seniority, "5-10");
+  assert.equal(patch.salaryMin, 80000);
+  assert.deepEqual(patch.locations, ["United States"]);
+  assert.deepEqual(patch.roles, ["revops", "deal-desk"]);
+  assert.equal(compassRoleForCategory("systems"), "business-systems");
+  assert.equal(compassRoleForCategory("automation"), null);
+  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  assert.equal(hero.includes('href="/jobs"'), false);
+});
+
 test("saved answers become the jobs-board filters", () => {
   const href = compassJobsHref({
     work: ["remote"],
@@ -226,6 +248,13 @@ test("compass copy does not invent a hidden-job market", () => {
   }
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   assert.match(hero, /href="\/compass"/);
+  const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  assert.match(screen, /GlobeGround/);
+  assert.match(screen, /RollingSearch/);
+  assert.equal(screen.includes("Loved by"), false);
+  assert.equal(screen.includes("10,000"), false);
+  const jobs = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(jobs, /layout="phone"/);
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.match(home, /CompassHomeStart/);
   assert.equal(home.includes("You see"), false);
