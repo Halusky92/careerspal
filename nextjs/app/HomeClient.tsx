@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Compass from "../components/Compass";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
 import { isOnNicheJob } from "../lib/nicheScope";
@@ -12,14 +14,11 @@ import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, ty
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
-import { trackFunnel } from "../lib/funnelTrack";
 import { homeSeeAllLabel } from "../lib/boardAccess";
-import PlanComparison from "../components/PlanComparison";
-import PremiumFogCards from "../components/PremiumFogCards";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
+import { useHomeBoardMotion } from "../components/HomeBoardMotion";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
-import { boardCategoryLabel, earlyCountForCategory } from "../lib/categories";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
 import { emptyExperienceCounts } from "../lib/experienceLevel";
@@ -56,26 +55,6 @@ export function PublishHomeLiveTotal({
     publish({ roles: total, companies, premium, earlyByCategory });
   }, [publish, total, companies, premium, earlyByCategory]);
   return null;
-}
-
-function homePlan(
-  authLoading: boolean,
-  signedIn: boolean,
-  profile: { role?: string | null; premiumUntil?: string | null; subscriptionStatus?: string | null } | null,
-  boardAccess: "guest" | "registered" | "paid",
-): "guest" | "account" | "premium" | null {
-  if (authLoading) return null;
-  if (profile?.role === "admin" || boardAccess === "paid") return "premium";
-  const status = profile?.subscriptionStatus || "";
-  const until = profile?.premiumUntil ? Date.parse(profile.premiumUntil) : 0;
-  const paid =
-    status === "active" ||
-    status === "trialing" ||
-    status === "past_due" ||
-    (Number.isFinite(until) && until > Date.now());
-  if (paid) return "premium";
-  if (signedIn || boardAccess === "registered") return "account";
-  return "guest";
 }
 
 const PENDING_SAVE_KEY = "cp_pending_save_job";
@@ -116,13 +95,13 @@ export default function HomeClient({
   boardRest?: ReactNode;
 }) {
   const router = useRouter();
+  const boardMotion = useHomeBoardMotion();
   const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
-  const [jobsLoading, setJobsLoading] = useState(() => (initialJobs?.length ? false : true));
+  const [jobsLoading, setJobsLoading] = useState(false);
   const [liveTotal, setLiveTotal] = useState<number | null>(
     typeof initialLiveTotal === "number" && Number.isFinite(initialLiveTotal) ? initialLiveTotal : null,
   );
-  const [premiumEarly, setPremiumEarly] = useState<Record<string, number> | null>(null);
   const [filters, setFilters] = useState<CompactFilterValue>(EMPTY_HOME_FILTERS);
   const [filteredJobs, setFilteredJobs] = useState<Job[] | null>(null);
   const [filterFacets, setFilterFacets] = useState<BoardFacets | null>(() => facetsFromLocationMenu(initialLocationMenu));
@@ -130,7 +109,6 @@ export default function HomeClient({
   const publishCounts = useMemo(
     () => (counts: { roles: number; companies: number; premium?: number; earlyByCategory?: Record<string, number> | null }) => {
       setLiveTotal(counts.roles);
-      if (counts.earlyByCategory) setPremiumEarly(counts.earlyByCategory);
     },
     [],
   );
@@ -188,7 +166,11 @@ export default function HomeClient({
     if (authLoading) return;
     const decision = nextHomeSync(syncRef.current, tier, initialAccess);
     syncRef.current = decision.sync;
-    if (!decision.fetch) return;
+    if (!decision.fetch) {
+      setJobsLoading(false);
+      return;
+    }
+    setJobsLoading(true);
     const request = decision.sync.request;
     const requestedTier = tier;
     const controller = new AbortController();
@@ -273,17 +255,46 @@ export default function HomeClient({
     };
   }, [accessToken, authLoading, filters, filtersActive, tier]);
 
+  useEffect(() => {
+    const name = (profile?.name || "").trim();
+    const token = name.split(/\s+/)[0] || "";
+    boardMotion?.setMotion({
+      loading: jobsLoading || filterLoading,
+      personalized: filtersActive || (Boolean(token) && !token.includes("@")),
+    });
+  }, [boardMotion, filterLoading, filtersActive, jobsLoading, profile?.name]);
+
   const shownJobs = useMemo(() => {
     const source = filteredJobs ?? liveJobs;
     const featured = sortFeaturedJobs(source.filter(isPaidFeaturedListing));
     const featuredIds = new Set(featured.map((job) => job.id));
     const rest = source.filter((job) => !featuredIds.has(job.id));
-    const merged = [...featured, ...rest];
-    return filteredJobs ? merged : merged.slice(0, HOME_STACK_COUNT);
+    return [...featured, ...rest].slice(0, HOME_STACK_COUNT);
   }, [filteredJobs, liveJobs]);
 
+  const exploreHref = useMemo(() => {
+    const params = new URLSearchParams(
+      boardQueryString({
+        ...EMPTY_BOARD_FILTERS,
+        query: filters.query,
+        location: filters.location.trim(),
+        category: filters.category || "All Roles",
+        workMode: filters.workMode,
+        seniority: filters.seniority,
+        salaryMin: filters.salaryMin,
+        salaryMax: filters.salaryMax,
+        tools: filters.tools,
+        posted: filters.posted,
+      }),
+    );
+    params.delete("limit");
+    params.delete("skip");
+    const qs = params.toString();
+    return qs ? `/jobs?${qs}` : "/jobs";
+  }, [filters]);
+
   const hasJobs = shownJobs.length > 0;
-  const plan = homePlan(authLoading, Boolean(accessToken), profile, tier);
+  const resultsLoading = jobsLoading || filterLoading;
 
   const handleToggleSave = (jobId: string) => {
     if (!accessToken) {
@@ -313,10 +324,11 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
+      <section id="home-board" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-5 sm:px-6 sm:py-6">
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
           <div className="lg:sticky lg:top-14 lg:z-30 lg:self-start">
           <CompactBoardFilters
+            appearance="quiet"
             value={filters}
             onChange={setFilters}
             locations={filterFacets?.locations || []}
@@ -331,23 +343,28 @@ export default function HomeClient({
           />
           </div>
           <div className="mt-4 min-w-0 lg:mt-0">
-            {plan === "guest" || plan === "account" || (plan === null && initialAccess !== "paid") ? (
-              <PremiumFogCards
-                hidden={earlyCountForCategory(premiumEarly, filters.category)}
-                categoryLabel={boardCategoryLabel(filters.category)}
-                from="home_fog"
-                className="mb-4"
-              />
-            ) : null}
-            <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
-            {jobsLoading || filterLoading ? (
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
+              {resultsLoading || filtersActive ? (
+                <Compass
+                  className="h-5 w-5 text-teal-700 transition-opacity duration-300"
+                  spinning={resultsLoading}
+                  oriented={filtersActive && !resultsLoading}
+                />
+              ) : null}
+              {resultsLoading ? <span className="sr-only">Loading roles</span> : null}
+            </div>
+            {resultsLoading && !hasJobs ? (
               <div className="cp-job-stack mt-3">
+                <div className="flex justify-center py-3">
+                  <Compass className="h-8 w-8 text-teal-700" spinning />
+                </div>
                 <div className="h-12 rounded-md bg-white/70" />
                 <div className="h-12 rounded-md bg-white/70" />
                 <div className="h-12 rounded-md bg-white/70" />
               </div>
             ) : null}
-            {!jobsLoading && !filterLoading && !hasJobs ? (
+            {!resultsLoading && !hasJobs ? (
               <div className="mt-3 rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
                 <p className="text-sm font-medium text-slate-900">
                   {filtersActive ? "No roles match these filters." : "No live roles right now."}
@@ -356,7 +373,7 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => setFilters(EMPTY_HOME_FILTERS)}
-                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
                   >
                     Clear filters
                   </button>
@@ -364,15 +381,15 @@ export default function HomeClient({
                   <button
                     type="button"
                     onClick={() => router.push("/alerts")}
-                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                    className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
                   >
                     Get alerts
                   </button>
                 )}
               </div>
             ) : null}
-            {!jobsLoading && !filterLoading && hasJobs ? (
-              <div className="cp-job-stack mt-3">
+            {hasJobs ? (
+              <div className={`cp-job-stack mt-3 transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
                 {shownJobs.map((job) => (
                   <div key={job.id} className="cp-job-slot">
                     <HomePreviewCard
@@ -384,37 +401,16 @@ export default function HomeClient({
                 ))}
               </div>
             ) : null}
+            {hasJobs ? (
+              <Link
+                href={exploreHref}
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition-colors duration-200 hover:text-teal-950"
+              >
+                {homeSeeAllLabel(true, liveTotal)}
+                <span aria-hidden="true">→</span>
+              </Link>
+            ) : null}
           </div>
-        </div>
-
-        <div className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              const params = new URLSearchParams(
-                boardQueryString({
-                  ...EMPTY_BOARD_FILTERS,
-                  query: filters.query,
-                  location: filters.location.trim(),
-                  category: filters.category || "All Roles",
-                  workMode: filters.workMode,
-                  seniority: filters.seniority,
-                  salaryMin: filters.salaryMin,
-                  salaryMax: filters.salaryMax,
-                  tools: filters.tools,
-                  posted: filters.posted,
-                }),
-              );
-              params.delete("limit");
-              params.delete("skip");
-              const qs = params.toString();
-              router.push(qs ? `/jobs?${qs}` : "/jobs");
-            }}
-            className="inline-flex h-12 items-center gap-2 rounded-md bg-teal-600 px-6 text-base font-semibold text-white hover:bg-teal-700"
-          >
-            {homeSeeAllLabel(hasJobs || !filtersActive, liveTotal)}
-            <span aria-hidden="true">→</span>
-          </button>
         </div>
 
         <div className="mx-auto mt-4 max-w-3xl">
@@ -422,7 +418,7 @@ export default function HomeClient({
             <button
               type="button"
               onClick={() => router.push("/alerts")}
-              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
+              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -438,7 +434,7 @@ export default function HomeClient({
             <button
               type="button"
               onClick={() => router.push("/hire-talent")}
-              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left hover:border-indigo-200"
+              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -453,21 +449,6 @@ export default function HomeClient({
               </div>
             </button>
           </div>
-
-        <div className="mt-3">
-          {plan === null ? (
-            <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-          ) : (
-            <PlanComparison
-              current={plan}
-              memberName={profile?.name}
-              onCreateAccount={() => {
-                trackFunnel("signup_started", { from: "home_card" });
-                router.push(`/auth?from=${encodeURIComponent("/")}`);
-              }}
-            />
-          )}
-        </div>
         </div>
         {boardRest ?? <EmployerFlipGrid employers={employers} />}
       </section>

@@ -13,6 +13,7 @@ import { loadHomeCards } from "../../lib/homePreview";
 import { viewerTier } from "../../lib/viewerTier";
 import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import EmployerFlipGrid from "../../components/EmployerFlipGrid";
+import HomeBoardMotion from "../../components/HomeBoardMotion";
 import type { HiringEmployer } from "../../lib/companyBoard";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
@@ -124,11 +125,11 @@ export default async function HomePage() {
     header = null;
   }
   return (
-    <>
+    <HomeBoardMotion>
       <HomeHero header={header} />
       <Suspense fallback={<HomeFallback />}>
         <HomeData />
       </Suspense>
-    </>
+    </HomeBoardMotion>
   );
 }

@@ -120,6 +120,38 @@ textarea::placeholder {
   }
 }
 
+.cp-compass-needle {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  transition: transform 700ms ease;
+}
+
+.cp-compass.is-personal .cp-compass-needle {
+  transform: rotate(32deg);
+}
+
+@keyframes cp-compass-search {
+  0%,
+  100% {
+    transform: rotate(-26deg);
+  }
+  50% {
+    transform: rotate(34deg);
+  }
+}
+
+.cp-compass.is-searching .cp-compass-needle {
+  animation: cp-compass-search 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-compass-needle {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
 /* Six link rows, then a sliver of the next so a longer list can scroll. */
 .cp-footer-browse {
   max-height: 12rem;

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Compass from "../../../components/Compass";
 import { useSupabaseAuth } from "../../../components/Providers";
 import { authFetch } from "../../../lib/authFetch";
 
@@ -70,15 +71,14 @@ const OnboardingPage = () => {
       </button>
       {isLoading ? (
         <div className="bg-white/80 backdrop-blur border border-slate-200/60 rounded-[3rem] p-10 text-center">
-          <div className="inline-flex items-center gap-3 text-slate-500 font-bold">
-            <span className="h-3 w-3 rounded-full bg-indigo-500 animate-pulse"></span>
-            Loading onboarding...
-          </div>
+          <Compass className="mx-auto h-10 w-10 text-teal-700" spinning />
+          <p className="mt-3 text-sm text-slate-500">Loading your profile</p>
         </div>
       ) : (
       <div className="bg-white/80 backdrop-blur border border-slate-200/60 rounded-[3rem] p-8 sm:p-12 shadow-[0_25px_70px_rgba(15,23,42,0.08)]">
         <div className="text-center mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">Onboarding</p>
+          <Compass className="mx-auto h-10 w-10 text-teal-700" spinning={isSaving} oriented={!isSaving} />
+          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">Onboarding</p>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mt-3">Complete your profile</h1>
           <p className="text-slate-500 font-medium mt-3">
             This helps personalize your experience (saved roles, alerts, and account preferences).

@@ -56,12 +56,14 @@ function MenuButton({
   active,
   onClick,
   icon,
+  quiet = false,
 }: {
   label: string;
   open: boolean;
   active: boolean;
   onClick: () => void;
   icon: ReactNode;
+  quiet?: boolean;
 }) {
   return (
     <button
@@ -69,10 +71,14 @@ function MenuButton({
       aria-expanded={open}
       onClick={onClick}
       className={[
-        "flex h-9 w-full items-center gap-2 rounded-md border px-2.5 text-left text-sm",
-        open || active
-          ? "border-slate-400 bg-slate-100 text-slate-900"
-          : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40",
+        "flex h-9 w-full items-center gap-2 rounded-md border px-2.5 text-left text-sm transition-colors duration-200",
+        quiet
+          ? open || active
+            ? "border-teal-700/25 bg-teal-50 text-slate-900"
+            : "border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-700/20 hover:bg-white"
+          : open || active
+            ? "border-slate-400 bg-slate-100 text-slate-900"
+            : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40",
       ].join(" ")}
     >
       <span className="text-slate-500">{icon}</span>
@@ -94,6 +100,7 @@ export default function CompactBoardFilters({
   seniorityCounts = emptyExperienceCounts(),
   toolCounts = {},
   onClear,
+  appearance = "panel",
 }: {
   value: CompactFilterValue;
   onChange: (next: CompactFilterValue) => void;
@@ -106,7 +113,9 @@ export default function CompactBoardFilters({
   seniorityCounts?: ExperienceCounts;
   toolCounts?: Record<string, number>;
   onClear: () => void;
+  appearance?: "panel" | "quiet";
 }) {
+  const quiet = appearance === "quiet";
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchId = useId();
@@ -149,10 +158,27 @@ export default function CompactBoardFilters({
   const patch = (next: Partial<CompactFilterValue>) => onChange({ ...value, ...next });
 
   return (
-    <div ref={rootRef} className="rounded-md border border-[#d4cfe2] bg-white p-3 shadow-[0_8px_20px_rgba(42,35,68,0.06)]">
+    <div
+      ref={rootRef}
+      className={
+        quiet
+          ? "rounded-lg border border-slate-200 bg-white p-2.5"
+          : "rounded-md border border-[#d4cfe2] bg-white p-3 shadow-[0_8px_20px_rgba(42,35,68,0.06)]"
+      }
+    >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Search</p>
-        <button type="button" onClick={onClear} className="text-xs font-medium text-slate-500 hover:text-indigo-700">
+        <p className={quiet ? "text-sm font-medium text-slate-700" : "text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400"}>
+          {quiet ? "Filters" : "Search"}
+        </p>
+        <button
+          type="button"
+          onClick={onClear}
+          className={
+            quiet
+              ? "text-xs font-medium text-slate-500 transition-colors duration-200 hover:text-teal-800"
+              : "text-xs font-medium text-slate-500 hover:text-indigo-700"
+          }
+        >
           Clear
         </button>
       </div>
@@ -179,7 +205,7 @@ export default function CompactBoardFilters({
           value={value.query}
           onChange={(event) => patch({ query: event.target.value })}
           placeholder="Job title, keyword, or company"
-          className="h-10 w-full rounded-md border border-slate-300 bg-white pl-8 pr-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-400 sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className={`h-10 w-full rounded-md border bg-white pl-8 pr-2 text-base text-slate-900 outline-none transition-colors duration-200 placeholder:text-slate-400 sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${quiet ? "border-slate-200 focus:border-teal-600" : "border-slate-300 focus:border-indigo-400"}`}
         />
         <button type="submit" className="sr-only">
           Search
@@ -188,6 +214,7 @@ export default function CompactBoardFilters({
 
       <div className="relative mt-2">
         <MenuButton
+          quiet={quiet}
           label={value.location.trim() || "Location"}
           open={open === "location"}
           active={Boolean(value.location.trim())}
@@ -259,10 +286,11 @@ export default function CompactBoardFilters({
         ) : null}
       </div>
 
-      <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filter by</p>
-      <div className="space-y-2">
+      {quiet ? null : <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Filter by</p>}
+      <div className={quiet ? "mt-2 space-y-1.5" : "space-y-2"}>
         <div className="relative">
           <MenuButton
+          quiet={quiet}
             label={categoryLabel}
             open={open === "category"}
             active={selectedCategories.length > 0}
@@ -304,6 +332,7 @@ export default function CompactBoardFilters({
 
         <div className="relative">
           <MenuButton
+          quiet={quiet}
             label={positionLabel}
             open={open === "position"}
             active={value.workMode !== "All"}
@@ -335,6 +364,7 @@ export default function CompactBoardFilters({
 
         <div className="relative">
           <MenuButton
+          quiet={quiet}
             label={experienceLabel}
             open={open === "experience"}
             active={value.seniority !== "any"}
@@ -366,6 +396,7 @@ export default function CompactBoardFilters({
 
         <div className="relative">
           <MenuButton
+          quiet={quiet}
             label={salaryActive ? "Salary" : "Salary"}
             open={open === "salary"}
             active={salaryActive}
@@ -411,6 +442,7 @@ export default function CompactBoardFilters({
 
         <div className="relative">
           <MenuButton
+          quiet={quiet}
             label={toolsLabel}
             open={open === "tools"}
             active={value.tools.length > 0}
@@ -452,6 +484,7 @@ export default function CompactBoardFilters({
 
         <div className="relative">
           <MenuButton
+          quiet={quiet}
             label={postedLabel}
             open={open === "posted"}
             active={value.posted !== "any"}
