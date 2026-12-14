@@ -386,7 +386,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         <div className="cp-compass-panel w-full rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
           <div className="mb-5 flex items-center justify-between gap-4">
             <Compass
-              className={`h-8 w-8 text-teal-700 ${step.id === "open" || step.id === "ready" ? "invisible" : ""}`}
+              className={`h-8 w-8 text-teal-700 ${step.id === "ready" ? "invisible" : ""}`}
               spinning={loading}
               oriented={!loading}
             />
@@ -399,25 +399,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               <span className="text-xs font-medium text-slate-500">Career Compass</span>
             )}
           </div>
-
-        {step.id === "open" ? (
-          <div className="text-center">
-            <Compass className="mx-auto h-24 w-24 text-teal-700" spinning />
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950">Career Compass</h1>
-            <p className="mt-2 text-base text-slate-600">A short search for your next Operations role.</p>
-            <CompanyMarks logos={logos} />
-          </div>
-        ) : null}
-
-        {step.id === "start" ? (
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Let&apos;s find your role</h1>
-            <div className="mt-6">
-              <PhaseMarks lit={0} labeled />
-            </div>
-            <p className="mt-4 text-sm text-slate-600">About 2 minutes.</p>
-          </div>
-        ) : null}
 
         {step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
