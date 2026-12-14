@@ -78,7 +78,7 @@ test("salary bands are the board floors from $60k", () => {
 test("answers round-trip and drop unknown values", () => {
   const saved = serializeCompassAnswers({
     work: ["remote", "hybrid", "remote"],
-    seniority: "5-10",
+    seniority: "senior",
     salaryMin: 80000,
     locations: ["United States", "Austin"],
     roles: ["deal-desk", "revops"],
@@ -87,7 +87,7 @@ test("answers round-trip and drop unknown values", () => {
   });
   assert.deepEqual(parseCompassAnswers(saved), {
     work: ["remote", "hybrid"],
-    seniority: "5-10",
+    seniority: "senior",
     salaryMin: 80000,
     locations: ["United States", "Austin"],
     roles: ["deal-desk", "revops"],
@@ -105,6 +105,8 @@ test("answers round-trip and drop unknown values", () => {
     applied: null,
   });
   assert.equal(compassPayLine(12, 80000).includes("%"), false);
+  assert.equal(parseCompassAnswers('{"seniority":"5-10"}').seniority, "senior");
+  assert.equal(parseCompassAnswers('{"seniority":"20-plus"}').seniority, "director");
 });
 
 test("the pay line is a count, never a percentage", () => {
@@ -161,7 +163,7 @@ test("matches use salary, work mode, place, seniority, and role, and skip the 72
 
   const seniorRemote = compassMatchJobs(
     jobs,
-    { work: ["remote"], seniority: "15-20", salaryMin: 80000, locations: ["United States"], roles: ["revops"], looking: null, applied: null },
+    { work: ["remote"], seniority: "manager", salaryMin: 80000, locations: ["United States"], roles: ["revops"], looking: null, applied: null },
     now,
   );
   assert.deepEqual(seniorRemote.map((item) => item.id), ["early", "rev"]);
@@ -189,7 +191,7 @@ test("a homepage search starts Compass with the fields it already asks for", () 
     salaryMin: 90000,
   });
   assert.deepEqual(patch.work, ["remote"]);
-  assert.equal(patch.seniority, "5-10");
+  assert.equal(patch.seniority, "senior");
   assert.equal(patch.salaryMin, 80000);
   assert.deepEqual(patch.locations, ["United States"]);
   assert.deepEqual(patch.roles, ["revops", "deal-desk"]);
@@ -202,7 +204,7 @@ test("a homepage search starts Compass with the fields it already asks for", () 
 test("saved answers become the jobs-board filters", () => {
   const href = compassJobsHref({
     work: ["remote"],
-    seniority: "5-10",
+    seniority: "senior",
     salaryMin: 100000,
     locations: ["United States"],
     roles: ["deal-desk"],
@@ -278,6 +280,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes('href="/onboard/start"'), false);
   assert.match(screen, /GlobeGround/);
   assert.match(screen, /RollingSearch/);
+  assert.match(screen, /onToggle\(item\.id\);\s*setQuery\(""\);\s*setOpen\(false\)/);
+  assert.equal(screen.includes("absolute left-0 right-0 z-20"), false);
+  assert.match(screen, /<HomeBrand tone="light" \/>/);
+  assert.equal(/Under 3 years/.test(fs.readFileSync(new URL("../lib/compass.ts", import.meta.url), "utf8")), false);
   assert.match(screen, /data-hide-site-footer/);
   assert.match(screen, /data-compass-fit/);
   assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account" \|\| step.id === "premium"/);

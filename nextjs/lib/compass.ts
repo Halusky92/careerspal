@@ -6,7 +6,7 @@
 import type { Job } from "../types";
 import { EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters } from "./boardListQuery";
 import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
-import { experienceLevelOf, type ExperienceLevel } from "./experienceLevel";
+import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
 import { listingsForViewer, isPriorityListing } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
@@ -28,14 +28,21 @@ export const COMPASS_WORK = [
 
 export type CompassWork = (typeof COMPASS_WORK)[number]["id"];
 
-export const COMPASS_SENIORITY = [
-  { id: "under-3", label: "Under 3 years", mark: "🌱", levels: ["junior"] },
-  { id: "3-5", label: "3–5 years", mark: "🌿", levels: ["mid"] },
-  { id: "5-10", label: "5–10 years", mark: "🌳", levels: ["senior"] },
-  { id: "10-15", label: "10–15 years", mark: "🧭", levels: ["lead"] },
-  { id: "15-20", label: "15–20 years", mark: "📌", levels: ["manager"] },
-  { id: "20-plus", label: "20+ years", mark: "🏔️", levels: ["director"] },
-] as const;
+const SENIORITY_MARK: Record<ExperienceLevel, string> = {
+  junior: "🌱",
+  mid: "🌿",
+  senior: "🌳",
+  lead: "🧭",
+  manager: "📌",
+  director: "🏔️",
+};
+
+export const COMPASS_SENIORITY = EXPERIENCE_LEVELS.map((id) => ({
+  id,
+  label: EXPERIENCE_LABEL[id],
+  mark: SENIORITY_MARK[id],
+  levels: [id] as const,
+}));
 
 export type CompassSeniority = (typeof COMPASS_SENIORITY)[number]["id"];
 
@@ -157,8 +164,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/seniority",
     phase: 0,
     dotted: true,
-    title: "How many years have you been doing this work?",
-    description: "Under 3 years through 20 or more. This maps to the experience filter on the board.",
+    title: "What level are you looking for?",
+    description: "Junior, mid, senior, lead, manager, or director. The same levels as the jobs board.",
     next: "Next",
     skip: true,
   },
@@ -282,6 +289,14 @@ export const COMPASS_PHASES = [
 
 const WORK_IDS = new Set<string>(COMPASS_WORK.map((item) => item.id));
 const SENIORITY_IDS = new Set<string>(COMPASS_SENIORITY.map((item) => item.id));
+const LEGACY_SENIORITY: Record<string, CompassSeniority> = {
+  "under-3": "junior",
+  "3-5": "mid",
+  "5-10": "senior",
+  "10-15": "lead",
+  "15-20": "manager",
+  "20-plus": "director",
+};
 const ROLE_IDS = new Set<string>(COMPASS_ROLES.map((item) => item.id));
 const LOOKING_IDS = new Set<string>(COMPASS_LOOKING.map((item) => item.id));
 const APPLIED_IDS = new Set<string>(COMPASS_APPLIED.map((item) => item.id));
@@ -364,7 +379,9 @@ export function parseCompassAnswers(raw: unknown): CompassAnswers {
 
   const work = unique(asIdList(record.work) as CompassWork[], WORK_IDS);
   const seniorityRaw = typeof record.seniority === "string" ? record.seniority : "";
-  const seniority = SENIORITY_IDS.has(seniorityRaw) ? (seniorityRaw as CompassSeniority) : null;
+  const seniority = SENIORITY_IDS.has(seniorityRaw)
+    ? (seniorityRaw as CompassSeniority)
+    : LEGACY_SENIORITY[seniorityRaw] || null;
   const salaryRaw = typeof record.salaryMin === "number" ? record.salaryMin : Number(record.salaryMin);
   const salaryMin = SALARY_IDS.has(salaryRaw) ? (salaryRaw as CompassSalary) : null;
   const locations = unique(
@@ -398,15 +415,6 @@ export function compassAnswersFromParams(params: URLSearchParams): CompassAnswer
   });
 }
 
-const HOME_SENIORITY: Record<string, CompassSeniority> = {
-  junior: "under-3",
-  mid: "3-5",
-  senior: "5-10",
-  lead: "10-15",
-  manager: "15-20",
-  director: "20-plus",
-};
-
 /** One Compass role for a homepage category chip. Automation has no matching title, so it starts the search unset. */
 const CATEGORY_ROLE: Record<string, CompassRole> = {
   operations: "operations",
@@ -434,7 +442,7 @@ export function compassPatchFromHomeFilters(
   filters: HomeCompassFilters,
 ): Pick<CompassAnswers, "work" | "seniority" | "salaryMin" | "locations" | "roles"> {
   const work: CompassWork[] = filters.workMode === "Remote" ? ["remote"] : filters.workMode === "Hybrid" ? ["hybrid"] : [];
-  const seniority = HOME_SENIORITY[filters.seniority] ?? null;
+  const seniority = isExperienceLevel(filters.seniority) ? filters.seniority : null;
   const salaryMin = [...COMPASS_SALARY_BANDS].reverse().find((band) => filters.salaryMin >= band) ?? null;
   const location = filters.location.trim().slice(0, 80);
   const fromCategory = boardCategorySlugs(filters.category)
