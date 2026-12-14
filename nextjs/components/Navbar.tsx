@@ -226,7 +226,7 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#120e1c]">
+      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#1b1730]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <Link
