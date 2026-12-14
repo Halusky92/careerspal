@@ -64,23 +64,25 @@ export default function JobRow({
   const title = displayJobTitle(job.title);
   const facts = jobCardFacts(job);
   const action = () => (
-    <div className="mt-1.5 flex flex-nowrap items-center justify-center gap-1.5">
-      {facts.pay ? <span className="whitespace-nowrap text-xs font-semibold text-teal-700">{facts.pay}</span> : null}
-      <ApplyRoleButton
-        jobId={job.id}
-        note={false}
-        className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-      >
-        Apply
-      </ApplyRoleButton>
-      {showSave && onToggleSave ? (
-        <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
-      ) : null}
-    </div>
+    <>
+      <div className="mt-1.5 flex flex-nowrap items-center gap-1.5">
+        {facts.pay ? <span className="whitespace-nowrap text-xs font-semibold text-teal-700">{facts.pay}</span> : null}
+        <ApplyRoleButton
+          jobId={job.id}
+          note={false}
+          className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
+        >
+          Apply
+        </ApplyRoleButton>
+        {showSave && onToggleSave ? (
+          <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
+        ) : null}
+      </div>
+      {facts.posted ? <p className="cp-posted mt-1 text-xs text-slate-500">{facts.posted}</p> : null}
+    </>
   );
 
   return (
-    <div>
     <div
       className={[
         "cp-job-card group relative border",
@@ -128,16 +130,16 @@ export default function JobRow({
               />
             </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold leading-5 text-slate-900">{title}</h3>
+          <div className="min-w-0 flex-1 text-left">
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700" title={job.company}>
               <span>{job.company}</span>
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
+            <h3 className="text-sm font-semibold leading-5 text-slate-900">{title}</h3>
             <JobCardFacts job={job} compact />
+            {action()}
           </div>
         </div>
-        {action()}
       </div>
 
       <div className={phone ? "hidden" : "hidden px-2.5 py-2 sm:block"}>
@@ -155,9 +157,8 @@ export default function JobRow({
           </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold leading-5 text-slate-900">{title}</h3>
-          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
+        <div className="min-w-0 flex-1 text-left">
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
             <a
               className="min-w-0 font-medium text-slate-700 hover:text-teal-800"
               onClick={(e) => {
@@ -174,7 +175,9 @@ export default function JobRow({
             </a>
             {isNew ? <NewListingBadge job={job} size="sm" /> : null}
           </p>
+          <h3 className="text-sm font-semibold leading-5 text-slate-900">{title}</h3>
           <JobCardFacts job={job} compact />
+          {action()}
         </div>
         {showMenu ? (
           <div className="relative hidden sm:block">
@@ -230,10 +233,7 @@ export default function JobRow({
           </div>
         ) : null}
         </div>
-        {action()}
       </div>
-    </div>
-    {facts.posted ? <p className="cp-posted mt-1 px-0.5 text-xs text-slate-500">{facts.posted}</p> : null}
     </div>
   );
 }
