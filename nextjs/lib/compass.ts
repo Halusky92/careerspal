@@ -24,7 +24,6 @@ export type CompassSalary = (typeof COMPASS_SALARY_BANDS)[number];
 export const COMPASS_WORK = [
   { id: "remote", label: "Remote", mark: "🏠" },
   { id: "hybrid", label: "Hybrid", mark: "🔁" },
-  { id: "office", label: "Office", mark: "🏢" },
 ] as const;
 
 export type CompassWork = (typeof COMPASS_WORK)[number]["id"];
@@ -125,17 +124,17 @@ export type CompassStep = {
 export const COMPASS_FLOW: readonly CompassStep[] = [
   {
     id: "open",
-    path: "/compass",
+    path: "/onboard",
     phase: 0,
     dotted: false,
-    title: "Career Compass",
+    title: "Find your next role",
     description: "A short search for your next Operations role on CareersPal.",
     next: "Continue",
     skip: false,
   },
   {
     id: "start",
-    path: "/compass/start",
+    path: "/onboard/start",
     phase: 0,
     dotted: false,
     title: "Let's find your role",
@@ -145,17 +144,17 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "work",
-    path: "/compass/work",
+    path: "/onboard/work",
     phase: 0,
     dotted: true,
     title: "Where do you want to work?",
-    description: "Remote, hybrid, or office. Choose any that apply.",
+    description: "Remote or hybrid. Choose any that apply.",
     next: "Next",
     skip: true,
   },
   {
     id: "seniority",
-    path: "/compass/seniority",
+    path: "/onboard/seniority",
     phase: 0,
     dotted: true,
     title: "How many years have you been doing this work?",
@@ -165,7 +164,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "salary",
-    path: "/compass/salary",
+    path: "/onboard/salary",
     phase: 0,
     dotted: true,
     title: "What is the minimum salary?",
@@ -175,7 +174,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "pay",
-    path: "/compass/pay",
+    path: "/onboard/pay",
     phase: 0,
     dotted: true,
     title: "Roles at this pay",
@@ -185,7 +184,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "location",
-    path: "/compass/location",
+    path: "/onboard/location",
     phase: 0,
     dotted: true,
     title: "Where should the role be based?",
@@ -195,7 +194,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "role",
-    path: "/compass/role",
+    path: "/onboard/role",
     phase: 0,
     dotted: true,
     title: "Which role are you looking for?",
@@ -205,7 +204,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "ready",
-    path: "/compass/ready",
+    path: "/onboard/ready",
     phase: 1,
     dotted: true,
     title: "Your search is set",
@@ -215,7 +214,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "looking",
-    path: "/compass/looking",
+    path: "/onboard/looking",
     phase: 1,
     dotted: true,
     title: "How long have you been looking?",
@@ -225,7 +224,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "applied",
-    path: "/compass/applied",
+    path: "/onboard/applied",
     phase: 1,
     dotted: true,
     title: "How many roles have you applied to?",
@@ -235,7 +234,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "board",
-    path: "/compass/board",
+    path: "/onboard/board",
     phase: 2,
     dotted: true,
     title: "Other boards are crowded",
@@ -245,7 +244,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "matches",
-    path: "/compass/matches",
+    path: "/onboard/matches",
     phase: 2,
     dotted: true,
     title: "Matching roles",
@@ -255,7 +254,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "account",
-    path: "/compass/account",
+    path: "/onboard/account",
     phase: 2,
     dotted: true,
     title: "Save this search",
@@ -265,7 +264,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
   },
   {
     id: "premium",
-    path: "/compass/premium",
+    path: "/onboard/premium",
     phase: 2,
     dotted: true,
     title: "Premium",
@@ -497,7 +496,6 @@ export function compassMoreLabel(total: number, shown: number): string | null {
 const WORK_MODE: Record<CompassWork, WorkMode> = {
   remote: "Remote",
   hybrid: "Hybrid",
-  office: "Onsite",
 };
 
 function seniorityLevels(id: CompassSeniority): readonly ExperienceLevel[] {

@@ -4,6 +4,7 @@ import test from "node:test";
 import type { Job } from "../types";
 import {
   COMPASS_FLOW,
+  COMPASS_WORK,
   COMPASS_SALARY_BANDS,
   compassBoardFilters,
   compassPatchFromHomeFilters,
@@ -47,7 +48,14 @@ function job(partial: Partial<Job> & Pick<Job, "id" | "title">): Job {
 test("each compass step has its own URL", () => {
   const paths = COMPASS_FLOW.map((step) => step.path);
   assert.equal(new Set(paths).size, paths.length);
-  assert.equal(COMPASS_FLOW[0].path, "/compass");
+  assert.equal(COMPASS_FLOW[0].path, "/onboard");
+  assert.equal(COMPASS_FLOW.every((step) => step.path === "/onboard" || step.path.startsWith("/onboard/")), true);
+  assert.equal(/compass/i.test(COMPASS_FLOW[0].title), false);
+  assert.deepEqual(
+    COMPASS_WORK.map((item) => item.id),
+    ["remote", "hybrid"],
+  );
+  assert.equal(COMPASS_FLOW.find((step) => step.id === "work")?.description.includes("office"), false);
   assert.equal(COMPASS_FLOW.find((step) => step.id === "start")?.title, "Let's find your role");
   assert.equal(COMPASS_FLOW.find((step) => step.id === "location")?.skip, true);
   assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, true);
@@ -69,7 +77,7 @@ test("salary bands are the board floors from $60k", () => {
 
 test("answers round-trip and drop unknown values", () => {
   const saved = serializeCompassAnswers({
-    work: ["remote", "office", "remote"],
+    work: ["remote", "hybrid", "remote"],
     seniority: "5-10",
     salaryMin: 80000,
     locations: ["United States", "Austin"],
@@ -78,7 +86,7 @@ test("answers round-trip and drop unknown values", () => {
     applied: "none",
   });
   assert.deepEqual(parseCompassAnswers(saved), {
-    work: ["remote", "office"],
+    work: ["remote", "hybrid"],
     seniority: "5-10",
     salaryMin: 80000,
     locations: ["United States", "Austin"],
@@ -86,6 +94,7 @@ test("answers round-trip and drop unknown values", () => {
     looking: "weeks",
     applied: "none",
   });
+  assert.deepEqual(parseCompassAnswers('{"work":["office","remote"]}').work, ["remote"]);
   assert.deepEqual(parseCompassAnswers('{"salaryMin":70000,"seniority":"forever","roles":["unsure","revops"]}'), {
     work: [],
     seniority: null,
@@ -161,8 +170,9 @@ test("matches use salary, work mode, place, seniority, and role, and skip the 72
   assert.equal(pay, 5);
   assert.equal(compassPayCount(jobs, null, now), 6);
 
-  const office = compassMatchJobs(jobs, { ...parseCompassAnswers(null), work: ["office"] }, now);
-  assert.deepEqual(office.map((item) => item.id), ["office"]);
+  const officeIgnored = compassMatchJobs(jobs, parseCompassAnswers('{"work":["office"]}'), now);
+  assert.equal(officeIgnored.some((item) => item.id === "office"), true);
+  assert.equal(officeIgnored.some((item) => item.id === "rev"), true);
 
   const starting = compassMatchJobs(jobs, { ...parseCompassAnswers(null), roles: ["unsure"] }, now);
   assert.equal(starting[0]?.id, "low");
@@ -237,8 +247,8 @@ test("compass copy does not invent a hidden-job market", () => {
   const files = [
     "../lib/compass.ts",
     "../components/compass/CompassScreen.tsx",
-    "../app/compass/page.tsx",
-    "../app/compass/[step]/page.tsx",
+    "../app/onboard/page.tsx",
+    "../app/onboard/[step]/page.tsx",
   ];
   const banned = [/30%/, /100,000/, /Forbes/i, /Harvard/i, /72%\s*off/i, /14-day/i, /countdown/i, /coupon/i, /testimonial/i];
   for (const file of files) {
@@ -246,8 +256,26 @@ test("compass copy does not invent a hidden-job market", () => {
     for (const pattern of banned) assert.equal(pattern.test(source), false, `${file} ${pattern}`);
   }
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
-  assert.match(hero, /href="\/compass"/);
+  assert.match(hero, /href="\/onboard"/);
   const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  const openPage = fs.readFileSync(new URL("../app/onboard/page.tsx", import.meta.url), "utf8");
+  assert.match(openPage, /Find your next role — CareersPal/);
+  assert.equal(openPage.includes("Career Compass"), false);
+  const globe = fs.readFileSync(new URL("../components/compass/GlobeGround.tsx", import.meta.url), "utf8");
+  assert.match(globe, /cp-globe-dot/);
+  assert.match(globe, /cp-globe-turn/);
+  assert.match(screen, /function HomeBrand/);
+  assert.match(screen, /<BrandMark/);
+  const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
+  assert.match(footer, /<Link href="\/"[\s\S]*?<BrandMark/);
+  const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  assert.match(nav, /aria-label="CareersPal home"/);
+  assert.match(screen, /GlobeGround turn/);
+  assert.match(screen, /cp-stage-line/);
+  assert.match(screen, /data-stage-picture/);
+  assert.match(screen, /router\.push\(next\?\.path \|\| "\/onboard\/start"\)/);
+  assert.equal(screen.includes("Career Compass"), false);
+  assert.equal(screen.includes('href="/onboard/start"'), false);
   assert.match(screen, /GlobeGround/);
   assert.match(screen, /RollingSearch/);
   assert.match(screen, /data-hide-site-footer/);

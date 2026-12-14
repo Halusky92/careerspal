@@ -30,6 +30,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: "/compass", destination: "/onboard", permanent: true },
+      { source: "/compass/:step", destination: "/onboard/:step", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

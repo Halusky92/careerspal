@@ -75,6 +75,13 @@ export default function HomePreviewCard({
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2">
               <h3 className={`min-w-0 flex-1 font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-[15px] leading-5"}`}>{title}</h3>
+              <ApplyRoleButton
+                jobId={job.id}
+                note={false}
+                className="pointer-events-auto relative z-10 h-8 shrink-0 rounded-md bg-teal-600 px-3 text-sm font-semibold text-white hover:bg-teal-700"
+              >
+                Apply
+              </ApplyRoleButton>
               {onToggleSave ? (
                 <SaveRoleButton
                   isSaved={isSaved}
@@ -96,18 +103,10 @@ export default function HomePreviewCard({
             <JobCardFacts job={job} />
           </div>
         </div>
-        <div className="mt-2 flex justify-end">
-          <ApplyRoleButton
-            jobId={job.id}
-            className={`pointer-events-auto relative z-10 shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-10 px-5 text-sm" : "h-9 px-4 text-sm"}`}
-          >
-            Apply
-          </ApplyRoleButton>
-        </div>
       </div>
 
-      <div className={phone ? "hidden" : "hidden items-center gap-2.5 px-2.5 py-2 sm:flex"}>
-        <Link href={href} className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className={phone ? "hidden" : "hidden items-start gap-2.5 px-2.5 py-2 sm:flex"}>
+        <Link href={href} className="flex min-w-0 flex-1 items-start gap-2.5">
           {logo("sm")}
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>
@@ -125,6 +124,7 @@ export default function HomePreviewCard({
         </Link>
         <ApplyRoleButton
           jobId={job.id}
+          note={false}
           className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
         >
           Apply

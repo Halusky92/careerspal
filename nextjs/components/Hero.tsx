@@ -127,7 +127,7 @@ const Hero: React.FC<{ header?: BoardHeader; employers?: HiringEmployer[] }> = (
           ) : null}
           <div className="mt-7">
             <a
-              href="/compass"
+              href="/onboard"
               className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
             >
               <Compass className="h-4 w-4" spinning={loading} oriented={personalized && !loading} />

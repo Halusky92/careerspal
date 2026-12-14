@@ -293,12 +293,12 @@ export default function HomeClient({
   };
   const showMatches = () => {
     rememberCompass(compassPatchFromHomeFilters(filters));
-    window.location.assign("/compass");
+    window.location.assign("/onboard");
   };
   const openCategory = (slug: string) => {
     const role = compassRoleForCategory(slug);
     rememberCompass({ roles: role ? [role] : [] });
-    window.location.assign("/compass");
+    window.location.assign("/onboard");
   };
 
   const signedIn = tier !== "guest";
@@ -353,7 +353,7 @@ export default function HomeClient({
             placeholder="Job title, keyword, or company"
             className="cp-home-search h-12 min-w-0 flex-1 rounded-xl px-4 text-sm outline-none"
           />
-          <button type="submit" className="h-12 shrink-0 rounded-xl border border-white/20 bg-[#4a4274] px-5 text-sm font-semibold text-white hover:bg-[#5a5284]">
+          <button type="submit" className="h-12 shrink-0 rounded-xl border border-white/20 bg-[#1c1733] px-5 text-sm font-semibold text-white hover:bg-[#241e3b]">
             Search
           </button>
         </form>
@@ -363,7 +363,7 @@ export default function HomeClient({
               key={hub.slug}
               type="button"
               onClick={() => openCategory(hub.slug)}
-              className="h-9 shrink-0 rounded-full border border-white/15 bg-[#4a4274] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#5a5284]"
+              className="h-9 shrink-0 rounded-full border border-white/15 bg-[#1c1733] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#241e3b]"
             >
               {hub.label}
             </button>
@@ -375,13 +375,13 @@ export default function HomeClient({
             <div className="flex justify-center py-3">
               <Compass className="h-8 w-8 text-teal-700" spinning />
             </div>
-            <div className="h-16 rounded-2xl bg-[#4a4274]" />
-            <div className="h-16 rounded-2xl bg-[#4a4274]" />
-            <div className="h-16 rounded-2xl bg-[#4a4274]" />
+            <div className="h-16 rounded-2xl bg-[#1c1733]" />
+            <div className="h-16 rounded-2xl bg-[#1c1733]" />
+            <div className="h-16 rounded-2xl bg-[#1c1733]" />
           </div>
         ) : null}
         {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
-          <div className="mt-5 rounded-2xl border border-white/15 bg-[#4a4274] px-4 py-6 text-center">
+          <div className="mt-5 rounded-2xl border border-white/15 bg-[#1c1733] px-4 py-6 text-center">
             <p className="text-sm font-medium text-white">
               {filtersActive ? "No roles match these filters." : "No live roles right now."}
             </p>
@@ -420,7 +420,7 @@ export default function HomeClient({
         ) : null}
         <div className="mt-6 text-center">
           <Link
-            href="/compass"
+            href="/onboard"
             onClick={(event) => {
               event.preventDefault();
               showMatches();
@@ -436,7 +436,7 @@ export default function HomeClient({
       <FactsTable />
       <FindRoleAgain />
       <LogoRow employers={employers} />
-      <section className="bg-[#3c3264] px-4 py-10" aria-label="Who CareersPal is for">
+      <section className="bg-[#2A2344] px-4 py-10" aria-label="Who CareersPal is for">
       <div className="mx-auto max-w-3xl">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button

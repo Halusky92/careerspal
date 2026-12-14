@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import BrandMark from "../BrandMark";
 import Compass from "../Compass";
 import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
@@ -54,9 +55,46 @@ const BENEFITS = [
   "More than one saved search.",
 ] as const;
 
-function PhaseMarks({ lit, labeled = false, onDark = false }: { lit: number; labeled?: boolean; onDark?: boolean }) {
+function DotLine({
+  filled,
+  labeled = false,
+  onDark = false,
+}: {
+  filled: number;
+  labeled?: boolean;
+  onDark?: boolean;
+}) {
+  const track = onDark ? "bg-white/25" : "bg-[#e4e0ee]";
+  const ink = onDark ? "bg-[#6ee7b7]" : "bg-[#0f766e]";
+  const place = labeled ? "left-[16.67%] top-[5px] w-[66.66%]" : "left-1 right-1 top-1/2 -translate-y-1/2";
   return (
-    <ol className={labeled ? "grid grid-cols-3 gap-3" : "flex items-center gap-1.5"} aria-label="Career Compass">
+    <>
+      <span aria-hidden="true" className={`pointer-events-none absolute h-px ${place} ${track}`} />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute h-px ${labeled ? "left-[16.67%] top-[5px]" : "left-1 top-1/2 -translate-y-1/2"} ${ink} transition-[width] duration-300`}
+        style={{ width: labeled ? `calc(66.66% * ${filled})` : `calc((100% - 0.5rem) * ${filled})` }}
+      />
+    </>
+  );
+}
+
+function HomeBrand({ tone = "dark" }: { tone?: "dark" | "light" }) {
+  const text = tone === "dark" ? "text-white" : "text-[#2A2344]";
+  return (
+    <Link href="/" className={`inline-flex items-center gap-2 text-sm font-semibold ${text}`}>
+      <BrandMark size={28} className="h-7 w-7" />
+      CareersPal
+    </Link>
+  );
+}
+
+function PhaseMarks({ lit, labeled = false, onDark = false }: { lit: number; labeled?: boolean; onDark?: boolean }) {
+  const reach = Math.max(0, Math.min(lit, COMPASS_PHASES.length - 1));
+  const filled = reach / Math.max(1, COMPASS_PHASES.length - 1);
+  return (
+    <ol className={labeled ? "relative grid grid-cols-3 gap-3" : "relative flex items-center gap-1.5"} aria-label="Stages">
+      <DotLine filled={filled} labeled={labeled} onDark={onDark} />
       {COMPASS_PHASES.map((item, index) => {
         const on = index <= lit;
         const label = on
@@ -67,7 +105,7 @@ function PhaseMarks({ lit, labeled = false, onDark = false }: { lit: number; lab
             ? "text-white/55"
             : "text-slate-500";
         return (
-          <li key={item.id} className={labeled ? "text-center" : ""}>
+          <li key={item.id} className={`relative z-10 ${labeled ? "text-center" : ""}`}>
             <span
               className={`cp-compass-dot mx-auto block rounded-full ${labeled ? "h-2.5 w-2.5" : "h-2 w-2"} ${on ? "is-on" : ""} ${index === lit ? "is-now" : ""}`}
             />
@@ -87,12 +125,14 @@ function StepDots({ stepId, phase }: { stepId: CompassStepId; phase: 0 | 1 | 2 }
   const dots = compassPhaseDots(phase);
   const index = dots.findIndex((item) => item.id === stepId);
   if (index < 0) return null;
+  const filled = index <= 0 ? 0 : index / Math.max(1, dots.length - 1);
   return (
-    <ol aria-label="Steps in this part" className="flex items-center gap-1.5">
+    <ol aria-label="Steps in this part" className="relative flex items-center gap-1.5">
+      <DotLine filled={filled} />
       {dots.map((item, dot) => (
         <li
           key={item.id}
-          className={`cp-compass-dot h-2 w-2 rounded-full ${dot <= index ? "is-on" : ""} ${dot === index ? "is-now" : ""}`}
+          className={`cp-compass-dot relative z-10 h-2 w-2 rounded-full ${dot <= index ? "is-on" : ""} ${dot === index ? "is-now" : ""}`}
         >
           <span className="sr-only">{item.title}</span>
         </li>
@@ -299,7 +339,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   useEffect(() => {
     if (step.id !== "ready") return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => router.push("/compass/looking"), reduce ? 400 : 1700);
+    const next = compassNeighbor("ready", 1);
+    const timer = window.setTimeout(() => router.push(next?.path || "/onboard"), reduce ? 400 : 1700);
     return () => window.clearTimeout(timer);
   }, [router, step.id]);
 
@@ -384,6 +425,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
         <div className="cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
+          {matchesOnScreen ? null : (
+            <div className="mb-4 shrink-0">
+              <HomeBrand tone="light" />
+            </div>
+          )}
           <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
             <Compass
               className={`h-8 w-8 text-teal-700 ${step.id === "ready" ? "invisible" : ""}`}
@@ -395,9 +441,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 <PhaseMarks lit={step.phase} />
                 <StepDots stepId={step.id} phase={step.phase} />
               </div>
-            ) : (
-              <span className="text-xs font-medium text-slate-500">Career Compass</span>
-            )}
+            ) : null}
           </div>
           <div className="cp-compass-scroll min-h-0 flex-1">
 
@@ -547,7 +591,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <PremiumPlanChoices from="compass" signInFrom="/compass/premium" layout="cards" className="mt-5" />
+                <PremiumPlanChoices from="onboard" signInFrom="/onboard/premium" layout="cards" className="mt-5" />
               </>
             ) : null}
 
@@ -586,7 +630,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 onDraft={setEmail}
                 onGoogle={() => {
                   setSigningIn(true);
-                  void signInWithGoogle({ role: "candidate", from: "/compass/premium" });
+                  void signInWithGoogle({ role: "candidate", from: "/onboard/premium" });
                 }}
                 onEmail={async (event) => {
                   event.preventDefault();
@@ -594,7 +638,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   setSigningIn(true);
                   setEmailNote("");
                   try {
-                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: "/compass/premium" });
+                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: "/onboard/premium" });
                     setEmailNote(result.error || "Check your email for a sign-in link.");
                   } finally {
                     setSigningIn(false);
@@ -632,52 +676,89 @@ function useHoldScroll() {
 }
 
 function OpeningScreen({ logos }: { logos: { name: string; logo: string; website: string }[] }) {
-  const [ready, setReady] = useState(false);
+  const router = useRouter();
   useHoldScroll();
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setReady(true), reduce ? 0 : 2400);
+    const next = compassNeighbor("open", 1);
+    const timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), reduce ? 400 : 2400);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [router]);
   return (
     <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
+          <GlobeGround turn />
         </div>
       </div>
       <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <Link href="/" className="absolute left-5 top-5 text-sm font-semibold text-white/80">
-          CareersPal
-        </Link>
+        <div className="absolute left-5 top-5 z-10">
+          <HomeBrand />
+        </div>
         <p className="max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
           A short search for your next Operations role.
         </p>
         <div
           className="mt-8 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"
           role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={ready ? 100 : 0}
           aria-label="Preparing your search"
         >
-          <div className={`h-full rounded-full bg-[#6ee7b7] ${ready ? "w-full" : "cp-open-fill"}`} />
+          <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
         </div>
         <CompanyMarks logos={logos} />
-        {ready ? (
-          <Link
-            href="/compass/start"
-            className="mt-8 inline-flex h-12 items-center rounded-xl bg-teal-600 px-8 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Continue
-          </Link>
-        ) : (
-          <p className="sr-only">The search is getting ready.</p>
-        )}
+        <p className="sr-only">The search is getting ready.</p>
       </div>
     </div>
   );
 }
+
+function IdealRolePicture() {
+  return (
+    <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
+      <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
+      <circle cx="46" cy="46" r="22" fill="none" stroke="#2A2344" strokeWidth="2" />
+      <circle cx="46" cy="46" r="13" fill="none" stroke="#3c3264" strokeWidth="2" />
+      <circle cx="46" cy="46" r="5" fill="#6ee7b7" />
+      <rect x="84" y="24" width="112" height="8" rx="4" fill="#2A2344" />
+      <rect x="84" y="42" width="78" height="6" rx="3" fill="#c8c2dc" />
+      <rect x="84" y="58" width="52" height="14" rx="7" fill="#6ee7b7" />
+    </svg>
+  );
+}
+
+function SearchPicture() {
+  return (
+    <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
+      <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
+      <rect x="22" y="18" width="196" height="16" rx="8" fill="#f3efe6" />
+      <circle cx="36" cy="26" r="4" fill="#6ee7b7" />
+      <rect x="48" y="23" width="72" height="6" rx="3" fill="#2A2344" />
+      <rect x="22" y="40" width="196" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
+      <circle cx="36" cy="48" r="4" fill="#0f766e" />
+      <rect x="48" y="45" width="88" height="6" rx="3" fill="#2A2344" />
+      <rect x="22" y="62" width="196" height="16" rx="8" fill="#f3efe6" />
+      <circle cx="36" cy="70" r="4" fill="#c8c2dc" />
+      <rect x="48" y="67" width="64" height="6" rx="3" fill="#2A2344" />
+    </svg>
+  );
+}
+
+function MatchesPicture() {
+  return (
+    <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
+      <rect x="36" y="8" width="208" height="28" rx="10" fill="#4a4274" />
+      <rect x="48" y="16" width="70" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
+      <rect x="48" y="25" width="36" height="4" rx="2" fill="#6ee7b7" />
+      <rect x="18" y="30" width="244" height="52" rx="14" fill="#fffdf8" />
+      <rect x="32" y="42" width="18" height="18" rx="5" fill="#2A2344" />
+      <rect x="58" y="44" width="120" height="7" rx="3.5" fill="#2A2344" />
+      <rect x="58" y="56" width="78" height="5" rx="2.5" fill="#c8c2dc" />
+      <rect x="58" y="66" width="46" height="8" rx="4" fill="#6ee7b7" />
+    </svg>
+  );
+}
+
+const STAGE_PICTURES = [IdealRolePicture, SearchPicture, MatchesPicture] as const;
 
 function StageScreen({ title, note }: { title: string; note: string }) {
   const [lit, setLit] = useState(-1);
@@ -693,6 +774,8 @@ function StageScreen({ title, note }: { title: string; note: string }) {
       timers.forEach((id) => window.clearTimeout(id));
     };
   }, []);
+  const back = compassNeighbor("start", -1);
+  const next = compassNeighbor("start", 1);
   return (
     <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -701,17 +784,36 @@ function StageScreen({ title, note }: { title: string; note: string }) {
         </div>
       </div>
       <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <Link href="/compass" className="absolute left-5 top-5 text-sm font-medium text-white/70">
-          Back
-        </Link>
-        <h1 className="max-w-md text-center text-2xl font-semibold tracking-tight">{title}</h1>
-        <div className="mt-8 w-full max-w-sm">
-          <PhaseMarks lit={lit} labeled onDark />
+        <div className="absolute left-5 top-5 z-10 flex items-center gap-4">
+          <HomeBrand />
+          <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/70">
+            Back
+          </Link>
         </div>
+        <h1 className="max-w-md text-center text-2xl font-semibold tracking-tight">{title}</h1>
+        <ol className="mt-8 w-full max-w-xs" aria-label="Stages">
+          {COMPASS_PHASES.map((item, index) => {
+            const Picture = STAGE_PICTURES[index];
+            const shown = lit >= index;
+            return (
+              <li key={item.id}>
+                {index > 0 ? (
+                  <div className="flex justify-center py-1" aria-hidden="true">
+                    <span className={`cp-stage-line block h-7 w-0.5 rounded-full bg-[#6ee7b7] ${shown ? "is-on" : ""}`} />
+                  </div>
+                ) : null}
+                <figure data-stage-picture={item.id} className={`transition-opacity duration-500 ${shown ? "opacity-100" : "opacity-0"}`}>
+                  <Picture />
+                  <figcaption className="mt-2 text-center text-sm font-medium text-white">{item.label}</figcaption>
+                </figure>
+              </li>
+            );
+          })}
+        </ol>
         <p className="mt-6 max-w-sm text-center text-sm text-white/75">{note}</p>
         {lit >= 2 ? (
           <Link
-            href="/compass/work"
+            href={next?.path || "/onboard/work"}
             className="mt-8 inline-flex h-12 items-center rounded-xl bg-teal-600 px-8 text-sm font-semibold text-white hover:bg-teal-700"
           >
             Continue
