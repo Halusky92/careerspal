@@ -167,7 +167,7 @@ function withLogos(employers: HiringEmployer[]) {
 
 export function WhyLookHere() {
   return (
-    <section className="bg-[#120e1c] pb-16 pt-6" aria-label="Why look here">
+    <section className="bg-[#1b1730] pb-16 pt-6" aria-label="Why look here">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-3">
