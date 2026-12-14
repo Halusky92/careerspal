@@ -349,7 +349,7 @@ export default function HomeClient({
             placeholder="Job title, keyword, or company"
             className="cp-home-search h-12 min-w-0 flex-1 rounded-xl px-4 text-sm outline-none"
           />
-          <button type="submit" className="cp-glow h-12 shrink-0 rounded-xl border border-white/20 bg-[#3c3264] px-5 text-sm font-semibold text-white hover:bg-[#4a3f78]">
+          <button type="submit" className="cp-glow h-12 shrink-0 rounded-xl border border-white/20 bg-[#1b1730] px-5 text-sm font-semibold text-white hover:bg-[#2A2344]">
             Search
           </button>
         </form>
@@ -436,13 +436,13 @@ export default function HomeClient({
       <FactsTable />
       <FindRoleAgain />
       <LogoRow employers={employers} />
-      <section className="bg-[#3c3264] px-4 py-10" aria-label="Who CareersPal is for">
+      <section className="bg-[#1b1730] px-4 py-10" aria-label="Who CareersPal is for">
       <div className="mx-auto max-w-3xl">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => router.push("/alerts")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#2A2344] px-3 text-left transition-colors duration-200 hover:border-white/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#1b1730] px-3 text-left transition-colors duration-200 hover:border-white/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -458,7 +458,7 @@ export default function HomeClient({
             <button
               type="button"
               onClick={() => router.push("/hire-talent")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#2A2344] px-3 text-left transition-colors duration-200 hover:border-white/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#1b1730] px-3 text-left transition-colors duration-200 hover:border-white/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
