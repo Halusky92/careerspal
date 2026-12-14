@@ -272,6 +272,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(board, /layout="phone"/);
   const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
   assert.match(footer, /bg-\[#3f3c4e\]/);
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const lightText = css.indexOf("#home-board .cp-job-card .text-slate-900");
+  const badgeText = css.indexOf("#home-board .cp-job-card .bg-\\[\\#f3e4bc\\]");
+  assert.ok(lightText > 0 && badgeText > lightText);
+  assert.match(css.slice(badgeText, badgeText + 80), /color: #0f172a/);
   const directory = fs.readFileSync(new URL("../components/HomeDirectory.tsx", import.meta.url), "utf8");
   assert.match(directory, /\/categories\/\$\{hub\.slug\}/);
   assert.match(directory, /indexableProfessionPages/);
