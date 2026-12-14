@@ -25,6 +25,8 @@ export type JobRowVariant = "board" | "home";
 type JobRowProps = {
   job: Job;
   variant?: JobRowVariant;
+  /** Phone keeps the mobile card at every width. */
+  layout?: "board" | "phone";
   selected?: boolean;
   expanded?: boolean;
   isSaved?: boolean;
@@ -42,6 +44,7 @@ const formatTimeAgo = (job: Job) => publicPostedLabel(job.timestamp, job.postedA
 
 export default function JobRow({
   job,
+  layout = "board",
   selected = false,
   expanded = false,
   isSaved = false,
@@ -55,6 +58,7 @@ export default function JobRow({
   onOpenRole,
 }: JobRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const phone = layout === "phone";
 
   const rawSlug = (job.companySlug || "").toString().trim();
   const safeSlug = rawSlug && rawSlug !== "undefined" && rawSlug !== "null" ? rawSlug : "";
@@ -123,7 +127,7 @@ export default function JobRow({
       aria-current={selected ? "true" : undefined}
       aria-expanded={expanded ? "true" : "false"}
     >
-      <div className="px-3 py-2.5 sm:hidden">
+      <div className={phone ? "px-3 py-2.5" : "px-3 py-2.5 sm:hidden"}>
         <div className="flex items-start gap-2.5">
           <div className="relative h-10 w-10 shrink-0">
             <div className="h-10 w-10 overflow-hidden rounded-md border border-slate-200 bg-white">
@@ -187,7 +191,7 @@ export default function JobRow({
         </div>
       </div>
 
-      <div className="hidden items-center gap-2.5 px-2.5 py-2 sm:flex">
+      <div className={phone ? "hidden" : "hidden items-center gap-2.5 px-2.5 py-2 sm:flex"}>
         <div className="relative h-9 w-9 shrink-0">
           <div className="h-9 w-9 overflow-hidden rounded-md border border-slate-200 bg-white">
             <CompanyLogo
@@ -304,7 +308,7 @@ export default function JobRow({
       </div>
 
       {expanded ? (
-        <div className="border-t border-slate-200 px-3 py-2 sm:hidden">
+        <div className={phone ? "border-t border-slate-200 px-3 py-2" : "border-t border-slate-200 px-3 py-2 sm:hidden"}>
           {previewBullets.length > 0 ? (
             <ul className="space-y-1">
               {previewBullets.map((line) => (
