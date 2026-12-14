@@ -367,7 +367,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     places && places.length > 0 ? places : ready && !loading && (failed || places != null) ? fallbackCompassPlaces() : [];
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
-  if (step.id === "start") return <StageScreen />;
+  if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account" || step.id === "premium";
 
@@ -675,7 +675,7 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
   );
 }
 
-function StageScreen() {
+function StageScreen({ title, note }: { title: string; note: string }) {
   const [lit, setLit] = useState(-1);
   useHoldScroll();
   useEffect(() => {
@@ -700,10 +700,11 @@ function StageScreen() {
         <Link href="/compass" className="absolute left-5 top-5 text-sm font-medium text-white/70">
           Back
         </Link>
-        <p className="max-w-md text-center text-2xl font-semibold tracking-tight">Three parts.</p>
+        <h1 className="max-w-md text-center text-2xl font-semibold tracking-tight">{title}</h1>
         <div className="mt-8 w-full max-w-sm">
           <PhaseMarks lit={lit} labeled onDark />
         </div>
+        <p className="mt-6 max-w-sm text-center text-sm text-white/75">{note}</p>
         {lit >= 2 ? (
           <Link
             href="/compass/work"
