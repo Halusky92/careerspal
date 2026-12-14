@@ -33,10 +33,20 @@ test("a missing fact is left off the card", () => {
   assert.equal(facts.pay, "");
 });
 
-test("pay stays on its own line so a long place cannot hide it", () => {
-  const source = readFileSync(new URL("./JobCardFacts.tsx", import.meta.url), "utf8");
-  assert.match(source, /flex-wrap/);
-  assert.equal(source.includes("truncate"), false);
+test("pay sits with Apply, and the posted time follows the card", () => {
+  const facts = readFileSync(new URL("./JobCardFacts.tsx", import.meta.url), "utf8");
+  assert.equal(facts.includes("facts.pay"), false);
+  assert.equal(facts.includes("facts.posted"), false);
+  assert.equal(facts.includes("truncate"), false);
+  for (const file of ["./HomePreviewCard.tsx", "./JobRow.tsx"]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /justify-center gap-1\.5/);
+    assert.match(source, /\{facts\.pay \?/);
+    assert.match(source, /className="cp-posted mt-1/);
+    assert.match(source, /isNew \? <NewListingBadge job=\{job\} size="sm" \/> : null/);
+    assert.equal(source.includes("FeaturedBadge"), false);
+    assert.equal(source.includes("companyVerified"), false);
+  }
 });
 
 test("the homepage and the jobs board use the same compact facts", () => {

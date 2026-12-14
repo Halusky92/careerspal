@@ -141,6 +141,10 @@ button.bg-teal-600:hover,
   color: #fff;
 }
 
+#home-board .cp-job-card .bg-\[\#f3e4bc\] {
+  color: #0f172a;
+}
+
 #home-board .cp-job-card .text-slate-700 {
   color: rgba(255, 255, 255, 0.88);
 }
@@ -156,6 +160,10 @@ button.bg-teal-600:hover,
 
 #home-board .cp-job-card .font-semibold.text-teal-700 {
   color: #5eead4;
+}
+
+#home-board .cp-posted {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 #home-board .cp-job-card:hover {

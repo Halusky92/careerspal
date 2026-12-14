@@ -192,9 +192,9 @@ export function HowYouFind() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">How you find a role first</h2>
         <ol className="relative mt-12 grid grid-cols-3 gap-3 sm:gap-8">
-          <div className="pointer-events-none absolute top-7 right-[16.67%] left-[16.67%] h-px bg-white/45" aria-hidden="true" />
+          <div className="pointer-events-none absolute top-11 right-[16.67%] left-[16.67%] z-0 h-px bg-white/45" aria-hidden="true" />
           {FIND_STEPS.map((step) => (
-            <li key={step.title} className="relative flex flex-col items-center text-center">
+            <li key={step.title} className="relative z-10 flex flex-col items-center rounded-2xl border border-white/20 bg-[#2A2344] px-3 pb-5 pt-4 text-center">
               <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-[#2A2344] text-[#d5cef0]">
                 {step.mark}
               </div>

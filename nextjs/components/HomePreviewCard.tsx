@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
-import JobCardFacts from "./JobCardFacts";
+import JobCardFacts, { jobCardFacts } from "./JobCardFacts";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
-import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import ApplyRoleButton from "./ApplyRoleButton";
@@ -32,11 +31,28 @@ export default function HomePreviewCard({
   const isNew = isNewListing(job);
   const elite = job.planType === "Elite Managed";
   const title = displayJobTitle(job.title);
-  const mark = featured ? (
-    <FeaturedBadge job={job} size="sm" />
-  ) : isNew ? (
-    <NewListingBadge job={job} size="sm" />
-  ) : null;
+  const facts = jobCardFacts(job);
+  const payClass = compass ? "text-sm" : "text-xs";
+  const action = () => (
+    <div className="pointer-events-auto relative z-10 mt-1.5 flex items-center justify-center gap-1.5">
+      {facts.pay ? <span className={`font-semibold text-teal-700 ${payClass}`}>{facts.pay}</span> : null}
+      <ApplyRoleButton
+        jobId={job.id}
+        note={false}
+        className={`shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-xs"}`}
+      >
+        Apply
+      </ApplyRoleButton>
+      {onToggleSave ? (
+        <SaveRoleButton
+          isSaved={isSaved}
+          onToggle={onToggleSave}
+          className={compass ? "h-8 w-8" : "h-7 w-7"}
+          iconClassName={compass ? "h-4 w-4" : "h-3.5 w-3.5"}
+        />
+      ) : null}
+    </div>
+  );
 
   const logo = (size: "sm" | "md" | "lg") => (
     <div className={size === "lg" ? "relative h-12 w-12 shrink-0" : size === "md" ? "relative h-10 w-10 shrink-0" : "relative h-9 w-9 shrink-0"}>
@@ -54,6 +70,7 @@ export default function HomePreviewCard({
   );
 
   return (
+    <div>
     <div
       className={[
         "cp-job-card group relative overflow-hidden border",
@@ -73,34 +90,13 @@ export default function HomePreviewCard({
         <div className="pointer-events-none relative z-10 flex items-start gap-2">
           {logo(compass ? "lg" : "sm")}
           <div className="min-w-0 flex-1">
-            <div className="flex items-start gap-2">
-              <h3 className={`min-w-0 flex-1 font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-sm leading-5"}`}>{title}</h3>
-              <ApplyRoleButton
-                jobId={job.id}
-                note={false}
-                className={`pointer-events-auto relative z-10 shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-xs"}`}
-              >
-                Apply
-              </ApplyRoleButton>
-              {onToggleSave ? (
-                <SaveRoleButton
-                  isSaved={isSaved}
-                  onToggle={onToggleSave}
-                  className={`pointer-events-auto relative z-10 ${compass ? "h-8 w-8" : "h-7 w-7"}`}
-                  iconClassName={compass ? "h-4 w-4" : "h-3.5 w-3.5"}
-                />
-              ) : null}
-            </div>
+            <h3 className={`font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-sm leading-5"}`}>{title}</h3>
             <p className={`flex min-w-0 flex-wrap items-center gap-1.5 font-medium text-slate-700 ${compass ? "text-sm" : "text-xs"}`}>
               <span>{job.company}</span>
-              {job.companyVerified ? (
-                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
-                  Verified
-                </span>
-              ) : null}
-              {mark}
+              {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <JobCardFacts job={job} compact={!compass} />
+            {action()}
           </div>
         </div>
       </div>
@@ -109,30 +105,18 @@ export default function HomePreviewCard({
         <Link href={href} className="flex min-w-0 flex-1 items-start gap-2.5">
           {logo("sm")}
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>
-            <p className="mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden text-xs text-slate-500">
-              <span className="min-w-0 truncate font-medium text-slate-700">{job.company}</span>
-              {job.companyVerified ? (
-                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
-                  Verified
-                </span>
-              ) : null}
-              {mark}
+            <h3 className="text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>
+            <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
+              <span>{job.company}</span>
+              {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <JobCardFacts job={job} compact />
           </div>
         </Link>
-        <ApplyRoleButton
-          jobId={job.id}
-          note={false}
-          className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-        >
-          Apply
-        </ApplyRoleButton>
-        {onToggleSave ? (
-          <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
-        ) : null}
+        {action()}
       </div>
+    </div>
+    {facts.posted ? <p className="cp-posted mt-1 px-0.5 text-xs text-slate-500">{facts.posted}</p> : null}
     </div>
   );
 }

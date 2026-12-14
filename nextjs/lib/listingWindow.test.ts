@@ -110,11 +110,12 @@ test("a board card stays short and the full role stays in the side panel", () =>
   const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
   for (const source of [row, home]) {
-    const phoneStart = source.indexOf("px-3 py-2.5 sm:hidden");
-    const desktopStart = source.indexOf("hidden items-center gap-2.5 px-2.5 py-2 sm:flex");
+    const phoneStart = source.indexOf("px-2.5 py-2");
+    const desktopStart = source.indexOf('phone ? "hidden"');
     assert.ok(phoneStart >= 0 && desktopStart > phoneStart);
     const phone = source.slice(phoneStart, desktopStart);
-    assert.match(phone, />\s*Apply\s*</);
+    assert.match(phone, /\{action\(\)\}/);
+    assert.match(source, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
     assert.equal(phone.includes("description"), false);
     assert.equal(phone.includes("preview"), false);
   }

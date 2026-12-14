@@ -226,7 +226,7 @@ function RollingSearch({
         className="h-12 w-full rounded-xl border border-[#c8c2dc] bg-white px-4 text-base text-slate-900 outline-none focus:border-teal-700"
       />
       {open ? (
-        <ul className="absolute left-0 right-0 z-20 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#c8c2dc] bg-white py-1 shadow-lg">
+        <ul className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#c8c2dc] bg-white py-1 shadow-lg">
           {matches.length === 0 ? <li className="px-4 py-2 text-sm text-slate-500">No matches.</li> : null}
           {matches.map((item) => {
             const on = selected.includes(item.id);
@@ -235,7 +235,12 @@ function RollingSearch({
                 <button
                   type="button"
                   aria-pressed={on}
-                  onClick={() => onToggle(item.id)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    onToggle(item.id);
+                    setQuery("");
+                    setOpen(false);
+                  }}
                   className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-teal-50 text-slate-950" : "text-slate-800 hover:bg-slate-50"}`}
                 >
                   <span className="w-6 text-center" aria-hidden="true">
@@ -425,11 +430,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
         <div className="cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
-          {matchesOnScreen ? null : (
-            <div className="mb-4 shrink-0">
-              <HomeBrand tone="light" />
-            </div>
-          )}
+          <div className="mb-4 shrink-0">
+            <HomeBrand tone="light" />
+          </div>
           <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
             <Compass
               className={`h-8 w-8 text-teal-700 ${step.id === "ready" ? "invisible" : ""}`}
@@ -716,12 +719,16 @@ function IdealRolePicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
       <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
-      <circle cx="46" cy="46" r="22" fill="none" stroke="#2A2344" strokeWidth="2" />
-      <circle cx="46" cy="46" r="13" fill="none" stroke="#3c3264" strokeWidth="2" />
-      <circle cx="46" cy="46" r="5" fill="#6ee7b7" />
-      <rect x="84" y="24" width="112" height="8" rx="4" fill="#2A2344" />
-      <rect x="84" y="42" width="78" height="6" rx="3" fill="#c8c2dc" />
-      <rect x="84" y="58" width="52" height="14" rx="7" fill="#6ee7b7" />
+      <circle cx="48" cy="40" r="14" fill="#2A2344" />
+      <path d="M28 78c2-16 12-24 20-24s18 8 20 24" fill="#3c3264" />
+      <circle cx="132" cy="46" r="26" fill="none" stroke="#2A2344" strokeWidth="3" />
+      <circle cx="132" cy="46" r="16" fill="none" stroke="#3c3264" strokeWidth="3" />
+      <circle cx="132" cy="46" r="6" fill="#6ee7b7" />
+      <path d="M150 64l28 16" stroke="#2A2344" strokeWidth="3" strokeLinecap="round" />
+      <rect x="186" y="22" width="74" height="48" rx="10" fill="#f3efe6" />
+      <rect x="196" y="32" width="40" height="5" rx="2.5" fill="#2A2344" />
+      <rect x="196" y="42" width="54" height="4" rx="2" fill="#c8c2dc" />
+      <path d="M196 58l6 6 12-12" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -730,15 +737,18 @@ function SearchPicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
       <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
-      <rect x="22" y="18" width="196" height="16" rx="8" fill="#f3efe6" />
-      <circle cx="36" cy="26" r="4" fill="#6ee7b7" />
-      <rect x="48" y="23" width="72" height="6" rx="3" fill="#2A2344" />
-      <rect x="22" y="40" width="196" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
-      <circle cx="36" cy="48" r="4" fill="#0f766e" />
-      <rect x="48" y="45" width="88" height="6" rx="3" fill="#2A2344" />
-      <rect x="22" y="62" width="196" height="16" rx="8" fill="#f3efe6" />
-      <circle cx="36" cy="70" r="4" fill="#c8c2dc" />
-      <rect x="48" y="67" width="64" height="6" rx="3" fill="#2A2344" />
+      <circle cx="58" cy="40" r="22" fill="none" stroke="#2A2344" strokeWidth="4" />
+      <circle cx="58" cy="40" r="12" fill="#e7f8f2" />
+      <path d="M74 56l18 16" stroke="#0f766e" strokeWidth="5" strokeLinecap="round" />
+      <rect x="112" y="18" width="146" height="16" rx="8" fill="#f3efe6" />
+      <circle cx="124" cy="26" r="3.5" fill="#c8c2dc" />
+      <rect x="134" y="23" width="64" height="6" rx="3" fill="#2A2344" />
+      <rect x="112" y="38" width="146" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
+      <circle cx="124" cy="46" r="3.5" fill="#0f766e" />
+      <rect x="134" y="43" width="80" height="6" rx="3" fill="#2A2344" />
+      <rect x="112" y="58" width="146" height="16" rx="8" fill="#f3efe6" />
+      <circle cx="124" cy="66" r="3.5" fill="#c8c2dc" />
+      <rect x="134" y="63" width="52" height="6" rx="3" fill="#2A2344" />
     </svg>
   );
 }
@@ -746,14 +756,16 @@ function SearchPicture() {
 function MatchesPicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="36" y="8" width="208" height="28" rx="10" fill="#4a4274" />
-      <rect x="48" y="16" width="70" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
-      <rect x="48" y="25" width="36" height="4" rx="2" fill="#6ee7b7" />
-      <rect x="18" y="30" width="244" height="52" rx="14" fill="#fffdf8" />
-      <rect x="32" y="42" width="18" height="18" rx="5" fill="#2A2344" />
-      <rect x="58" y="44" width="120" height="7" rx="3.5" fill="#2A2344" />
-      <rect x="58" y="56" width="78" height="5" rx="2.5" fill="#c8c2dc" />
-      <rect x="58" y="66" width="46" height="8" rx="4" fill="#6ee7b7" />
+      <rect x="46" y="8" width="188" height="22" rx="8" fill="#3c3264" />
+      <rect x="58" y="16" width="64" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
+      <rect x="18" y="24" width="244" height="58" rx="14" fill="#fffdf8" />
+      <rect x="32" y="36" width="22" height="22" rx="6" fill="#2A2344" />
+      <path d="M38 47l4 4 8-9" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="62" y="36" width="128" height="7" rx="3.5" fill="#2A2344" />
+      <rect x="62" y="48" width="84" height="5" rx="2.5" fill="#c8c2dc" />
+      <rect x="62" y="60" width="52" height="12" rx="6" fill="#6ee7b7" />
+      <circle cx="232" cy="42" r="14" fill="#0f766e" />
+      <path d="M225 42l5 5 10-11" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
