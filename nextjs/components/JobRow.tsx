@@ -96,7 +96,7 @@ export default function JobRow({
             : isNew
               ? "bg-[#fefcf6] border-[#efe6d4]"
               : "bg-[#fffdf8] border-[#c8c2dc]",
-        selected ? "ring-2 ring-teal-600 ring-offset-1 ring-offset-[#f4f6f8]" : "",
+        selected ? "ring-2 ring-teal-600 ring-offset-1 ring-offset-[#f3efe6]" : "",
         isPrivate ? "opacity-80" : "",
       ].join(" ")}
       role="button"
@@ -116,7 +116,7 @@ export default function JobRow({
       }}
       aria-current={selected ? "true" : undefined}
     >
-      <div className={phone ? "px-3 py-2.5" : "px-3 py-2.5 sm:hidden"}>
+      <div className={phone ? "px-4 py-4" : "px-3 py-2.5 sm:hidden"}>
         <div className="flex items-start gap-2.5">
           <div className="relative h-10 w-10 shrink-0">
             <div className="h-10 w-10 overflow-hidden rounded-md border border-slate-200 bg-white">
@@ -129,7 +129,6 @@ export default function JobRow({
                 fallbackClassName="text-[9px]"
               />
             </div>
-            {mark ? <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">{mark}</span> : null}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2">
@@ -138,8 +137,9 @@ export default function JobRow({
                 <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-8 w-8" iconClassName="h-4 w-4" />
               ) : null}
             </div>
-            <p className="truncate text-sm font-medium text-slate-700" title={job.company}>
-              {job.company}
+            <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-slate-700" title={job.company}>
+              <span className="truncate">{job.company}</span>
+              {mark}
             </p>
             <p className="mt-0.5 truncate text-sm leading-5">
               {salary ? <span className={salaryKnown ? "font-semibold text-teal-700" : "text-slate-500"}>{salary}</span> : null}
