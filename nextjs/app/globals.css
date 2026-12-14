@@ -162,6 +162,10 @@ button.bg-teal-600:hover,
   color: #5eead4;
 }
 
+#home-board .cp-posted {
+  color: rgba(255, 255, 255, 0.8);
+}
+
 #home-board .cp-job-card:hover {
   border-color: #5eead4;
   box-shadow:

@@ -5,12 +5,11 @@ import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
-import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
 import ApplyRoleButton from "./ApplyRoleButton";
 import { displayJobTitle } from "../lib/displayTitle";
-import JobCardFacts from "./JobCardFacts";
+import JobCardFacts, { jobCardFacts } from "./JobCardFacts";
 import SaveRoleButton from "./SaveRoleButton";
 
 export type JobRowAction = "copy_link" | "open_new_tab";
@@ -63,14 +62,25 @@ export default function JobRow({
   const isPrivate = job.status === "private" || job.status === "invite_only";
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const title = displayJobTitle(job.title);
-
-  const mark = isBoosted ? (
-    <FeaturedBadge job={job} size="sm" />
-  ) : isNew ? (
-    <NewListingBadge job={job} size="sm" />
-  ) : null;
+  const facts = jobCardFacts(job);
+  const action = () => (
+    <div className="mt-1.5 flex items-center justify-center gap-1.5">
+      {facts.pay ? <span className="text-xs font-semibold text-teal-700">{facts.pay}</span> : null}
+      <ApplyRoleButton
+        jobId={job.id}
+        note={false}
+        className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
+      >
+        Apply
+      </ApplyRoleButton>
+      {showSave && onToggleSave ? (
+        <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
+      ) : null}
+    </div>
+  );
 
   return (
+    <div>
     <div
       className={[
         "cp-job-card group relative border",
@@ -119,29 +129,13 @@ export default function JobRow({
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-start gap-2">
-              <h3 className="min-w-0 flex-1 text-sm font-semibold leading-5 text-slate-900">{title}</h3>
-              <ApplyRoleButton
-                jobId={job.id}
-                note={false}
-                className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-              >
-                Apply
-              </ApplyRoleButton>
-              {showSave && onToggleSave ? (
-                <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
-              ) : null}
-            </div>
+            <h3 className="text-sm font-semibold leading-5 text-slate-900">{title}</h3>
             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700" title={job.company}>
               <span>{job.company}</span>
-              {job.companyVerified ? (
-                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
-                  Verified
-                </span>
-              ) : null}
-              {mark}
+              {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <JobCardFacts job={job} compact />
+            {action()}
           </div>
         </div>
       </div>
@@ -158,14 +152,13 @@ export default function JobRow({
               fallbackClassName="text-[9px]"
             />
           </div>
-          {mark ? <span className="pointer-events-none absolute -left-1.5 -top-1.5 z-10 leading-none">{mark}</span> : null}
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold leading-5 text-slate-900">{title}</h3>
-          <p className="mt-0.5 flex min-w-0 items-center gap-x-1.5 overflow-hidden text-xs text-slate-500">
+          <h3 className="text-sm font-semibold leading-5 text-slate-900">{title}</h3>
+          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
             <a
-              className="min-w-0 truncate font-medium text-slate-700 hover:text-teal-800"
+              className="min-w-0 font-medium text-slate-700 hover:text-teal-800"
               onClick={(e) => {
                 e.stopPropagation();
                 if (onOpenCompany) {
@@ -178,30 +171,11 @@ export default function JobRow({
             >
               {job.company}
             </a>
-            {isPrivate ? (
-              <span className="shrink-0 rounded bg-slate-900 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-white">
-                Invite only
-              </span>
-            ) : null}
-            {job.companyVerified ? (
-              <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
-                Verified
-              </span>
-            ) : null}
+            {isNew ? <NewListingBadge job={job} size="sm" /> : null}
           </p>
           <JobCardFacts job={job} compact />
+          {action()}
         </div>
-
-        <ApplyRoleButton
-          jobId={job.id}
-          note={false}
-          className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-        >
-          Apply
-        </ApplyRoleButton>
-        {showSave && onToggleSave ? (
-          <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
-        ) : null}
         {showMenu ? (
           <div className="relative hidden sm:block">
             <button
@@ -256,6 +230,8 @@ export default function JobRow({
           </div>
         ) : null}
       </div>
+    </div>
+    {facts.posted ? <p className="cp-posted mt-1 px-0.5 text-xs text-slate-500">{facts.posted}</p> : null}
     </div>
   );
 }
