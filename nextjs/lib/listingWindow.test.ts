@@ -114,7 +114,7 @@ test("a board card stays short and the full role stays in the side panel", () =>
     const desktopStart = source.indexOf('phone ? "hidden"');
     assert.ok(phoneStart >= 0 && desktopStart > phoneStart);
     const phone = source.slice(phoneStart, desktopStart);
-    assert.match(phone, /\{action\(\)\}/);
+    assert.match(phone, /\{apply\(\)\}/);
     assert.match(source, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
     assert.equal(phone.includes("description"), false);
     assert.equal(phone.includes("preview"), false);
