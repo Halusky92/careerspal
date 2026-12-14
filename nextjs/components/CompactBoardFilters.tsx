@@ -100,6 +100,7 @@ export default function CompactBoardFilters({
   seniorityCounts = emptyExperienceCounts(),
   toolCounts = {},
   onClear,
+  onShowMatches,
   appearance = "panel",
   hideCategory = false,
 }: {
@@ -114,6 +115,8 @@ export default function CompactBoardFilters({
   seniorityCounts?: ExperienceCounts;
   toolCounts?: Record<string, number>;
   onClear: () => void;
+  /** Homepage search. Starts Career Compass instead of opening the job list. */
+  onShowMatches?: () => void;
   appearance?: "panel" | "quiet";
   hideCategory?: boolean;
 }) {
@@ -192,7 +195,8 @@ export default function CompactBoardFilters({
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          searchRef.current?.blur();
+          if (onShowMatches) onShowMatches();
+          else searchRef.current?.blur();
         }}
       >
         <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" aria-hidden="true">
@@ -213,6 +217,15 @@ export default function CompactBoardFilters({
           Search
         </button>
       </form>
+      {onShowMatches ? (
+        <button
+          type="button"
+          onClick={onShowMatches}
+          className="mt-2 inline-flex h-10 w-full items-center justify-center rounded-md bg-teal-600 px-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+        >
+          Show my matches
+        </button>
+      ) : null}
 
       <div className="relative mt-2">
         <MenuButton

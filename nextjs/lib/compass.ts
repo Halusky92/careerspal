@@ -5,7 +5,7 @@
 
 import type { Job } from "../types";
 import { EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters } from "./boardListQuery";
-import { resolveCategoryHub, type CategorySlug } from "./categories";
+import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
 import { experienceLevelOf, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
 import { listingsForViewer, isPriorityListing } from "./listingWindow";
@@ -396,6 +396,59 @@ export function compassAnswersFromParams(params: URLSearchParams): CompassAnswer
     looking: params.get("looking") || "",
     applied: params.get("applied") || "",
   });
+}
+
+const HOME_SENIORITY: Record<string, CompassSeniority> = {
+  junior: "under-3",
+  mid: "3-5",
+  senior: "5-10",
+  lead: "10-15",
+  manager: "15-20",
+  director: "20-plus",
+};
+
+/** One Compass role for a homepage category chip. Automation has no matching title, so it starts the search unset. */
+const CATEGORY_ROLE: Record<string, CompassRole> = {
+  operations: "operations",
+  systems: "business-systems",
+  revops: "revops",
+  "product-ops": "product-ops",
+  "chief-of-staff": "chief-of-staff",
+};
+
+export function compassRoleForCategory(slug: string): CompassRole | null {
+  return CATEGORY_ROLE[slug] ?? null;
+}
+
+export type HomeCompassFilters = {
+  query: string;
+  location: string;
+  category: string;
+  workMode: string;
+  seniority: string;
+  salaryMin: number;
+};
+
+/** Homepage search fields that Career Compass already asks for. Unmapped fields stay off the saved search. */
+export function compassPatchFromHomeFilters(
+  filters: HomeCompassFilters,
+): Pick<CompassAnswers, "work" | "seniority" | "salaryMin" | "locations" | "roles"> {
+  const work: CompassWork[] = filters.workMode === "Remote" ? ["remote"] : filters.workMode === "Hybrid" ? ["hybrid"] : [];
+  const seniority = HOME_SENIORITY[filters.seniority] ?? null;
+  const salaryMin = [...COMPASS_SALARY_BANDS].reverse().find((band) => filters.salaryMin >= band) ?? null;
+  const location = filters.location.trim().slice(0, 80);
+  const fromCategory = boardCategorySlugs(filters.category)
+    .map((slug) => CATEGORY_ROLE[slug])
+    .filter((role): role is CompassRole => Boolean(role));
+  const query = filters.query.trim();
+  const fromQuery = COMPASS_ROLES.filter((role) => role.pattern && query && role.pattern.test(query)).map((role) => role.id);
+  return {
+    work,
+    seniority,
+    salaryMin,
+    locations: location ? [location] : [],
+    roles: unique([...fromCategory, ...fromQuery], ROLE_IDS),
+  };
 }
 
 export function compassSearchParams(answers: CompassAnswers): URLSearchParams {

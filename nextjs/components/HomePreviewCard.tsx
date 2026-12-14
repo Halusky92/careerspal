@@ -28,10 +28,11 @@ export default function HomePreviewCard({
   job: Job;
   isSaved?: boolean;
   onToggleSave?: () => void;
-  /** Compass uses the phone card, a step larger, at every width. */
-  layout?: "home" | "compass";
+  /** Phone keeps the mobile card at every width. Compass is that card, a step larger. */
+  layout?: "home" | "phone" | "compass";
 }) {
   const compass = layout === "compass";
+  const phone = layout === "phone" || compass;
   const router = useRouter();
   const { accessToken } = useSupabaseAuth();
   const href = `/jobs?jobId=${encodeURIComponent(job.id)}`;
@@ -98,7 +99,7 @@ export default function HomePreviewCard({
               : "border-[#c8c2dc] bg-[#fffdf8]",
       ].join(" ")}
     >
-      <div className={compass ? "relative px-4 py-3.5" : "relative px-3 py-2.5 sm:hidden"}>
+      <div className={compass ? "relative px-4 py-3.5" : phone ? "relative px-3 py-2.5" : "relative px-3 py-2.5 sm:hidden"}>
         <Link href={href} className="absolute inset-0 z-0" aria-label={title} />
         <div className="pointer-events-none relative z-10">
           <div className="flex items-start gap-2.5">
@@ -154,7 +155,7 @@ export default function HomePreviewCard({
         </div>
       </div>
 
-      <div className={compass ? "hidden" : "hidden items-center gap-2.5 px-2.5 py-2 sm:flex"}>
+      <div className={phone ? "hidden" : "hidden items-center gap-2.5 px-2.5 py-2 sm:flex"}>
         <Link href={href} className="flex min-w-0 flex-1 items-center gap-2.5">
           {logo("sm")}
           <div className="min-w-0 flex-1">

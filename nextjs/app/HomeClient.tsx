@@ -19,6 +19,15 @@ import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
 import CompassHomeStart from "../components/compass/CompassHomeStart";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
+import { CATEGORY_HUBS } from "../lib/categories";
+import {
+  COMPASS_STORAGE_KEY,
+  compassPatchFromHomeFilters,
+  compassRoleForCategory,
+  parseCompassAnswers,
+  serializeCompassAnswers,
+  type CompassAnswers,
+} from "../lib/compass";
 import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
@@ -188,7 +197,7 @@ export default function HomeClient({
         if (!acceptHomeResponse(syncRef.current, request, requestedTier)) return;
         const access = data.access === "paid" || data.access === "registered" || data.access === "guest" ? data.access : requestedTier;
         const visibleTier = syncRef.current.tier ?? requestedTier;
-        if (Array.isArray(data.jobs)) {
+        if (requestedTier !== "guest" && Array.isArray(data.jobs)) {
           setJobs(visibleTier === "paid" && access === "paid" ? data.jobs : jobsForHomeViewer(data.jobs, visibleTier === "paid" ? access : visibleTier));
         }
         if (typeof data.total === "number" && Number.isFinite(data.total) && access === visibleTier) setLiveTotal(data.total);
@@ -232,7 +241,7 @@ export default function HomeClient({
         tools: filters.tools,
         posted: filters.posted,
       };
-      const qs = boardQueryString(boardFilters, 0, filtersActive ? 12 : 1);
+      const qs = boardQueryString(boardFilters, 0, filtersActive ? HOME_STACK_COUNT : 1);
       try {
         if (filtersActive) setFilterLoading(true);
         const response =
@@ -242,7 +251,8 @@ export default function HomeClient({
         if (!response.ok) return;
         const data = (await response.json()) as { jobs?: Job[]; facets?: BoardFacets };
         if (data.facets) setFilterFacets(data.facets);
-        if (filtersActive) setFilteredJobs(Array.isArray(data.jobs) ? data.jobs : []);
+        if (tier === "guest") setFilteredJobs(null);
+        else if (filtersActive) setFilteredJobs(Array.isArray(data.jobs) ? data.jobs : []);
         else setFilteredJobs(null);
       } catch {
         // A newer filter owns the list.
@@ -273,29 +283,31 @@ export default function HomeClient({
     return [...featured, ...rest].slice(0, HOME_STACK_COUNT);
   }, [filteredJobs, liveJobs]);
 
-  const exploreHref = useMemo(() => {
-    const params = new URLSearchParams(
-      boardQueryString({
-        ...EMPTY_BOARD_FILTERS,
-        query: filters.query,
-        location: filters.location.trim(),
-        category: filters.category || "All Roles",
-        workMode: filters.workMode,
-        seniority: filters.seniority,
-        salaryMin: filters.salaryMin,
-        salaryMax: filters.salaryMax,
-        tools: filters.tools,
-        posted: filters.posted,
-      }),
-    );
-    params.delete("limit");
-    params.delete("skip");
-    const qs = params.toString();
-    return qs ? `/jobs?${qs}` : "/jobs";
-  }, [filters]);
+  const rememberCompass = (patch: Partial<CompassAnswers>) => {
+    try {
+      const current = parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
+      localStorage.setItem(COMPASS_STORAGE_KEY, serializeCompassAnswers({ ...current, ...patch }));
+    } catch {
+      // The search still starts when storage is blocked.
+    }
+  };
+  const showMatches = () => {
+    rememberCompass(compassPatchFromHomeFilters(filters));
+    window.location.assign("/compass");
+  };
+  const openCategory = (slug: string) => {
+    const role = compassRoleForCategory(slug);
+    rememberCompass({ roles: role ? [role] : [] });
+    window.location.assign("/compass");
+  };
 
-  const hasJobs = shownJobs.length > 0;
+  const signedIn = tier !== "guest";
+  const openJobs = signedIn ? shownJobs : [];
+  const hasJobs = openJobs.length > 0;
+  const boardKnownEmpty = !filtersActive && liveTotal === 0;
   const resultsLoading = jobsLoading || filterLoading;
+  const signInHref = `/auth?from=${encodeURIComponent("/")}`;
+  const restHref = `/auth?from=${encodeURIComponent("/compass")}`;
 
   const handleToggleSave = (jobId: string) => {
     if (!accessToken) {
@@ -341,6 +353,7 @@ export default function HomeClient({
             seniorityCounts={filterFacets?.seniority}
             toolCounts={filterFacets?.toolCounts}
             onClear={() => setFilters(EMPTY_HOME_FILTERS)}
+            onShowMatches={showMatches}
           />
           </div>
           <div className="mt-4 min-w-0 lg:mt-0">
@@ -355,7 +368,19 @@ export default function HomeClient({
               ) : null}
               {resultsLoading ? <span className="sr-only">Loading roles</span> : null}
             </div>
-            {resultsLoading && !hasJobs ? (
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+              {CATEGORY_HUBS.map((hub) => (
+                <button
+                  key={hub.slug}
+                  type="button"
+                  onClick={() => openCategory(hub.slug)}
+                  className="h-8 shrink-0 rounded-full border border-[#c8c2dc] bg-white px-3 text-sm font-medium text-slate-800 transition-colors duration-200 hover:border-teal-700/40 hover:text-teal-900"
+                >
+                  {hub.label}
+                </button>
+              ))}
+            </div>
+            {signedIn && resultsLoading && !hasJobs ? (
               <div className="cp-job-stack mt-3">
                 <div className="flex justify-center py-3">
                   <Compass className="h-8 w-8 text-teal-700" spinning />
@@ -365,7 +390,7 @@ export default function HomeClient({
                 <div className="h-12 rounded-md bg-white/70" />
               </div>
             ) : null}
-            {!resultsLoading && !hasJobs ? (
+            {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
               <div className="mt-3 rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
                 <p className="text-sm font-medium text-slate-900">
                   {filtersActive ? "No roles match these filters." : "No live roles right now."}
@@ -391,10 +416,11 @@ export default function HomeClient({
             ) : null}
             {hasJobs ? (
               <div className={`cp-job-stack mt-3 transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
-                {shownJobs.map((job) => (
+                {openJobs.map((job) => (
                   <div key={job.id} className="cp-job-slot">
                     <HomePreviewCard
                       job={job}
+                      layout="phone"
                       isSaved={savedJobIds.includes(job.id)}
                       onToggleSave={() => handleToggleSave(job.id)}
                     />
@@ -402,9 +428,52 @@ export default function HomeClient({
                 ))}
               </div>
             ) : null}
+            {!signedIn && !boardKnownEmpty ? (
+              <div className="mt-3">
+                <div className="relative max-h-36 overflow-hidden" aria-hidden="true">
+                  <div className="cp-job-stack">
+                    {Array.from({ length: HOME_STACK_COUNT }, (_, index) => (
+                      <div key={index} className="rounded-[10px] border border-[#c8c2dc] bg-[#fffdf8] px-3 py-2.5">
+                        <div className="flex items-start gap-2.5">
+                          <div className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white" />
+                          <div className="min-w-0 flex-1 pt-1">
+                            <div className="h-3 w-3/5 rounded bg-[#e4e0ee]" />
+                            <div className="mt-2 h-2.5 w-2/5 rounded bg-[#eceaf3]" />
+                            <div className="mt-3 h-px bg-[#e4e0ee]" />
+                            <div className="mt-2 h-2.5 w-1/3 rounded bg-[#eceaf3]" />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#f4f6f8] to-transparent" />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Link
+                    href={signInHref}
+                    className="inline-flex h-10 items-center rounded-md bg-teal-600 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+                  >
+                    Sign in to see these roles
+                  </Link>
+                  {typeof liveTotal === "number" && liveTotal > HOME_STACK_COUNT ? (
+                    <Link
+                      href={restHref}
+                      onClick={() => rememberCompass(compassPatchFromHomeFilters(filters))}
+                      className="text-sm font-semibold text-teal-800 hover:text-teal-950"
+                    >
+                      Sign in to open all {liveTotal.toLocaleString("en-US")} roles
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
             {hasJobs ? (
               <Link
-                href={exploreHref}
+                href="/compass"
+                onClick={(event) => {
+                  event.preventDefault();
+                  showMatches();
+                }}
                 className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 transition-colors duration-200 hover:text-teal-950"
               >
                 {homeSeeAllLabel(true, liveTotal)}

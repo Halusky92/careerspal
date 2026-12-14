@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { selectHomeCards } from "./homePreview";
 import type { Job } from "../types";
@@ -36,7 +37,7 @@ test("homepage cards keep Elite ahead of Featured and leave the fourth place to 
   );
 });
 
-test("the homepage stacks 10 roles when the board has them", () => {
+test("the homepage stacks 5 roles when the board has them", () => {
   const many = Array.from({ length: 12 }, (_, index) =>
     role({
       id: `r${index}`,
@@ -46,8 +47,27 @@ test("the homepage stacks 10 roles when the board has them", () => {
       publishedAt: new Date(now - (index + 3) * 86_400_000).toISOString(),
     }),
   );
-  assert.equal(selectHomeCards(many, "guest", now).length, 10);
-  assert.equal(selectHomeCards(many, "paid", now).length, 10);
+  assert.equal(selectHomeCards(many, "guest", now).length, 5);
+  assert.equal(selectHomeCards(many, "paid", now).length, 5);
+});
+
+test("the homepage peek is five phone cards, and a guest signs in before the roles", () => {
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  assert.match(home, /layout="phone"/);
+  assert.match(home, /Sign in to see these roles/);
+  assert.match(home, /HOME_STACK_COUNT/);
+  assert.match(home, /onShowMatches=\{showMatches\}/);
+  assert.match(home, /openCategory\(hub\.slug\)/);
+  assert.match(home, /encodeURIComponent\("\/compass"\)/);
+  assert.equal(home.includes("exploreHref"), false);
+  assert.equal(home.includes("Testimonials"), false);
+  assert.match(page, /tier === "guest" \? \[\] : cards/);
+  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  assert.equal(hero.includes('href="/jobs"'), false);
+  assert.match(hero, /Browse all jobs/);
+  assert.match(filters, /Show my matches/);
 });
 
 test("a guest does not see a role from the last 24 hours", () => {

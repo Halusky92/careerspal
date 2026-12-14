@@ -12,8 +12,8 @@ import type { Job } from "../types";
 
 export type HomeAudience = "public" | "paid";
 
-/** Homepage stack. Featured cards count toward this, and the rest fills it. */
-export const HOME_STACK_COUNT = 10;
+/** Homepage peek. Featured cards count toward this, and the rest fills it. */
+export const HOME_STACK_COUNT = 5;
 
 /** Card fields only. The posting body stays out of the homepage read. */
 const HOME_CARD_SELECT =
@@ -83,6 +83,6 @@ async function readHomeCards(audience: HomeAudience) {
 }
 
 /** Public visitors share one cache. Premium has its own, so a 24-hour role never lands in the guest list. */
-export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v2"], {
+export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v3"], {
   revalidate: 60,
 });
