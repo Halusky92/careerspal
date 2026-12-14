@@ -152,6 +152,25 @@ textarea::placeholder {
   }
 }
 
+@keyframes cp-logo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.cp-logo-marquee {
+  animation: cp-logo-marquee 42s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-logo-marquee {
+    animation: none;
+  }
+}
+
 .cp-compass-stage {
   display: flex;
   min-height: calc(100vh - 4.5rem);

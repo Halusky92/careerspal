@@ -12,9 +12,7 @@ import { getPublicSubscriberCount } from "../../lib/countAlertSubscribers";
 import { loadHomeCards } from "../../lib/homePreview";
 import { viewerTier } from "../../lib/viewerTier";
 import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
-import EmployerFlipGrid from "../../components/EmployerFlipGrid";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
-import type { HiringEmployer } from "../../lib/companyBoard";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 export const dynamic = "force-dynamic";
@@ -51,30 +49,6 @@ async function HomeSubscriberNote() {
   return <PublicSubscriberNote count={count} className="truncate text-[11px] leading-4 text-slate-500" />;
 }
 
-async function HomeBoardRest({ tier }: { tier: "guest" | "registered" | "paid" }) {
-  let active = 0;
-  let companies = 0;
-  let premium = 0;
-  let earlyByCategory: Record<string, number> | null = null;
-  let employers: HiringEmployer[] = [];
-  try {
-    const board = await loadHomeBoardSnapshot(tier);
-    active = board.active;
-    companies = board.companies;
-    employers = board.employers;
-    premium = board.premium;
-    earlyByCategory = board.earlyByCategory;
-  } catch {
-    return <EmployerFlipGrid employers={[]} />;
-  }
-  return (
-    <>
-      <PublishHomeLiveTotal total={active} companies={companies} premium={premium} earlyByCategory={earlyByCategory} />
-      <EmployerFlipGrid employers={employers} />
-    </>
-  );
-}
-
 async function HomeData() {
   const tier = await viewerTier();
   const [cards, board] = await Promise.all([
@@ -90,15 +64,21 @@ async function HomeData() {
         initialJobs={preview}
         initialAccess={tier}
         initialLocationMenu={initialLocationMenu}
+        employers={board?.employers ?? []}
         subscriberNote={
           <Suspense fallback={null}>
             <HomeSubscriberNote />
           </Suspense>
         }
         boardRest={
-          <Suspense fallback={null}>
-            <HomeBoardRest tier={tier} />
-          </Suspense>
+          board ? (
+            <PublishHomeLiveTotal
+              total={board.active}
+              companies={board.companies}
+              premium={board.premium}
+              earlyByCategory={board.earlyByCategory}
+            />
+          ) : null
         }
       />
     </>
