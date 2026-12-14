@@ -433,6 +433,22 @@ body:has([data-compass-fit]) nav {
   transform: rotate(-135deg) translateY(-1px);
 }
 
+.cp-faq.cp-faq-dark summary::after {
+  border: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: #fff;
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.75rem 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 0.75rem no-repeat;
+  transform: none;
+}
+
+.cp-faq.cp-faq-dark details[open] summary::after {
+  background: linear-gradient(currentColor, currentColor) center / 0.75rem 1.5px no-repeat;
+  transform: none;
+}
+
 .cp-job-slot:hover .cp-job-card,
 .cp-job-card:hover {
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);

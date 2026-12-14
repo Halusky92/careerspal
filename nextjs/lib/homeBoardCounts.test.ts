@@ -255,6 +255,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(home.includes("PlanComparison"), false);
   assert.match(sales, /Why look here/);
   assert.match(sales, /How you find a role first/);
+  assert.match(sales, /How does this differ from a general board\?/);
+  assert.match(sales, /Where do roles come from\?/);
+  assert.match(sales, /Are the roles remote\?/);
+  assert.match(sales, /What is Premium\?/);
+  assert.equal(sales.includes("open={index === 0}"), false);
   assert.match(sales, /We search hundreds of companies daily/);
   assert.match(sales, /Each role is checked/);
   assert.match(sales, /Your fast apply alert/);

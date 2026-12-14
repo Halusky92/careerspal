@@ -336,16 +336,22 @@ export function FindRoleAgain() {
 
 export function HomeFaq() {
   return (
-    <section className="mx-auto max-w-2xl px-4 py-16" aria-label="FAQ">
-      <div className="cp-faq rounded-3xl border border-[#e7e2f2] bg-[#fffdf8] px-6 py-7 shadow-[0_8px_24px_rgba(42,35,68,0.05)] sm:px-8">
-        <h2 className="text-2xl font-semibold text-slate-950">FAQ</h2>
-        <div className="mt-4">
-          {FAQ.map((item, index) => (
-            <details key={item.q} open={index === 0} className="border-t border-[#e7e2f2] py-4 first:border-t-0">
-              <summary className="text-base font-semibold text-slate-900">{item.q}</summary>
-              <p className="mt-2 pr-6 text-sm leading-6 text-slate-600">{item.a}</p>
-            </details>
-          ))}
+    <section className="bg-[#2A2344] py-16" aria-label="FAQ">
+      <div className="cp-faq cp-faq-dark mx-auto max-w-3xl px-4">
+        {FAQ.map((item) => (
+          <details key={item.q} className="border-t border-white/15 last:border-b">
+            <summary className="py-5 text-base font-semibold text-white">{item.q}</summary>
+            <p className="pb-5 pr-8 text-sm leading-6 text-white/75">{item.a}</p>
+          </details>
+        ))}
+        <div className="pt-10 text-center">
+          <Link
+            href="/compass"
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+          >
+            <Compass className="h-5 w-5" />
+            Find my next role
+          </Link>
         </div>
       </div>
     </section>
