@@ -24,7 +24,7 @@ import CompanyLogo from "./CompanyLogo";
 import WorkModeMark from "./WorkModeMark";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
-import { ApplyClickLink } from "./JobAnalytics";
+import ApplyRoleButton from "./ApplyRoleButton";
 
 export async function remoteRoleMetadata(path: string): Promise<Metadata> {
   const page = remoteRolePageByPath(path);
@@ -61,9 +61,6 @@ export function RoleCard({ job }: { job: Job }) {
   const featured = isPaidFeaturedListing(job);
   const fresh = !featured && isNewListing(job);
   const elite = job.planType === "Elite Managed";
-  const applyUrl = job.applyUrl || "";
-  const showApply = applyUrl !== "#" && applyUrl.length > 0;
-  const external = showApply && !applyUrl.startsWith("/") && !applyUrl.startsWith("mailto:");
 
   return (
     <article
@@ -93,7 +90,7 @@ export function RoleCard({ job }: { job: Job }) {
           <CompanyLogo
             name={job.company}
             logoUrl={job.logo}
-            website={job.companyWebsite || job.applyUrl}
+            website={job.companyWebsite}
             className="h-full w-full overflow-hidden rounded-xl bg-white"
             imageClassName="h-full w-full object-contain"
             fallbackClassName="text-[10px]"
@@ -131,23 +128,12 @@ export function RoleCard({ job }: { job: Job }) {
             {salary ? <div className="min-w-0 text-[12px] font-bold text-slate-900 lg:hidden">{salary}</div> : null}
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {salary ? <span className="hidden text-sm font-bold text-slate-900 lg:block">{salary}</span> : null}
-              {showApply ? (
-                <ApplyClickLink
-                  jobId={job.id}
-                  href={applyUrl}
-                  external={external}
-                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
-                >
-                  Apply
-                </ApplyClickLink>
-              ) : (
-                <Link
-                  href={href}
-                  className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
-                >
-                  View role
-                </Link>
-              )}
+              <ApplyRoleButton
+                jobId={job.id}
+                className="inline-flex h-8 flex-shrink-0 items-center whitespace-nowrap rounded-lg bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-700 lg:h-9 lg:px-4"
+              >
+                Apply
+              </ApplyRoleButton>
             </div>
           </div>
         </div>

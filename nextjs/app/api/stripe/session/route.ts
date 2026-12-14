@@ -45,6 +45,24 @@ export async function GET(request: Request) {
       amountCents: typeof session.amount_total === "number" ? session.amount_total : null,
     });
     const catalog = premiumCheckoutAmount(interval);
+    if (paid && session.metadata.profileId === auth.profile.id) {
+      const { data: prior } = await supabaseAdmin
+        .from("audit_logs")
+        .select("id")
+        .eq("action", "payment_confirmed")
+        .filter("metadata->>stripeSessionId", "eq", session.id)
+        .limit(1);
+      if (!prior?.length) {
+        await supabaseAdmin.from("audit_logs").insert({
+          action: "payment_confirmed",
+          metadata: {
+            purpose: "board_access",
+            stripeSessionId: session.id,
+            profileId: auth.profile.id,
+          },
+        });
+      }
+    }
     return NextResponse.json({
       paid,
       paymentStatus: session.payment_status,
@@ -52,6 +70,7 @@ export async function GET(request: Request) {
       title: "Premium",
       interval,
       amount: typeof session.amount_total === "number" ? session.amount_total / 100 : catalog.unitAmount / 100,
+      returnJobId: typeof session.metadata.returnJobId === "string" ? session.metadata.returnJobId : "",
     });
   }
   const jobId = session.metadata?.jobId || "";

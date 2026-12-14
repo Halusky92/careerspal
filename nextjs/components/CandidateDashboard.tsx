@@ -5,7 +5,8 @@ import React, { useState, useMemo } from 'react';
 import { Job, ResumeAudit, UserSession } from '../types';
 import { createJobSlug } from '../lib/jobs';
 import { auditCandidateProfile } from '../services/geminiService';
-import { startApply } from "../lib/startApply";
+import { useRouter } from "next/navigation";
+import { openCandidateApply } from "../lib/candidateApply";
 import { formatJobSalary } from "../lib/formatSalary";
 import { useSupabaseAuth } from "./Providers";
 
@@ -16,6 +17,7 @@ interface CandidateDashboardProps {
 }
 
 const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ onBrowse, user, allJobs }) => {
+  const router = useRouter();
   const { accessToken } = useSupabaseAuth();
   const tabs = ['overview', 'applications', 'saved'] as const;
   type CandidateTab = (typeof tabs)[number];
@@ -329,17 +331,16 @@ const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ onBrowse, user,
                       <button
                         onClick={async (event) => {
                           event.stopPropagation();
-                          const result = startApply({
-                            accessToken,
+                          await openCandidateApply({
                             jobId: job.id,
-                            applyUrl: job.applyUrl,
+                            accessToken,
+                            navigate: (href) => router.push(href),
+                            onNotice: (message) => alert(message),
                           });
-                          if (result.missing) alert("Apply link is not available yet.");
                         }}
-                        disabled={!job.applyUrl || job.applyUrl === '#'}
-                        className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-black text-xs hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100 disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-black text-xs hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-100"
                       >
-                         {job.applyUrl && job.applyUrl !== '#' ? 'Apply' : 'Apply soon'}
+                         Apply
                       </button>
                    </div>
                 )) : (

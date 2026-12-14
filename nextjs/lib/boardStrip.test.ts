@@ -85,7 +85,7 @@ test("counts follow the viewer-visible set", () => {
   const older = { company: "A", publishedAt: new Date(now - 10 * day).toISOString(), origin: "greenhouse" };
   const guest = listingsForViewer([early, employer, older], "guest", now);
   const paid = listingsForViewer([early, employer, older], "paid", now);
-  assert.deepEqual(boardStripStats(guest, now), { active: 2, companies: 2, newThisWeek: 1 });
+  assert.deepEqual(boardStripStats(guest, now), { active: 3, companies: 2, newThisWeek: 1 });
   assert.deepEqual(boardStripStats(paid, now), { active: 3, companies: 2, newThisWeek: 1 });
   assert.deepEqual(publicBoardHeaderStats([early, employer, older], now), { active: 3, companies: 2, newThisWeek: 2 });
 });
@@ -147,8 +147,8 @@ test("the headline includes a Premium-window role and ignores the New label", ()
     newThisWeek: 2,
   });
   const guest = listingsForViewer([stillPremium, pastNew, old], "guest", at);
-  assert.equal(guest.length, 2);
-  assert.deepEqual(boardStripStats(guest, at), { active: 2, companies: 2, newThisWeek: 1 });
+  assert.equal(guest.length, 3);
+  assert.deepEqual(boardStripStats(guest, at), { active: 3, companies: 3, newThisWeek: 1 });
 });
 
 test("the board header is on the homepage and /jobs, and a missing figure is left out", () => {

@@ -4,8 +4,7 @@ import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { mapSupabaseJob, SupabaseJobRow } from "../../../../lib/supabaseJobs";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { isOnNicheJob } from "../../../../lib/nicheScope";
-import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
-import { isEarlyAccessListing } from "../../../../lib/listingWindow";
+import { omitPublicApplyUrl } from "../../../../lib/applyAccess";
 
 export const GET = async (_request: NextRequest, context: { params: Promise<{ id: string }> }) => {
   const { id } = await context.params;
@@ -27,26 +26,16 @@ export const GET = async (_request: NextRequest, context: { params: Promise<{ id
 
   const row = data as SupabaseJobRow & { created_by?: string | null };
   const mapped = mapSupabaseJob(row);
-  if (row.status === "published" && isOnNicheJob(mapped) && isEarlyAccessListing(mapped)) {
-    const auth = await getSupabaseProfile(_request);
-    const tier = await publicListTierFromRequest(_request);
-    const isOwner = Boolean(auth?.profile?.id && row.created_by === auth.profile.id);
-    if (tier !== "paid" && !isOwner && auth?.profile?.role !== "admin") {
-      return NextResponse.json({ error: "Job not found" }, { status: 404 });
-    }
-  }
+  const auth = await getSupabaseProfile(_request);
+  const isOwner = Boolean(auth?.profile?.id && row.created_by === auth.profile.id);
+  const isAdmin = auth?.profile?.role === "admin";
   if (row.status !== "published" || !isOnNicheJob(mapped)) {
-    const auth = await getSupabaseProfile(_request);
-    if (!auth?.profile) {
-      return NextResponse.json({ error: "Job not found" }, { status: 404 });
-    }
-    const isOwner = auth.profile.id && row.created_by === auth.profile.id;
-    if (!isOwner && auth.profile.role !== "admin") {
+    if (!auth?.profile || (!isOwner && !isAdmin)) {
       return NextResponse.json({ error: "Job not found" }, { status: 404 });
     }
     return NextResponse.json({ job: mapped });
   }
-  return NextResponse.json({ job: mapped });
+  return NextResponse.json({ job: isOwner || isAdmin ? mapped : omitPublicApplyUrl(mapped) });
 };
 
 export const PATCH = async (request: NextRequest, context: { params: Promise<{ id: string }> }) => {

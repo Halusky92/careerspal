@@ -402,6 +402,7 @@ export function toBoardCard(job: Job): Job {
   const card = { ...job };
   delete card.stripePaymentStatus;
   delete card.stripeSessionId;
+  delete (card as { applyUrl?: string }).applyUrl;
   const storedPolicy = (job.remotePolicy || "").trim();
   return {
     ...card,

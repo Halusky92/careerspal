@@ -56,7 +56,8 @@ test("a guest count leaves the first 24 hours out, and Premium includes them", (
     { title: "Chief of Staff", category: null, publishedAt: "2026-11-19T08:00:00.000Z" },
   ];
   const guest = categoryAvailability(jobs, "guest", now);
-  assert.equal(guest.open.revops, 1);
+  assert.equal(guest.open.revops, 2);
+  assert.equal(guest.open["chief-of-staff"], 1);
   assert.equal(guest.early.revops, 1);
   assert.equal(guest.early["chief-of-staff"], 1);
   const paid = categoryAvailability(jobs, "paid", now);

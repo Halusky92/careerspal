@@ -1,19 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
-import { formatJobSalary } from "../lib/formatSalary";
-import { cardPlaceLabel, shownWorkMode } from "../lib/workMode";
-import WorkModeMark from "./WorkModeMark";
 import { isPaidFeaturedListing } from "../lib/featuredListing";
 import FeaturedBadge from "./FeaturedBadge";
 import NewListingBadge from "./NewListingBadge";
-import PremiumWindowBadge from "./PremiumWindowBadge";
 import { isEarlyAccessListing, isNewListing } from "../lib/listingWindow";
-import { publicPostedLabel } from "../lib/formatPosted";
+import ApplyRoleButton from "./ApplyRoleButton";
 import { displayJobTitle } from "../lib/displayTitle";
+import JobCardFacts from "./JobCardFacts";
 import SaveRoleButton from "./SaveRoleButton";
 
 export type JobRowAction = "copy_link" | "open_new_tab";
@@ -38,8 +35,6 @@ type JobRowProps = {
   onOpenRole?: () => void;
 };
 
-const formatTimeAgo = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
-
 export default function JobRow({
   job,
   layout = "board",
@@ -49,7 +44,7 @@ export default function JobRow({
   showMenu = true,
   onSelect,
   onToggleSave,
-  onApply,
+  onApply: _onApply,
   onAction,
   onOpenCompany,
   onOpenRole,
@@ -66,18 +61,11 @@ export default function JobRow({
   const isEarly = isEarlyAccessListing(job);
   const isNew = isNewListing(job);
   const isPrivate = job.status === "private" || job.status === "invite_only";
-  const workMode = useMemo(() => shownWorkMode(job), [job]);
-  const place = useMemo(() => cardPlaceLabel(job), [job]);
-  const timeAgo = useMemo(() => formatTimeAgo(job), [job.timestamp, job.postedAt]);
   const detailHref = `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
   const title = displayJobTitle(job.title);
-  const salary = formatJobSalary(job);
-  const salaryKnown = Boolean(salary) && salary !== "Salary listed";
 
   const mark = isBoosted ? (
     <FeaturedBadge job={job} size="sm" />
-  ) : isEarly ? (
-    <PremiumWindowBadge job={job} size="sm" />
   ) : isNew ? (
     <NewListingBadge job={job} size="sm" />
   ) : null;
@@ -123,7 +111,7 @@ export default function JobRow({
               <CompanyLogo
                 name={job.company}
                 logoUrl={job.logo}
-                website={job.companyWebsite || job.applyUrl}
+                website={job.companyWebsite}
                 className="h-full w-full bg-white"
                 imageClassName="h-full w-full object-contain"
                 fallbackClassName="text-[9px]"
@@ -139,23 +127,21 @@ export default function JobRow({
             </div>
             <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-slate-700" title={job.company}>
               <span className="truncate">{job.company}</span>
+              {job.companyVerified ? (
+                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
+                  Verified
+                </span>
+              ) : null}
               {mark}
             </p>
-            <p className="mt-0.5 truncate text-sm leading-5">
-              {salary ? <span className={salaryKnown ? "font-semibold text-teal-700" : "text-slate-500"}>{salary}</span> : null}
-              {salary && place ? <span className="text-slate-300"> · </span> : null}
-              {place ? <span className="text-slate-600">{place}</span> : null}
-            </p>
+            <JobCardFacts job={job} />
           </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onApply();
-            }}
+          <ApplyRoleButton
+            jobId={job.id}
             className="h-9 shrink-0 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
           >
             Apply
-          </button>
+          </ApplyRoleButton>
         </div>
       </div>
 
@@ -165,7 +151,7 @@ export default function JobRow({
             <CompanyLogo
               name={job.company}
               logoUrl={job.logo}
-              website={job.companyWebsite || job.applyUrl}
+              website={job.companyWebsite}
               className="h-full w-full bg-white"
               imageClassName="h-full w-full object-contain"
               fallbackClassName="text-[9px]"
@@ -196,27 +182,21 @@ export default function JobRow({
                 Invite only
               </span>
             ) : null}
-            {workMode ? <WorkModeMark mode={workMode} type={job.type} className="shrink-0 px-1.5 py-px text-[10px]" /> : null}
-            {place ? <span className="hidden min-w-0 truncate sm:inline">{place}</span> : null}
-            {timeAgo ? <span className="hidden shrink-0 text-slate-400 sm:inline">{timeAgo}</span> : null}
             {job.companyVerified ? (
               <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
                 Verified
               </span>
             ) : null}
           </p>
+          <JobCardFacts job={job} compact />
         </div>
 
-        <p className="shrink-0 text-xs font-semibold tabular-nums text-slate-900 sm:text-sm">{formatJobSalary(job)}</p>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onApply();
-          }}
+        <ApplyRoleButton
+          jobId={job.id}
           className="h-7 shrink-0 rounded-md bg-teal-600 px-2.5 text-xs font-semibold text-white hover:bg-teal-700"
         >
           Apply
-        </button>
+        </ApplyRoleButton>
         {showSave && onToggleSave ? (
           <SaveRoleButton isSaved={isSaved} onToggle={onToggleSave} className="h-7 w-7" iconClassName="h-3.5 w-3.5" />
         ) : null}

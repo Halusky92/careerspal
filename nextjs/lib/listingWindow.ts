@@ -140,9 +140,9 @@ export function listingAgeBadge(job: Stamp, now = Date.now()): "premium" | "new"
   return null;
 }
 
-export function viewerCanSeeListing(job: Stamp, tier: BoardTier | null | undefined, now = Date.now()): boolean {
-  if (!isEarlyAccessListing(job, now)) return true;
-  return tier === "paid";
+/** Every published role stays on the board. The 72-hour mark is only for the Tuesday email. */
+export function viewerCanSeeListing(_job: Stamp, _tier: BoardTier | null | undefined, _now = Date.now()): boolean {
+  return true;
 }
 
 export function listingsForViewer<T extends Stamp>(jobs: T[], tier: BoardTier | null | undefined, now = Date.now()): T[] {

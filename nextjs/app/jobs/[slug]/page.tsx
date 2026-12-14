@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PremiumPlanChoices from "../../../components/PremiumPlanChoices";
 import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -23,14 +22,13 @@ import { isLiveBoardJob } from "../../../lib/liveBoard";
 import { isEarlyAccessListing } from "../../../lib/listingWindow";
 import { pickSimilarRoles } from "../../../lib/jobs/nextRole";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../../lib/boardAccess";
 import { viewerTier } from "../../../lib/viewerTier";
 import NewListingBadge from "../../../components/NewListingBadge";
-import PremiumWindowBadge from "../../../components/PremiumWindowBadge";
+import ApplyRoleButton from "../../../components/ApplyRoleButton";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicJobPostingLd } from "../../../lib/jobPostingLd";
 import { jsonLdScriptHtml } from "../../../lib/jsonLdScript";
-import { ApplyClickLink, JobViewTracker } from "../../../components/JobAnalytics";
+import { JobViewTracker } from "../../../components/JobAnalytics";
 import CopyPageLink from "../../../components/CopyPageLink";
 import FeaturedBadge from "../../../components/FeaturedBadge";
 import { isPaidFeaturedListing } from "../../../lib/featuredListing";
@@ -80,12 +78,6 @@ async function fetchPublicJobViaApi(jobId: string): Promise<{ status: number | n
     return { status: null, job: null };
   }
 }
-
-const isExternalUrl = (value?: string | null) => {
-  const url = (value || "").trim();
-  if (!url || url === "#" || url.startsWith("/") || url.startsWith("mailto:")) return false;
-  return true;
-};
 
 const plainText = (value: string) =>
   value
@@ -328,29 +320,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const imageUrl = job.logo ? (job.logo.startsWith("http") ? job.logo : `${baseUrl}${job.logo}`) : undefined;
 
   const live = isLiveBoardJob(job);
-  const early = isEarlyAccessListing(job);
-  const hidden = early && (await viewerTier()) !== "paid";
-  const publicTitle = hidden ? "New role — CareersPal" : title;
-  const publicDescription = hidden
-    ? "This role is on Premium for its first 72 hours, then on the public board."
-    : description;
+  const publicTitle = title;
+  const publicDescription = description;
   return {
     title: publicTitle,
     description: publicDescription,
     alternates: { canonical: canonicalUrl },
-    robots: early || !live ? { index: false, follow: true } : undefined,
+    robots: !live ? { index: false, follow: true } : undefined,
     openGraph: {
       title: publicTitle,
       description: publicDescription,
       url: canonicalUrl,
       type: "article",
-      images: imageUrl && !hidden ? [{ url: imageUrl }] : undefined,
+      images: imageUrl ? [{ url: imageUrl }] : undefined,
     },
     twitter: {
       card: imageUrl ? "summary_large_image" : "summary",
       title: publicTitle,
       description: publicDescription,
-      images: imageUrl && !hidden ? [imageUrl] : undefined,
+      images: imageUrl ? [imageUrl] : undefined,
     },
   };
 }
@@ -411,26 +399,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     notFound();
   }
 
-  if (isEarlyAccessListing(job) && tier !== "paid") {
-    return (
-      <div className="bg-[#F8F9FD] min-h-screen">
-        <div className="max-w-xl mx-auto px-6 pt-16 pb-24">
-          <h1 className="text-2xl font-semibold text-slate-900">This role is on Premium for its first 72 hours.</h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            After that it joins the public board, including Google, and stays at the top of Most relevant for the rest of its first week.
-            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
-          </p>
-          <PremiumPlanChoices from="job_early_access" layout="priced" className="mt-6 max-w-md" />
-          <div className="mt-4">
-            <Link href="/jobs" className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700">
-              Back to jobs
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const canonicalSlug = createJobSlug({ id: job.id, title: job.title || "role" });
   const canonicalPath = `/jobs/${canonicalSlug}`;
   const canonicalUrl = `${getBaseUrl()}${canonicalPath}`;
@@ -440,9 +408,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     canonicalUrl,
   );
 
-  const hasApplyUrl = Boolean(job.applyUrl && job.applyUrl.trim() && job.applyUrl.trim() !== "#");
   const early = isEarlyAccessListing(job);
-  const applyExternal = isExternalUrl(job.applyUrl);
   const companySlug = (job.companySlug || "").toString().trim();
   const companyHref = `/companies/${(companySlug && companySlug !== "undefined" && companySlug !== "null"
     ? companySlug
@@ -493,7 +459,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                 <CompanyLogo
                   name={job.company}
                   logoUrl={job.logo}
-                  website={job.companyWebsite || job.applyUrl}
+                  website={job.companyWebsite}
                   className="w-full h-full rounded-xl overflow-hidden bg-white"
                   imageClassName="w-full h-full object-contain"
                   fallbackClassName="text-[10px]"
@@ -549,24 +515,18 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                   ) : null}
                   <span className="text-slate-300">•</span>
                   <span className="text-sm sm:text-base font-black text-slate-900">{formatJobSalary(job)}</span>
-                  {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : early ? <PremiumWindowBadge job={job} /> : <NewListingBadge job={job} />}
+                  {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : <NewListingBadge job={job} />}
                 </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                  {hasApplyUrl ? (
-                    <ApplyClickLink
-                      jobId={job.id}
-                      href={job.applyUrl}
-                      external={applyExternal}
-                      className="hidden lg:inline-flex flex-1 items-center justify-center rounded-xl bg-teal-600 text-white px-6 py-3.5 text-sm font-medium hover:bg-teal-700"
-                    >
-                      Apply now
-                    </ApplyClickLink>
-                  ) : (
-                    <span className="inline-flex flex-1 items-center justify-center rounded-xl bg-slate-200 text-slate-500 px-6 py-3.5 text-sm font-medium">
-                      Apply link not listed
-                    </span>
-                  )}
+                  <ApplyRoleButton
+                    jobId={job.id}
+                    tier={tier}
+                    wrapClassName="hidden flex-1 flex-col gap-1 lg:flex"
+                    className="inline-flex w-full items-center justify-center rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-medium text-white hover:bg-teal-700"
+                  >
+                    Apply now
+                  </ApplyRoleButton>
                   <CopyPageLink className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 hover:border-indigo-200" />
                   <Link
                     href={alertsHref}
@@ -635,24 +595,21 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
       </div>
 
       </div>
-      {hasApplyUrl && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white lg:hidden">
-          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs text-slate-500">{job.company}</div>
-              <div className="truncate text-sm font-semibold text-slate-900">{displayJobTitle(job.title)}</div>
-            </div>
-            <ApplyClickLink
-              jobId={job.id}
-              href={job.applyUrl}
-              external={applyExternal}
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700"
-            >
-              Apply now
-            </ApplyClickLink>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white lg:hidden">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs text-slate-500">{job.company}</div>
+            <div className="truncate text-sm font-semibold text-slate-900">{displayJobTitle(job.title)}</div>
           </div>
+          <ApplyRoleButton
+            jobId={job.id}
+            tier={tier}
+            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700"
+          >
+            Apply now
+          </ApplyRoleButton>
         </div>
-      )}
+      </div>
     </div>
   );
 }

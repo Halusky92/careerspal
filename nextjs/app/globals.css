@@ -88,6 +88,26 @@ textarea::placeholder {
   font-weight: 700;
 }
 
+.cp-home-search {
+  border: 1px solid #8a8496;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(90, 84, 104, 0.28),
+    0 0 0 1px rgba(72, 66, 86, 0.18);
+}
+
+.cp-home-search:focus {
+  border-color: #5c5668;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px #5c5668;
+}
+
+#home-board .cp-job-card {
+  background-color: #fffdf8;
+  border-color: #c8c2dc;
+}
+
 .cp-home-ground {
   background-color: #2A2344;
   background-image:
@@ -104,6 +124,30 @@ textarea::placeholder {
 @media (min-width: 640px) {
   .cp-hero-map {
     mask-image: linear-gradient(90deg, transparent, #000 30%);
+  }
+}
+
+.cp-hero-face {
+  opacity: 0;
+  transform: scale(0.82);
+}
+
+.cp-hero-face.is-in {
+  animation: cp-hero-face-in 420ms ease forwards;
+}
+
+@keyframes cp-hero-face-in {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-hero-face.is-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -172,6 +216,10 @@ textarea::placeholder {
 
 .cp-logo-marquee {
   animation: cp-logo-marquee 48s linear infinite;
+}
+
+.cp-logo-marquee-reverse {
+  animation-direction: reverse;
 }
 
 .cp-logo-fade {
@@ -383,6 +431,22 @@ body:has([data-compass-fit]) nav {
 
 .cp-faq details[open] summary::after {
   transform: rotate(-135deg) translateY(-1px);
+}
+
+.cp-faq.cp-faq-dark summary::after {
+  border: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: #fff;
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.75rem 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 0.75rem no-repeat;
+  transform: none;
+}
+
+.cp-faq.cp-faq-dark details[open] summary::after {
+  background: linear-gradient(currentColor, currentColor) center / 0.75rem 1.5px no-repeat;
+  transform: none;
 }
 
 .cp-job-slot:hover .cp-job-card,

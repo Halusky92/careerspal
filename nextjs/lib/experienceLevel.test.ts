@@ -127,9 +127,9 @@ test("experience counts use live public roles, not the premium window", () => {
     timestamp: listed - 10 * 24 * 60 * 60 * 1000,
   });
   const visible = listingsForViewer([hidden, open], "guest", listed);
-  assert.deepEqual(visible.map((job) => job.id), ["open"]);
+  assert.deepEqual(visible.map((job) => job.id), ["hidden", "open"]);
   const facets = boardFacets(visible, EMPTY_BOARD_FILTERS, listed);
-  assert.equal(facets.seniority.director, 0);
+  assert.equal(facets.seniority.director, 1);
   assert.equal(facets.seniority.manager, 1);
   const withHidden = boardFacets([hidden, open], EMPTY_BOARD_FILTERS, listed);
   assert.equal(withHidden.seniority.director, 1);

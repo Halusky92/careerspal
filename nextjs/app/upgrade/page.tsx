@@ -11,8 +11,8 @@ import {
 export const revalidate = 300;
 
 const BENEFITS = [
-  { title: "72h early access", text: "See new roles before a free account." },
-  { title: "Faster alerts", text: "An email after each search when a role matches." },
+  { title: "Instant alerts", text: "A matching role emails you while Premium is active. It stops when the membership ends." },
+  { title: "Tuesday stays free", text: "A free account keeps one email on Tuesday." },
   { title: "More saved searches", text: "More than one saved search." },
 ] as const;
 
@@ -35,7 +35,7 @@ export default function UpgradePage() {
           Your next opportunity. Before everyone else on CareersPal.
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
-          New roles for the first 72 hours, and an email after each search when a role matches your saved search.
+          Every live role is on the board. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.
         </p>
         <PremiumPlanChoices from="upgrade" layout="cards" checkoutOpen={checkoutOpen} className="mx-auto mt-6 max-w-lg text-left" />
         <p className="mt-3 text-xs text-slate-500">Payment via Stripe · Cancel anytime</p>
@@ -66,7 +66,7 @@ export default function UpgradePage() {
               ["Browse public jobs", "yes", "yes"],
               ["Saved searches", "1", "More than one"],
               ["Email alerts", "Tuesday", "After each search"],
-              ["72h early access", "no", "yes"],
+              ["Instant alerts", "—", "While Premium is active"],
               ["Monthly price", "$0", formatPremiumUsd(BOARD_PREMIUM_PRICE)],
               ["Yearly price", "$0", formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)],
             ].map(([label, free, paid]) => (

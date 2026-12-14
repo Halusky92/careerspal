@@ -4,37 +4,140 @@ import Compass from "./Compass";
 import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import type { HiringEmployer } from "../lib/companyBoard";
 
+function RolesMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="5" y="6" width="22" height="20" rx="2" />
+      <path d="M9 12h14M9 16h10M9 20h12" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PayMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="6" y="8" width="20" height="16" rx="2" />
+      <path d="M6 13h20" />
+      <path d="M11 18h6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function WindowMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="16" cy="16" r="9" />
+      <path d="M16 11v5.2l3.2 2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const REASONS = [
-  ["Operations roles", "The board is Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff."],
-  ["Published pay", "A listing shows the pay the employer included."],
-  ["72-hour window", "A new role from a company board stays with Premium for the first 72 hours."],
+  {
+    title: "Operations roles",
+    body: "The board is Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.",
+    mark: <RolesMark />,
+  },
+  {
+    title: "Published pay",
+    body: "A listing shows the pay the employer included.",
+    mark: <PayMark />,
+  },
+  {
+    title: "Tuesday email",
+    body: "A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.",
+    mark: <WindowMark />,
+  },
 ] as const;
 
-const FACTS = [
-  ["Board", "Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff."],
-  ["Pay", "The pay on the listing is the pay the employer included."],
-  ["Apply", "You apply on the company site."],
-  ["72-hour window", "A new role from a company board stays with Premium for the first 72 hours, then it joins the public board."],
-  ["Employer posts", "A role an employer posts is public once it is approved."],
-  ["Premium", `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month.`],
+function FilterGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <path d="M4 6h16l-6 7v5l-4 2v-7L4 6z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function PayGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <rect x="4" y="6" width="16" height="12" rx="2" />
+      <path d="M4 10h16" />
+    </svg>
+  );
+}
+
+function CheckedGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <circle cx="12" cy="12" r="7" />
+      <path d="M8.5 12.2l2.4 2.4 4.6-5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function WindowGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <circle cx="12" cy="12" r="7" />
+      <path d="M12 8.5V12l2.4 1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const REQUIREMENTS = [
+  {
+    title: "Strict Operations filter",
+    detail: "Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.",
+    mark: <FilterGlyph />,
+  },
+  {
+    title: "Published pay",
+    detail: "A listing shows the pay the employer included.",
+    mark: <PayGlyph />,
+  },
+  {
+    title: "Each role checked",
+    detail: "A role is reviewed before it is published.",
+    mark: <CheckedGlyph />,
+  },
+  {
+    title: "Tuesday email",
+    detail: "A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.",
+    mark: <WindowGlyph />,
+  },
 ] as const;
 
-const STEPS = [
-  {
-    src: "/home/step-boards.jpg",
-    title: "We read company boards",
-    body: "Listings start from company career pages.",
-  },
-  {
-    src: "/home/step-checked.jpg",
-    title: "New roles are checked",
-    body: "A role is reviewed before it is published.",
-  },
-  {
-    src: "/home/step-apply.jpg",
-    title: "You apply first",
-    body: "Apply goes to the company site.",
-  },
+function SearchMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="5.5" />
+      <path d="M15 15l4 4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CheckedMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M6 12.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function AlertMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M6.5 16.5h11l-1.2-2.1V10a4.3 4.3 0 0 0-8.6 0v4.4L6.5 16.5z" strokeLinejoin="round" />
+      <path d="M10 16.5a2 2 0 0 0 4 0" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const FIND_STEPS = [
+  { title: "We search hundreds of companies daily", mark: <SearchMark /> },
+  { title: "Each role is checked", mark: <CheckedMark /> },
+  { title: "Your fast apply alert", mark: <AlertMark /> },
 ] as const;
 
 const FAQ = [
@@ -52,7 +155,7 @@ const FAQ = [
   },
   {
     q: "What is Premium?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. A new role from a company board stays with Premium for the first 72 hours, then it joins the public board. A role an employer posts is public once it is approved.`,
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. Every live role stays on the board. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.`,
   },
 ] as const;
 
@@ -62,98 +165,19 @@ function withLogos(employers: HiringEmployer[]) {
   return employers.filter((employer) => employer.logo && employer.name);
 }
 
-export function LogoStack({ employers }: { employers: HiringEmployer[] }) {
-  const logos = withLogos(employers).slice(0, 5);
-  if (logos.length === 0) return null;
-  return (
-    <ul className="flex items-center justify-center sm:justify-end" aria-label="Companies hiring on the board">
-      {logos.map((employer, index) => (
-        <li key={employer.slug} className={index === 0 ? "relative" : "relative -ml-4"} style={{ zIndex: logos.length - index }}>
-          <Link
-            href={`/companies/${employer.slug}`}
-            aria-label={employer.name}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#2A2344] bg-[#fffdf8] shadow-[0_8px_20px_rgba(12,8,24,0.28)]"
-          >
-            <CompanyLogo
-              name={employer.name}
-              logoUrl={employer.logo}
-              website={employer.website}
-              className="h-9 w-9"
-              imageClassName="mx-auto h-9 w-9 object-contain"
-              fallbackClassName="text-[10px]"
-            />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function WhyLookHere() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6" aria-label="Why look here">
-      <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
-      <ul className="mt-8 grid gap-5 sm:grid-cols-3">
-        {REASONS.map(([title, body]) => (
-          <li key={title} className="rounded-3xl border border-white/10 bg-[#fffdf8] px-6 py-7 shadow-[0_16px_36px_rgba(12,8,24,0.22)]">
-            <h3 className="text-base font-semibold text-slate-950">{title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function HowYouFind() {
-  return (
-    <section className="bg-[#fffdf8] py-20" aria-label="How you find a role first">
-      <div className="mx-auto max-w-6xl px-4">
-      <h2 className="text-center text-3xl font-semibold tracking-tight text-slate-950">How you find a role first</h2>
-      <ol className="mt-10 grid gap-6 sm:grid-cols-3">
-        {STEPS.map((step) => (
-          <li key={step.title} className="rounded-3xl border border-[#e7e2f2] bg-[#f7f4ee] px-6 py-8 text-center">
-            <div className="mx-auto flex h-40 items-center justify-center">
-              <img src={step.src} alt="" width={160} height={160} className="h-32 w-32 object-contain" />
-            </div>
-            <h3 className="mt-2 text-lg font-semibold text-slate-950">{step.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{step.body}</p>
-          </li>
-        ))}
-      </ol>
-      <p className="mx-auto mt-10 max-w-xl text-center text-base leading-7 text-slate-700">
-        The search ends on a short list of Operations roles. The pay shown is the pay the employer included.
-      </p>
-      </div>
-    </section>
-  );
-}
-
-export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
-  const logos = withLogos(employers);
-  if (logos.length === 0) return null;
-  const loop = logos.length > 3 ? [...logos, ...logos] : logos;
-  return (
-    <section className="bg-[#fffdf8] py-16">
-      <p className="text-center text-sm text-slate-600">Companies hiring on the board.</p>
-      <div className="cp-logo-fade mt-6 overflow-hidden">
-        <ul className={logos.length > 3 ? "cp-logo-marquee flex w-max gap-3" : "flex flex-wrap justify-center gap-3"}>
-          {loop.map((employer, index) => (
-            <li key={`${employer.slug}-${index}`}>
-              <Link
-                href={`/companies/${employer.slug}`}
-                aria-label={employer.name}
-                className="flex h-20 w-40 items-center justify-center rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-4 shadow-[0_8px_20px_rgba(42,35,68,0.05)]"
-              >
-                <CompanyLogo
-                  name={employer.name}
-                  logoUrl={employer.logo}
-                  website={employer.website}
-                  className="h-8 w-full"
-                  imageClassName="mx-auto h-8 max-w-[6rem] object-contain"
-                  fallbackClassName="text-[10px]"
-                />
-              </Link>
+    <section className="bg-[#2A2344] pb-16 pt-6" aria-label="Why look here">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
+          {REASONS.map((reason) => (
+            <li key={reason.title} className="rounded-md border border-white/15 bg-[#1c1733] px-5 py-6">
+              <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-white/10 text-[#d5cef0]">
+                {reason.mark}
+              </div>
+              <h3 className="text-base font-semibold text-white">{reason.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-white/70">{reason.body}</p>
             </li>
           ))}
         </ul>
@@ -162,23 +186,134 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
   );
 }
 
+export function HowYouFind() {
+  return (
+    <section className="bg-[#2A2344] py-16 sm:py-20" aria-label="How you find a role first">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <h2 className="text-center text-3xl font-semibold tracking-tight text-white">How you find a role first</h2>
+        <ol className="relative mt-12 grid grid-cols-3 gap-3 sm:gap-8">
+          <div className="pointer-events-none absolute top-7 right-[16.67%] left-[16.67%] h-px bg-white/30" aria-hidden="true" />
+          {FIND_STEPS.map((step) => (
+            <li key={step.title} className="relative flex flex-col items-center text-center">
+              <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-[#2A2344] text-[#d5cef0]">
+                {step.mark}
+              </div>
+              <h3 className="mt-4 max-w-[12rem] text-sm font-semibold leading-5 text-white sm:text-base">{step.title}</h3>
+            </li>
+          ))}
+        </ol>
+        <div className="mx-auto mt-12 flex max-w-3xl items-center gap-4 rounded-2xl border border-white/15 bg-[#1c1733] px-5 py-4">
+          <Compass className="h-9 w-9 shrink-0 text-[#6ee7b7]" />
+          <p className="text-sm leading-6 text-white sm:text-base">
+            A short list of Operations roles. The pay shown is the pay the employer included.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function logoRows(logos: HiringEmployer[]) {
+  const count = logos.length >= 9 ? 3 : logos.length >= 4 ? 2 : 1;
+  const rows: HiringEmployer[][] = Array.from({ length: count }, () => []);
+  logos.forEach((logo, index) => {
+    rows[index % count].push(logo);
+  });
+  return rows.map((row) => (row.length > 2 ? [...row, ...row] : row));
+}
+
+export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
+  const logos = withLogos(employers);
+  if (logos.length === 0) return null;
+  const rows = logoRows(logos);
+  return (
+    <section className="bg-[#fffdf8] py-16" aria-label="Companies hiring on the board">
+      <h2 className="mx-auto max-w-3xl px-4 text-center text-3xl font-semibold tracking-tight text-slate-950">
+        Specialists in their field, hiring for the work you do.
+      </h2>
+      <div className="cp-logo-fade mt-10 space-y-3 overflow-hidden">
+        {rows.map((row, rowIndex) => {
+          const moving = row.length > 3;
+          return (
+            <ul
+              key={rowIndex}
+              className={
+                moving
+                  ? `cp-logo-marquee flex w-max gap-3 ${rowIndex % 2 === 1 ? "cp-logo-marquee-reverse" : ""}`
+                  : "flex flex-wrap justify-center gap-3 px-4"
+              }
+              style={moving ? { animationDuration: `${46 + rowIndex * 8}s` } : undefined}
+            >
+              {row.map((employer, index) => (
+                <li key={`${employer.slug}-${rowIndex}-${index}`}>
+                  <Link
+                    href={`/companies/${employer.slug}`}
+                    aria-label={employer.name}
+                    className="flex h-14 w-32 items-center justify-center rounded-xl border border-[#e7e2f2] bg-white px-3 shadow-[0_6px_16px_rgba(42,35,68,0.05)]"
+                  >
+                    <CompanyLogo
+                      name={employer.name}
+                      logoUrl={employer.logo}
+                      website={employer.website}
+                      className="h-6 w-full"
+                      imageClassName="mx-auto h-6 max-w-[5.5rem] object-contain"
+                      fallbackClassName="text-[10px]"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function FactsTable() {
   return (
-    <section className="mx-auto max-w-2xl px-4 py-16" aria-label="What CareersPal publishes">
-      <div className="overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
-        <h2 className="px-5 pt-5 text-lg font-semibold text-slate-950">What CareersPal publishes</h2>
-        <table className="mt-3 w-full text-left text-sm">
-          <tbody>
-            {FACTS.map(([fact, detail]) => (
-              <tr key={fact} className="border-t border-[#e7e2f2]">
-                <th scope="row" className="w-[38%] px-5 py-3 align-top font-semibold text-slate-900">
-                  {fact}
+    <section className="bg-[#f7f4ee] py-16" aria-label="What CareersPal requires">
+      <div className="mx-auto max-w-3xl px-4">
+        <h2 className="text-center text-3xl font-semibold tracking-tight text-slate-950">What CareersPal requires</h2>
+        <div className="mt-8 overflow-hidden rounded-2xl border border-[#e7e2f2] bg-white shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#e7e2f2]">
+                <th scope="col" className="px-5 py-4 text-sm font-medium text-slate-500">
+                  <span className="sr-only">Requirement</span>
                 </th>
-                <td className="px-5 py-3 text-slate-600">{detail}</td>
+                <th scope="col" className="w-28 px-4 py-4 text-center text-sm font-semibold text-slate-950">
+                  CareersPal
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {REQUIREMENTS.map((row) => (
+                <tr key={row.title} className="border-t border-[#e7e2f2]">
+                  <th scope="row" className="px-5 py-4 font-semibold text-slate-950">
+                    <span className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f3efe6] text-[#2A2344]">
+                        {row.mark}
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-slate-950">{row.title}</span>
+                        <span className="mt-1 block text-sm font-normal leading-5 text-slate-600">{row.detail}</span>
+                      </span>
+                    </span>
+                  </th>
+                  <td className="px-4 py-4 text-center">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-teal-600 text-white">
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <span className="sr-only">Required</span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );
@@ -186,68 +321,88 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-4 text-center">
+    <section className="px-4 py-16 text-center" aria-label="Find my next role">
+      <p className="text-lg font-semibold tracking-tight text-slate-950">Click through and fill the compass.</p>
       <Link
         href="/compass"
-        className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+        className="mt-5 inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
-        <Compass className="h-4 w-4" />
+        <Compass className="h-5 w-5" />
         Find my next role
       </Link>
-    </div>
+    </section>
   );
 }
 
 export function HomeFaq() {
   return (
-    <section className="mx-auto max-w-2xl px-4 py-16" aria-label="FAQ">
-      <div className="cp-faq rounded-3xl border border-[#e7e2f2] bg-[#fffdf8] px-6 py-7 shadow-[0_8px_24px_rgba(42,35,68,0.05)] sm:px-8">
-        <h2 className="text-2xl font-semibold text-slate-950">FAQ</h2>
-        <div className="mt-4">
-          {FAQ.map((item, index) => (
-            <details key={item.q} open={index === 0} className="border-t border-[#e7e2f2] py-4 first:border-t-0">
-              <summary className="text-base font-semibold text-slate-900">{item.q}</summary>
-              <p className="mt-2 pr-6 text-sm leading-6 text-slate-600">{item.a}</p>
-            </details>
-          ))}
+    <section className="bg-[#2A2344] py-16" aria-label="FAQ">
+      <div className="cp-faq cp-faq-dark mx-auto max-w-3xl px-4">
+        {FAQ.map((item) => (
+          <details key={item.q} className="border-t border-white/15 last:border-b">
+            <summary className="py-5 text-base font-semibold text-white">{item.q}</summary>
+            <p className="pb-5 pr-8 text-sm leading-6 text-white/75">{item.a}</p>
+          </details>
+        ))}
+        <div className="pt-10 text-center">
+          <Link
+            href="/compass"
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+          >
+            <Compass className="h-5 w-5" />
+            Find my next role
+          </Link>
         </div>
       </div>
     </section>
   );
 }
 
+export function StartCompass() {
+  return (
+    <section className="bg-[#f7f4ee] px-4 pb-4 pt-16 text-center" aria-label="Start the compass">
+      <Link
+        href="/compass"
+        className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+      >
+        <Compass className="h-5 w-5" />
+        Start the compass
+      </Link>
+    </section>
+  );
+}
+
+const chipClass =
+  "inline-flex h-9 items-center rounded-full border border-[#c8c2dc] bg-white px-3 text-sm font-medium text-slate-800 hover:border-teal-700/40";
+
 export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
   if (categories.length === 0 && professions.length === 0) return null;
+  const columns: { title: string; items: HomeLink[] }[] = [];
+  if (categories.length > 0) columns.push({ title: "Categories", items: categories });
+  if (professions.length > 0) columns.push({ title: "Professions", items: professions });
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-16" aria-label="Jobs on the board">
-      {categories.length > 0 ? (
-        <div>
-          <h2 className="text-sm font-semibold text-slate-950">Categories</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {categories.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="inline-flex h-9 items-center rounded-full border border-[#c8c2dc] bg-[#fffdf8] px-3 text-sm font-medium text-slate-800 hover:border-teal-700/40">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+    <section className="bg-[#f7f4ee] px-4 pb-16" aria-label="Jobs on the board">
+      <div className="mx-auto max-w-4xl">
+        <p className="text-center text-base font-semibold text-slate-950">
+          Categories and professions with roles on the board.
+        </p>
+        <div className={`mt-8 grid gap-8 ${columns.length > 1 ? "sm:grid-cols-2" : ""}`}>
+          {columns.map((column) => (
+            <div key={column.title}>
+              <h2 className="text-sm font-semibold text-slate-950">{column.title}</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {column.items.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className={chipClass}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ) : null}
-      {professions.length > 0 ? (
-        <div className="mt-6">
-          <h2 className="text-sm font-semibold text-slate-950">Professions</h2>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-            {professions.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="text-sm font-medium text-teal-800 hover:text-teal-950">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      </div>
     </section>
   );
 }

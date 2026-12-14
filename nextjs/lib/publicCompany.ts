@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "./supabaseAdmin";
+import { omitPublicApplyUrl } from "./applyAccess";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
 import type { Company, Job } from "../types";
 import { isNotCompanyWebsiteHost, officialWebsiteUrl } from "./companyLogoUrl";
@@ -144,7 +145,8 @@ export async function loadPublicCompanyBySlug(slug: string): Promise<PublicCompa
 
   const mappedJobs = ((jobs as SupabaseJobRow[] | null) || [])
     .map(mapSupabaseJob)
-    .filter((job) => isOnNicheJob(job) && isLiveBoardJob(job));
+    .filter((job) => isOnNicheJob(job) && isLiveBoardJob(job))
+    .map(omitPublicApplyUrl);
 
   const outCompany = mapCompany(company as CompanyRow);
   const foreign =

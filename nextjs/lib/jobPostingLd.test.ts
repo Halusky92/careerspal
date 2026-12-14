@@ -298,11 +298,13 @@ test("a sourced role past the source-date window is not offered to Google", () =
   assert.equal(typeof ld?.validThrough, "string");
 });
 
-test("a role still inside the Premium window is not offered to Google", () => {
+test("a role posted two hours ago is offered to Google", () => {
   const now = Date.parse("2026-12-12T12:00:00+01:00");
   const listed = new Date(now - 2 * 60 * 60 * 1000).toISOString();
   const early = job({ origin: "greenhouse", timestamp: now - 2 * 60 * 60 * 1000, publishedAt: listed });
-  assert.equal(publicJobPostingLd(early, "https://www.careerspal.com/jobs/early", now), null);
+  const ld = publicJobPostingLd(early, "https://www.careerspal.com/jobs/early", now);
+  assert.equal(ld?.["@type"], "JobPosting");
+  assert.equal(ld?.url, "https://www.careerspal.com/jobs/early");
 });
 
 test("does not emit JobPosting for expired or unpublished jobs", () => {

@@ -1,5 +1,4 @@
 import { tierForPublicList, type BoardTier } from "./boardAccess";
-import { isEarlyAccessListing } from "./listingWindow";
 
 export type HomeProfile = {
   role?: string | null;
@@ -21,13 +20,9 @@ export function homeViewerTier(accessToken: string | null | undefined, profile: 
   });
 }
 
-export function jobsForHomeViewer<T extends Parameters<typeof isEarlyAccessListing>[0]>(
-  jobs: T[],
-  tier: BoardTier,
-  now = Date.now(),
-): T[] {
-  if (tier === "paid") return jobs;
-  return jobs.filter((job) => !isEarlyAccessListing(job, now));
+/** The homepage shows every live role. The Tuesday email still waits out the 72-hour mark. */
+export function jobsForHomeViewer<T>(jobs: T[], _tier: BoardTier, _now = Date.now()): T[] {
+  return jobs;
 }
 
 /** The first settled session reuses the server list. A later tier change fetches once. */

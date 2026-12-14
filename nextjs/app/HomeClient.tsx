@@ -15,7 +15,7 @@ import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
-import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow } from "../components/HomeSales";
+import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow, StartCompass } from "../components/HomeSales";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import {
@@ -350,9 +350,9 @@ export default function HomeClient({
             value={filters.query}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Job title, keyword, or company"
-            className="h-12 min-w-0 flex-1 rounded-xl border border-[#e7e2f2] bg-[#fffdf8] px-4 text-sm text-slate-900 shadow-[0_8px_24px_rgba(42,35,68,0.05)] outline-none placeholder:text-slate-400 focus:border-teal-700"
+            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl bg-[#fffdf8] px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400"
           />
-          <button type="submit" className="h-12 shrink-0 rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700">
+          <button type="submit" className="h-12 shrink-0 rounded-xl bg-[#1c1733] px-5 text-sm font-semibold text-white hover:bg-[#120e22]">
             Search
           </button>
         </form>
@@ -362,7 +362,7 @@ export default function HomeClient({
               key={hub.slug}
               type="button"
               onClick={() => openCategory(hub.slug)}
-              className="h-9 shrink-0 rounded-full border border-[#c8c2dc] bg-[#fffdf8] px-3 text-sm font-medium text-slate-800 transition-colors duration-200 hover:border-teal-700/40 hover:text-teal-900"
+              className="h-9 shrink-0 rounded-full border border-[#2A2344] bg-[#2A2344] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1c1733]"
             >
               {hub.label}
             </button>
@@ -424,7 +424,7 @@ export default function HomeClient({
               event.preventDefault();
               showMatches();
             }}
-            className="inline-flex h-12 items-center rounded-xl bg-[#2A2344] px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#241e3b]"
+            className="inline-flex h-12 items-center rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
           >
             Browse all jobs
           </Link>
@@ -434,9 +434,7 @@ export default function HomeClient({
       <FactsTable />
       <FindRoleAgain />
       <LogoRow employers={employers} />
-      <HomeFaq />
-      {directory}
-      <div className="mx-auto mt-4 max-w-3xl px-4 pb-16">
+      <div className="mx-auto mt-4 max-w-3xl px-4 pb-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
@@ -472,8 +470,11 @@ export default function HomeClient({
               </div>
             </button>
           </div>
-        {boardRest}
       </div>
+      <HomeFaq />
+      <StartCompass />
+      {directory}
+      {boardRest}
       </div>
     </HomeLiveTotalContext.Provider>
   );

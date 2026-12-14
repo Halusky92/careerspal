@@ -366,7 +366,7 @@ export function boardHiddenSentences(note: BoardHiddenNote): { free?: string; pr
       free: `A free account shows ${note.freeMore} more of the newest ${jobs}.`,
       premium:
         note.premiumMore > 0
-          ? "Premium adds more than one saved search, an email after each search, and roles from the first 72 hours."
+          ? "Premium adds more than one saved search, and an instant alert when a saved search matches. Instant alerts stop when the membership ends."
           : "More than one saved search and an email after each search are on Premium.",
     };
   }

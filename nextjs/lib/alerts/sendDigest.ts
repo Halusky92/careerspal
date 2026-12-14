@@ -147,6 +147,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   for (const alert of (alerts || []) as AlertRow[]) {
     if (!alert.user_id || !alert.query) continue;
     const paid = Boolean(paidByUser.get(alert.user_id));
+    // Free accounts stay on the Tuesday email. Instant alerts are the daily cadence, and only while Premium is active.
     if (cadence === "daily" && !paid && !trial) continue;
     if (cadence === "weekly" && paid && !trial) continue;
     const toEmail = String(emailByUser.get(alert.user_id) || "").trim().toLowerCase();
@@ -173,14 +174,14 @@ export async function sendDigest(options: SendDigestOptions = {}) {
           introHtml: noteIntro(
             noted.length,
             cadence === "daily"
-              ? "Premium match, including roles still in their first 72 hours."
+              ? "Premium match from a saved search. It stops when Premium ends."
               : "Tuesday note, after the role is on the public board.",
           ),
           jobs: noted,
           unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
           footerNote:
             cadence === "daily"
-              ? "Premium alert. Sent when a saved search matches, including roles in their first 72 hours. Manage it in your account."
+              ? "Premium alert. Sent when a saved search matches. It stops when Premium ends. Manage it in your account."
               : "Once a week, on Tuesday, after a role is on the public board. Change or stop this in your account.",
         }),
       });

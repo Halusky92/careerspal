@@ -1,4 +1,3 @@
-import { isEarlyAccessListing } from "./listingWindow";
 import { chooseOfficialSalary, parseSalaryFromText, type ParsedSalary, type SalaryPeriod } from "./sourcing/normalization/salary";
 import { salaryPlaceHint } from "./formatSalary";
 import { geographyLabel, inferWorkMode } from "./workMode";
@@ -223,9 +222,8 @@ export function shouldEmitJobPosting(job: Job): boolean {
   return isHttpApply(job.applyUrl);
 }
 
-/** The JSON-LD the public page emits. Early-access roles, and source dates past the offer window, stay out of Google. */
+/** The JSON-LD the public page emits. Source dates past the offer window stay out of Google. */
 export function publicJobPostingLd(job: Job, canonicalUrl: string, now = Date.now()) {
-  if (isEarlyAccessListing(job, now)) return null;
   if (!isFreshSourcePosting(job, now)) return null;
   return buildJobPostingLd(job, canonicalUrl);
 }
