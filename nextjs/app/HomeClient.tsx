@@ -15,7 +15,7 @@ import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
-import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow } from "../components/HomeSales";
+import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow, StartCompass } from "../components/HomeSales";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import {
@@ -434,9 +434,7 @@ export default function HomeClient({
       <FactsTable />
       <FindRoleAgain />
       <LogoRow employers={employers} />
-      <HomeFaq />
-      {directory}
-      <div className="mx-auto mt-4 max-w-3xl px-4 pb-16">
+      <div className="mx-auto mt-4 max-w-3xl px-4 pb-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
@@ -472,8 +470,11 @@ export default function HomeClient({
               </div>
             </button>
           </div>
-        {boardRest}
       </div>
+      <HomeFaq />
+      <StartCompass />
+      {directory}
+      {boardRest}
       </div>
     </HomeLiveTotalContext.Provider>
   );

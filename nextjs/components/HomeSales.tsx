@@ -358,38 +358,51 @@ export function HomeFaq() {
   );
 }
 
+export function StartCompass() {
+  return (
+    <section className="bg-[#f7f4ee] px-4 pb-4 pt-16 text-center" aria-label="Start the compass">
+      <Link
+        href="/compass"
+        className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+      >
+        <Compass className="h-5 w-5" />
+        Start the compass
+      </Link>
+    </section>
+  );
+}
+
+const chipClass =
+  "inline-flex h-9 items-center rounded-full border border-[#c8c2dc] bg-white px-3 text-sm font-medium text-slate-800 hover:border-teal-700/40";
+
 export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
   if (categories.length === 0 && professions.length === 0) return null;
+  const columns: { title: string; items: HomeLink[] }[] = [];
+  if (categories.length > 0) columns.push({ title: "Categories", items: categories });
+  if (professions.length > 0) columns.push({ title: "Professions", items: professions });
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-16" aria-label="Jobs on the board">
-      {categories.length > 0 ? (
-        <div>
-          <h2 className="text-sm font-semibold text-slate-950">Categories</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {categories.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="inline-flex h-9 items-center rounded-full border border-[#c8c2dc] bg-[#fffdf8] px-3 text-sm font-medium text-slate-800 hover:border-teal-700/40">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+    <section className="bg-[#f7f4ee] px-4 pb-16" aria-label="Jobs on the board">
+      <div className="mx-auto max-w-4xl">
+        <p className="text-center text-base font-semibold text-slate-950">
+          Categories and professions with roles on the board.
+        </p>
+        <div className={`mt-8 grid gap-8 ${columns.length > 1 ? "sm:grid-cols-2" : ""}`}>
+          {columns.map((column) => (
+            <div key={column.title}>
+              <h2 className="text-sm font-semibold text-slate-950">{column.title}</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {column.items.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className={chipClass}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ) : null}
-      {professions.length > 0 ? (
-        <div className="mt-6">
-          <h2 className="text-sm font-semibold text-slate-950">Professions</h2>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-            {professions.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="text-sm font-medium text-teal-800 hover:text-teal-950">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      </div>
     </section>
   );
 }

@@ -54,7 +54,7 @@ const loadProfessionLinks = unstable_cache(
 export default async function Footer() {
   const professions = await loadProfessionLinks();
   return (
-    <footer data-site-footer className="mt-8 bg-[#2A2344] text-indigo-100">
+    <footer data-site-footer className="bg-[#3f3c4e] text-indigo-100">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))]">
           <div>

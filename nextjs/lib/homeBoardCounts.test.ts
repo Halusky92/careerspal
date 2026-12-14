@@ -254,6 +254,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(home.includes("PremiumFogCards"), false);
   assert.equal(home.includes("PlanComparison"), false);
   assert.match(sales, /Why look here/);
+  assert.match(sales, /Start the compass/);
+  assert.match(sales, /Categories and professions with roles on the board/);
   assert.match(sales, /How you find a role first/);
   assert.match(sales, /How does this differ from a general board\?/);
   assert.match(sales, /Where do roles come from\?/);
