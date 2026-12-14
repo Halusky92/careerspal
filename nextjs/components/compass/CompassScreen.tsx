@@ -369,15 +369,21 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen />;
 
+  const matchesOnScreen = step.id === "matches" || step.id === "account" || step.id === "premium";
+
   return (
-    <section data-compass-tone="light" className="relative min-h-[calc(100vh-4.5rem)] bg-[#241e3b]">
+    <section
+      data-compass-tone="light"
+      {...(matchesOnScreen ? {} : { "data-hide-site-footer": true, "data-compass-fit": true })}
+      className={matchesOnScreen ? "relative min-h-[calc(100dvh-3.5rem)] bg-[#241e3b]" : "relative bg-[#241e3b]"}
+    >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
           <GlobeGround />
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className="w-full rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
+        <div className="cp-compass-panel w-full rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)]">
           <div className="mb-5 flex items-center justify-between gap-4">
             <Compass
               className={`h-8 w-8 text-teal-700 ${step.id === "open" || step.id === "ready" ? "invisible" : ""}`}
@@ -528,7 +534,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
         ) : null}
 
-        {step.id === "matches" || step.id === "account" || step.id === "premium" ? (
+        {matchesOnScreen ? (
           <div className="mt-8">
             {step.id === "matches" ? (
               <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
@@ -649,7 +655,7 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <div data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
+    <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
           <GlobeGround />
@@ -703,7 +709,7 @@ function StageScreen() {
     };
   }, []);
   return (
-    <div data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
+    <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
           <GlobeGround />

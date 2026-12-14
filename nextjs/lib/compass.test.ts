@@ -251,6 +251,9 @@ test("compass copy does not invent a hidden-job market", () => {
   const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
   assert.match(screen, /GlobeGround/);
   assert.match(screen, /RollingSearch/);
+  assert.match(screen, /data-hide-site-footer/);
+  assert.match(screen, /data-compass-fit/);
+  assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account" \|\| step.id === "premium"/);
   assert.match(screen, /cp-open-fill/);
   assert.match(screen, /400 \+ index \* 1000/);
   assert.match(screen, /A short search for your next Operations role/);
