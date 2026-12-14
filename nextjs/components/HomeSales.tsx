@@ -6,7 +6,7 @@ import type { HiringEmployer } from "../lib/companyBoard";
 
 function RolesMark() {
   return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <svg viewBox="0 0 32 32" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <rect x="5" y="6" width="22" height="20" rx="2" />
       <path d="M9 12h14M9 16h10M9 20h12" strokeLinecap="round" />
     </svg>
@@ -15,7 +15,7 @@ function RolesMark() {
 
 function PayMark() {
   return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <svg viewBox="0 0 32 32" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <rect x="6" y="8" width="20" height="16" rx="2" />
       <path d="M6 13h20" />
       <path d="M11 18h6" strokeLinecap="round" />
@@ -25,7 +25,7 @@ function PayMark() {
 
 function WindowMark() {
   return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <svg viewBox="0 0 32 32" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <circle cx="16" cy="16" r="9" />
       <path d="M16 11v5.2l3.2 2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -168,16 +168,16 @@ function withLogos(employers: HiringEmployer[]) {
 export function WhyLookHere() {
   return (
     <section className="bg-[#1b1730] pb-16 pt-6" aria-label="Why look here">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
+        <ul className="mt-5 grid gap-2.5 sm:grid-cols-3">
           {REASONS.map((reason) => (
-            <li key={reason.title} className="rounded-md border border-white/20 bg-[#3c3264] px-5 py-6">
-              <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-[#2A2344] text-[#e4def8]">
+            <li key={reason.title} className="rounded-md border border-white/20 bg-[#3c3264] px-3 py-3">
+              <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-md bg-[#2A2344] text-[#e4def8]">
                 {reason.mark}
               </div>
-              <h3 className="text-base font-semibold text-white">{reason.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-white/90">{reason.body}</p>
+              <h3 className="text-sm font-semibold leading-5 text-white">{reason.title}</h3>
+              <p className="mt-1 text-xs leading-4 text-white/90">{reason.body}</p>
             </li>
           ))}
         </ul>
