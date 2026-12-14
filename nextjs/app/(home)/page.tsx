@@ -13,6 +13,9 @@ import { loadHomeCards } from "../../lib/homePreview";
 import { viewerTier } from "../../lib/viewerTier";
 import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
+import { WhyLookHere } from "../../components/HomeSales";
+import HomeDirectory from "../../components/HomeDirectory";
+import type { HiringEmployer } from "../../lib/companyBoard";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +68,7 @@ async function HomeData() {
         initialAccess={tier}
         initialLocationMenu={initialLocationMenu}
         employers={board?.employers ?? []}
+        directory={<HomeDirectory />}
         subscriberNote={
           <Suspense fallback={null}>
             <HomeSubscriberNote />
@@ -100,14 +104,20 @@ function HomeFallback() {
 
 export default async function HomePage() {
   let header: BoardStripStats | null = null;
+  let employers: HiringEmployer[] = [];
   try {
-    header = (await loadHomeBoardSnapshot("guest")).header;
+    const board = await loadHomeBoardSnapshot("guest");
+    header = board.header;
+    employers = board.employers;
   } catch {
     header = null;
   }
   return (
     <HomeBoardMotion>
-      <HomeHero header={header} />
+      <div className="cp-home-ground">
+        <HomeHero header={header} employers={employers} />
+        <WhyLookHere />
+      </div>
       <Suspense fallback={<HomeFallback />}>
         <HomeData />
       </Suspense>

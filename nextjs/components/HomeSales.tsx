@@ -4,42 +4,134 @@ import Compass from "./Compass";
 import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import type { HiringEmployer } from "../lib/companyBoard";
 
-const FACTS = [
+const REASONS = [
   ["Operations roles", "The board is Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff."],
   ["Published pay", "A listing shows the pay the employer included."],
   ["72-hour window", "A new role from a company board stays with Premium for the first 72 hours."],
 ] as const;
 
-const FAQ = [
+const FACTS = [
+  ["Board", "Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff."],
+  ["Pay", "The pay on the listing is the pay the employer included."],
+  ["Apply", "You apply on the company site."],
+  ["72-hour window", "A new role from a company board stays with Premium for the first 72 hours, then it joins the public board."],
+  ["Employer posts", "A role an employer posts is public once it is approved."],
+  ["Premium", `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month.`],
+] as const;
+
+const STEPS = [
   {
-    q: "What is on the board?",
-    a: "Operations roles, with the pay the employer included. Remote and hybrid both appear when the listing says so.",
+    src: "/home/step-boards.jpg",
+    title: "We read company boards",
+    body: "Listings start from company career pages.",
   },
   {
-    q: "How are roles found?",
-    a: "Roles are read from company boards, then checked before they are published. You apply on the company site.",
+    src: "/home/step-checked.jpg",
+    title: "New roles are checked",
+    body: "A role is reviewed before it is published.",
   },
   {
-    q: "What is the 72-hour window?",
-    a: "A new role we add from a company board stays with Premium for the first 72 hours, then it joins the public board. A role an employer posts is public once it is approved.",
-  },
-  {
-    q: "Do I need an account?",
-    a: "Career Compass does not require one. You can skip the account step and still see the matching public roles. The homepage shows five roles, then Compass continues.",
-  },
-  {
-    q: "What does Premium cost?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. It includes roles from the first 72 hours, an email after each search when a role matches, and more than one saved search.`,
+    src: "/home/step-apply.jpg",
+    title: "You apply first",
+    body: "Apply goes to the company site.",
   },
 ] as const;
 
+const FAQ = [
+  {
+    q: "How does this differ from a general board?",
+    a: "CareersPal lists Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff. It is not a general job board.",
+  },
+  {
+    q: "Where do roles come from?",
+    a: "From company career boards, and from employers who post a role here. A listing is checked before it is published.",
+  },
+  {
+    q: "Are the roles remote?",
+    a: "Remote, hybrid, and onsite all appear when the listing says so. The board is not limited to remote roles.",
+  },
+  {
+    q: "What is Premium?",
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. A new role from a company board stays with Premium for the first 72 hours, then it joins the public board. A role an employer posts is public once it is approved.`,
+  },
+] as const;
+
+export type HomeLink = { href: string; label: string };
+
+function withLogos(employers: HiringEmployer[]) {
+  return employers.filter((employer) => employer.logo && employer.name);
+}
+
+export function LogoStack({ employers }: { employers: HiringEmployer[] }) {
+  const logos = withLogos(employers).slice(0, 5);
+  if (logos.length === 0) return null;
+  return (
+    <ul className="flex items-center justify-center sm:justify-end" aria-label="Companies hiring on the board">
+      {logos.map((employer, index) => (
+        <li key={employer.slug} className={index === 0 ? "relative" : "relative -ml-4"} style={{ zIndex: logos.length - index }}>
+          <Link
+            href={`/companies/${employer.slug}`}
+            aria-label={employer.name}
+            className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#2A2344] bg-[#fffdf8] shadow-[0_8px_20px_rgba(12,8,24,0.28)]"
+          >
+            <CompanyLogo
+              name={employer.name}
+              logoUrl={employer.logo}
+              website={employer.website}
+              className="h-9 w-9"
+              imageClassName="mx-auto h-9 w-9 object-contain"
+              fallbackClassName="text-[10px]"
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function WhyLookHere() {
+  return (
+    <section className="mx-auto max-w-6xl px-4 pb-14 pt-2 sm:px-6" aria-label="Why look here">
+      <h2 className="text-center text-2xl font-semibold tracking-tight text-white">Why look here</h2>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+        {REASONS.map(([title, body]) => (
+          <li key={title} className="rounded-2xl border border-white/10 bg-[#fffdf8] px-5 py-6 shadow-[0_10px_28px_rgba(12,8,24,0.18)]">
+            <h3 className="text-base font-semibold text-slate-950">{title}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function HowYouFind() {
+  return (
+    <section className="mx-auto mt-14 max-w-6xl px-4" aria-label="How you find a role first">
+      <h2 className="text-center text-2xl font-semibold tracking-tight text-slate-950">How you find a role first</h2>
+      <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+        {STEPS.map((step) => (
+          <li key={step.title} className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 text-center shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
+            <img src={step.src} alt="" width={112} height={112} className="mx-auto h-28 w-28 rounded-2xl object-cover" />
+            <h3 className="mt-4 text-base font-semibold text-slate-950">{step.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{step.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-slate-700">
+        The search ends on a short list of Operations roles. The pay shown is the pay the employer included.
+      </p>
+    </section>
+  );
+}
+
 export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
-  const logos = employers.filter((employer) => employer.logo && employer.name);
+  const logos = withLogos(employers);
   if (logos.length === 0) return null;
   const loop = logos.length > 3 ? [...logos, ...logos] : logos;
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8">
-      <p className="text-center text-sm text-white/80">Companies hiring on the board.</p>
+    <div className="mx-auto max-w-6xl px-4 pt-14">
+      <p className="text-center text-sm text-slate-600">Companies hiring on the board.</p>
       <div className="mt-4 overflow-hidden">
         <ul className={logos.length > 3 ? "cp-logo-marquee flex w-max gap-3" : "flex flex-wrap justify-center gap-3"}>
           {loop.map((employer, index) => (
@@ -47,7 +139,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
               <Link
                 href={`/companies/${employer.slug}`}
                 aria-label={employer.name}
-                className="flex h-14 w-28 items-center justify-center rounded-xl border border-[#e7e2f2] bg-[#fffdf8] px-3"
+                className="flex h-16 w-32 items-center justify-center rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-3 shadow-[0_8px_20px_rgba(42,35,68,0.05)]"
               >
                 <CompanyLogo
                   name={employer.name}
@@ -68,14 +160,14 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
 
 export function FactsTable() {
   return (
-    <section className="mx-auto mt-8 max-w-xl px-4" aria-label="What CareersPal publishes">
-      <div className="overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8]">
+    <section className="mx-auto mt-14 max-w-xl px-4" aria-label="What CareersPal publishes">
+      <div className="overflow-hidden rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
         <h2 className="px-5 pt-5 text-lg font-semibold text-slate-950">What CareersPal publishes</h2>
         <table className="mt-3 w-full text-left text-sm">
           <tbody>
             {FACTS.map(([fact, detail]) => (
               <tr key={fact} className="border-t border-[#e7e2f2]">
-                <th scope="row" className="px-5 py-3 align-top font-semibold text-slate-900">
+                <th scope="row" className="w-[38%] px-5 py-3 align-top font-semibold text-slate-900">
                   {fact}
                 </th>
                 <td className="px-5 py-3 text-slate-600">{detail}</td>
@@ -90,10 +182,10 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <div className="mx-auto mt-8 max-w-xl px-4 text-center">
+    <div className="mx-auto mt-10 max-w-xl px-4 text-center">
       <Link
         href="/compass"
-        className="inline-flex h-11 items-center gap-2 rounded-md bg-teal-600 px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+        className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
         <Compass className="h-4 w-4" />
         Find my next role
@@ -104,8 +196,8 @@ export function FindRoleAgain() {
 
 export function HomeFaq() {
   return (
-    <section className="mx-auto mt-8 max-w-xl px-4 pb-10" aria-label="FAQ">
-      <div className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-5">
+    <section className="mx-auto mt-14 max-w-xl px-4" aria-label="FAQ">
+      <div className="rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_8px_24px_rgba(42,35,68,0.05)]">
         <h2 className="text-lg font-semibold text-slate-950">FAQ</h2>
         <dl className="mt-4 space-y-4">
           {FAQ.map((item) => (
@@ -116,6 +208,42 @@ export function HomeFaq() {
           ))}
         </dl>
       </div>
+    </section>
+  );
+}
+
+export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
+  if (categories.length === 0 && professions.length === 0) return null;
+  return (
+    <section className="mx-auto mt-14 max-w-6xl px-4" aria-label="Jobs on the board">
+      {categories.length > 0 ? (
+        <div>
+          <h2 className="text-sm font-semibold text-slate-950">Categories</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {categories.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="inline-flex h-9 items-center rounded-full border border-[#c8c2dc] bg-[#fffdf8] px-3 text-sm font-medium text-slate-800 hover:border-teal-700/40">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {professions.length > 0 ? (
+        <div className="mt-6">
+          <h2 className="text-sm font-semibold text-slate-950">Professions</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+            {professions.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="text-sm font-medium text-teal-800 hover:text-teal-950">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

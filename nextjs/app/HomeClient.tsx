@@ -14,11 +14,9 @@ import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, ty
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import PublicSubscriberNote from "../components/PublicSubscriberNote";
-import { homeSeeAllLabel } from "../lib/boardAccess";
-import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
-import { FactsTable, FindRoleAgain, HomeFaq, LogoRow } from "../components/HomeSales";
-import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
+import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow } from "../components/HomeSales";
+import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import {
   COMPASS_STORAGE_KEY,
@@ -93,6 +91,7 @@ export default function HomeClient({
   subscriberCount = null,
   subscriberNote = null,
   employers = [],
+  directory = null,
   boardRest = null,
 }: {
   initialJobs: Job[];
@@ -102,6 +101,7 @@ export default function HomeClient({
   subscriberCount?: number | null;
   subscriberNote?: ReactNode;
   employers?: HiringEmployer[];
+  directory?: ReactNode;
   boardRest?: ReactNode;
 }) {
   const router = useRouter();
@@ -335,21 +335,52 @@ export default function HomeClient({
 
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
-      <div className="cp-home-ground">
-      <section id="home-board" className="mx-auto max-w-xl scroll-mt-20 px-4 pt-6">
+      <div className="bg-[#f3efe6] pb-12">
+      <section id="home-board" className="mx-auto max-w-xl scroll-mt-20 px-4 pt-10">
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            showMatches();
+          }}
+        >
+          <label className="sr-only" htmlFor="home-search">Search roles</label>
+          <input
+            id="home-search"
+            value={filters.query}
+            onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+            placeholder="Job title, keyword, or company"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-[#e7e2f2] bg-[#fffdf8] px-4 text-sm text-slate-900 shadow-[0_8px_24px_rgba(42,35,68,0.05)] outline-none placeholder:text-slate-400 focus:border-teal-700"
+          />
+          <button type="submit" className="h-12 shrink-0 rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700">
+            Search
+          </button>
+        </form>
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+          {CATEGORY_HUBS.map((hub) => (
+            <button
+              key={hub.slug}
+              type="button"
+              onClick={() => openCategory(hub.slug)}
+              className="h-9 shrink-0 rounded-full border border-[#c8c2dc] bg-[#fffdf8] px-3 text-sm font-medium text-slate-800 transition-colors duration-200 hover:border-teal-700/40 hover:text-teal-900"
+            >
+              {hub.label}
+            </button>
+          ))}
+        </div>
         {resultsLoading ? <span className="sr-only">Loading roles</span> : null}
         {signedIn && resultsLoading && !hasJobs ? (
-          <div className="cp-job-stack">
+          <div className="cp-job-stack mt-5">
             <div className="flex justify-center py-3">
-              <Compass className="h-8 w-8 text-teal-200" spinning />
+              <Compass className="h-8 w-8 text-teal-700" spinning />
             </div>
-            <div className="h-16 rounded-[10px] bg-[#fffdf8]/70" />
-            <div className="h-16 rounded-[10px] bg-[#fffdf8]/70" />
-            <div className="h-16 rounded-[10px] bg-[#fffdf8]/70" />
+            <div className="h-16 rounded-2xl bg-[#fffdf8]/80" />
+            <div className="h-16 rounded-2xl bg-[#fffdf8]/80" />
+            <div className="h-16 rounded-2xl bg-[#fffdf8]/80" />
           </div>
         ) : null}
         {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
-          <div className="rounded-md border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
+          <div className="mt-5 rounded-2xl border border-[#c8c2dc] bg-[#fffdf8] px-4 py-6 text-center">
             <p className="text-sm font-medium text-slate-900">
               {filtersActive ? "No roles match these filters." : "No live roles right now."}
             </p>
@@ -357,7 +388,7 @@ export default function HomeClient({
               <button
                 type="button"
                 onClick={() => setFilters(EMPTY_HOME_FILTERS)}
-                className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
+                className="mt-4 h-10 rounded-xl bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
               >
                 Clear filters
               </button>
@@ -365,7 +396,7 @@ export default function HomeClient({
               <button
                 type="button"
                 onClick={() => router.push("/alerts")}
-                className="mt-4 h-10 rounded-md bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
+                className="mt-4 h-10 rounded-xl bg-teal-600 px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-teal-700"
               >
                 Get alerts
               </button>
@@ -373,7 +404,7 @@ export default function HomeClient({
           </div>
         ) : null}
         {hasJobs ? (
-          <div className={`cp-job-stack transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
+          <div className={`cp-job-stack mt-5 transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
             {openJobs.map((job) => (
               <div key={job.id} className="cp-job-slot">
                 <HomePreviewCard
@@ -386,64 +417,31 @@ export default function HomeClient({
             ))}
           </div>
         ) : null}
-        {hasJobs ? (
+        <div className="mt-6 text-center">
           <Link
             href="/compass"
             onClick={(event) => {
               event.preventDefault();
               showMatches();
             }}
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 transition-colors duration-200 hover:text-white"
+            className="inline-flex h-12 items-center rounded-xl bg-[#2A2344] px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#241e3b]"
           >
-            {homeSeeAllLabel(true, liveTotal)}
-            <span aria-hidden="true">→</span>
+            Browse all jobs
           </Link>
-        ) : null}
-      </section>
-      <LogoRow employers={employers} />
-      <section className="mx-auto max-w-xl scroll-mt-20 px-4 py-8">
-        <p className="text-center text-base text-white/85">Operations roles, with pay on the listing.</p>
-        <div className="mt-4 rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] p-4">
-          <CompactBoardFilters
-            appearance="quiet"
-            value={filters}
-            onChange={setFilters}
-            locations={filterFacets?.locations || []}
-            locationDepth={filterFacets?.locationDepth}
-            locationCounts={filterFacets?.locationCounts}
-            locationTotal={filterFacets?.locationTotal}
-            categoryCounts={filterFacets?.categories}
-            workCounts={filterFacets?.work}
-            seniorityCounts={filterFacets?.seniority}
-            toolCounts={filterFacets?.toolCounts}
-            onClear={() => setFilters(EMPTY_HOME_FILTERS)}
-            onShowMatches={showMatches}
-          />
-          <div className="mt-4 min-w-0">
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {CATEGORY_HUBS.map((hub) => (
-                <button
-                  key={hub.slug}
-                  type="button"
-                  onClick={() => openCategory(hub.slug)}
-                  className="h-8 shrink-0 rounded-full border border-[#c8c2dc] bg-white px-3 text-sm font-medium text-slate-800 transition-colors duration-200 hover:border-teal-700/40 hover:text-teal-900"
-                >
-                  {hub.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
+      <HowYouFind />
       <FactsTable />
       <FindRoleAgain />
+      <LogoRow employers={employers} />
       <HomeFaq />
-      <div className="mx-auto max-w-3xl px-4 pb-8">
+      {directory}
+      <div className="mx-auto mt-10 max-w-3xl px-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => router.push("/alerts")}
-              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-[#c8c2dc] bg-[#fffdf8] px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -459,7 +457,7 @@ export default function HomeClient({
             <button
               type="button"
               onClick={() => router.push("/hire-talent")}
-              className="flex h-12 items-center gap-2 rounded-md border border-[#c8c2dc] bg-white px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-[#c8c2dc] bg-[#fffdf8] px-3 text-left transition-colors duration-200 hover:border-teal-700/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 text-slate-500">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -476,13 +474,6 @@ export default function HomeClient({
           </div>
         {boardRest}
       </div>
-      {employers.length > 0 ? (
-        <div className="mx-auto max-w-6xl px-4 pb-10">
-          <div className="rounded-2xl bg-[#fffdf8] px-4 py-2">
-            <EmployerFlipGrid employers={employers} />
-          </div>
-        </div>
-      ) : null}
       </div>
     </HomeLiveTotalContext.Provider>
   );

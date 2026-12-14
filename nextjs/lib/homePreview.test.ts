@@ -57,7 +57,7 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(home, /layout="phone"/);
   assert.equal(home.includes("Sign in to see these roles"), false);
   assert.match(home, /shownJobs\.slice\(0, HOME_STACK_COUNT\)/);
-  assert.match(home, /onShowMatches=\{showMatches\}/);
+  assert.match(home, /showMatches\(\)/);
   assert.match(home, /openCategory\(hub\.slug\)/);
   assert.match(home, /window\.location\.assign\("\/compass"\)/);
   assert.equal(home.includes("exploreHref"), false);
@@ -68,11 +68,13 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.equal(hero.includes('href="/jobs"'), false);
-  assert.match(hero, /Browse all jobs/);
+  assert.equal(hero.includes("Browse all jobs"), false);
+  assert.match(home, /Browse all jobs/);
   assert.equal(home.includes('aria-label="Start the search"'), false);
   assert.equal(hero.includes("scrollIntoView"), false);
   assert.equal(hero.includes("cp-home-ground"), false);
-  assert.match(home, /cp-home-ground/);
+  assert.match(page, /cp-home-ground/);
+  assert.match(page, /WhyLookHere/);
   assert.match(filters, /Show my matches/);
 });
 
