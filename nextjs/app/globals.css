@@ -103,11 +103,28 @@ textarea::placeholder {
     0 0 0 1px #5c5668;
 }
 
+a.bg-teal-600:hover,
+button.bg-teal-600:hover,
+.cp-glow:hover {
+  box-shadow:
+    0 0 0 1px rgba(94, 234, 212, 0.55),
+    0 0 20px rgba(13, 148, 136, 0.7);
+}
+
 #home-board .cp-home-search {
-  background-color: #1c1733;
+  background-color: #3c3264;
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: #2dd4bf;
+  box-shadow:
+    0 0 0 1px rgba(45, 212, 191, 0.45),
+    0 0 18px rgba(13, 148, 136, 0.55);
+}
+
+#home-board .cp-home-search:focus {
+  border-color: #5eead4;
+  box-shadow:
+    0 0 0 1px #5eead4,
+    0 0 22px rgba(45, 212, 191, 0.7);
 }
 
 #home-board .cp-home-search::placeholder {
@@ -115,7 +132,7 @@ textarea::placeholder {
 }
 
 #home-board .cp-job-card {
-  background-color: #1c1733;
+  background-color: #3c3264;
   border-color: rgba(255, 255, 255, 0.16);
 }
 
@@ -129,17 +146,23 @@ textarea::placeholder {
 }
 
 #home-board .cp-job-card .text-slate-600 {
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 #home-board .cp-job-card .text-slate-500,
 #home-board .cp-job-card .text-slate-400 {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.8);
 }
 
-#home-board .cp-job-card .text-teal-700,
-#home-board .cp-job-card .text-teal-800 {
+#home-board .cp-job-card .font-semibold.text-teal-700 {
   color: #5eead4;
+}
+
+#home-board .cp-job-card:hover {
+  border-color: #5eead4;
+  box-shadow:
+    0 0 0 1px rgba(94, 234, 212, 0.55),
+    0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 .cp-home-ground {
