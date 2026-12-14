@@ -4,10 +4,50 @@ import Compass from "./Compass";
 import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import type { HiringEmployer } from "../lib/companyBoard";
 
+function RolesMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="5" y="6" width="22" height="20" rx="2" />
+      <path d="M9 12h14M9 16h10M9 20h12" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PayMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="6" y="8" width="20" height="16" rx="2" />
+      <path d="M6 13h20" />
+      <path d="M11 18h6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function WindowMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="16" cy="16" r="9" />
+      <path d="M16 11v5.2l3.2 2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const REASONS = [
-  ["Operations roles", "The board is Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff."],
-  ["Published pay", "A listing shows the pay the employer included."],
-  ["72-hour window", "A new role from a company board stays with Premium for the first 72 hours."],
+  {
+    title: "Operations roles",
+    body: "The board is Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.",
+    mark: <RolesMark />,
+  },
+  {
+    title: "Published pay",
+    body: "A listing shows the pay the employer included.",
+    mark: <PayMark />,
+  },
+  {
+    title: "72-hour window",
+    body: "A new role from a company board stays with Premium for the first 72 hours.",
+    mark: <WindowMark />,
+  },
 ] as const;
 
 const FACTS = [
@@ -64,16 +104,21 @@ function withLogos(employers: HiringEmployer[]) {
 
 export function WhyLookHere() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6" aria-label="Why look here">
-      <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
-      <ul className="mt-8 grid gap-5 sm:grid-cols-3">
-        {REASONS.map(([title, body]) => (
-          <li key={title} className="rounded-3xl border border-white/10 bg-[#fffdf8] px-6 py-7 shadow-[0_16px_36px_rgba(12,8,24,0.22)]">
-            <h3 className="text-base font-semibold text-slate-950">{title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
-          </li>
-        ))}
-      </ul>
+    <section className="bg-[#2A2344] pb-16 pt-6" aria-label="Why look here">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
+          {REASONS.map((reason) => (
+            <li key={reason.title} className="rounded-md border border-white/15 bg-[#1c1733] px-5 py-6">
+              <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-md bg-white/10 text-[#d5cef0]">
+                {reason.mark}
+              </div>
+              <h3 className="text-base font-semibold text-white">{reason.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-white/70">{reason.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
