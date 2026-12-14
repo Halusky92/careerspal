@@ -152,6 +152,82 @@ textarea::placeholder {
   }
 }
 
+.cp-compass-dot {
+  background: #e4e0ee;
+  transition: background-color 280ms ease, transform 280ms ease;
+}
+
+.cp-compass-dot.is-on {
+  background: #0f766e;
+}
+
+.cp-compass-dot.is-now {
+  transform: scale(1.35);
+}
+
+[data-compass-tone="dark"] .cp-compass-dot {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+[data-compass-tone="dark"] .cp-compass-dot.is-on {
+  background: #6ee7b7;
+}
+
+@keyframes cp-compass-settle {
+  0% {
+    transform: rotate(-40deg);
+  }
+  60% {
+    transform: rotate(40deg);
+  }
+  100% {
+    transform: rotate(32deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-compass-ready .cp-compass-needle {
+    animation: cp-compass-settle 900ms ease forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-compass-dot,
+  #career-compass-start .cp-start-dot {
+    transition: none;
+  }
+
+  .cp-compass-dot.is-now,
+  #career-compass-start.is-lit .cp-start-dot {
+    transform: none;
+  }
+}
+
+#career-compass-start .cp-start-dot {
+  transition: background-color 280ms ease, transform 280ms ease;
+}
+
+#career-compass-start.is-lit .cp-start-dot {
+  background: #0f766e;
+  transform: scale(1.35);
+}
+
+#career-compass-start.is-lit li:nth-child(2) .cp-start-dot {
+  transition-delay: 160ms;
+}
+
+#career-compass-start.is-lit li:nth-child(3) .cp-start-dot {
+  transition-delay: 320ms;
+}
+
+.cp-compass-jobs {
+  gap: 12px;
+}
+
+.cp-compass-jobs .cp-job-card {
+  border-radius: 12px;
+}
+
 /* Six link rows, then a sliver of the next so a longer list can scroll. */
 .cp-footer-browse {
   max-height: 12rem;

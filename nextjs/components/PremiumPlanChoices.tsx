@@ -23,6 +23,7 @@ export default function PremiumPlanChoices({
   columns = 2,
   className = "",
   checkoutOpen,
+  signInFrom = "/upgrade",
 }: {
   from: string;
   layout?: "cards" | "priced" | "inline";
@@ -31,6 +32,8 @@ export default function PremiumPlanChoices({
   className?: string;
   /** Known on the server for the Premium page, so the buttons are ready in the first HTML. */
   checkoutOpen?: boolean;
+  /** Where email and Google sign-in return. The upgrade page stays the default. */
+  signInFrom?: string;
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
@@ -90,11 +93,11 @@ export default function PremiumPlanChoices({
     pending.current = null;
     if (!accessToken) {
       setBusy(null);
-      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
+      router.push(`/auth?from=${encodeURIComponent(signInFrom)}`);
       return;
     }
     void pay(interval, accessToken);
-  }, [accessToken, loading, pay, router]);
+  }, [accessToken, loading, pay, router, signInFrom]);
 
   const startCheckout = (interval: PremiumInterval) => {
     trackFunnel("premium_click", { from });
@@ -104,7 +107,7 @@ export default function PremiumPlanChoices({
         setBusy(interval);
         return;
       }
-      router.push(`/auth?from=${encodeURIComponent("/upgrade")}`);
+      router.push(`/auth?from=${encodeURIComponent(signInFrom)}`);
       return;
     }
     void pay(interval, accessToken);

@@ -23,11 +23,15 @@ export default function HomePreviewCard({
   job,
   isSaved = false,
   onToggleSave,
+  layout = "home",
 }: {
   job: Job;
   isSaved?: boolean;
   onToggleSave?: () => void;
+  /** Compass uses the phone card, a step larger, at every width. */
+  layout?: "home" | "compass";
 }) {
+  const compass = layout === "compass";
   const router = useRouter();
   const { accessToken } = useSupabaseAuth();
   const href = `/jobs?jobId=${encodeURIComponent(job.id)}`;
@@ -63,9 +67,9 @@ export default function HomePreviewCard({
     if (result.href) router.push(result.href);
   };
 
-  const logo = (size: "sm" | "md") => (
-    <div className={size === "md" ? "relative h-10 w-10 shrink-0" : "relative h-9 w-9 shrink-0"}>
-      <div className={`${size === "md" ? "h-10 w-10" : "h-9 w-9"} overflow-hidden rounded-md border border-slate-200 bg-white`}>
+  const logo = (size: "sm" | "md" | "lg") => (
+    <div className={size === "lg" ? "relative h-12 w-12 shrink-0" : size === "md" ? "relative h-10 w-10 shrink-0" : "relative h-9 w-9 shrink-0"}>
+      <div className={`${size === "lg" ? "h-12 w-12" : size === "md" ? "h-10 w-10" : "h-9 w-9"} overflow-hidden rounded-md border border-slate-200 bg-white`}>
         <CompanyLogo
           name={job.company}
           logoUrl={job.logo}
@@ -94,14 +98,14 @@ export default function HomePreviewCard({
               : "border-[#c8c2dc] bg-[#fffdf8]",
       ].join(" ")}
     >
-      <div className="relative px-3 py-2.5 sm:hidden">
+      <div className={compass ? "relative px-4 py-3.5" : "relative px-3 py-2.5 sm:hidden"}>
         <Link href={href} className="absolute inset-0 z-0" aria-label={title} />
         <div className="pointer-events-none relative z-10">
           <div className="flex items-start gap-2.5">
-            {logo("md")}
+            {logo(compass ? "lg" : "md")}
             <div className="min-w-0 flex-1">
               <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 text-[15px] font-semibold leading-5 text-slate-900">{title}</h3>
+                <h3 className={`min-w-0 flex-1 font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-[15px] leading-5"}`}>{title}</h3>
                 {onToggleSave ? (
                   <SaveRoleButton
                     isSaved={isSaved}
@@ -142,7 +146,7 @@ export default function HomePreviewCard({
             <button
               type="button"
               onClick={apply}
-              className="pointer-events-auto relative z-10 h-9 shrink-0 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
+              className={`pointer-events-auto relative z-10 shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-10 px-5 text-sm" : "h-9 px-4 text-sm"}`}
             >
               Apply
             </button>
@@ -150,7 +154,7 @@ export default function HomePreviewCard({
         </div>
       </div>
 
-      <div className="hidden items-center gap-2.5 px-2.5 py-2 sm:flex">
+      <div className={compass ? "hidden" : "hidden items-center gap-2.5 px-2.5 py-2 sm:flex"}>
         <Link href={href} className="flex min-w-0 flex-1 items-center gap-2.5">
           {logo("sm")}
           <div className="min-w-0 flex-1">

@@ -1,0 +1,585 @@
+/**
+ * Career Compass. Answers stay on the device. Job counts use the public board
+ * (the same guest list as /jobs). The first 72 hours stay off that list.
+ */
+
+import type { Job } from "../types";
+import { EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters } from "./boardListQuery";
+import { resolveCategoryHub, type CategorySlug } from "./categories";
+import { experienceLevelOf, type ExperienceLevel } from "./experienceLevel";
+import { isOnNicheJob } from "./nicheScope";
+import { listingsForViewer, isPriorityListing } from "./listingWindow";
+import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
+import type { PlaceKind } from "./placeCatalog";
+import { inferWorkMode, type WorkMode } from "./workMode";
+
+export const COMPASS_STORAGE_KEY = "cp_career_compass";
+export const COMPASS_PREVIEW = 3;
+export const COMPASS_FETCH_MAX = 50;
+
+export const COMPASS_SALARY_BANDS = [60000, 80000, 100000, 120000] as const;
+
+export type CompassSalary = (typeof COMPASS_SALARY_BANDS)[number];
+
+export const COMPASS_WORK = [
+  { id: "remote", label: "Remote" },
+  { id: "hybrid", label: "Hybrid" },
+  { id: "office", label: "Office" },
+] as const;
+
+export type CompassWork = (typeof COMPASS_WORK)[number]["id"];
+
+export const COMPASS_SENIORITY = [
+  { id: "under-3", label: "Under 3 years", levels: ["junior"] },
+  { id: "3-5", label: "3–5 years", levels: ["mid"] },
+  { id: "5-10", label: "5–10 years", levels: ["senior"] },
+  { id: "10-15", label: "10–15 years", levels: ["lead"] },
+  { id: "15-20", label: "15–20 years", levels: ["manager"] },
+  { id: "20-plus", label: "20+ years", levels: ["director"] },
+] as const;
+
+export type CompassSeniority = (typeof COMPASS_SENIORITY)[number]["id"];
+
+export const COMPASS_ROLES = [
+  { id: "revops", label: "RevOps", hub: "revops", pattern: /\b(revops|revenue operations)\b/i },
+  { id: "operations", label: "Operations", hub: "operations", pattern: null },
+  { id: "product-ops", label: "Product Ops", hub: "product-ops", pattern: /\b(product ops|product operations)\b/i },
+  { id: "bizops", label: "BizOps", hub: "operations", pattern: /\b(bizops|biz ops|business ops|business operations)\b/i },
+  { id: "sales-ops", label: "Sales Ops", hub: "revops", pattern: /\b(sales operations|sales ops)\b/i },
+  { id: "marketing-ops", label: "Marketing Ops", hub: "revops", pattern: /\b(marketing operations|marketing ops)\b/i },
+  { id: "business-systems", label: "Business Systems", hub: "systems", pattern: /\bbusiness systems\b/i },
+  { id: "deal-desk", label: "Deal Desk", hub: "revops", pattern: /\bdeal desk\b/i },
+  { id: "chief-of-staff", label: "Chief of Staff", hub: "chief-of-staff", pattern: /\bchief of staff\b/i },
+  {
+    id: "strategy-and-operations",
+    label: "Strategy and Operations",
+    hub: "operations",
+    pattern: /\bstrategy\s*(?:and|&)\s*(?:operations|ops)\b/i,
+  },
+  { id: "unsure", label: "Not sure, show me a starting role", hub: null, pattern: null },
+] as const;
+
+export type CompassRole = (typeof COMPASS_ROLES)[number]["id"];
+
+export const COMPASS_LOOKING = [
+  { id: "started", label: "Just started" },
+  { id: "weeks", label: "A few weeks" },
+  { id: "months", label: "One to three months" },
+  { id: "longer", label: "More than three months" },
+] as const;
+
+export type CompassLooking = (typeof COMPASS_LOOKING)[number]["id"];
+
+export const COMPASS_APPLIED = [
+  { id: "none", label: "None yet" },
+  { id: "few", label: "1–5" },
+  { id: "some", label: "6–20" },
+  { id: "many", label: "More than 20" },
+] as const;
+
+export type CompassApplied = (typeof COMPASS_APPLIED)[number]["id"];
+
+export const COMPASS_NAMED_PLACES = ["North America", "United States", "Canada", "United Kingdom"] as const;
+
+export type CompassAnswers = {
+  work: CompassWork[];
+  seniority: CompassSeniority | null;
+  salaryMin: CompassSalary | null;
+  locations: string[];
+  roles: CompassRole[];
+  looking: CompassLooking | null;
+  applied: CompassApplied | null;
+};
+
+export type CompassStepId =
+  | "open"
+  | "start"
+  | "work"
+  | "seniority"
+  | "salary"
+  | "pay"
+  | "location"
+  | "role"
+  | "ready"
+  | "looking"
+  | "applied"
+  | "board"
+  | "matches"
+  | "account"
+  | "premium";
+
+export type CompassStep = {
+  id: CompassStepId;
+  path: string;
+  /** 0 ideal role, 1 your search, 2 your matches. */
+  phase: 0 | 1 | 2;
+  /** Included in the small step dots for that phase. */
+  dotted: boolean;
+  title: string;
+  description: string;
+  next: "Continue" | "Next";
+  skip: boolean;
+};
+
+export const COMPASS_FLOW: readonly CompassStep[] = [
+  {
+    id: "open",
+    path: "/compass",
+    phase: 0,
+    dotted: false,
+    title: "Career Compass",
+    description: "A short search for your next Operations role on CareersPal.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "start",
+    path: "/compass/start",
+    phase: 0,
+    dotted: false,
+    title: "Let's find your role",
+    description: "Ideal role, your search, then your matches. About 2 minutes.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "work",
+    path: "/compass/work",
+    phase: 0,
+    dotted: true,
+    title: "Where do you want to work?",
+    description: "Remote, hybrid, or office. Choose any that apply.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "seniority",
+    path: "/compass/seniority",
+    phase: 0,
+    dotted: true,
+    title: "How many years have you been doing this work?",
+    description: "Under 3 years through 20 or more. This maps to the experience filter on the board.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "salary",
+    path: "/compass/salary",
+    phase: 0,
+    dotted: true,
+    title: "What is the minimum salary?",
+    description: "USD bands from $60k, the same floors as the jobs board.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "pay",
+    path: "/compass/pay",
+    phase: 0,
+    dotted: true,
+    title: "Roles at this pay",
+    description: "How many public CareersPal roles list pay at or above the salary you chose.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "location",
+    path: "/compass/location",
+    phase: 0,
+    dotted: true,
+    title: "Where should the role be based?",
+    description: "United States, Canada, United Kingdom, North America, and cities on the board. Skip if you want.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "role",
+    path: "/compass/role",
+    phase: 0,
+    dotted: true,
+    title: "Which role are you looking for?",
+    description: "Operations titles on CareersPal. Choose any, or ask for a starting role.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "ready",
+    path: "/compass/ready",
+    phase: 1,
+    dotted: true,
+    title: "Your search is set",
+    description: "The role, pay, and place you chose are saved on this device.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "looking",
+    path: "/compass/looking",
+    phase: 1,
+    dotted: true,
+    title: "How long have you been looking?",
+    description: "This stays on your device. It does not change the roles you see.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "applied",
+    path: "/compass/applied",
+    phase: 1,
+    dotted: true,
+    title: "How many roles have you applied to?",
+    description: "This stays on your device. It does not change the roles you see.",
+    next: "Next",
+    skip: true,
+  },
+  {
+    id: "board",
+    path: "/compass/board",
+    phase: 2,
+    dotted: true,
+    title: "Other boards are crowded",
+    description: "CareersPal publishes Operations roles with the pay on the listing.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "matches",
+    path: "/compass/matches",
+    phase: 2,
+    dotted: true,
+    title: "Matching roles",
+    description: "Public CareersPal roles that match the category, salary, place, work mode, and seniority you saved.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "account",
+    path: "/compass/account",
+    phase: 2,
+    dotted: true,
+    title: "Save this search",
+    description: "Optional Google or email sign-in. Skip still leaves the matching roles open.",
+    next: "Continue",
+    skip: true,
+  },
+  {
+    id: "premium",
+    path: "/compass/premium",
+    phase: 2,
+    dotted: true,
+    title: "Premium",
+    description: "CareersPal Premium is $11.99 a month or $74.99 a year. New roles for the first 72 hours, and an email after each search.",
+    next: "Continue",
+    skip: false,
+  },
+];
+
+export const COMPASS_PHASES = [
+  { id: "role", label: "Ideal role" },
+  { id: "search", label: "Your search" },
+  { id: "matches", label: "Your matches" },
+] as const;
+
+const WORK_IDS = new Set<string>(COMPASS_WORK.map((item) => item.id));
+const SENIORITY_IDS = new Set<string>(COMPASS_SENIORITY.map((item) => item.id));
+const ROLE_IDS = new Set<string>(COMPASS_ROLES.map((item) => item.id));
+const LOOKING_IDS = new Set<string>(COMPASS_LOOKING.map((item) => item.id));
+const APPLIED_IDS = new Set<string>(COMPASS_APPLIED.map((item) => item.id));
+const SALARY_IDS = new Set<number>(COMPASS_SALARY_BANDS);
+
+const ROLE_QUERY: Partial<Record<CompassRole, string>> = {
+  "deal-desk": "deal desk",
+  "sales-ops": "sales op",
+  "marketing-ops": "marketing op",
+  "product-ops": "product op",
+  "business-systems": "business systems",
+  "chief-of-staff": "chief of staff",
+};
+
+export function emptyCompassAnswers(): CompassAnswers {
+  return {
+    work: [],
+    seniority: null,
+    salaryMin: null,
+    locations: [],
+    roles: [],
+    looking: null,
+    applied: null,
+  };
+}
+
+export function compassStep(id: string): CompassStep | null {
+  return COMPASS_FLOW.find((step) => step.id === id) || null;
+}
+
+export function compassStepByPath(path: string): CompassStep | null {
+  return COMPASS_FLOW.find((step) => step.path === path) || null;
+}
+
+export function compassIndex(id: CompassStepId): number {
+  return COMPASS_FLOW.findIndex((step) => step.id === id);
+}
+
+export function compassNeighbor(id: CompassStepId, direction: -1 | 1): CompassStep | null {
+  const index = compassIndex(id);
+  if (index < 0) return null;
+  return COMPASS_FLOW[index + direction] || null;
+}
+
+export function compassPhaseDots(phase: 0 | 1 | 2): CompassStep[] {
+  return COMPASS_FLOW.filter((step) => step.phase === phase && step.dotted);
+}
+
+function unique<T extends string>(values: T[], allowed: Set<string>): T[] {
+  const out: T[] = [];
+  for (const value of values) {
+    if (!allowed.has(value) || out.includes(value)) continue;
+    out.push(value);
+  }
+  return out;
+}
+
+function asIdList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item || "").trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(",").map((item) => item.trim()).filter(Boolean);
+  return [];
+}
+
+export function parseCompassAnswers(raw: unknown): CompassAnswers {
+  const empty = emptyCompassAnswers();
+  let record: Record<string, unknown> | null = null;
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    if (!text) return empty;
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (parsed && typeof parsed === "object") record = parsed as Record<string, unknown>;
+    } catch {
+      return empty;
+    }
+  } else if (raw && typeof raw === "object") {
+    record = raw as Record<string, unknown>;
+  }
+  if (!record) return empty;
+
+  const work = unique(asIdList(record.work) as CompassWork[], WORK_IDS);
+  const seniorityRaw = typeof record.seniority === "string" ? record.seniority : "";
+  const seniority = SENIORITY_IDS.has(seniorityRaw) ? (seniorityRaw as CompassSeniority) : null;
+  const salaryRaw = typeof record.salaryMin === "number" ? record.salaryMin : Number(record.salaryMin);
+  const salaryMin = SALARY_IDS.has(salaryRaw) ? (salaryRaw as CompassSalary) : null;
+  const locations = unique(
+    asIdList(record.locations).map((label) => label.slice(0, 80)) as string[],
+    new Set(asIdList(record.locations).map((label) => label.slice(0, 80))),
+  ).slice(0, 12);
+  let roles = unique(asIdList(record.roles) as CompassRole[], ROLE_IDS);
+  if (roles.includes("unsure")) roles = ["unsure"];
+  const lookingRaw = typeof record.looking === "string" ? record.looking : "";
+  const looking = LOOKING_IDS.has(lookingRaw) ? (lookingRaw as CompassLooking) : null;
+  const appliedRaw = typeof record.applied === "string" ? record.applied : "";
+  const applied = APPLIED_IDS.has(appliedRaw) ? (appliedRaw as CompassApplied) : null;
+
+  return { work, seniority, salaryMin, locations, roles, looking, applied };
+}
+
+export function serializeCompassAnswers(answers: CompassAnswers): string {
+  const parsed = parseCompassAnswers(answers);
+  return JSON.stringify({ v: 1, ...parsed });
+}
+
+export function compassAnswersFromParams(params: URLSearchParams): CompassAnswers {
+  return parseCompassAnswers({
+    work: params.get("work") || "",
+    seniority: params.get("seniority") || "",
+    salaryMin: params.get("salaryMin") || "",
+    locations: params.get("locations") || "",
+    roles: params.get("roles") || "",
+    looking: params.get("looking") || "",
+    applied: params.get("applied") || "",
+  });
+}
+
+export function compassSearchParams(answers: CompassAnswers): URLSearchParams {
+  const parsed = parseCompassAnswers(answers);
+  const params = new URLSearchParams();
+  if (parsed.work.length) params.set("work", parsed.work.join(","));
+  if (parsed.seniority) params.set("seniority", parsed.seniority);
+  if (parsed.salaryMin) params.set("salaryMin", String(parsed.salaryMin));
+  if (parsed.locations.length) params.set("locations", parsed.locations.join(","));
+  if (parsed.roles.length) params.set("roles", parsed.roles.join(","));
+  return params;
+}
+
+export function salaryBandLabel(amount: number): string {
+  return `$${Math.round(amount / 1000)}k+`;
+}
+
+export function compassPayLine(count: number, salaryMin: number | null): string {
+  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  const listed = safe.toLocaleString("en-US");
+  const noun = safe === 1 ? "role" : "roles";
+  if (!salaryMin || salaryMin <= 0) {
+    if (safe === 0) return "No public roles are on the board.";
+    return `${listed} public ${noun} are on the board.`;
+  }
+  const floor = `$${Math.round(salaryMin / 1000)}k`;
+  if (safe === 0) return `No public roles list pay at or above ${floor}.`;
+  const verb = safe === 1 ? "lists" : "list";
+  return `${listed} public ${noun} ${verb} pay at or above ${floor}.`;
+}
+
+export function compassMatchCountLine(count: number): string {
+  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  if (safe === 0) return "No public roles match this search.";
+  if (safe === 1) return "1 public role matches.";
+  return `${safe.toLocaleString("en-US")} public roles match.`;
+}
+
+export function compassMoreLabel(total: number, shown: number): string | null {
+  const rest = Math.max(0, Math.floor(total) - Math.max(0, Math.floor(shown)));
+  if (rest < 1) return null;
+  return `+ ${rest.toLocaleString("en-US")} more`;
+}
+
+const WORK_MODE: Record<CompassWork, WorkMode> = {
+  remote: "Remote",
+  hybrid: "Hybrid",
+  office: "Onsite",
+};
+
+function seniorityLevels(id: CompassSeniority): readonly ExperienceLevel[] {
+  return COMPASS_SENIORITY.find((item) => item.id === id)?.levels || [];
+}
+
+function specificRolePattern(id: CompassRole): RegExp | null {
+  const role = COMPASS_ROLES.find((item) => item.id === id);
+  return role?.pattern || null;
+}
+
+export function jobMatchesCompassRole(job: { title?: string | null; category?: string | null }, roleId: CompassRole): boolean {
+  if (roleId === "unsure") return true;
+  const title = job.title || "";
+  if (roleId === "operations") {
+    if (resolveCategoryHub(job)?.slug !== "operations") return false;
+    return !COMPASS_ROLES.some((role) => role.id !== "operations" && role.id !== "unsure" && role.pattern?.test(title));
+  }
+  return Boolean(specificRolePattern(roleId)?.test(title));
+}
+
+export function jobMatchesCompassFilters(job: Job, answers: CompassAnswers): boolean {
+  if (!isOnNicheJob(job)) return false;
+  const parsed = parseCompassAnswers(answers);
+  if (parsed.work.length) {
+    const mode = inferWorkMode(job);
+    const wanted = parsed.work.map((item) => WORK_MODE[item]);
+    if (!mode || !wanted.includes(mode)) return false;
+  }
+  if (parsed.seniority) {
+    const level = experienceLevelOf(job);
+    if (!seniorityLevels(parsed.seniority).includes(level as ExperienceLevel)) return false;
+  }
+  if (parsed.salaryMin) {
+    const salary = parseSalaryRange(job.salary || "");
+    if (salary.max < parsed.salaryMin) return false;
+  }
+  if (parsed.locations.length && !parsed.locations.some((place) => jobMatchesLocationQuery(job, place))) return false;
+  const roles = parsed.roles.filter((role) => role !== "unsure");
+  if (roles.length && !parsed.roles.includes("unsure")) {
+    if (!roles.some((role) => jobMatchesCompassRole(job, role))) return false;
+  }
+  return true;
+}
+
+function startingRank(job: Job): number {
+  const level = experienceLevelOf(job);
+  if (level === "junior") return 0;
+  if (level === "mid") return 1;
+  return 2;
+}
+
+/** Public roles only. A sourced role still inside its Premium window is left out. */
+export function compassMatchJobs(jobs: Job[], answers: CompassAnswers, now = Date.now()): Job[] {
+  const parsed = parseCompassAnswers(answers);
+  const starting = parsed.roles.includes("unsure");
+  const matched = listingsForViewer(jobs, "guest", now).filter((job) => jobMatchesCompassFilters(job, parsed));
+  matched.sort((a, b) => {
+    if (starting) {
+      const rank = startingRank(a) - startingRank(b);
+      if (rank !== 0) return rank;
+    }
+    const priority = Number(isPriorityListing(b, now)) - Number(isPriorityListing(a, now));
+    if (priority !== 0) return priority;
+    return (b.timestamp ?? 0) - (a.timestamp ?? 0);
+  });
+  return matched;
+}
+
+export function compassPayCount(jobs: Job[], salaryMin: number | null, now = Date.now()): number {
+  const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
+  if (!salaryMin || salaryMin <= 0) return visible.length;
+  return visible.filter((job) => parseSalaryRange(job.salary || "").max >= salaryMin).length;
+}
+
+export type CompassPlace = { label: string; kind: PlaceKind };
+
+/** Named regions and countries, plus cities the board already lists. Other countries stay off this step. */
+export function compassPlaces(options: CompassPlace[]): CompassPlace[] {
+  const byLabel = new Map(options.map((item) => [item.label.toLowerCase(), item]));
+  const named = COMPASS_NAMED_PLACES.map((label) => byLabel.get(label.toLowerCase())).filter((item): item is CompassPlace => Boolean(item));
+  const cities = options.filter((item) => item.kind === "city");
+  const seen = new Set<string>();
+  const out: CompassPlace[] = [];
+  for (const item of [...named, ...cities]) {
+    const key = item.label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ label: item.label, kind: item.kind });
+  }
+  return out;
+}
+
+export function compassPlacesFromJobs(jobs: Job[], now = Date.now()): CompassPlace[] {
+  const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
+  return compassPlaces(locationFilterOptions(visible));
+}
+
+export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
+  const parsed = parseCompassAnswers(answers);
+  const filters: BoardListFilters = { ...EMPTY_BOARD_FILTERS, tools: [], savedIds: [] };
+  if (parsed.salaryMin) filters.salaryMin = parsed.salaryMin;
+  if (parsed.seniority) {
+    const levels = seniorityLevels(parsed.seniority);
+    if (levels.length === 1) filters.seniority = levels[0];
+  }
+  if (parsed.work.length === 1 && (parsed.work[0] === "remote" || parsed.work[0] === "hybrid")) {
+    filters.workMode = parsed.work[0] === "remote" ? "Remote" : "Hybrid";
+  }
+  if (parsed.locations.length === 1) filters.location = parsed.locations[0];
+  const roles = parsed.roles.filter((role) => role !== "unsure");
+  if (roles.length && !parsed.roles.includes("unsure")) {
+    const hubs = new Set<CategorySlug>();
+    for (const role of roles) {
+      const hub = COMPASS_ROLES.find((item) => item.id === role)?.hub;
+      if (hub) hubs.add(hub);
+    }
+    if (hubs.size) filters.category = [...hubs].join(",");
+    if (roles.length === 1 && ROLE_QUERY[roles[0]]) filters.query = ROLE_QUERY[roles[0]] || "";
+  }
+  return filters;
+}
+
+export function compassJobsHref(answers: CompassAnswers): string {
+  const params = new URLSearchParams(boardQueryString(compassBoardFilters(answers)));
+  params.delete("limit");
+  params.delete("skip");
+  const qs = params.toString();
+  return qs ? `/jobs?${qs}` : "/jobs";
+}
+
+export function fallbackCompassPlaces(): CompassPlace[] {
+  return [
+    { label: "North America", kind: "region" },
+    { label: "United States", kind: "country" },
+    { label: "Canada", kind: "country" },
+    { label: "United Kingdom", kind: "country" },
+  ];
+}

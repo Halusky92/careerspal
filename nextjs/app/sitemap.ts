@@ -7,6 +7,7 @@ import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
 import { isFreshSourcePosting } from "../lib/jobPostingLd";
+import { COMPASS_FLOW } from "../lib/compass";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
 
 export const revalidate = 300;
@@ -52,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
     "/terms",
     "/accessibility",
+    ...COMPASS_FLOW.map((step) => step.path),
   ];
 
   const entries: MetadataRoute.Sitemap = staticRoutes.map((path) => ({

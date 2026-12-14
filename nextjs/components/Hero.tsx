@@ -29,11 +29,23 @@ const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
   }, [profile?.name]);
 
   const findNextRole = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    const target = document.getElementById("home-board");
-    if (!target) return;
-    event.preventDefault();
+    const block = document.getElementById("career-compass-start");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    if (!block || reduce) return;
+    event.preventDefault();
+    const rect = block.getBoundingClientRect();
+    const inView = rect.top < window.innerHeight * 0.85 && rect.bottom > 80;
+    const go = () => window.setTimeout(() => window.location.assign("/compass"), 720);
+    if (inView) {
+      block.classList.add("is-lit");
+      go();
+      return;
+    }
+    block.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      block.classList.add("is-lit");
+      go();
+    }, 420);
   };
 
   return (
@@ -72,7 +84,7 @@ const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
         ) : null}
         <div className={`${header ? "mt-5 sm:mt-6" : "mt-8 sm:mt-9"} flex flex-wrap gap-2`}>
           <a
-            href="#home-board"
+            href="/compass"
             onClick={findNextRole}
             className="inline-flex h-10 items-center gap-2 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
           >
