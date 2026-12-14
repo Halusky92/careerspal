@@ -103,9 +103,43 @@ textarea::placeholder {
     0 0 0 1px #5c5668;
 }
 
+#home-board .cp-home-search {
+  background-color: #4a4274;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+#home-board .cp-home-search::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+
 #home-board .cp-job-card {
-  background-color: #fffdf8;
-  border-color: #c8c2dc;
+  background-color: #4a4274;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+#home-board .cp-job-card h3,
+#home-board .cp-job-card .text-slate-900 {
+  color: #fff;
+}
+
+#home-board .cp-job-card .text-slate-700 {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+#home-board .cp-job-card .text-slate-600 {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+#home-board .cp-job-card .text-slate-500,
+#home-board .cp-job-card .text-slate-400 {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+#home-board .cp-job-card .text-teal-700,
+#home-board .cp-job-card .text-teal-800 {
+  color: #5eead4;
 }
 
 .cp-home-ground {
@@ -205,27 +239,6 @@ textarea::placeholder {
   }
 }
 
-@keyframes cp-logo-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.cp-logo-marquee {
-  animation: cp-logo-marquee 48s linear infinite;
-}
-
-.cp-logo-marquee-reverse {
-  animation-direction: reverse;
-}
-
-.cp-logo-fade {
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-
 @keyframes cp-open-fill {
   from {
     width: 0%;
@@ -241,7 +254,6 @@ textarea::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cp-logo-marquee,
   .cp-open-fill {
     animation: none;
   }

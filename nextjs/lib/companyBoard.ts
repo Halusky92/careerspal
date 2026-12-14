@@ -434,3 +434,11 @@ export function topHiringEmployers(jobs: HiringJob[], limit = 20): HiringEmploye
     .slice(0, take)
     .map(({ name, slug, logo, website, roles }) => ({ name, slug, logo, website, roles }));
 }
+
+/** Companies with a real logo, the ones with the most live roles first. */
+export function employersWithMostRoles(jobs: HiringJob[], limit = 15): HiringEmployer[] {
+  const take = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 15;
+  return topHiringEmployers(jobs, Number.MAX_SAFE_INTEGER)
+    .sort((a, b) => b.roles - a.roles || a.name.localeCompare(b.name))
+    .slice(0, take);
+}
