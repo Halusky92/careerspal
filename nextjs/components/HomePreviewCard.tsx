@@ -34,24 +34,27 @@ export default function HomePreviewCard({
   const facts = jobCardFacts(job);
   const payClass = compass ? "text-sm" : "text-xs";
   const action = () => (
-    <div className="pointer-events-auto relative z-10 mt-1.5 flex flex-nowrap items-center justify-center gap-1.5">
-      {facts.pay ? <span className={`whitespace-nowrap font-semibold text-teal-700 ${payClass}`}>{facts.pay}</span> : null}
-      <ApplyRoleButton
-        jobId={job.id}
-        note={false}
-        className={`shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-xs"}`}
-      >
-        Apply
-      </ApplyRoleButton>
-      {onToggleSave ? (
-        <SaveRoleButton
-          isSaved={isSaved}
-          onToggle={onToggleSave}
-          className={compass ? "h-8 w-8" : "h-7 w-7"}
-          iconClassName={compass ? "h-4 w-4" : "h-3.5 w-3.5"}
-        />
-      ) : null}
-    </div>
+    <>
+      <div className="pointer-events-auto relative z-10 mt-1.5 flex flex-nowrap items-center gap-1.5">
+        {facts.pay ? <span className={`whitespace-nowrap font-semibold text-teal-700 ${payClass}`}>{facts.pay}</span> : null}
+        <ApplyRoleButton
+          jobId={job.id}
+          note={false}
+          className={`shrink-0 rounded-md bg-teal-600 font-semibold text-white hover:bg-teal-700 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-xs"}`}
+        >
+          Apply
+        </ApplyRoleButton>
+        {onToggleSave ? (
+          <SaveRoleButton
+            isSaved={isSaved}
+            onToggle={onToggleSave}
+            className={compass ? "h-8 w-8" : "h-7 w-7"}
+            iconClassName={compass ? "h-4 w-4" : "h-3.5 w-3.5"}
+          />
+        ) : null}
+      </div>
+      {facts.posted ? <p className="cp-posted pointer-events-auto relative z-10 mt-1 text-xs text-slate-500">{facts.posted}</p> : null}
+    </>
   );
 
   const logo = (size: "sm" | "md" | "lg") => (
@@ -70,7 +73,6 @@ export default function HomePreviewCard({
   );
 
   return (
-    <div>
     <div
       className={[
         "cp-job-card group relative overflow-hidden border",
@@ -89,34 +91,34 @@ export default function HomePreviewCard({
         <Link href={href} className="absolute inset-0 z-0" aria-label={title} />
         <div className="pointer-events-none relative z-10 flex items-start gap-2">
           {logo(compass ? "lg" : "sm")}
-          <div className="min-w-0 flex-1">
-            <h3 className={`font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-sm leading-5"}`}>{title}</h3>
+          <div className="min-w-0 flex-1 text-left">
             <p className={`flex min-w-0 flex-wrap items-center gap-1.5 font-medium text-slate-700 ${compass ? "text-sm" : "text-xs"}`}>
               <span>{job.company}</span>
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
+            <h3 className={`font-semibold text-slate-900 ${compass ? "text-base leading-6" : "text-sm leading-5"}`}>{title}</h3>
             <JobCardFacts job={job} compact={!compass} />
+            {action()}
           </div>
         </div>
-        {action()}
       </div>
 
       <div className={phone ? "hidden" : "hidden px-2.5 py-2 sm:block"}>
-        <Link href={href} className="flex min-w-0 items-start gap-2.5">
+        <div className="flex items-start gap-2.5">
           {logo("sm")}
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>
-            <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
-              <span>{job.company}</span>
-              {isNew ? <NewListingBadge job={job} size="sm" /> : null}
-            </p>
-            <JobCardFacts job={job} compact />
+          <div className="min-w-0 flex-1 text-left">
+            <Link href={href} className="block">
+              <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
+                <span>{job.company}</span>
+                {isNew ? <NewListingBadge job={job} size="sm" /> : null}
+              </p>
+              <h3 className="text-sm font-semibold leading-5 text-slate-900 group-hover:text-teal-800">{title}</h3>
+              <JobCardFacts job={job} compact />
+            </Link>
+            {action()}
           </div>
-        </Link>
-        {action()}
+        </div>
       </div>
-    </div>
-    {facts.posted ? <p className="cp-posted mt-1 px-0.5 text-xs text-slate-500">{facts.posted}</p> : null}
     </div>
   );
 }

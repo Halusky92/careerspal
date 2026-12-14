@@ -33,16 +33,18 @@ test("a missing fact is left off the card", () => {
   assert.equal(facts.pay, "");
 });
 
-test("pay sits with Apply, and the posted time follows the card", () => {
+test("pay, Apply, and the heart share one left-aligned row, and the posted time stays inside the card", () => {
   const facts = readFileSync(new URL("./JobCardFacts.tsx", import.meta.url), "utf8");
   assert.equal(facts.includes("facts.pay"), false);
   assert.equal(facts.includes("facts.posted"), false);
   assert.equal(facts.includes("truncate"), false);
   for (const file of ["./HomePreviewCard.tsx", "./JobRow.tsx"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.match(source, /justify-center gap-1\.5/);
+    assert.match(source, /flex flex-nowrap items-center gap-1\.5/);
+    assert.equal(source.includes("justify-center gap-1.5"), false);
     assert.match(source, /\{facts\.pay \?/);
-    assert.match(source, /className="cp-posted mt-1/);
+    assert.match(source, /className="[^"]*cp-posted[^"]*"/);
+    assert.match(source, /<span>\{job\.company\}<\/span>[\s\S]{0,240}<h3/);
     assert.match(source, /isNew \? <NewListingBadge job=\{job\} size="sm" \/> : null/);
     assert.equal(source.includes("FeaturedBadge"), false);
     assert.equal(source.includes("companyVerified"), false);
