@@ -17,6 +17,7 @@ import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { homeSeeAllLabel } from "../lib/boardAccess";
 import EmployerFlipGrid from "../components/EmployerFlipGrid";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
+import CompassHomeStart from "../components/compass/CompassHomeStart";
 import CompactBoardFilters, { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
@@ -410,6 +411,7 @@ export default function HomeClient({
                 <span aria-hidden="true">→</span>
               </Link>
             ) : null}
+            <CompassHomeStart />
           </div>
         </div>
 

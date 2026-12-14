@@ -1,0 +1,568 @@
+"use client";
+
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Compass from "../Compass";
+import HomePreviewCard from "../HomePreviewCard";
+import PremiumPlanChoices from "../PremiumPlanChoices";
+import { useSupabaseAuth } from "../Providers";
+import {
+  BOARD_PREMIUM_PRICE,
+  BOARD_PREMIUM_YEARLY_PRICE,
+  formatPremiumUsd,
+} from "../../lib/boardAccess";
+import {
+  COMPASS_APPLIED,
+  COMPASS_FETCH_MAX,
+  COMPASS_FLOW,
+  COMPASS_LOOKING,
+  COMPASS_PHASES,
+  COMPASS_PREVIEW,
+  COMPASS_ROLES,
+  COMPASS_SALARY_BANDS,
+  COMPASS_SENIORITY,
+  COMPASS_WORK,
+  compassJobsHref,
+  compassMatchCountLine,
+  compassMoreLabel,
+  compassNeighbor,
+  compassPayLine,
+  compassPhaseDots,
+  compassSearchParams,
+  compassStep,
+  fallbackCompassPlaces,
+  salaryBandLabel,
+  type CompassApplied,
+  type CompassAnswers,
+  type CompassLooking,
+  type CompassPlace,
+  type CompassRole,
+  type CompassSalary,
+  type CompassSeniority,
+  type CompassStepId,
+  type CompassWork,
+} from "../../lib/compass";
+import type { Job } from "../../types";
+import { useCompassAnswers } from "./useCompassAnswers";
+
+const BENEFITS = [
+  "New roles for the first 72 hours.",
+  "An email after each search when a role matches.",
+  "More than one saved search.",
+] as const;
+
+function PhaseMarks({ lit, labeled = false, onDark = false }: { lit: number; labeled?: boolean; onDark?: boolean }) {
+  return (
+    <ol className={labeled ? "grid grid-cols-3 gap-3" : "flex items-center gap-1.5"} aria-label="Career Compass">
+      {COMPASS_PHASES.map((item, index) => {
+        const on = index <= lit;
+        const label = on
+          ? onDark
+            ? "font-semibold text-white"
+            : "font-semibold text-slate-900"
+          : onDark
+            ? "text-white/55"
+            : "text-slate-500";
+        return (
+          <li key={item.id} className={labeled ? "text-center" : ""}>
+            <span
+              className={`cp-compass-dot mx-auto block rounded-full ${labeled ? "h-2.5 w-2.5" : "h-2 w-2"} ${on ? "is-on" : ""} ${index === lit ? "is-now" : ""}`}
+            />
+            {labeled ? (
+              <span className={`mt-2 block text-xs ${label}`}>{item.label}</span>
+            ) : (
+              <span className="sr-only">{item.label}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function StepDots({ stepId, phase }: { stepId: CompassStepId; phase: 0 | 1 | 2 }) {
+  const dots = compassPhaseDots(phase);
+  const index = dots.findIndex((item) => item.id === stepId);
+  if (index < 0) return null;
+  return (
+    <ol aria-label="Steps in this part" className="flex items-center gap-1.5">
+      {dots.map((item, dot) => (
+        <li
+          key={item.id}
+          className={`cp-compass-dot h-2 w-2 rounded-full ${dot <= index ? "is-on" : ""} ${dot === index ? "is-now" : ""}`}
+        >
+          <span className="sr-only">{item.title}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Choice({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`flex min-h-12 w-full items-center rounded-xl border px-4 text-left text-base font-medium transition-colors duration-200 ${
+        pressed ? "border-teal-700 bg-teal-50 text-slate-950" : "border-[#c8c2dc] bg-white text-slate-800 hover:border-teal-700/40"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Actions({
+  stepId,
+  dark = false,
+}: {
+  stepId: CompassStepId;
+  dark?: boolean;
+}) {
+  const step = compassStep(stepId);
+  const next = step ? compassNeighbor(stepId, 1) : null;
+  const prev = step ? compassNeighbor(stepId, -1) : null;
+  if (!step) return null;
+  const quiet = dark ? "text-sm font-medium text-white/80 hover:text-white" : "text-sm font-medium text-slate-600 hover:text-slate-900";
+  return (
+    <div className="mt-8 flex items-center justify-between gap-3">
+      {prev ? (
+        <Link href={prev.path} className={quiet}>
+          Back
+        </Link>
+      ) : (
+        <span />
+      )}
+      <div className="flex items-center gap-4">
+        {step.skip && next ? (
+          <Link href={next.path} className={quiet}>
+            Skip
+          </Link>
+        ) : null}
+        {next ? (
+          <Link
+            href={next.path}
+            className="inline-flex h-11 items-center rounded-md bg-teal-600 px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+          >
+            {step.next}
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default function CompassScreen({ step: stepId }: { step: CompassStepId }) {
+  const step = compassStep(stepId) || COMPASS_FLOW[0];
+  const router = useRouter();
+  const { answers, ready, save } = useCompassAnswers();
+  const { profile, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
+  const [email, setEmail] = useState("");
+  const [emailNote, setEmailNote] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+  const [count, setCount] = useState<number | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [shown, setShown] = useState(COMPASS_PREVIEW);
+  const [places, setPlaces] = useState<CompassPlace[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setShown(COMPASS_PREVIEW);
+  }, [step.id]);
+
+  useEffect(() => {
+    if (step.id !== "ready") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => router.push("/compass/looking"), reduce ? 400 : 1700);
+    return () => window.clearTimeout(timer);
+  }, [router, step.id]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account" || step.id === "premium";
+    if (!needsBoard) return;
+    const controller = new AbortController();
+    const params = compassSearchParams(answers);
+    if (step.id === "pay") params.set("view", "pay");
+    else if (step.id === "location") params.set("view", "places");
+    else {
+      params.set("view", "matches");
+      params.set("limit", String(COMPASS_FETCH_MAX));
+    }
+    setLoading(true);
+    setFailed(false);
+    const load = async () => {
+      try {
+        const response = await fetch(`/api/compass?${params}`, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("unavailable");
+        const data = (await response.json()) as { count?: number; total?: number; jobs?: Job[]; places?: CompassPlace[] };
+        if (typeof data.count === "number") setCount(data.count);
+        if (typeof data.total === "number") setTotal(data.total);
+        if (Array.isArray(data.jobs)) setJobs(data.jobs);
+        if (Array.isArray(data.places)) setPlaces(data.places);
+      } catch (error) {
+        if ((error as { name?: string }).name === "AbortError") return;
+        setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void load();
+    return () => controller.abort();
+  }, [answers, ready, step.id]);
+
+  const patch = (next: Partial<CompassAnswers>) => save({ ...answers, ...next });
+
+  const toggleWork = (id: CompassWork) => {
+    const work = answers.work.includes(id) ? answers.work.filter((item) => item !== id) : [...answers.work, id];
+    patch({ work });
+  };
+
+  const togglePlace = (label: string) => {
+    const locations = answers.locations.includes(label)
+      ? answers.locations.filter((item) => item !== label)
+      : [...answers.locations, label];
+    patch({ locations });
+  };
+
+  const toggleRole = (id: CompassRole) => {
+    if (id === "unsure") {
+      patch({ roles: answers.roles.includes("unsure") ? [] : ["unsure"] });
+      return;
+    }
+    const without = answers.roles.filter((item) => item !== "unsure" && item !== id);
+    patch({ roles: answers.roles.includes(id) ? without : [...without, id] });
+  };
+
+  const dark = step.id === "open" || step.id === "ready";
+  const jobsHref = compassJobsHref(answers);
+  const visibleJobs = jobs.slice(0, shown);
+  const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
+  const placeOptions =
+    places && places.length > 0 ? places : ready && !loading && (failed || places != null) ? fallbackCompassPlaces() : [];
+
+  return (
+    <section data-compass-tone={dark ? "dark" : "light"} className={dark ? "bg-[#2A2344] text-white" : "bg-[#f4f6f8] text-slate-900"}>
+      <div className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-lg flex-col px-4 py-8 sm:py-10">
+        {dark ? null : (
+          <div className="flex items-center justify-between gap-4">
+            <Compass
+              className="h-8 w-8 text-teal-700"
+              spinning={loading}
+              oriented={!loading}
+            />
+            {step.dotted ? (
+              <div className="flex items-center gap-3">
+                <PhaseMarks lit={step.phase} />
+                <StepDots stepId={step.id} phase={step.phase} />
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {step.id === "open" ? (
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <Compass className="h-28 w-28 text-[#6ee7b7]" spinning />
+            <h1 className="mt-8 text-3xl font-semibold tracking-tight">Career Compass</h1>
+            <p className="mt-3 max-w-sm text-base text-white/80">A short search for your next Operations role.</p>
+          </div>
+        ) : null}
+
+        {step.id === "start" ? (
+          <div className="flex flex-1 flex-col justify-center">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Let&apos;s find your role</h1>
+            <div className="mt-8">
+              <PhaseMarks lit={0} labeled />
+            </div>
+            <p className="mt-6 text-sm text-slate-600">About 2 minutes.</p>
+          </div>
+        ) : null}
+
+        {step.id === "work" ? (
+          <Question title={step.title} hint="Choose any that apply.">
+            {COMPASS_WORK.map((item) => (
+              <Choice key={item.id} pressed={answers.work.includes(item.id)} onClick={() => toggleWork(item.id)}>
+                {item.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "seniority" ? (
+          <Question title={step.title}>
+            {COMPASS_SENIORITY.map((item) => (
+              <Choice key={item.id} pressed={answers.seniority === item.id} onClick={() => patch({ seniority: item.id as CompassSeniority })}>
+                {item.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "salary" ? (
+          <Question title={step.title} hint="USD, the same floors as the jobs board.">
+            {COMPASS_SALARY_BANDS.map((amount) => (
+              <Choice key={amount} pressed={answers.salaryMin === amount} onClick={() => patch({ salaryMin: amount as CompassSalary })}>
+                {salaryBandLabel(amount)}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "pay" ? (
+          <div className="flex flex-1 flex-col justify-center">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+              {failed
+                ? "The board count is unavailable right now."
+                : !ready || loading || count == null
+                  ? "Roles at this pay"
+                  : compassPayLine(count, answers.salaryMin)}
+            </h1>
+            {loading ? <p className="sr-only">Loading the public role count</p> : null}
+          </div>
+        ) : null}
+
+        {step.id === "location" ? (
+          <Question title={step.title} hint="Choose any. Skip if place does not matter.">
+            {placeOptions.length === 0 ? <p className="text-sm text-slate-500">Loading places from the board.</p> : null}
+            {placeOptions.map((place) => (
+              <Choice key={place.label} pressed={answers.locations.includes(place.label)} onClick={() => togglePlace(place.label)}>
+                {place.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "role" ? (
+          <Question title={step.title} hint="Choose any that apply.">
+            {COMPASS_ROLES.map((item) => (
+              <Choice key={item.id} pressed={answers.roles.includes(item.id)} onClick={() => toggleRole(item.id)}>
+                {item.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "ready" ? (
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <div className="cp-compass-ready">
+              <Compass className="h-28 w-28 text-[#6ee7b7]" oriented />
+            </div>
+            <h1 className="mt-8 text-3xl font-semibold tracking-tight">Your search is set.</h1>
+            <div className="mt-8 w-full max-w-xs">
+              <PhaseMarks lit={1} labeled onDark />
+            </div>
+            <p className="mt-6 text-base text-white/80">Saved on this device.</p>
+          </div>
+        ) : null}
+
+        {step.id === "looking" ? (
+          <Question title={step.title}>
+            {COMPASS_LOOKING.map((item) => (
+              <Choice key={item.id} pressed={answers.looking === item.id} onClick={() => patch({ looking: item.id as CompassLooking })}>
+                {item.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "applied" ? (
+          <Question title={step.title}>
+            {COMPASS_APPLIED.map((item) => (
+              <Choice key={item.id} pressed={answers.applied === item.id} onClick={() => patch({ applied: item.id as CompassApplied })}>
+                {item.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "board" ? (
+          <div className="flex flex-1 flex-col justify-center">
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Other boards are crowded.</h1>
+            <p className="mt-3 text-base leading-7 text-slate-600">
+              CareersPal publishes Operations roles with the pay on the listing. You apply on the company site.
+            </p>
+          </div>
+        ) : null}
+
+        {step.id === "matches" || step.id === "account" || step.id === "premium" ? (
+          <div className="mt-8">
+            {step.id === "matches" ? (
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+                {failed
+                  ? "The matching roles are unavailable right now."
+                  : !ready || loading || total == null
+                    ? "Matching roles"
+                    : compassMatchCountLine(total)}
+              </h1>
+            ) : null}
+            {step.id === "account" ? (
+              <>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Save this search</h1>
+                <p className="mt-2 text-sm leading-6 text-slate-600">An account is optional. The roles stay either way.</p>
+              </>
+            ) : null}
+            {step.id === "premium" ? (
+              <>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">CareersPal Premium</p>
+                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
+                  {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month
+                </h1>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It renews until you cancel. Canceling keeps Premium until the end of the paid period.
+                </p>
+                <ul className="mt-4 space-y-1.5 text-sm text-slate-700">
+                  {BENEFITS.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <PremiumPlanChoices from="compass" signInFrom="/compass/premium" layout="cards" className="mt-5" />
+              </>
+            ) : null}
+
+            {visibleJobs.length > 0 ? (
+              <div className="cp-compass-jobs cp-job-stack mt-4">
+                {visibleJobs.map((job) => (
+                  <div key={job.id} className="cp-job-slot">
+                    <HomePreviewCard job={job} layout="compass" />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {step.id === "matches" && more ? (
+              canRevealMore(jobs.length, visibleJobs.length) ? (
+                <button
+                  type="button"
+                  onClick={() => setShown(jobs.length)}
+                  className="mt-4 text-sm font-semibold text-teal-800 hover:text-teal-950"
+                >
+                  {more}
+                </button>
+              ) : (
+                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-teal-800 hover:text-teal-950">
+                  {more}
+                </Link>
+              )
+            ) : null}
+
+            {step.id === "account" ? (
+              <AccountBox
+                email={profile?.email || ""}
+                draft={email}
+                note={emailNote}
+                busy={signingIn}
+                onDraft={setEmail}
+                onGoogle={() => {
+                  setSigningIn(true);
+                  void signInWithGoogle({ role: "candidate", from: "/compass/premium" });
+                }}
+                onEmail={async (event) => {
+                  event.preventDefault();
+                  if (!email.trim()) return;
+                  setSigningIn(true);
+                  setEmailNote("");
+                  try {
+                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: "/compass/premium" });
+                    setEmailNote(result.error || "Check your email for a sign-in link.");
+                  } finally {
+                    setSigningIn(false);
+                  }
+                }}
+              />
+            ) : null}
+
+            {step.id === "premium" ? (
+              <Link href={jobsHref} className="mt-6 inline-flex text-sm font-semibold text-teal-800 hover:text-teal-950">
+                See the matching public roles
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+
+        <Actions stepId={step.id} dark={dark} />
+      </div>
+    </section>
+  );
+}
+
+function canRevealMore(fetched: number, shown: number) {
+  return fetched > shown;
+}
+
+function Question({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="mt-8 flex-1">
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h1>
+      {hint ? <p className="mt-2 text-sm text-slate-500">{hint}</p> : null}
+      <div className="mt-5 space-y-2">{children}</div>
+    </div>
+  );
+}
+
+function AccountBox({
+  email,
+  draft,
+  note,
+  busy,
+  onDraft,
+  onGoogle,
+  onEmail,
+}: {
+  email: string;
+  draft: string;
+  note: string;
+  busy: boolean;
+  onDraft: (value: string) => void;
+  onGoogle: () => void;
+  onEmail: (event: FormEvent) => void;
+}) {
+  if (email) {
+    return <p className="mt-6 text-sm text-slate-700">Signed in as {email}.</p>;
+  }
+  return (
+    <div className="mt-6 rounded-xl border border-[#c8c2dc] bg-white p-4">
+      <button
+        type="button"
+        onClick={onGoogle}
+        disabled={busy}
+        className="flex h-11 w-full items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+      >
+        Continue with Google
+      </button>
+      <form onSubmit={onEmail} className="mt-3 space-y-2">
+        <label className="block text-sm font-medium text-slate-800" htmlFor="compass-email">
+          Email
+        </label>
+        <input
+          id="compass-email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={draft}
+          onChange={(event) => onDraft(event.target.value)}
+          className="h-11 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-900"
+        />
+        <button
+          type="submit"
+          disabled={busy || !draft.trim()}
+          className="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60"
+        >
+          Email me a link
+        </button>
+      </form>
+      {note ? <p className="mt-2 text-sm text-slate-600">{note}</p> : null}
+    </div>
+  );
+}

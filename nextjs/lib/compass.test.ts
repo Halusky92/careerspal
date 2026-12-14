@@ -1,0 +1,236 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import type { Job } from "../types";
+import {
+  COMPASS_FLOW,
+  COMPASS_SALARY_BANDS,
+  compassBoardFilters,
+  compassJobsHref,
+  compassMatchCountLine,
+  compassMatchJobs,
+  compassMoreLabel,
+  compassPayCount,
+  compassPayLine,
+  compassPlaces,
+  compassPlacesFromJobs,
+  fallbackCompassPlaces,
+  jobMatchesCompassRole,
+  parseCompassAnswers,
+  serializeCompassAnswers,
+} from "./compass";
+
+const now = Date.parse("2026-12-14T16:00:00.000Z");
+
+function job(partial: Partial<Job> & Pick<Job, "id" | "title">): Job {
+  return {
+    company: "Acme",
+    logo: "",
+    location: "Remote • United States",
+    type: "Full-time",
+    salary: "$100k–$140k",
+    postedAt: "",
+    category: "Operations",
+    description: "",
+    tags: [],
+    remotePolicy: "Remote",
+    applyUrl: "https://example.com/jobs/1",
+    origin: "greenhouse",
+    publishedAt: "2026-11-01T00:00:00.000Z",
+    timestamp: Date.parse("2026-11-01T00:00:00.000Z"),
+    ...partial,
+  };
+}
+
+test("each compass step has its own URL", () => {
+  const paths = COMPASS_FLOW.map((step) => step.path);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.equal(COMPASS_FLOW[0].path, "/compass");
+  assert.equal(COMPASS_FLOW.find((step) => step.id === "start")?.title, "Let's find your role");
+  assert.equal(COMPASS_FLOW.find((step) => step.id === "location")?.skip, true);
+  assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, true);
+  assert.deepEqual(
+    COMPASS_FLOW.map((step) => step.id),
+    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "matches", "account", "premium"],
+  );
+});
+
+test("salary bands are the board floors from $60k", () => {
+  assert.deepEqual(COMPASS_SALARY_BANDS, [60000, 80000, 100000, 120000]);
+  const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(find, /\$60k\+/);
+  assert.match(find, /value: 60000/);
+  assert.match(find, /value: 80000/);
+  assert.match(find, /value: 100000/);
+  assert.match(find, /value: 120000/);
+});
+
+test("answers round-trip and drop unknown values", () => {
+  const saved = serializeCompassAnswers({
+    work: ["remote", "office", "remote"],
+    seniority: "5-10",
+    salaryMin: 80000,
+    locations: ["United States", "Austin"],
+    roles: ["deal-desk", "revops"],
+    looking: "weeks",
+    applied: "none",
+  });
+  assert.deepEqual(parseCompassAnswers(saved), {
+    work: ["remote", "office"],
+    seniority: "5-10",
+    salaryMin: 80000,
+    locations: ["United States", "Austin"],
+    roles: ["deal-desk", "revops"],
+    looking: "weeks",
+    applied: "none",
+  });
+  assert.deepEqual(parseCompassAnswers('{"salaryMin":70000,"seniority":"forever","roles":["unsure","revops"]}'), {
+    work: [],
+    seniority: null,
+    salaryMin: null,
+    locations: [],
+    roles: ["unsure"],
+    looking: null,
+    applied: null,
+  });
+  assert.equal(compassPayLine(12, 80000).includes("%"), false);
+});
+
+test("the pay line is a count, never a percentage", () => {
+  assert.equal(compassPayLine(12, 80000), "12 public roles list pay at or above $80k.");
+  assert.equal(compassPayLine(1, 60000), "1 public role lists pay at or above $60k.");
+  assert.equal(compassPayLine(0, 120000), "No public roles list pay at or above $120k.");
+  assert.equal(compassPayLine(40, null), "40 public roles are on the board.");
+  assert.equal(compassMatchCountLine(4), "4 public roles match.");
+  assert.equal(compassMoreLabel(9, 3), "+ 6 more");
+  assert.equal(compassMoreLabel(3, 3), null);
+});
+
+test("role titles stay on the option that names them", () => {
+  assert.equal(jobMatchesCompassRole({ title: "Revenue Operations Manager" }, "revops"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Revenue Operations Manager" }, "sales-ops"), false);
+  assert.equal(jobMatchesCompassRole({ title: "Deal Desk Analyst" }, "deal-desk"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Deal Desk Analyst" }, "revops"), false);
+  assert.equal(jobMatchesCompassRole({ title: "Director of Operations" }, "operations"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Director of Operations" }, "bizops"), false);
+  assert.equal(jobMatchesCompassRole({ title: "Business Operations Manager" }, "bizops"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Business Operations Manager" }, "operations"), false);
+  assert.equal(jobMatchesCompassRole({ title: "Strategy & Operations Lead" }, "strategy-and-operations"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Strategy & Operations Lead" }, "operations"), false);
+  assert.equal(jobMatchesCompassRole({ title: "Product Operations Manager" }, "product-ops"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Sales Operations Manager" }, "sales-ops"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Marketing Ops Lead" }, "marketing-ops"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Business Systems Analyst" }, "business-systems"), true);
+  assert.equal(jobMatchesCompassRole({ title: "Chief of Staff" }, "chief-of-staff"), true);
+});
+
+test("matches use salary, work mode, place, seniority, and role, and skip the 72-hour window", () => {
+  const jobs = [
+    job({ id: "rev", title: "Senior Revenue Operations Manager", salary: "$120k–$150k" }),
+    job({ id: "deal", title: "Deal Desk Analyst", salary: "$90k–$110k", location: "Remote • Canada", remotePolicy: "Remote" }),
+    job({ id: "low", title: "Junior Operations Analyst", salary: "$50k–$70k" }),
+    job({ id: "office", title: "Operations Manager", location: "Austin, United States", remotePolicy: "", salary: "$110k–$130k" }),
+    job({
+      id: "early",
+      title: "RevOps Manager",
+      salary: "$130k–$160k",
+      publishedAt: "2026-12-14T14:00:00.000Z",
+      timestamp: Date.parse("2026-12-14T14:00:00.000Z"),
+    }),
+    job({
+      id: "employer",
+      title: "Director of Operations",
+      origin: "employer",
+      publishedAt: "2026-12-14T14:00:00.000Z",
+      location: "Hybrid • United States",
+      remotePolicy: "Hybrid",
+      salary: "$140k–$180k",
+    }),
+  ];
+
+  const seniorRemote = compassMatchJobs(
+    jobs,
+    { work: ["remote"], seniority: "15-20", salaryMin: 80000, locations: ["United States"], roles: ["revops"], looking: null, applied: null },
+    now,
+  );
+  assert.deepEqual(seniorRemote.map((item) => item.id), ["rev"]);
+
+  const pay = compassPayCount(jobs, 80000, now);
+  assert.equal(pay, 4);
+  assert.equal(compassPayCount(jobs, null, now), 5);
+
+  const office = compassMatchJobs(jobs, { ...parseCompassAnswers(null), work: ["office"] }, now);
+  assert.deepEqual(office.map((item) => item.id), ["office"]);
+
+  const starting = compassMatchJobs(jobs, { ...parseCompassAnswers(null), roles: ["unsure"] }, now);
+  assert.equal(starting[0]?.id, "low");
+  assert.equal(starting.some((item) => item.id === "early"), false);
+});
+
+test("saved answers become the jobs-board filters", () => {
+  const href = compassJobsHref({
+    work: ["remote"],
+    seniority: "5-10",
+    salaryMin: 100000,
+    locations: ["United States"],
+    roles: ["deal-desk"],
+    looking: null,
+    applied: null,
+  });
+  const params = new URLSearchParams(href.split("?")[1]);
+  assert.equal(params.get("workMode"), "Remote");
+  assert.equal(params.get("seniority"), "senior");
+  assert.equal(params.get("salaryMin"), "100000");
+  assert.equal(params.get("location"), "United States");
+  assert.equal(params.get("category"), "revops");
+  assert.equal(params.get("query"), "deal desk");
+  assert.equal(params.get("limit"), null);
+  assert.equal(compassBoardFilters(parseCompassAnswers(null)).workMode, "All");
+});
+
+test("location choices are the named places and cities already on the board", () => {
+  const places = compassPlaces([
+    { label: "North America", kind: "region" },
+    { label: "United States", kind: "country" },
+    { label: "Canada", kind: "country" },
+    { label: "Germany", kind: "country" },
+    { label: "Austin", kind: "city" },
+    { label: "London", kind: "city" },
+  ]);
+  assert.deepEqual(places.map((item) => item.label), ["North America", "United States", "Canada", "Austin", "London"]);
+  const fromJobs = compassPlacesFromJobs(
+    [
+      job({ id: "us", title: "Operations Manager", location: "Remote • United States" }),
+      job({ id: "city", title: "Operations Manager", location: "Austin, United States", remotePolicy: "" }),
+    ],
+    now,
+  );
+  assert.equal(fromJobs.some((item) => item.label === "United States"), true);
+  assert.equal(fromJobs.some((item) => item.label === "Austin"), true);
+  assert.equal(fromJobs.some((item) => item.label === "Germany"), false);
+  assert.deepEqual(fallbackCompassPlaces().map((item) => item.label), ["North America", "United States", "Canada", "United Kingdom"]);
+});
+
+test("compass copy does not invent a hidden-job market", () => {
+  const files = [
+    "../lib/compass.ts",
+    "../components/compass/CompassScreen.tsx",
+    "../components/compass/CompassHomeStart.tsx",
+    "../app/compass/page.tsx",
+    "../app/compass/[step]/page.tsx",
+  ];
+  const banned = [/30%/, /100,000/, /Forbes/i, /Harvard/i, /72%\s*off/i, /14-day/i, /countdown/i, /coupon/i, /testimonial/i];
+  for (const file of files) {
+    const source = fs.readFileSync(new URL(file, import.meta.url), "utf8");
+    for (const pattern of banned) assert.equal(pattern.test(source), false, `${file} ${pattern}`);
+  }
+  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  assert.match(hero, /href="\/compass"/);
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.match(home, /CompassHomeStart/);
+  assert.equal(home.includes("You see"), false);
+  const start = fs.readFileSync(new URL("../components/compass/CompassHomeStart.tsx", import.meta.url), "utf8");
+  assert.match(start, /We read company boards/);
+  assert.match(start, /New roles are checked/);
+  assert.match(start, /You apply first/);
+});
