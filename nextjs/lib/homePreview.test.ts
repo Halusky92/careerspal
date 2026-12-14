@@ -66,6 +66,16 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(home, /showMatches\(\)/);
   assert.match(home, /openCategory\(hub\.slug\)/);
   assert.match(home, /window\.location\.assign\("\/onboard"\)/);
+  const openCategory = home.slice(home.indexOf("const openCategory"), home.indexOf("const signedIn"));
+  assert.match(openCategory, /category: slug/);
+  assert.equal(openCategory.includes("location.assign"), false);
+  const searchForm = home.slice(home.indexOf("<form"), home.indexOf("</form>"));
+  assert.match(searchForm, /preventDefault\(\)/);
+  assert.equal(searchForm.includes("showMatches"), false);
+  assert.match(home, /bg-\[#1b1730\]/);
+  assert.match(home, /data\.jobs\.slice\(0, HOME_STACK_COUNT\)/);
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /#home-board \.cp-job-card \{\s*background-color: #1b1730;/);
   assert.equal(home.includes("exploreHref"), false);
   assert.equal(home.includes("Testimonials"), false);
   assert.match(page, /const preview = cards/);

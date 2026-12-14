@@ -21,7 +21,6 @@ import { CATEGORY_HUBS } from "../lib/categories";
 import {
   COMPASS_STORAGE_KEY,
   compassPatchFromHomeFilters,
-  compassRoleForCategory,
   parseCompassAnswers,
   serializeCompassAnswers,
   type CompassAnswers,
@@ -227,6 +226,7 @@ export default function HomeClient({
   );
   useEffect(() => {
     if (authLoading) return;
+    if (filtersActive) setFilterLoading(true);
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       const boardFilters = {
@@ -251,8 +251,7 @@ export default function HomeClient({
         if (!response.ok) return;
         const data = (await response.json()) as { jobs?: Job[]; facets?: BoardFacets };
         if (data.facets) setFilterFacets(data.facets);
-        if (tier === "guest") setFilteredJobs(null);
-        else if (filtersActive) setFilteredJobs(Array.isArray(data.jobs) ? data.jobs : []);
+        if (filtersActive) setFilteredJobs(Array.isArray(data.jobs) ? data.jobs.slice(0, HOME_STACK_COUNT) : []);
         else setFilteredJobs(null);
       } catch {
         // A newer filter owns the list.
@@ -296,9 +295,7 @@ export default function HomeClient({
     window.location.assign("/onboard");
   };
   const openCategory = (slug: string) => {
-    const role = compassRoleForCategory(slug);
-    rememberCompass({ roles: role ? [role] : [] });
-    window.location.assign("/onboard");
+    setFilters((current) => ({ ...current, category: slug }));
   };
 
   const signedIn = tier !== "guest";
@@ -342,7 +339,6 @@ export default function HomeClient({
           className="flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            showMatches();
           }}
         >
           <label className="sr-only" htmlFor="home-search">Search roles</label>
@@ -358,16 +354,20 @@ export default function HomeClient({
           </button>
         </form>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {CATEGORY_HUBS.map((hub) => (
+          {CATEGORY_HUBS.map((hub) => {
+            const selected = filters.category === hub.slug;
+            return (
             <button
               key={hub.slug}
               type="button"
+              aria-pressed={selected}
               onClick={() => openCategory(hub.slug)}
-              className="h-9 shrink-0 rounded-full border border-white/15 bg-[#3c3264] px-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#4a3f78]"
+              className={`h-9 shrink-0 rounded-full border px-3 text-sm font-medium text-white transition-colors duration-200 ${selected ? "border-white/70 bg-[#1b1730]" : "border-white/25 bg-[#1b1730] hover:border-white/50"}`}
             >
               {hub.label}
             </button>
-          ))}
+            );
+          })}
         </div>
         {resultsLoading ? <span className="sr-only">Loading roles</span> : null}
         {signedIn && resultsLoading && !hasJobs ? (
@@ -375,13 +375,13 @@ export default function HomeClient({
             <div className="flex justify-center py-3">
               <Compass className="h-8 w-8 text-teal-700" spinning />
             </div>
-            <div className="h-16 rounded-2xl bg-[#3c3264]" />
-            <div className="h-16 rounded-2xl bg-[#3c3264]" />
-            <div className="h-16 rounded-2xl bg-[#3c3264]" />
+            <div className="h-16 rounded-2xl bg-[#1b1730]" />
+            <div className="h-16 rounded-2xl bg-[#1b1730]" />
+            <div className="h-16 rounded-2xl bg-[#1b1730]" />
           </div>
         ) : null}
-        {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty) ? (
-          <div className="mt-5 rounded-2xl border border-white/15 bg-[#3c3264] px-4 py-6 text-center">
+        {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty || filtersActive) ? (
+          <div className="mt-5 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-6 text-center">
             <p className="text-sm font-medium text-white">
               {filtersActive ? "No roles match these filters." : "No live roles right now."}
             </p>
