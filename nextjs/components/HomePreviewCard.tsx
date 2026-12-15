@@ -32,15 +32,15 @@ export default function HomePreviewCard({
   const facts = jobCardFacts(job);
 
   return (
-    <div className="cp-job-card group relative rounded-2xl border border-[#29243B] bg-[#F5EDCF] px-4 py-4 text-[#29243B] sm:px-5 sm:py-5">
+    <div className="cp-job-card group relative rounded-xl border border-[#DFDBD0] bg-[#F7F5ED] px-3 py-3 text-[#29243B] sm:px-4 sm:py-4">
       {onOpen ? (
-        <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
+        <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-xl" aria-label={title} />
       ) : (
-        <HoverLink href={href} className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
+        <HoverLink href={href} className="absolute inset-0 z-0 rounded-xl" aria-label={title} />
       )}
-      <div className="pointer-events-none relative z-10 flex items-start gap-3.5">
-        <div className={`relative shrink-0 ${compass ? "h-14 w-14" : "h-12 w-12"}`}>
-          <div className={`${compass ? "h-14 w-14" : "h-12 w-12"} overflow-hidden rounded-xl border border-slate-200 bg-white`}>
+      <div className="pointer-events-none relative z-10 flex items-start gap-2.5">
+        <div className={`relative shrink-0 ${compass ? "h-10 w-10" : "h-9 w-9"}`}>
+          <div className={`${compass ? "h-10 w-10" : "h-9 w-9"} overflow-hidden rounded-xl border border-slate-200 bg-white`}>
             <CompanyLogo
               name={job.company}
               logoUrl={job.logo}
@@ -53,34 +53,34 @@ export default function HomePreviewCard({
         </div>
         <div className="min-w-0 flex-1 text-left">
           <div className="flex items-start justify-between gap-3">
-            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#706653]">
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#686473]">
               <span>{job.company}</span>
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <div className="pointer-events-auto flex shrink-0 items-center gap-1">
-              {facts.posted ? <span className="cp-posted whitespace-nowrap text-xs text-[#706653]">{facts.posted}</span> : null}
+              {facts.posted ? <span className="cp-posted whitespace-nowrap text-xs text-[#686473]">{facts.posted}</span> : null}
               {onToggleSave ? (
                 <SaveRoleButton
                   isSaved={isSaved}
                   onToggle={onToggleSave}
-                  className={compass ? "h-9 w-9" : "h-8 w-8"}
-                  iconClassName="h-4 w-4"
+                  className={compass ? "h-8 w-8" : "h-7 w-7"}
+                  iconClassName="h-3.5 w-3.5"
                 />
               ) : null}
             </div>
           </div>
-          <h3 className={`mt-1 font-semibold leading-6 text-[#29243B] ${compass ? "text-lg" : "text-base"}`}>{title}</h3>
+          <h3 className={`mt-0.5 font-semibold leading-5 text-[#29243B] ${compass ? "text-base" : "text-sm"}`}>{title}</h3>
           <JobCardFacts job={job} compact={!compass} />
-          <div className="pointer-events-auto relative z-10 mt-3 flex items-end justify-between gap-3">
+          <div className="pointer-events-auto relative z-10 mt-2 flex items-end justify-between gap-2">
             {facts.pay ? (
-              <span className={`min-w-0 font-semibold text-[#0F766E] ${compass ? "text-xl leading-7" : "text-lg leading-6"}`}>{facts.pay}</span>
+              <span className={`min-w-0 font-semibold text-[#0F766E] ${compass ? "text-lg leading-6" : "text-base leading-5"}`}>{facts.pay}</span>
             ) : (
               <span />
             )}
             <ApplyRoleButton
               jobId={job.id}
               note={false}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0D9488] font-semibold text-white hover:bg-[#0F766E] ${compass ? "h-10 px-4 text-sm" : "h-9 px-3.5 text-sm"}`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
             >
               Apply
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

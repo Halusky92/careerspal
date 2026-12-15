@@ -202,7 +202,7 @@ export default function JobDetailPanel({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
+        className="relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:left-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 lg:px-5">
           <button

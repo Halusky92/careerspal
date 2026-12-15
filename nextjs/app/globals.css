@@ -128,8 +128,8 @@ button.bg-teal-600:hover,
 
 #home-board .cp-job-card,
 .cp-dark-board .cp-job-card {
-  background-color: #F5EDCF;
-  border-color: #29243B;
+  background-color: #F7F5ED;
+  border-color: #DFDBD0;
   color: #29243B;
 }
 
@@ -153,7 +153,7 @@ button.bg-teal-600:hover,
 #home-board .cp-job-card .text-slate-400,
 .cp-dark-board .cp-job-card .text-slate-500,
 .cp-dark-board .cp-job-card .text-slate-400 {
-  color: #706653;
+  color: #686473;
 }
 
 #home-board .cp-job-card .font-semibold.text-teal-700,
@@ -165,18 +165,18 @@ button.bg-teal-600:hover,
 
 #home-board .cp-posted,
 .cp-dark-board .cp-posted {
-  color: #706653;
+  color: #686473;
 }
 
 #home-board .cp-job-card:hover,
 .cp-dark-board .cp-job-card:hover {
-  background-color: #FFF5DA;
-  border-color: #29243B;
+  background-color: #FFFFFF;
+  border-color: #DFDBD0;
 }
 
 .cp-filter-panel {
-  background-color: #F8F4E7;
-  border-color: #D8CEB2;
+  background-color: #EFEEE7;
+  border-color: #DFDBD0;
   color: #29243B;
 }
 
@@ -192,7 +192,7 @@ button.bg-teal-600:hover,
 
 .cp-filter-panel input::placeholder,
 .cp-filter-panel textarea::placeholder {
-  color: #706653;
+  color: #686473;
 }
 
 .cp-filter-panel input:focus,
@@ -207,14 +207,14 @@ button.bg-teal-600:hover,
 }
 
 .cp-filter-panel svg {
-  color: #706653;
+  color: #686473;
 }
 
 .cp-filter-panel .text-slate-400,
 .cp-filter-panel .text-slate-500,
 .cp-filter-panel .text-slate-600,
 .cp-filter-panel .text-slate-700 {
-  color: #706653;
+  color: #686473;
 }
 
 .cp-filter-panel .text-slate-800,
@@ -555,7 +555,7 @@ body:has([data-compass-fit]) nav {
 }
 
 .cp-job-card {
-  border-radius: 16px;
+  border-radius: 12px;
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
