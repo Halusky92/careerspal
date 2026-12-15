@@ -24,7 +24,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex h-full flex-col rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] p-5 text-[#231F33]">
+        <div className="cp-plan-free flex h-full flex-col rounded-2xl border p-5 text-[#231F33]">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[#0F766E]">Start pack</p>
           <h2 className="mt-1 text-lg font-semibold text-[#231F33]">First listing</h2>
           <p className="mt-3 text-5xl font-bold tracking-tight text-[#231F33]">
@@ -44,7 +44,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           </button>
         </div>
 
-        <div className="flex h-full flex-col rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] p-5 text-[#231F33]">
+        <div className="cp-plan-standard flex h-full flex-col rounded-2xl border p-5 text-[#231F33]">
           <h2 className="text-lg font-semibold text-[#231F33]">Standard</h2>
           <p className="mt-3 text-5xl font-bold tracking-tight text-[#231F33]">
             ${PLAN_PRICES.standard} <span className="text-base font-medium text-[#5F5A6B]">/ 30 days</span>
@@ -63,7 +63,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           </button>
         </div>
 
-        <div className="flex h-full flex-col rounded-2xl border border-[#BDA66B] bg-[#191629] p-5 text-[#E5D69E] sm:col-span-2 lg:col-span-1">
+        <div className="cp-plan-pro flex h-full flex-col rounded-2xl border p-5 text-[#E5D69E] sm:col-span-2 lg:col-span-1">
           <h2 className="text-lg font-semibold text-[#E5D69E]">Featured Pro</h2>
           <p className="mt-3 text-5xl font-bold tracking-tight text-[#E5D69E]">
             ${PLAN_PRICES.pro} <span className="text-base font-medium text-[#E5D69E]/80">/ 30 days</span>

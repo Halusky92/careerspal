@@ -100,6 +100,33 @@ textarea::placeholder {
     0 0 36px rgba(15, 118, 110, 0.35);
 }
 
+.cp-plan-free {
+  background-color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.34),
+    0 0 14px rgba(255, 255, 255, 0.28);
+}
+
+.cp-plan-standard {
+  background-color: color-mix(in srgb, #0D9488 14%, white);
+  border-color: #0D9488;
+  box-shadow:
+    0 0 0 1px #0F766E,
+    0 0 18px rgba(13, 148, 136, 0.55),
+    0 0 36px rgba(15, 118, 110, 0.35);
+}
+
+.cp-plan-pro {
+  background-color: #191629;
+  border-color: #BDA66B;
+  color: #E5D69E;
+  box-shadow:
+    0 0 0 1px #BDA66B,
+    0 0 18px rgba(189, 166, 107, 0.55),
+    0 0 36px rgba(229, 214, 158, 0.4);
+}
+
 .cp-teal-line {
   background: #0D9488;
   box-shadow:
