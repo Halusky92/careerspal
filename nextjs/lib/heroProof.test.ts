@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { heroCompanyLine, heroFaces } from "./heroProof";
+import { heroCompanyLine, heroFaces, heroFacesThatLoad, looksLikeImage } from "./heroProof";
 import type { HiringEmployer } from "./companyBoard";
 
 test("the hero count stays at the real number until 300 companies", () => {
@@ -28,13 +28,41 @@ test("the hero logos are a fixed set and do not follow a later employer list", (
   assert.deepEqual(first.map((face) => face.slug), ["acme", "coco"]);
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /heroFaces\(employers\)/);
+  assert.match(page, /heroFacesThatLoad\(employers\)/);
   assert.match(hero, /lockedHeroFaces === null && faces\.length > 0\) lockedHeroFaces = faces/);
-  assert.match(hero, /const shown = lockedHeroFaces \?\? faces/);
+  assert.match(hero, /source\.filter\(\(face\) => !broken\.includes\(face\.slug\)\)/);
+  assert.match(hero, /onError=\{\(\) => drop\(face\.slug\)\}/);
   assert.equal(hero.includes("employers.filter"), false);
   assert.equal(hero.includes("setGone"), false);
   assert.equal(hero.includes("onLoad"), false);
   assert.equal(hero.includes("fetch("), false);
+});
+
+test("a hero logo stays out when its file is missing", async () => {
+  const employer = (slug: string, logo: string): HiringEmployer => ({
+    name: slug,
+    slug,
+    logo,
+    website: "",
+    roles: 1,
+  });
+  const loads = async (url: string) => url.includes("coco") || url.includes("delta");
+  const faces = await heroFacesThatLoad(
+    [
+      employer("acme", "https://acme.example/missing.png"),
+      employer("beta", "https://beta.example/favicon.ico"),
+      employer("coco", "https://cdn.example/coco.png"),
+      employer("delta", "https://cdn.example/delta.png"),
+    ],
+    loads,
+  );
+  assert.deepEqual(
+    faces.map((face) => face.slug),
+    ["coco", "delta"],
+  );
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.equal(looksLikeImage(png, "application/octet-stream"), true);
+  assert.equal(looksLikeImage(Uint8Array.from([0x3c, 0x68, 0x74, 0x6d, 0x6c, 0x3e, 0x00, 0x00]), "text/html"), false);
 });
 
 test("the hero puts logos under the button, then the chips", () => {

@@ -193,9 +193,9 @@ export function HowYouFind() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">How you find a role first</h2>
         <ol className="relative mt-12 grid grid-cols-3 gap-3 sm:gap-8">
-          <div className="pointer-events-none absolute top-11 right-[16.67%] left-[16.67%] z-0 h-px bg-white/45" aria-hidden="true" />
+          <div className="cp-teal-line pointer-events-none absolute top-11 right-[16.67%] left-[16.67%] z-0 h-px" aria-hidden="true" />
           {FIND_STEPS.map((step) => (
-            <li key={step.title} className="relative z-10 flex flex-col items-center rounded-2xl border border-white/20 bg-[#302943] px-3 pb-5 pt-4 text-center">
+            <li key={step.title} className="cp-teal-halo relative z-10 flex flex-col items-center rounded-2xl border bg-[#302943] px-3 pb-5 pt-4 text-center">
               <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-[#302943] text-[#d5cef0]">
                 {step.mark}
               </div>
@@ -203,7 +203,7 @@ export function HowYouFind() {
             </li>
           ))}
         </ol>
-        <div className="mx-auto mt-12 flex max-w-3xl items-center gap-4 rounded-2xl border border-white/25 bg-[#302943] px-5 py-4">
+        <div className="cp-teal-halo mx-auto mt-12 flex max-w-3xl items-center gap-4 rounded-2xl border bg-[#302943] px-5 py-4">
           <Compass className="h-9 w-9 shrink-0 text-[#6ee7b7]" />
           <p className="text-sm leading-6 text-white sm:text-base">
             A short list of Operations roles. The pay shown is the pay the employer included.

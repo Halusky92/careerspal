@@ -285,6 +285,12 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(directory, /indexableProfessionPages/);
   assert.equal(directory.includes("/jobs?"), false);
   assert.match(sales, /How you find a role first/);
+  assert.match(sales, /cp-teal-halo/);
+  assert.match(sales, /cp-teal-line/);
+  const halo = css.indexOf(".cp-teal-halo");
+  assert.ok(halo > 0);
+  assert.match(css.slice(halo, halo + 320), /#0D9488/);
+  assert.match(css.slice(halo, halo + 320), /#0F766E/);
   assert.match(sales, /How does this differ from a general board\?/);
   assert.match(sales, /Where do roles come from\?/);
   assert.match(sales, /Are the roles remote\?/);
