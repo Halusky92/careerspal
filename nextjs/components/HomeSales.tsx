@@ -235,7 +235,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
 
 export function FactsTable() {
   return (
-    <section className="bg-[#282241] py-16" aria-label="What CareersPal requires">
+    <section className="bg-[#282241] pb-2 pt-16" aria-label="What CareersPal requires">
       <div className="mx-auto max-w-3xl px-4">
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">What CareersPal requires</h2>
         <div className="mt-8 overflow-hidden rounded-2xl border border-white/15 bg-[#302943]">
@@ -295,13 +295,13 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <section className="bg-[#302943] px-4 py-16 text-center" aria-label="Find my next role">
-      <p className="text-lg font-semibold tracking-tight text-white">Click through and fill the compass.</p>
+    <section className="bg-[#282241] px-4 pb-16 pt-8 text-center" aria-label="Find my next role">
+      <p className="mx-auto max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl">Click through and fill the compass.</p>
       <Link
         href="/onboard"
-        className="mt-5 inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+        className="cp-teal-halo mt-6 inline-flex h-14 items-center gap-2.5 rounded-2xl bg-teal-600 px-8 text-base font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
-        <Compass className="h-5 w-5" />
+        <Compass className="h-6 w-6" />
         Find my next role
       </Link>
     </section>
@@ -347,7 +347,7 @@ export function StartCompass() {
 }
 
 const chipClass =
-  "flex h-full min-h-10 w-full items-center rounded-lg border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-2 text-sm font-medium leading-5 text-[#231F33] hover:bg-[#F1EEF7]";
+  "cp-chip-glow flex h-full min-h-10 w-full items-center rounded-lg border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-2 text-sm font-medium leading-5 text-[#231F33] hover:bg-[#F1EEF7]";
 
 export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
   if (categories.length === 0 && professions.length === 0) return null;

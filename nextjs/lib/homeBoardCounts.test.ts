@@ -222,6 +222,16 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /What CareersPal requires/);
   assert.match(sales, /Strict Operations filter/);
   assert.match(sales, /Click through and fill the compass/);
+  const again = sales.slice(sales.indexOf("export function FindRoleAgain"), sales.indexOf("export function HomeFaq"));
+  assert.match(again, /text-2xl font-semibold tracking-tight text-white sm:text-3xl/);
+  assert.match(again, /cp-teal-halo mt-6 inline-flex h-14/);
+  const who = home.slice(home.indexOf('aria-label="Who CareersPal is for"'), home.indexOf("<HomeFaq />"));
+  assert.match(who, /cp-teal-halo/);
+  assert.match(who, /text-center/);
+  assert.match(who, /items-center justify-center/);
+  const chip = fs.readFileSync(new URL("../components/HomeCategoryChip.tsx", import.meta.url), "utf8");
+  assert.match(chip, /cp-chip-glow/);
+  assert.match(sales, /cp-chip-glow/);
   assert.match(sales, /Specialists in their field, hiring for the work you do/);
   assert.match(sales, /grid-cols-5/);
   assert.match(sales, /rotateY\(180deg\)/);
@@ -299,6 +309,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
   assert.match(footer, /bg-\[#191629\]/);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.cp-chip-glow:hover/);
   const lightText = css.indexOf("#home-board .cp-job-card .text-slate-900");
   const badgeText = css.indexOf("#home-board .cp-job-card .bg-\\[\\#E5D69E\\]");
   assert.ok(lightText > 0 && badgeText > lightText);

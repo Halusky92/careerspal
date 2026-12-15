@@ -21,7 +21,7 @@ export function HomeBoardFilterProvider({
 }
 
 const chipClass =
-  "flex h-full min-h-10 w-full items-center rounded-lg border px-3 py-2 text-left text-sm font-medium leading-5 text-[#231F33]";
+  "cp-chip-glow flex h-full min-h-10 w-full items-center rounded-lg border px-3 py-2 text-left text-sm font-medium leading-5 text-[#231F33]";
 
 /** Filters the roles already on the homepage. It does not open another page. */
 export function HomeCategoryChip({ slug, label }: { slug: string; label: string }) {
