@@ -84,7 +84,13 @@ test("employer pages do not promise a 24 hour Premium window or an Elite plan", 
   assert.match(pricing, /PLAN_PRICES\.startPack/);
   assert.match(pricing, /PLAN_PRICES\.standard/);
   assert.match(pricing, /PLAN_PRICES\.pro/);
-  assert.match(pricing, /Free <span className="text-base font-medium text-\[#5F5A6B\]">\/ 1 Standard<\/span>/);
+  assert.match(pricing, /amount="Free"/);
+  assert.match(pricing, /cadence="\/ 1 Standard"/);
+  assert.match(pricing, /cadence="\/ 30 days"/);
+  assert.match(pricing, /What a listing includes/);
+  assert.match(pricing, /Continue with Featured Pro/);
+  assert.equal(pricing.includes("MasterClass"), false);
+  assert.equal(pricing.includes("money-back"), false);
   const css = read("../app/globals.css");
   const free = css.slice(css.indexOf(".cp-plan-free"), css.indexOf(".cp-plan-standard"));
   const standard = css.slice(css.indexOf(".cp-plan-standard"), css.indexOf(".cp-plan-pro"));

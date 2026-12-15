@@ -326,7 +326,15 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const upgrade = fs.readFileSync(new URL("../app/upgrade/page.tsx", import.meta.url), "utf8");
   assert.equal(upgrade.includes("Tue & Fri"), false);
-  assert.match(upgrade, /"Email alerts", "Tuesday", "After each search"/);
+  assert.match(upgrade, /Every live role is on the board/);
+  assert.match(upgrade, /one email on Tuesday/);
+  assert.match(upgrade, /instant matches from saved filters/);
+  assert.match(upgrade, /layout="offer"/);
+  assert.match(upgrade, /BOARD_PREMIUM_YEARLY_PRICE/);
+  assert.equal(upgrade.includes("After each search"), false);
+  assert.equal(upgrade.includes("Before everyone else"), false);
+  assert.equal(upgrade.includes("72"), false);
+  assert.equal(upgrade.includes("MasterClass"), false);
   assert.match(upgrade, /export const revalidate = 300/);
   assert.equal(upgrade.includes("use client"), false);
   assert.equal(upgrade.includes("Deepgram"), false);

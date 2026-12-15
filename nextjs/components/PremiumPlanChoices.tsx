@@ -27,7 +27,7 @@ export default function PremiumPlanChoices({
   signInFrom = "/upgrade",
 }: {
   from: string;
-  layout?: "cards" | "priced" | "inline";
+  layout?: "cards" | "priced" | "inline" | "offer";
   tone?: "default" | "inverse";
   columns?: 1 | 2;
   className?: string;
@@ -39,6 +39,7 @@ export default function PremiumPlanChoices({
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
+  const [picked, setPicked] = useState<PremiumInterval>("year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
   const pending = useRef<PremiumInterval | null>(null);
@@ -122,6 +123,50 @@ export default function PremiumPlanChoices({
   const disabled = busy !== null || open === false;
   const grid = columns === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
   const inline = layout === "inline";
+  const pickedPlan = PLANS.find((plan) => plan.interval === picked) || PLANS[1];
+
+  if (layout === "offer") {
+    return (
+      <div className={className}>
+        <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+          {PLANS.map((plan) => {
+            const yearly = plan.interval === "year";
+            const selected = picked === plan.interval;
+            return (
+              <button
+                key={plan.interval}
+                type="button"
+                data-premium-plan={plan.interval}
+                aria-pressed={selected}
+                onClick={() => setPicked(plan.interval)}
+                className={`${yearly ? "cp-plan-year" : "cp-plan-free"} flex min-h-40 w-full flex-col rounded-2xl border p-5 text-left text-[#231F33] ${selected ? "outline outline-2 outline-offset-4 outline-white" : ""}`}
+              >
+                <h2 className="text-lg font-semibold">{plan.label}</h2>
+                <p className="mt-4 text-5xl font-bold tracking-tight text-[#0F766E]">
+                  {formatPremiumUsd(plan.amount)}
+                  <span className="text-base font-medium text-[#5F5A6B]"> / {plan.cadence}</span>
+                </p>
+                <p className="mt-3 text-sm text-[#5F5A6B]">{plan.billed}</p>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            disabled={disabled}
+            aria-busy={busy === picked}
+            onClick={() => void startCheckout(picked)}
+            className="inline-flex h-12 w-full max-w-md items-center justify-center rounded-xl bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy === picked ? "Redirecting…" : `Continue · ${formatPremiumUsd(pickedPlan.amount)} / ${pickedPlan.cadence}`}
+          </button>
+        </div>
+        {open === false ? <p className="mt-3 text-center text-sm text-white/70">Premium checkout is not open.</p> : null}
+        {error ? <p className="mt-3 text-center text-sm text-rose-200">{error}</p> : null}
+      </div>
+    );
+  }
 
   const Root = inline ? "span" : "div";
   const Group = inline ? "span" : "div";
