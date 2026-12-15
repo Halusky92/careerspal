@@ -369,7 +369,7 @@ export function StartCompass() {
 }
 
 const chipClass =
-  "flex h-full min-h-10 w-full items-center rounded-lg border border-white/25 bg-[#302943] px-3 py-2 text-sm font-medium leading-5 text-white hover:bg-[#282241]";
+  "flex h-full min-h-10 w-full items-center rounded-lg border border-[#E0D4AC] bg-[#F5EDCF] px-3 py-2 text-sm font-medium leading-5 text-[#29243B] hover:bg-[#F8F1D8]";
 
 export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
   if (categories.length === 0 && professions.length === 0) return null;
@@ -377,7 +377,7 @@ export function HomeJobLinks({ categories, professions }: { categories: HomeLink
   if (categories.length > 0) columns.push({ title: "Categories", items: categories });
   if (professions.length > 0) columns.push({ title: "Professions", items: professions });
   return (
-    <section className="bg-[#282241] px-4 pb-16" aria-label="Jobs on the board">
+    <section className="bg-[#302943] px-4 pb-16" aria-label="Jobs on the board">
       <div className="mx-auto max-w-3xl">
         <p className="text-center text-base font-semibold text-white">
           Categories and professions with roles on the board.

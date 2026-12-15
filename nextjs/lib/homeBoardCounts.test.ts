@@ -263,7 +263,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(sales.includes("flex-wrap gap-2"), false);
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="FAQ"/);
   assert.match(sales, /bg-\[#302943\] px-4 pb-4 pt-16 text-center" aria-label="Start the compass"/);
-  assert.match(sales, /bg-\[#282241\] px-4 pb-16" aria-label="Jobs on the board"/);
+  assert.match(sales, /bg-\[#302943\] px-4 pb-16" aria-label="Jobs on the board"/);
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="Companies hiring on the board"/);
   assert.match(sales, /bg-\[#302943\] pb-16 pt-6" aria-label="Why look here"/);
   assert.match(sales, /mx-auto max-w-3xl px-4/);
