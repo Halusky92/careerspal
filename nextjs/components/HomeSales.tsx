@@ -237,6 +237,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
             <li key={employer.slug}>
               <Link
                 href={`/companies/${employer.slug}`}
+                unstable_dynamicOnHover
                 aria-label={`${employer.name}, ${roleLabel}`}
                 className="group block h-20 [perspective:800px] sm:h-24"
               >
@@ -388,7 +389,7 @@ export function HomeJobLinks({ categories, professions }: { categories: HomeLink
               <ul className="mt-3 grid grid-cols-2 gap-2">
                 {column.items.map((item) => (
                   <li key={item.href} className="min-w-0">
-                    <Link href={item.href} className={chipClass}>
+                    <Link href={item.href} unstable_dynamicOnHover className={chipClass}>
                       {item.label}
                     </Link>
                   </li>

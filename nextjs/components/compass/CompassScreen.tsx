@@ -78,10 +78,17 @@ function DotLine({
   );
 }
 
+let stopCompassAuto: (() => void) | null = null;
+
 function HomeBrand({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const text = tone === "dark" ? "text-white" : "text-[#2A2344]";
   return (
-    <Link href="/" className={`inline-flex items-center gap-2 text-sm font-semibold ${text}`}>
+    <Link
+      href="/"
+      prefetch
+      onClick={() => stopCompassAuto?.()}
+      className={`inline-flex items-center gap-2 text-sm font-semibold ${text}`}
+    >
       <BrandMark size={28} className="h-7 w-7" />
       CareersPal
     </Link>
@@ -352,7 +359,12 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = compassNeighbor("ready", 1);
     const timer = window.setTimeout(() => router.push(next?.path || "/onboard"), reduce ? 400 : 1700);
-    return () => window.clearTimeout(timer);
+    const stop = () => window.clearTimeout(timer);
+    stopCompassAuto = stop;
+    return () => {
+      stop();
+      if (stopCompassAuto === stop) stopCompassAuto = null;
+    };
   }, [router, step.id]);
 
   const boardQuery =
@@ -695,7 +707,12 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = compassNeighbor("open", 1);
     const timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), reduce ? 400 : 2400);
-    return () => window.clearTimeout(timer);
+    const stop = () => window.clearTimeout(timer);
+    stopCompassAuto = stop;
+    return () => {
+      stop();
+      if (stopCompassAuto === stop) stopCompassAuto = null;
+    };
   }, [router]);
   return (
     <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">

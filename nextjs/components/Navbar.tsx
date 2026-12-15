@@ -231,6 +231,7 @@ const Navbar: React.FC = () => {
           <div className="grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <Link
               href="/"
+              prefetch
               scroll
               onClick={(event) => {
                 if (pathname === "/") {
@@ -248,12 +249,14 @@ const Navbar: React.FC = () => {
             <div className="hidden items-center justify-center gap-1 md:flex">
               <Link
                 href="/alerts"
+                prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-amber-400/15 hover:text-amber-200 ${pathname === "/alerts" ? "bg-amber-400/15 font-medium text-amber-200" : ""}`}
               >
                 Get alert
               </Link>
               <Link
                 href="/salary-insights"
+                prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-emerald-400/15 hover:text-emerald-200 ${pathname.startsWith("/salary-insights") ? "bg-emerald-400/15 font-medium text-emerald-200" : ""}`}
               >
                 Salaries
@@ -261,18 +264,21 @@ const Navbar: React.FC = () => {
               <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
               <Link
                 href="/jobs"
+                prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-teal-400/20 hover:text-teal-100 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-teal-400/20 font-medium text-teal-100" : ""}`}
               >
                 Jobs
               </Link>
               <Link
                 href="/categories"
+                prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-violet-400/20 hover:text-violet-200 ${pathname.startsWith("/categories") ? "bg-violet-400/20 font-medium text-violet-200" : ""}`}
               >
                 Categories
               </Link>
               <Link
                 href="/companies"
+                prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-sky-400/15 hover:text-sky-200 ${pathname.startsWith("/companies") ? "bg-sky-400/15 font-medium text-sky-200" : ""}`}
               >
                 Companies
@@ -282,6 +288,7 @@ const Navbar: React.FC = () => {
             <div className="hidden items-center justify-end gap-1 md:flex">
               <Link
                 href="/pricing"
+                prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white transition-colors duration-200 hover:bg-white/10 ${pathname === "/pricing" || pathname.startsWith("/post-a-job") ? "bg-white/10 font-medium" : ""}`}
               >
                 Post a job
@@ -412,7 +419,7 @@ const Navbar: React.FC = () => {
           ].map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/pricing" && pathname.startsWith("/post-a-job"));
             return (
-            <Link key={item.href} href={item.href} onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${active ? "text-teal-700" : "text-slate-800"}`}>
+            <Link key={item.href} href={item.href} prefetch onClick={closeMobile} className={`flex items-center gap-3 border-b border-slate-100 py-3 ${active ? "text-teal-700" : "text-slate-800"}`}>
               <span className={active ? "text-teal-700" : "text-slate-400"}><NavIcon name={item.icon} /></span>
               {item.label}
             </Link>

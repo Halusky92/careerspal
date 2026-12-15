@@ -30,6 +30,16 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Dynamic pages only prefetch a loading shell, so a click paints that shell
+  // and then waits for the real page. Keep a finished navigation for 30s, and
+  // prefetch the full page on hover so the next click can swap immediately.
+  experimental: {
+    dynamicOnHover: true,
+    staleTimes: {
+      dynamic: 30,
+      static: 300,
+    },
+  },
   async redirects() {
     return [
       { source: "/compass", destination: "/onboard", permanent: true },

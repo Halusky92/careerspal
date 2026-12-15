@@ -296,6 +296,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     <li key={c.id}>
                       <Link
                         href={`/companies/${c.slug}`}
+                        unstable_dynamicOnHover
                         className="flex gap-3 rounded-xl border border-[#e4dff2] bg-white p-3.5 text-slate-900 hover:border-teal-600"
                       >
                         <div className="w-11 h-11 rounded-lg overflow-hidden bg-white border border-slate-200 p-0.5 shrink-0">
