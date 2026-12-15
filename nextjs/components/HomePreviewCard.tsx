@@ -17,6 +17,7 @@ export default function HomePreviewCard({
   onOpen,
   selected = false,
   layout = "home",
+  tight = false,
 }: {
   job: Job;
   isSaved?: boolean;
@@ -26,6 +27,8 @@ export default function HomePreviewCard({
   selected?: boolean;
   /** Phone, home, and compass all use the same roomy card. */
   layout?: "home" | "phone" | "compass";
+  /** Smaller type for the three similar-role cards. */
+  tight?: boolean;
 }) {
   const compass = layout === "compass";
   const href = `/jobs?jobId=${encodeURIComponent(job.id)}`;
@@ -55,7 +58,7 @@ export default function HomePreviewCard({
         </div>
         <div className="min-w-0 flex-1 text-left">
           <div className="flex items-start justify-between gap-3">
-            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#5F5A6B]">
+            <p className={`flex min-w-0 items-center gap-1.5 font-medium text-[#5F5A6B] ${tight ? "text-[11px] leading-4" : "flex-wrap text-sm"}`}>
               <span>{job.company}</span>
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
@@ -72,11 +75,11 @@ export default function HomePreviewCard({
               ) : null}
             </div>
           </div>
-          <h3 className={`mt-0.5 font-semibold leading-5 text-[#231F33] ${compass ? "text-base" : "text-sm"}`}>{title}</h3>
+          <h3 className={`mt-0.5 font-semibold text-[#231F33] ${tight ? "line-clamp-2 text-xs leading-4" : compass ? "text-base leading-5" : "text-sm leading-5"}`}>{title}</h3>
           <JobCardFacts job={job} compact={!compass} />
           <div className="pointer-events-none relative z-10 mt-2 flex items-end justify-between gap-2">
             {facts.pay ? (
-              <span className={`min-w-0 font-semibold text-[#0F766E] ${compass ? "text-lg leading-6" : "text-base leading-5"}`}>{facts.pay}</span>
+              <span className={`min-w-0 font-semibold text-[#0F766E] ${tight ? "text-xs leading-4" : compass ? "text-lg leading-6" : "text-base leading-5"}`}>{facts.pay}</span>
             ) : (
               <span />
             )}
@@ -84,7 +87,7 @@ export default function HomePreviewCard({
               jobId={job.id}
               note={false}
               wrapClassName="pointer-events-auto inline-flex"
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${tight ? "h-6 px-2 text-[11px]" : compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
             >
               Apply
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
