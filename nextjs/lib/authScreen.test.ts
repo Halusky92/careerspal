@@ -15,7 +15,7 @@ test("sign-in is one card on the skyline, with the real Google and email actions
   assert.equal(auth.includes("Employer"), false);
   assert.equal(/apple/i.test(auth), false);
   assert.equal(providers.includes("signInWithApple"), false);
-  assert.match(page, /auth-city-dusk\.jpg/);
+  assert.match(page, /auth-skyline\.jpg/);
   assert.match(page, /object-cover object-center/);
   assert.match(page, /fixed inset-0/);
 });
