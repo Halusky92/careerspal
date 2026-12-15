@@ -269,7 +269,16 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="Companies hiring on the board"/);
   assert.match(sales, /bg-\[#302943\] pb-16 pt-6" aria-label="Why look here"/);
   assert.match(sales, /mx-auto max-w-3xl px-4/);
-  assert.match(sales, /rounded-md border border-white\/20 bg-\[#302943\] px-3 py-3/);
+  assert.match(sales, /rounded-md border border-\[#0D9488\] bg-\[#302943\] px-3 py-3/);
+  assert.match(sales, /text-\[#6ee7b7\]/);
+  assert.match(sales, /Know what it pays\./);
+  assert.match(sales, /Built for Ops\./);
+  assert.match(sales, /New jobs every day\./);
+  const why = sales.slice(sales.indexOf("function WhyLookHere"), sales.indexOf("function HowYouFind"));
+  assert.equal(why.includes("Tuesday"), false);
+  assert.match(why, /sm:grid-cols-3/);
+  assert.match(why, /text-\[#6ee7b7\]/);
+  assert.match(why, /shadow-\[0_0_18px_rgba\(13,148,136,0\.35\)\]/);
   assert.match(sales, /border border-\[#e4dff2\] bg-white/);
   assert.match(sales, /border-white\/30 bg-\[#302943\]/);
   const board = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");

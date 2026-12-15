@@ -25,30 +25,31 @@ function PayMark() {
   );
 }
 
-function WindowMark() {
+function FreshMark() {
   return (
     <svg viewBox="0 0 32 32" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      <circle cx="16" cy="16" r="9" />
-      <path d="M16 11v5.2l3.2 2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="7" y="8" width="18" height="16" rx="2" />
+      <path d="M7 13h18" />
+      <path d="M12 6.5v3M20 6.5v3" strokeLinecap="round" />
     </svg>
   );
 }
 
 const REASONS = [
   {
-    title: "Operations roles",
-    body: "The board is Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.",
-    mark: <RolesMark />,
-  },
-  {
-    title: "Published pay",
-    body: "A listing shows the pay the employer included.",
+    title: "Know what it pays.",
+    body: "See published salary ranges before you apply. No more guessing.",
     mark: <PayMark />,
   },
   {
-    title: "Tuesday email",
-    body: "A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.",
-    mark: <WindowMark />,
+    title: "Built for Ops.",
+    body: "Discover relevant remote and hybrid roles without sorting through unrelated jobs.",
+    mark: <RolesMark />,
+  },
+  {
+    title: "New jobs every day.",
+    body: "Find fresh opportunities and apply directly on the company's website.",
+    mark: <FreshMark />,
   },
 ] as const;
 
@@ -174,8 +175,8 @@ export function WhyLookHere() {
         <h2 className="text-center text-3xl font-semibold tracking-tight text-white">Why look here</h2>
         <ul className="mt-5 grid gap-2.5 sm:grid-cols-3">
           {REASONS.map((reason) => (
-            <li key={reason.title} className="rounded-md border border-white/20 bg-[#302943] px-3 py-3">
-              <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-md bg-[#282241] text-[#e4def8]">
+            <li key={reason.title} className="rounded-md border border-[#0D9488] bg-[#302943] px-3 py-3 shadow-[0_0_18px_rgba(13,148,136,0.35)]">
+              <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-md border border-[#0D9488] bg-[#0F766E]/20 text-[#6ee7b7]">
                 {reason.mark}
               </div>
               <h3 className="text-sm font-semibold leading-5 text-white">{reason.title}</h3>
