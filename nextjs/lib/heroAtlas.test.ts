@@ -14,6 +14,11 @@ test("the homepage map keeps the original city marks and adds more in the USA an
     '{ name: "Berlin", x: 537.2, y: 104.1, region: "other" }',
     '{ name: "Singapore", x: 788.4, y: 246.3, region: "other" }',
     '{ name: "Sydney", x: 920, y: 344.1, region: "other" }',
+    '{ name: "Spain", x: 476.5, y: 129.4, region: "other" }',
+    '{ name: "France", x: 496.7, y: 121.7, region: "other" }',
+    '{ name: "Norway", x: 514.7, y: 82.1, region: "other" }',
+    '{ name: "India", x: 702.7, y: 197.2, region: "other" }',
+    '{ name: "Japan", x: 889.1, y: 150.9, region: "other" }',
   ]) {
     assert.equal(atlas.includes(mark), true, mark);
   }
@@ -29,6 +34,9 @@ test("every map dot is a link to jobs in that city", () => {
   assert.match(atlas, /aria-label=\{`\$\{city\.name\} jobs`\}/);
   assert.match(atlas, /className="pointer-events-auto"/);
   assert.match(atlas, /r="3\.2" className="cp-city-pulse"/);
+  assert.match(atlas, /<HeroMapBoat \/>/);
+  assert.match(hero, /data-hero-copy/);
+  assert.match(hero, /pointer-events-auto max-w-xl/);
   assert.equal(atlas.includes("aria-hidden={true}") || atlas.includes('aria-hidden="true"'), true);
   const heroMap = hero.slice(hero.indexOf("cp-hero-map") - 180, hero.indexOf("<HeroAtlas />") + 20);
   assert.equal(heroMap.includes("pointer-events-none"), true);

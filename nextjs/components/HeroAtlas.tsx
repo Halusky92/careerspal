@@ -1,3 +1,5 @@
+import HeroMapBoat from "./HeroMapBoat";
+
 type AtlasCity = {
   name: string;
   x: number;
@@ -40,6 +42,11 @@ const CITIES: AtlasCity[] = [
   { name: "Berlin", x: 537.2, y: 104.1, region: "other" },
   { name: "Singapore", x: 788.4, y: 246.3, region: "other" },
   { name: "Sydney", x: 920, y: 344.1, region: "other" },
+  { name: "Spain", x: 476.5, y: 129.4, region: "other" },
+  { name: "France", x: 496.7, y: 121.7, region: "other" },
+  { name: "Norway", x: 514.7, y: 82.1, region: "other" },
+  { name: "India", x: 702.7, y: 197.2, region: "other" },
+  { name: "Japan", x: 889.1, y: 150.9, region: "other" },
 ];
 
 export default function HeroAtlas() {
@@ -79,6 +86,7 @@ export default function HeroAtlas() {
           </circle>
         </a>
       ))}
+      <HeroMapBoat />
     </svg>
   );
 }

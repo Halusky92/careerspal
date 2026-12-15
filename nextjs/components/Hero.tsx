@@ -85,8 +85,8 @@ const Hero: React.FC<{ header?: BoardHeader; faces?: HeroFace[] }> = ({ header =
           <HeroAtlas />
         </div>
       </div>
-      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16 sm:px-6 sm:pb-12 sm:pt-14">
-        <div className="max-w-xl">
+      <div className="pointer-events-none relative mx-auto max-w-6xl px-4 pb-10 pt-16 sm:px-6 sm:pb-12 sm:pt-14">
+        <div className="pointer-events-auto max-w-xl" data-hero-copy>
           {firstName ? (
             <p className="flex items-center gap-2 text-sm font-medium text-teal-100">
               <Compass className="h-4 w-4 text-[#6ee7b7]" spinning={loading} oriented={!loading} />
