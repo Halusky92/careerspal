@@ -510,39 +510,35 @@ export default function HomeClient({
       <LogoRow employers={employers} />
       <section className="bg-[#302943] px-4 py-10" aria-label="Who CareersPal is for">
       <div className="mx-auto max-w-3xl">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => router.push("/alerts")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#191629] px-3 text-left transition-colors duration-200 hover:border-white/30"
+              className="cp-teal-halo flex min-h-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#191629] px-4 py-4 text-center"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#0D9488] text-[#6ee7b7]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                   <circle cx="12" cy="8" r="3.25" />
                   <path d="M5.5 19.25v-.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v.5" strokeLinecap="round" />
                 </svg>
               </span>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-white">For candidates</div>
-                <div className="truncate text-[11px] leading-4 text-white/90">Alert for candidates</div>
-              </div>
+              <span className="text-sm font-semibold text-white">For candidates</span>
+              <span className="text-xs leading-4 text-white/90">Alert for candidates</span>
             </button>
             <button
               type="button"
               onClick={() => router.push("/hire-talent")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#191629] px-3 text-left transition-colors duration-200 hover:border-white/30"
+              className="cp-teal-halo flex min-h-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#191629] px-4 py-4 text-center"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#0D9488] text-[#6ee7b7]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
                   <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
                   <path d="M9 7.5V6.25A2.25 2.25 0 0 1 11.25 4h1.5A2.25 2.25 0 0 1 15 6.25V7.5" strokeLinecap="round" />
                   <path d="M3.5 12.5h17" />
                 </svg>
               </span>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-white">For employers</div>
-                <div className="truncate text-[11px] leading-4 text-white/90">Post a role</div>
-              </div>
+              <span className="text-sm font-semibold text-white">For employers</span>
+              <span className="text-xs leading-4 text-white/90">Post a role</span>
             </button>
           </div>
       </div>
