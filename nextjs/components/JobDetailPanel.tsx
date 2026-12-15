@@ -69,7 +69,7 @@ export default function JobDetailPanel({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const { accessToken, loading: authLoading } = useSupabaseAuth();
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(() => typeof document !== "undefined");
   const [phoneFrame, setPhoneFrame] = useState<{ top: number; height: number } | null>(null);
 
   useEffect(() => {
@@ -89,8 +89,6 @@ export default function JobDetailPanel({
     const phoneQuery = window.matchMedia("(max-width: 1023px)");
     const body = document.body;
     let scrollY = 0;
-    const pinX = window.scrollX;
-    const pinY = window.scrollY;
     const fit = () => {
       const viewport = window.visualViewport;
       setPhoneFrame({
@@ -113,21 +111,6 @@ export default function JobDetailPanel({
       event.preventDefault();
     };
     document.addEventListener("keydown", onKey);
-    // Keep the scrollbar. Hiding it widens the page and shifts the board.
-    const pinScroll = () => {
-      if (window.scrollX !== pinX || window.scrollY !== pinY) window.scrollTo(pinX, pinY);
-    };
-    const blockBackgroundScroll = (event: Event) => {
-      const scroller = detailScrollRef.current;
-      if (scroller && event.target instanceof Node && scroller.contains(event.target)) {
-        if (!(event instanceof WheelEvent)) return;
-        const atTop = scroller.scrollTop <= 0;
-        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
-        if ((event.deltaY < 0 && atTop) || (event.deltaY > 0 && atBottom)) event.preventDefault();
-        return;
-      }
-      event.preventDefault();
-    };
     if (phoneQuery.matches) {
       scrollY = window.scrollY;
       body.style.position = "fixed";
@@ -138,16 +121,9 @@ export default function JobDetailPanel({
       fit();
       window.visualViewport?.addEventListener("resize", fit);
       window.visualViewport?.addEventListener("scroll", fit);
-    } else {
-      window.addEventListener("scroll", pinScroll);
-      window.addEventListener("wheel", blockBackgroundScroll, { passive: false });
-      window.addEventListener("touchmove", blockBackgroundScroll, { passive: false });
     }
     return () => {
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", pinScroll);
-      window.removeEventListener("wheel", blockBackgroundScroll);
-      window.removeEventListener("touchmove", blockBackgroundScroll);
       window.visualViewport?.removeEventListener("resize", fit);
       window.visualViewport?.removeEventListener("scroll", fit);
       body.style.position = "";
@@ -158,11 +134,11 @@ export default function JobDetailPanel({
       setPhoneFrame(null);
       if (phoneQuery.matches) window.scrollTo(0, scrollY);
     };
-  }, [job]);
+  }, [job?.id]);
 
   const [fetchedDescription, setFetchedDescription] = useState<{ id: string; description: string } | null>(null);
   useEffect(() => {
-    if (!job?.id || job.description || authLoading) return;
+    if (!job?.id || job.description) return;
     const id = job.id;
     const controller = new AbortController();
     authFetch(`/api/jobs/${encodeURIComponent(id)}`, { signal: controller.signal }, accessToken)
@@ -177,7 +153,7 @@ export default function JobDetailPanel({
         if (!controller.signal.aborted) setFetchedDescription({ id, description: "" });
       });
     return () => controller.abort();
-  }, [job?.id, job?.description, accessToken, authLoading]);
+  }, [job?.id, job?.description, accessToken]);
   const description =
     job?.description ||
     (fetchedDescription && fetchedDescription.id === job?.id ? fetchedDescription.description : "");
@@ -225,15 +201,15 @@ export default function JobDetailPanel({
 
   return createPortal(
     <div
-      className="fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col overflow-hidden bg-white pt-14 lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent lg:pt-0"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col overflow-hidden bg-white pt-14 lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent lg:pt-0"
       style={phoneFrame ? { top: phoneFrame.top, height: phoneFrame.height, maxHeight: phoneFrame.height } : undefined}
     >
-      <button type="button" aria-label="Close details" className="absolute inset-0 hidden bg-slate-900/30 lg:block" onClick={onClose} />
+      <div className="pointer-events-none absolute inset-0 hidden bg-slate-900/30 lg:block" aria-hidden="true" />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="cp-detail-in relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
+        className="cp-detail-in pointer-events-auto relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 lg:px-5">
           <button
@@ -295,16 +271,13 @@ export default function JobDetailPanel({
             </div>
           </div>
 
-          {facts.length > 0 ? (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {facts.map((fact) => (
-                <Fact key={fact.label} label={fact.label} value={fact.value} />
-              ))}
-            </div>
-          ) : null}
-
-          <div className="mt-4 flex items-center gap-2">
-            <ApplyRoleButton jobId={job.id} className="h-9 rounded-md bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700">
+          <div className="mt-4 flex items-center justify-start gap-2">
+            <ApplyRoleButton
+              jobId={job.id}
+              note={false}
+              wrapClassName="inline-flex items-start"
+              className="h-9 rounded-md bg-[#0F766E] px-4 text-sm font-semibold text-white hover:brightness-95"
+            >
               Apply
             </ApplyRoleButton>
             {onToggleSave && isSaved ? (
@@ -314,6 +287,14 @@ export default function JobDetailPanel({
               Full page
             </Link>
           </div>
+
+          {facts.length > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {facts.map((fact) => (
+                <Fact key={fact.label} label={fact.label} value={fact.value} />
+              ))}
+            </div>
+          ) : null}
 
           {stack.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-1.5">

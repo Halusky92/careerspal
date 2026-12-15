@@ -15,6 +15,7 @@ export default function HomePreviewCard({
   isSaved = false,
   onToggleSave,
   onOpen,
+  selected = false,
   layout = "home",
 }: {
   job: Job;
@@ -22,6 +23,7 @@ export default function HomePreviewCard({
   onToggleSave?: () => void;
   /** On the board, a click opens the role panel instead of leaving the page. */
   onOpen?: () => void;
+  selected?: boolean;
   /** Phone, home, and compass all use the same roomy card. */
   layout?: "home" | "phone" | "compass";
 }) {
@@ -32,9 +34,9 @@ export default function HomePreviewCard({
   const facts = jobCardFacts(job);
 
   return (
-    <div className="cp-job-card group relative rounded-xl border border-[#DFDBD0] bg-[#F7F5ED] px-3 py-3 text-[#29243B] sm:px-4 sm:py-4">
+    <div className={`cp-job-card group relative rounded-xl border border-[#DFDBD0] bg-[#F7F5ED] px-3 py-3 text-[#29243B] sm:px-4 sm:py-4 ${selected ? "is-selected" : ""}`}>
       {onOpen ? (
-        <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-xl" aria-label={title} />
+        <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-xl" aria-label={title} aria-current={selected ? "true" : undefined} />
       ) : (
         <HoverLink href={href} className="absolute inset-0 z-0 rounded-xl" aria-label={title} />
       )}
@@ -57,12 +59,13 @@ export default function HomePreviewCard({
               <span>{job.company}</span>
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
-            <div className="pointer-events-auto flex shrink-0 items-center gap-1">
+            <div className="pointer-events-none flex shrink-0 items-center gap-1">
               {facts.posted ? <span className="cp-posted whitespace-nowrap text-xs text-[#686473]">{facts.posted}</span> : null}
               {onToggleSave ? (
                 <SaveRoleButton
                   isSaved={isSaved}
                   onToggle={onToggleSave}
+                  frameClassName="pointer-events-auto"
                   className={compass ? "h-8 w-8" : "h-7 w-7"}
                   iconClassName="h-3.5 w-3.5"
                 />
@@ -71,7 +74,7 @@ export default function HomePreviewCard({
           </div>
           <h3 className={`mt-0.5 font-semibold leading-5 text-[#29243B] ${compass ? "text-base" : "text-sm"}`}>{title}</h3>
           <JobCardFacts job={job} compact={!compass} />
-          <div className="pointer-events-auto relative z-10 mt-2 flex items-end justify-between gap-2">
+          <div className="pointer-events-none relative z-10 mt-2 flex items-end justify-between gap-2">
             {facts.pay ? (
               <span className={`min-w-0 font-semibold text-[#0F766E] ${compass ? "text-lg leading-6" : "text-base leading-5"}`}>{facts.pay}</span>
             ) : (
@@ -80,6 +83,7 @@ export default function HomePreviewCard({
             <ApplyRoleButton
               jobId={job.id}
               note={false}
+              wrapClassName="pointer-events-auto inline-flex"
               className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
             >
               Apply
