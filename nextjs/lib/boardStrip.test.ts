@@ -182,7 +182,9 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(home, /header=\{header\}/);
   const client = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.match(client, /For candidates/);
+  assert.match(client, /Alert for candidates/);
   assert.match(client, /For employers/);
+  assert.match(client, /Post a role/);
 
   const jobs = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
   assert.match(jobs, /PublicBoardHeader/);

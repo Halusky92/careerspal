@@ -222,7 +222,7 @@ export default function JobDetailPanel({
             Back
           </button>
           <p className="min-w-0 flex-1 truncate text-xs text-slate-500">
-            {category ? <span className="font-semibold text-teal-800">{category}</span> : null}
+            {category ? <span className="font-semibold text-[#0F766E]">{category}</span> : null}
             {category && posted ? " · " : null}
             {posted ? `Posted ${posted}` : null}
           </p>
@@ -259,11 +259,11 @@ export default function JobDetailPanel({
             </div>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold leading-snug text-slate-900">{title}</h2>
-              <a href={companyPath} className="mt-0.5 block truncate text-sm font-medium text-teal-800 hover:underline">
+              <a href={companyPath} className="mt-0.5 block truncate text-sm font-medium text-[#0F766E] hover:underline">
                 {job.company}
               </a>
               {companyRolesLabel ? (
-                <a href={companyPath} className="mt-0.5 block truncate text-xs font-medium text-slate-500 hover:text-teal-800 hover:underline">
+                <a href={companyPath} className="mt-0.5 block truncate text-xs font-medium text-slate-500 hover:text-[#0F766E] hover:underline">
                   {companyRolesLabel}
                 </a>
               ) : null}
@@ -283,7 +283,7 @@ export default function JobDetailPanel({
             {onToggleSave && isSaved ? (
               <SaveRoleButton isSaved={saved} onToggle={() => onToggleSave(job.id)} className="h-9 w-9" />
             ) : null}
-            <Link href={detailPath} className="ml-auto text-sm font-medium text-teal-800 hover:underline">
+            <Link href={detailPath} className="ml-auto text-sm font-medium text-[#0F766E] hover:underline">
               Full page
             </Link>
           </div>

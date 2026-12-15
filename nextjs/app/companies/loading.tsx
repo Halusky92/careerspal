@@ -10,10 +10,10 @@ export default function CompaniesLoading() {
           <div className="h-8 w-24 shrink-0 rounded-lg bg-indigo-100" />
           <div className="h-8 w-20 shrink-0 rounded-lg bg-indigo-200" />
         </div>
-        <div className="mt-3 h-10 rounded-xl border border-[#E6DAB5] bg-[#FBF8EE]" />
+        <div className="mt-3 h-10 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC]" />
         <div className="mt-3 space-y-3">
           {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="h-24 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF]" />
+            <div key={index} className="h-24 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0]" />
           ))}
         </div>
       </div>

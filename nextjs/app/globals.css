@@ -131,9 +131,9 @@ button.bg-teal-600:hover,
 }
 
 #home-board .cp-home-search {
-  background-color: #FFFCF5;
-  color: #29243B;
-  border-color: #D8CEB2;
+  background-color: #F8F7FC;
+  color: #231F33;
+  border-color: #D5CDE3;
   box-shadow: var(--cp-soft-teal);
 }
 
@@ -143,26 +143,28 @@ button.bg-teal-600:hover,
 }
 
 #home-board .cp-home-search::placeholder {
-  color: #706653;
+  color: #5F5A6B;
 }
 
 #home-board .cp-job-card,
 .cp-dark-board .cp-job-card {
-  background-color: #F7F5ED;
-  border-color: #DFDBD0;
-  color: #29243B;
+  background-color: #E9E5F0;
+  border-color: #D5CDE3;
+  color: #231F33;
 }
 
 #home-board .cp-job-card h3,
 #home-board .cp-job-card .text-slate-900,
 .cp-dark-board .cp-job-card h3,
 .cp-dark-board .cp-job-card .text-slate-900 {
-  color: #29243B;
+  color: #231F33;
 }
 
-#home-board .cp-job-card .bg-\[\#f3e4bc\],
-.cp-dark-board .cp-job-card .bg-\[\#f3e4bc\] {
-  color: #0f172a;
+#home-board .cp-job-card .bg-\[\#E5D69E\],
+.cp-dark-board .cp-job-card .bg-\[\#E5D69E\] {
+  background-color: #E5D69E;
+  color: #231F33;
+  border-radius: 999px;
 }
 
 #home-board .cp-job-card .text-slate-700,
@@ -173,7 +175,7 @@ button.bg-teal-600:hover,
 #home-board .cp-job-card .text-slate-400,
 .cp-dark-board .cp-job-card .text-slate-500,
 .cp-dark-board .cp-job-card .text-slate-400 {
-  color: #686473;
+  color: #5F5A6B;
 }
 
 #home-board .cp-job-card .font-semibold.text-teal-700,
@@ -185,46 +187,46 @@ button.bg-teal-600:hover,
 
 #home-board .cp-posted,
 .cp-dark-board .cp-posted {
-  color: #686473;
+  color: #5F5A6B;
 }
 
 #home-board .cp-job-card:hover,
 .cp-dark-board .cp-job-card:hover {
-  background-color: #FFFFFF;
-  border-color: #DFDBD0;
+  background-color: #F1EEF7;
+  border-color: #D5CDE3;
 }
 
 #home-board .cp-job-card.is-selected,
 .cp-dark-board .cp-job-card.is-selected,
 #home-board .cp-job-card.is-selected:hover,
 .cp-dark-board .cp-job-card.is-selected:hover {
-  background-color: #FFFFFF;
+  background-color: #F1EEF7;
   border-color: #0F766E;
   box-shadow: var(--cp-soft-teal);
 }
 
 .cp-filter-panel {
-  background-color: #EFEEE7;
-  border-color: #DFDBD0;
-  color: #29243B;
+  background-color: #F1EEF7;
+  border-color: #D5CDE3;
+  color: #231F33;
 }
 
-.cp-filter-panel input,
+.cp-filter-panel input:not([type="checkbox"]):not([type="radio"]),
 .cp-filter-panel select,
 .cp-filter-panel textarea,
 .cp-filter-panel button[aria-expanded],
 .cp-filter-panel .cp-field {
-  background-color: #FFFCF5;
-  border-color: #D8CEB2;
-  color: #29243B;
+  background-color: #F8F7FC;
+  border-color: #D5CDE3;
+  color: #231F33;
 }
 
 .cp-filter-panel input::placeholder,
 .cp-filter-panel textarea::placeholder {
-  color: #686473;
+  color: #5F5A6B;
 }
 
-.cp-filter-panel input:focus,
+.cp-filter-panel input:not([type="checkbox"]):not([type="radio"]):focus,
 .cp-filter-panel select:focus,
 .cp-filter-panel textarea:focus,
 .cp-filter-panel .cp-field:focus,
@@ -236,122 +238,42 @@ button.bg-teal-600:hover,
 }
 
 .cp-filter-panel svg {
-  color: #686473;
+  color: #5F5A6B;
 }
 
 .cp-filter-panel .text-slate-400,
 .cp-filter-panel .text-slate-500,
 .cp-filter-panel .text-slate-600,
 .cp-filter-panel .text-slate-700 {
-  color: #686473;
+  color: #5F5A6B;
 }
 
 .cp-filter-panel .text-slate-800,
 .cp-filter-panel .text-slate-900 {
-  color: #29243B;
+  color: #231F33;
 }
 
 .cp-filter-panel .bg-white,
 .cp-filter-panel .bg-slate-50,
 .cp-filter-panel .bg-slate-100 {
-  background-color: #FFFCF5;
+  background-color: #F8F7FC;
 }
 
 .cp-filter-panel .border-slate-200,
 .cp-filter-panel .border-slate-300,
 .cp-filter-panel .border-slate-100 {
-  border-color: #D8CEB2;
+  border-color: #D5CDE3;
 }
 
 .cp-filter-panel .bg-indigo-50,
 .cp-filter-panel .bg-teal-50 {
-  background-color: #F5EDCF;
+  background-color: #E9E5F0;
 }
 
 .cp-filter-panel .text-indigo-700,
 .cp-filter-panel .text-indigo-800,
 .cp-filter-panel .text-teal-800 {
-  color: #0D9488;
-}
-
-/* /jobs only. Homepage and company boards keep the cream card and filter colors. */
-.cp-jobs-board .cp-job-card {
-  background-color: #E9E5F0;
-  border-color: #D5CDE3;
-  color: #231F33;
-}
-
-.cp-jobs-board .cp-job-card h3,
-.cp-jobs-board .cp-job-card .text-\[\#29243B\] {
-  color: #231F33;
-}
-
-.cp-jobs-board .cp-job-card .text-\[\#686473\],
-.cp-jobs-board .cp-posted {
-  color: #5F5A6B;
-}
-
-.cp-jobs-board .cp-job-card .text-\[\#0F766E\] {
   color: #0F766E;
-}
-
-.cp-jobs-board .cp-job-card:hover {
-  background-color: #F1EEF7;
-  border-color: #D5CDE3;
-}
-
-.cp-jobs-board .cp-job-card.is-selected,
-.cp-jobs-board .cp-job-card.is-selected:hover {
-  background-color: #F1EEF7;
-  border-color: #0F766E;
-  box-shadow: var(--cp-soft-teal);
-}
-
-.cp-jobs-board .cp-job-card .bg-\[\#f3e4bc\] {
-  background-color: #E5D69E;
-  color: #231F33;
-  border-radius: 999px;
-}
-
-.cp-jobs-board .cp-filter-panel {
-  background-color: #F1EEF7;
-  border-color: #D5CDE3;
-}
-
-.cp-jobs-board .cp-filter-panel input:not([type="checkbox"]):not([type="radio"]),
-.cp-jobs-board .cp-filter-panel select,
-.cp-jobs-board .cp-filter-panel textarea,
-.cp-jobs-board .cp-filter-panel button[aria-expanded],
-.cp-jobs-board .cp-filter-panel .cp-field,
-.cp-jobs-board .cp-filter-panel .bg-\[\#FFFCF5\] {
-  background-color: #F8F7FC;
-  border-color: #D5CDE3;
-  color: #231F33;
-}
-
-.cp-jobs-board .cp-filter-panel input::placeholder,
-.cp-jobs-board .cp-filter-panel textarea::placeholder {
-  color: #5F5A6B;
-}
-
-.cp-jobs-board .cp-filter-panel .border-\[\#D8CEB2\] {
-  border-color: #D5CDE3;
-}
-
-.cp-jobs-board .cp-filter-panel .bg-\[\#F5EDCF\],
-.cp-jobs-board .cp-filter-panel .hover\:bg-\[\#F5EDCF\]:hover {
-  background-color: #E9E5F0;
-}
-
-.cp-jobs-board .cp-filter-panel input:not([type="checkbox"]):not([type="radio"]):focus,
-.cp-jobs-board .cp-filter-panel select:focus,
-.cp-jobs-board .cp-filter-panel textarea:focus,
-.cp-jobs-board .cp-filter-panel .cp-field:focus,
-.cp-jobs-board .cp-filter-panel .cp-field:focus-within,
-.cp-jobs-board .cp-filter-panel button[aria-expanded="true"] {
-  border-color: #0D9488;
-  box-shadow: 0 0 0 1px #0D9488;
-  background-color: #F8F7FC;
 }
 
 .cp-home-ground {
@@ -582,7 +504,7 @@ body:has([data-compass-fit]) nav {
 }
 
 .cp-compass-dot {
-  background: #e4e0ee;
+  background: #D5CDE3;
   transition: background-color 280ms ease, transform 280ms ease;
 }
 

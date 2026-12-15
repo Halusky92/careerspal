@@ -253,8 +253,8 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
                     />
                   </span>
                   <span className="absolute inset-0 flex flex-col items-center justify-center rounded-xl border border-[#e4dff2] bg-white px-2 text-center shadow-[0_10px_24px_rgba(0,0,0,0.28)] [transform:rotateY(180deg)] [backface-visibility:hidden]">
-                    <span className="text-lg font-semibold leading-none text-[#29243B] sm:text-2xl">{employer.roles}</span>
-                    <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-[#29243B]/70 sm:text-xs">{roleWord}</span>
+                    <span className="text-lg font-semibold leading-none text-[#231F33] sm:text-2xl">{employer.roles}</span>
+                    <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-[#231F33]/70 sm:text-xs">{roleWord}</span>
                   </span>
                 </span>
               </HoverLink>
@@ -369,7 +369,7 @@ export function StartCompass() {
 }
 
 const chipClass =
-  "flex h-full min-h-10 w-full items-center rounded-lg border border-[#E0D4AC] bg-[#F5EDCF] px-3 py-2 text-sm font-medium leading-5 text-[#29243B] hover:bg-[#F8F1D8]";
+  "flex h-full min-h-10 w-full items-center rounded-lg border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-2 text-sm font-medium leading-5 text-[#231F33] hover:bg-[#F1EEF7]";
 
 export function HomeJobLinks({ categories, professions }: { categories: HomeLink[]; professions: HomeLink[] }) {
   if (categories.length === 0 && professions.length === 0) return null;

@@ -21,12 +21,12 @@ export default async function ConfirmAlertsPage({
     <div className="bg-[#282241] pb-8 text-white">
       <div className="max-w-lg mx-auto px-4 sm:px-6 pt-10">
         <AlertSubscribedEvent done={done && !error} />
-        <div className="rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] p-5 text-[#29243B]">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Job alerts</p>
-          <h1 className="mt-1 text-xl font-semibold text-[#29243B]">
+        <div className="rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-5 text-[#231F33]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Job alerts</p>
+          <h1 className="mt-1 text-xl font-semibold text-[#231F33]">
             {error ? "Could not confirm" : done ? "Alerts are on" : "Confirm alerts"}
           </h1>
-          <p className="mt-2 text-sm text-[#706653]">
+          <p className="mt-2 text-sm text-[#5F5A6B]">
             {error
               ? "The link is missing or expired. Subscribe again and use the new email."
               : done
@@ -37,7 +37,7 @@ export default async function ConfirmAlertsPage({
             <Link href="/jobs" className="inline-flex h-9 items-center rounded-lg bg-[#0D9488] px-4 text-sm font-medium text-white hover:bg-[#0F766E]">
               Browse jobs
             </Link>
-            <Link href="/alerts" className="inline-flex h-9 items-center rounded-lg border border-[#E0D4AC] bg-[#F5EDCF] px-4 text-sm font-medium text-[#29243B]">
+            <Link href="/alerts" className="inline-flex h-9 items-center rounded-lg border border-[#D5CDE3] bg-[#E9E5F0] px-4 text-sm font-medium text-[#231F33]">
               Alert settings
             </Link>
           </div>

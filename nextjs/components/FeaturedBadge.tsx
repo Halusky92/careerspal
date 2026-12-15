@@ -13,7 +13,7 @@ export default function FeaturedBadge({
   return (
     <span
       className={[
-        "inline-flex items-center rounded bg-[#e4c56a] font-semibold uppercase tracking-wide text-slate-950",
+        "inline-flex items-center rounded-full bg-[#E5D69E] font-semibold uppercase tracking-wide text-[#231F33]",
         size === "md" ? "px-2 py-0.5 text-[11px]" : "px-1.5 py-px text-[9px]",
       ].join(" ")}
     >

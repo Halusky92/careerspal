@@ -4,7 +4,7 @@ import { trackFunnel } from "../lib/funnelTrack";
 
 function FogRow({ titleWidth, companyWidth }: { titleWidth: string; companyWidth: string }) {
   return (
-    <div className="cp-job-card border border-[#c6a15b] bg-[#fbf8f2] px-2.5 py-2.5" aria-hidden="true">
+    <div className="cp-job-card border border-[#E5D69E] bg-[#E9E5F0] px-2.5 py-2.5" aria-hidden="true">
       <div className="flex items-center gap-2.5 blur-[6px]">
         <div className="h-9 w-9 shrink-0 rounded-md border border-[#e7d7a8] bg-white" />
         <div className="min-w-0 flex-1">

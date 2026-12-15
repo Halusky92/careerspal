@@ -1,14 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import HomeClient, { PublishHomeLiveTotal } from "../HomeClient";
-import PublicSubscriberNote from "../../components/PublicSubscriberNote";
 import HomeHero from "../../components/HomeHero";
 import type { BoardStripStats } from "../../lib/boardStrip";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { displayJobTitle } from "../../lib/displayTitle";
-import { getPublicSubscriberCount } from "../../lib/countAlertSubscribers";
 import { loadHomeCards } from "../../lib/homePreview";
 import { viewerTier } from "../../lib/viewerTier";
 import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
@@ -48,11 +46,6 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   );
 }
 
-async function HomeSubscriberNote() {
-  const count = await getPublicSubscriberCount();
-  return <PublicSubscriberNote count={count} className="truncate text-[11px] leading-4 text-slate-500" />;
-}
-
 async function HomeData() {
   const tier = await viewerTier();
   const [cards, board] = await Promise.all([
@@ -70,11 +63,6 @@ async function HomeData() {
         initialLocationMenu={initialLocationMenu}
         employers={board?.employers ?? []}
         directory={<HomeDirectory />}
-        subscriberNote={
-          <Suspense fallback={null}>
-            <HomeSubscriberNote />
-          </Suspense>
-        }
         boardRest={
           board ? (
             <PublishHomeLiveTotal

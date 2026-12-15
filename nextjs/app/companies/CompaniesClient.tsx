@@ -95,39 +95,39 @@ const CompaniesClient = ({ companies }: Props) => {
   };
 
   const fieldClass =
-    "h-10 w-full rounded-xl border border-[#E6DAB5] bg-[#FBF8EE] px-3 text-left text-sm text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]";
+    "h-10 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-left text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]";
 
   const Filters = () => (
-    <div className="rounded-xl border border-[#E6DAB5] bg-[#F7F1DE] p-4 text-[#29243B]">
+    <div className="rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-4 text-[#231F33]">
       <div className="flex items-start justify-between gap-3">
-        <div className="text-sm font-semibold text-[#29243B]">Filter companies</div>
-        <button type="button" onClick={clear} className="text-xs font-medium text-[#706653] hover:text-[#0F766E]">
+        <div className="text-sm font-semibold text-[#231F33]">Filter companies</div>
+        <button type="button" onClick={clear} className="text-xs font-medium text-[#5F5A6B] hover:text-[#0F766E]">
           Clear
         </button>
       </div>
 
       <div className="mt-4 space-y-3">
         <div className="relative" data-co-filter>
-          <div className="text-[11px] font-medium text-[#706653]">Hiring for</div>
+          <div className="text-[11px] font-medium text-[#5F5A6B]">Hiring for</div>
           <button
             type="button"
             aria-expanded={open === "category"}
             onClick={() => setOpen((prev) => (prev === "category" ? null : "category"))}
             className={`mt-2 font-medium ${fieldClass} ${open === "category" || hub !== "all" ? "border-[#0D9488] ring-1 ring-[#0D9488]" : ""}`}
           >
-            <span className={hub === "all" ? "text-[#706653]" : ""}>
+            <span className={hub === "all" ? "text-[#5F5A6B]" : ""}>
               {hub === "all" ? "Any category" : getCategoryHub(hub)?.label || hub}
             </span>
           </button>
           {open === "category" && (
-            <div className="mt-2 overflow-hidden rounded-xl border border-[#E6DAB5] bg-[#FBF8EE] shadow-lg">
+            <div className="mt-2 overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
               <button
                 type="button"
                 onClick={() => {
                   setHub("all");
                   setOpen(null);
                 }}
-                className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F5EDCF] ${hub === "all" ? "bg-[#F5EDCF] text-[#0F766E]" : "text-[#29243B]"}`}
+                className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === "all" ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
               >
                 Any category
               </button>
@@ -140,7 +140,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     setOpen(null);
                     setIsFilterOpen(false);
                   }}
-                  className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F5EDCF] ${hub === item.slug ? "bg-[#F5EDCF] text-[#0F766E]" : "text-[#29243B]"}`}
+                  className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === item.slug ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
                 >
                   {item.label}
                 </button>
@@ -150,7 +150,7 @@ const CompaniesClient = ({ companies }: Props) => {
         </div>
 
         <div className="relative" data-co-filter>
-          <div className="text-[11px] font-medium text-[#706653]">Location</div>
+          <div className="text-[11px] font-medium text-[#5F5A6B]">Location</div>
           <div className="relative mt-2">
             <button
               type="button"
@@ -161,7 +161,7 @@ const CompaniesClient = ({ companies }: Props) => {
               }}
               className={`pr-9 font-medium ${fieldClass} ${open === "location" || locationQuery.trim() ? "border-[#0D9488] ring-1 ring-[#0D9488]" : ""}`}
             >
-              <span className={locationQuery.trim() ? "" : "text-[#706653]"}>{locationQuery.trim() || "Any location"}</span>
+              <span className={locationQuery.trim() ? "" : "text-[#5F5A6B]"}>{locationQuery.trim() || "Any location"}</span>
             </button>
             {locationQuery.trim() ? (
               <button
@@ -173,7 +173,7 @@ const CompaniesClient = ({ companies }: Props) => {
                   setLocationQuery("");
                   setOpen(null);
                 }}
-                className="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#706653] hover:bg-[#F5EDCF] hover:text-[#29243B]"
+                className="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#5F5A6B] hover:bg-[#F1EEF7] hover:text-[#231F33]"
               >
                 <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
                   <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -182,13 +182,13 @@ const CompaniesClient = ({ companies }: Props) => {
             ) : null}
           </div>
           {open === "location" && (
-            <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-[#E6DAB5] bg-[#FBF8EE] shadow-lg">
-              <div className="border-b border-[#E6DAB5] p-2">
+            <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+              <div className="border-b border-[#D5CDE3] p-2">
                 <input
                   value={locationPick}
                   onChange={(e) => setLocationPick(e.target.value)}
                   placeholder="City or country"
-                  className="h-9 w-full rounded-lg border border-[#E6DAB5] bg-[#FBF8EE] px-3 text-sm text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0D9488]"
+                  className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488]"
                   autoFocus
                 />
               </div>
@@ -199,7 +199,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     setLocationQuery("");
                     setOpen(null);
                   }}
-                  className="w-full px-3 py-2 text-left text-sm text-[#706653] hover:bg-[#F5EDCF]"
+                  className="w-full px-3 py-2 text-left text-sm text-[#5F5A6B] hover:bg-[#F1EEF7]"
                 >
                   Any location
                 </button>
@@ -214,7 +214,7 @@ const CompaniesClient = ({ companies }: Props) => {
                         setOpen(null);
                         setIsFilterOpen(false);
                       }}
-                      className={`w-full py-2 text-left text-sm font-medium hover:bg-[#F5EDCF] ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "bg-[#F5EDCF] text-[#0F766E]" : "text-[#29243B]"}`}
+                      className={`w-full py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
                     >
                       {item.label}
                     </button>
@@ -225,14 +225,14 @@ const CompaniesClient = ({ companies }: Props) => {
         </div>
 
         {hasRemote && (
-          <label className="flex items-center gap-2 text-sm text-[#29243B]">
-            <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="rounded border-[#E6DAB5] accent-[#0D9488]" />
+          <label className="flex items-center gap-2 text-sm text-[#231F33]">
+            <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="rounded border-[#D5CDE3] accent-[#0D9488]" />
             Hiring remote
           </label>
         )}
         {hasVerified && (
-          <label className="flex items-center gap-2 text-sm text-[#29243B]">
-            <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="rounded border-[#E6DAB5] accent-[#0D9488]" />
+          <label className="flex items-center gap-2 text-sm text-[#231F33]">
+            <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="rounded border-[#D5CDE3] accent-[#0D9488]" />
             Verified only
           </label>
         )}
@@ -280,9 +280,9 @@ const CompaniesClient = ({ companies }: Props) => {
               {locationQuery.trim() ? ` · ${locationQuery}` : ""}
             </p>
             {filtered.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#E0D4AC] bg-[#F5EDCF] p-8 text-center">
-                <p className="font-semibold text-[#29243B]">No companies match</p>
-                <p className="mt-1 text-sm text-[#706653]">Clear filters to see everyone currently hiring.</p>
+              <div className="rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] p-8 text-center">
+                <p className="font-semibold text-[#231F33]">No companies match</p>
+                <p className="mt-1 text-sm text-[#5F5A6B]">Clear filters to see everyone currently hiring.</p>
                 <button type="button" onClick={clear} className="mt-4 h-9 rounded-lg bg-[#0D9488] px-4 text-sm font-medium text-white hover:bg-[#0F766E]">
                   Clear filters
                 </button>
@@ -300,9 +300,9 @@ const CompaniesClient = ({ companies }: Props) => {
                     <li key={c.id}>
                       <HoverLink
                         href={`/companies/${c.slug}`}
-                        className="flex items-start gap-3.5 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] px-4 py-4 text-[#29243B] shadow-[0_2px_8px_rgba(41,36,59,0.06)] transition duration-200 hover:-translate-y-px hover:bg-[#F8F1D8] hover:shadow-[0_8px_18px_rgba(41,36,59,0.12)] sm:px-5 sm:py-5"
+                        className="flex items-start gap-3.5 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)] transition duration-200 hover:-translate-y-px hover:bg-[#F1EEF7] hover:shadow-[0_8px_18px_rgba(35,31,51,0.12)] sm:px-5 sm:py-5"
                       >
-                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E6DAB5] bg-white">
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#D5CDE3] bg-white">
                           <CompanyLogo
                             name={c.name}
                             logoUrl={c.logoUrl}
@@ -316,7 +316,7 @@ const CompaniesClient = ({ companies }: Props) => {
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                <span className="text-base font-semibold text-[#29243B]">{c.name}</span>
+                                <span className="text-base font-semibold text-[#231F33]">{c.name}</span>
                                 {c.verified ? (
                                   <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-emerald-800">
                                     Verified
@@ -335,7 +335,7 @@ const CompaniesClient = ({ companies }: Props) => {
                                   </span>
                                 ) : null}
                               </div>
-                              {meta ? <p className="mt-1 text-xs text-[#706653]">{meta}</p> : null}
+                              {meta ? <p className="mt-1 text-xs text-[#5F5A6B]">{meta}</p> : null}
                             </div>
                             {c.salaryLabel ? (
                               <p className="shrink-0 text-right text-lg font-semibold tabular-nums leading-6 text-[#0F766E]">{c.salaryLabel}</p>
@@ -344,13 +344,13 @@ const CompaniesClient = ({ companies }: Props) => {
                           {hubLabels.length > 0 ? (
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {hubLabels.map((label) => (
-                                <span key={label} className="rounded-full border border-[#E6DAB5] bg-[#F8F3DF] px-2 py-0.5 text-[11px] font-medium text-[#5E5137]">
+                                <span key={label} className="rounded-full border border-[#D5CDE3] bg-[#F1EEF7] px-2 py-0.5 text-[11px] font-medium text-[#5F5A6B]">
                                   {label}
                                 </span>
                               ))}
                             </div>
                           ) : null}
-                          {c.description ? <p className="mt-2 line-clamp-2 text-sm leading-5 text-[#706653]">{c.description}</p> : null}
+                          {c.description ? <p className="mt-2 line-clamp-2 text-sm leading-5 text-[#5F5A6B]">{c.description}</p> : null}
                         </div>
                       </HoverLink>
                     </li>
@@ -363,10 +363,10 @@ const CompaniesClient = ({ companies }: Props) => {
 
       {isFilterOpen && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/30" onClick={() => setIsFilterOpen(false)}>
-          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-xl border border-[#E6DAB5] bg-[#F7F1DE] p-4 text-[#29243B]" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-xl border border-[#D5CDE3] bg-[#F1EEF7] p-4 text-[#231F33]" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3">
-              <div className="text-sm font-semibold text-[#29243B]">Filters</div>
-              <button type="button" onClick={() => setIsFilterOpen(false)} className="text-sm text-[#706653]">
+              <div className="text-sm font-semibold text-[#231F33]">Filters</div>
+              <button type="button" onClick={() => setIsFilterOpen(false)} className="text-sm text-[#5F5A6B]">
                 Done
               </button>
             </div>

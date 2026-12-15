@@ -72,7 +72,7 @@ function DotLine({
   labeled?: boolean;
   onDark?: boolean;
 }) {
-  const track = onDark ? "bg-white/25" : "bg-[#e4e0ee]";
+  const track = onDark ? "bg-white/25" : "bg-[#D5CDE3]";
   const ink = onDark ? "bg-[#6ee7b7]" : "bg-[#0f766e]";
   const place = labeled ? "left-[16.67%] top-[5px] w-[66.66%]" : "left-1 right-1 top-1/2 -translate-y-1/2";
   return (
@@ -175,14 +175,14 @@ function Choice({
       aria-pressed={pressed}
       onClick={onClick}
       className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 text-left text-base font-medium transition-colors duration-200 ${
-        pressed ? "border-[#0F766E] bg-[#E7F6F2] text-[#29243B]" : "border-[#E0D4AC] bg-[#FFFCF5] text-[#29243B] hover:border-[#0F766E]"
+        pressed ? "border-[#0F766E] bg-[#E7F6F2] text-[#231F33]" : "border-[#D5CDE3] bg-[#F8F7FC] text-[#231F33] hover:border-[#0F766E]"
       }`}
     >
       <span className="w-6 shrink-0 text-center text-base leading-none" aria-hidden="true">
         {mark}
       </span>
       <span className="min-w-0 flex-1">{children}</span>
-      {count ? <span className="text-sm font-semibold tabular-nums text-[#706653]">{count}</span> : null}
+      {count ? <span className="text-sm font-semibold tabular-nums text-[#5F5A6B]">{count}</span> : null}
     </button>
   );
 }
@@ -228,11 +228,11 @@ function RollingSearch({
               <button
                 type="button"
                 onClick={() => onToggle(item.id)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#0F766E] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#29243B]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#0F766E] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33]"
               >
                 <span aria-hidden="true">{item.mark}</span>
                 {item.label}
-                <span className="text-[#706653]">×</span>
+                <span className="text-[#5F5A6B]">×</span>
               </button>
             </li>
           ))}
@@ -247,11 +247,11 @@ function RollingSearch({
           setQuery(event.target.value);
           setOpen(true);
         }}
-        className="h-12 w-full rounded-xl border border-[#D8CEB2] bg-[#FFFCF5] px-4 text-base text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0F766E]"
+        className="h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
       />
       {open ? (
-        <ul className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#E0D4AC] bg-[#FBF8EE] py-1 shadow-lg">
-          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#706653]">No matches.</li> : null}
+        <ul className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg">
+          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#5F5A6B]">No matches.</li> : null}
           {matches.map((item) => {
             const on = selected.includes(item.id);
             return (
@@ -266,13 +266,13 @@ function RollingSearch({
                     if (stayOpen) setOpen(true);
                     else setOpen(false);
                   }}
-                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#F5EDCF] text-[#29243B]" : "text-[#29243B] hover:bg-[#F5EDCF]"}`}
+                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#E9E5F0] text-[#231F33]" : "text-[#231F33] hover:bg-[#F1EEF7]"}`}
                 >
                   <span className="w-6 text-center" aria-hidden="true">
                     {item.mark}
                   </span>
                   <span className="min-w-0 flex-1">{item.label}</span>
-                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#706653]">{item.count}</span> : null}
+                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#5F5A6B]">{item.count}</span> : null}
                 </button>
               </li>
             );
@@ -288,7 +288,7 @@ function Actions({ stepId }: { stepId: CompassStepId }) {
   const next = step ? compassNeighbor(stepId, 1) : null;
   const prev = step ? compassNeighbor(stepId, -1) : null;
   if (!step) return null;
-  const quiet = "text-sm font-medium text-[#706653] hover:text-[#29243B]";
+  const quiet = "text-sm font-medium text-[#5F5A6B] hover:text-[#231F33]";
   return (
     <div>
       {next ? (
@@ -491,7 +491,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className={`cp-compass-panel flex w-full flex-col rounded-2xl border border-[#E0D4AC] bg-[#F8F4E7] px-5 py-6 text-[#29243B] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${matchesOnScreen ? "" : "max-h-full overflow-hidden"}`}>
+        <div className={`cp-compass-panel flex w-full flex-col rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${matchesOnScreen ? "" : "max-h-full overflow-hidden"}`}>
           <div className="mb-4 shrink-0">
             <HomeBrand tone="light" />
           </div>
@@ -562,7 +562,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {!waitingForBoard && step.id === "location" ? (
           <Question title={step.title} hint="Type a place. Skip if it does not matter.">
-            {placeOptions.length === 0 ? <p className="text-sm text-[#706653]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
+            {placeOptions.length === 0 ? <p className="text-sm text-[#5F5A6B]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
             <RollingSearch
               name="Location"
               placeholder="Type a place"
@@ -601,11 +601,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             <div className="cp-compass-ready">
               <Compass className="mx-auto h-24 w-24 text-[#0F766E]" oriented />
             </div>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#29243B]">Your search is set.</h1>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#231F33]">Your search is set.</h1>
             <div className="mx-auto mt-6 w-full max-w-xs">
               <PhaseMarks lit={1} labeled />
             </div>
-            <p className="mt-4 text-sm text-[#706653]">Saved on this device.</p>
+            <p className="mt-4 text-sm text-[#5F5A6B]">Saved on this device.</p>
           </div>
         ) : null}
 
@@ -631,8 +631,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "board" ? (
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#29243B]">Other boards are crowded.</h1>
-            <p className="mt-3 text-base leading-7 text-[#706653]">
+            <h1 className="text-3xl font-semibold tracking-tight text-[#231F33]">Other boards are crowded.</h1>
+            <p className="mt-3 text-base leading-7 text-[#5F5A6B]">
               Every live role is on the board, with the pay on the listing. Apply is {formatPremiumUsd(BOARD_PREMIUM_PRICE)}, then you continue on the company site.
             </p>
             <CompanyMarks logos={logos} />
@@ -652,20 +652,20 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
             {step.id === "account" ? (
               <>
-                <h1 className="text-2xl font-semibold tracking-tight text-[#29243B]">Save this search</h1>
-                <p className="mt-2 text-sm leading-6 text-[#706653]">An account is optional. The roles stay either way.</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-[#231F33]">Save this search</h1>
+                <p className="mt-2 text-sm leading-6 text-[#5F5A6B]">An account is optional. The roles stay either way.</p>
               </>
             ) : null}
             {step.id === "premium" ? (
               <>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">CareersPal Premium</p>
-                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#29243B]">
+                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#231F33]">
                   {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month
                 </h1>
-                <p className="mt-2 text-sm leading-6 text-[#706653]">
+                <p className="mt-2 text-sm leading-6 text-[#5F5A6B]">
                   Or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends. A free account gets one email on Tuesday.
                 </p>
-                <ul className="mt-4 space-y-1.5 text-sm text-[#29243B]">
+                <ul className="mt-4 space-y-1.5 text-sm text-[#231F33]">
                   {BENEFITS.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
@@ -689,12 +689,12 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 <button
                   type="button"
                   onClick={() => setShown(jobs.length)}
-                  className="mt-4 text-sm font-semibold text-[#0F766E] hover:text-[#0D9488]"
+                  className="mt-4 text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]"
                 >
                   {more}
                 </button>
               ) : (
-                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0D9488]">
+                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
                   {more}
                 </Link>
               )
@@ -727,7 +727,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "premium" ? (
-              <Link href={jobsHref} className="mt-6 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0D9488]">
+              <Link href={jobsHref} className="mt-6 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
                 See the matching public roles
               </Link>
             ) : null}
@@ -735,7 +735,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         ) : null}
 
           </div>
-        <div className="shrink-0 border-t border-[#E0D4AC] pt-4">
+        <div className="shrink-0 border-t border-[#D5CDE3] pt-4">
         <Actions stepId={step.id} />
         </div>
         </div>
@@ -811,16 +811,16 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
 function IdealRolePicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
+      <rect x="1" y="1" width="278" height="90" rx="16" fill="#F8F7FC" />
       <circle cx="48" cy="40" r="14" fill="#282241" />
       <path d="M28 78c2-16 12-24 20-24s18 8 20 24" fill="#3c3264" />
       <circle cx="132" cy="46" r="26" fill="none" stroke="#282241" strokeWidth="3" />
       <circle cx="132" cy="46" r="16" fill="none" stroke="#3c3264" strokeWidth="3" />
       <circle cx="132" cy="46" r="6" fill="#6ee7b7" />
       <path d="M150 64l28 16" stroke="#282241" strokeWidth="3" strokeLinecap="round" />
-      <rect x="186" y="22" width="74" height="48" rx="10" fill="#f3efe6" />
+      <rect x="186" y="22" width="74" height="48" rx="10" fill="#F1EEF7" />
       <rect x="196" y="32" width="40" height="5" rx="2.5" fill="#282241" />
-      <rect x="196" y="42" width="54" height="4" rx="2" fill="#c8c2dc" />
+      <rect x="196" y="42" width="54" height="4" rx="2" fill="#D5CDE3" />
       <path d="M196 58l6 6 12-12" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -829,18 +829,18 @@ function IdealRolePicture() {
 function SearchPicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
+      <rect x="1" y="1" width="278" height="90" rx="16" fill="#F8F7FC" />
       <circle cx="58" cy="40" r="22" fill="none" stroke="#282241" strokeWidth="4" />
       <circle cx="58" cy="40" r="12" fill="#e7f8f2" />
       <path d="M74 56l18 16" stroke="#0f766e" strokeWidth="5" strokeLinecap="round" />
-      <rect x="112" y="18" width="146" height="16" rx="8" fill="#f3efe6" />
-      <circle cx="124" cy="26" r="3.5" fill="#c8c2dc" />
+      <rect x="112" y="18" width="146" height="16" rx="8" fill="#F1EEF7" />
+      <circle cx="124" cy="26" r="3.5" fill="#D5CDE3" />
       <rect x="134" y="23" width="64" height="6" rx="3" fill="#282241" />
       <rect x="112" y="38" width="146" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
       <circle cx="124" cy="46" r="3.5" fill="#0f766e" />
       <rect x="134" y="43" width="80" height="6" rx="3" fill="#282241" />
-      <rect x="112" y="58" width="146" height="16" rx="8" fill="#f3efe6" />
-      <circle cx="124" cy="66" r="3.5" fill="#c8c2dc" />
+      <rect x="112" y="58" width="146" height="16" rx="8" fill="#F1EEF7" />
+      <circle cx="124" cy="66" r="3.5" fill="#D5CDE3" />
       <rect x="134" y="63" width="52" height="6" rx="3" fill="#282241" />
     </svg>
   );
@@ -851,11 +851,11 @@ function MatchesPicture() {
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
       <rect x="46" y="8" width="188" height="22" rx="8" fill="#3c3264" />
       <rect x="58" y="16" width="64" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
-      <rect x="18" y="24" width="244" height="58" rx="14" fill="#fffdf8" />
+      <rect x="18" y="24" width="244" height="58" rx="14" fill="#F8F7FC" />
       <rect x="32" y="36" width="22" height="22" rx="6" fill="#282241" />
       <path d="M38 47l4 4 8-9" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="62" y="36" width="128" height="7" rx="3.5" fill="#282241" />
-      <rect x="62" y="48" width="84" height="5" rx="2.5" fill="#c8c2dc" />
+      <rect x="62" y="48" width="84" height="5" rx="2.5" fill="#D5CDE3" />
       <rect x="62" y="60" width="52" height="12" rx="6" fill="#6ee7b7" />
       <circle cx="232" cy="42" r="14" fill="#0f766e" />
       <path d="M225 42l5 5 10-11" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -936,7 +936,7 @@ function CompanyMarks({ logos }: { logos: { name: string; logo: string; website:
   return (
     <ul className="mt-5 flex flex-wrap items-center justify-center gap-2" aria-label="Companies on the board">
       {logos.map((company) => (
-        <li key={company.name} title={company.name} className="h-10 w-10 overflow-hidden rounded-md border border-[#e4e0ee] bg-white">
+        <li key={company.name} title={company.name} className="h-10 w-10 overflow-hidden rounded-md border border-[#D5CDE3] bg-white">
           <CompanyLogo
             name={company.name}
             logoUrl={company.logo}
@@ -986,7 +986,7 @@ function AccountBox({
     return <p className="mt-6 text-sm text-slate-700">Signed in as {email}.</p>;
   }
   return (
-    <div className="mt-6 rounded-xl border border-[#c8c2dc] bg-white p-4">
+    <div className="mt-6 rounded-xl border border-[#D5CDE3] bg-white p-4">
       <button
         type="button"
         onClick={onGoogle}

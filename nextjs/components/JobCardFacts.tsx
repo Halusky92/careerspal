@@ -26,7 +26,7 @@ export default function JobCardFacts({ job, compact = false }: { job: Job; compa
     <div className={`mt-2 min-w-0 ${text}`}>
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {facts.mode ? <WorkModeMark mode={facts.mode} className="px-2 py-0.5 text-[11px]" /> : null}
-        {placeLine ? <span className="text-[#686473]">{[facts.place, facts.roleType].filter(Boolean).join(" · ")}</span> : null}
+        {placeLine ? <span className="text-[#5F5A6B]">{[facts.place, facts.roleType].filter(Boolean).join(" · ")}</span> : null}
       </p>
     </div>
   );

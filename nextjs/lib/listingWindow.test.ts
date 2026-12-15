@@ -174,13 +174,13 @@ test("premium cards keep the gold treatment and New cards use a lighter tint", (
   const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
   const detail = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
-  assert.match(badge, /bg-\[#e4c56a\].*text-slate-950/s);
+  assert.match(badge, /bg-\[#E5D69E\].*text-\[#231F33\]/s);
   assert.match(badge, />\s*Premium\s*</);
-  assert.match(row, /bg-\[#fbf8f2\] border-\[#c6a15b\]/);
-  assert.match(row, /bg-\[#fefcf6\] border-\[#efe6d4\]/);
-  assert.match(home, /bg-\[#F7F5ED\]/);
+  assert.match(row, /bg-\[#E9E5F0\] border-\[#E5D69E\]/);
+  assert.match(row, /bg-\[#F8F7FC\] border-\[#D5CDE3\]/);
+  assert.match(home, /bg-\[#E9E5F0\]/);
   assert.equal(home.includes("FeaturedBadge"), false);
-  assert.match(detail, /early \? "border-\[#c6a15b\] bg-white" : "border-slate-200 bg-white"/);
+  assert.match(detail, /early \? "border-\[#E5D69E\] bg-white" : "border-slate-200 bg-white"/);
 });
 
 test("a company listing is public as soon as it is approved", () => {

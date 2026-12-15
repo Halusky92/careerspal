@@ -44,21 +44,21 @@ export default function UpgradePage() {
 
       <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {BENEFITS.map((item) => (
-          <div key={item.title} className="rounded-xl border border-[#e4dff2] bg-white px-3 py-3 text-center text-slate-900">
+          <div key={item.title} className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-center text-slate-900">
             <p className="text-sm font-semibold text-slate-900">{item.title}</p>
             <p className="mt-1 text-xs leading-5 text-slate-600">{item.text}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-10 rounded-2xl border border-[#e4dff2] bg-white p-4 text-slate-900">
+      <div className="mt-10 rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-slate-900">
         <h2 className="text-sm font-semibold text-slate-900">Choose your advantage</h2>
         <table className="mt-3 w-full text-sm">
           <thead>
             <tr className="text-xs uppercase tracking-wide text-slate-400">
               <th className="py-2 text-left font-medium" />
               <th className="py-2 text-center font-medium">Free</th>
-              <th className="rounded-t-lg bg-[#fbf8f2] py-2 text-center font-semibold text-slate-800">Premium</th>
+              <th className="rounded-t-lg bg-[#E9E5F0] py-2 text-center font-semibold text-slate-800">Premium</th>
             </tr>
           </thead>
           <tbody className="text-slate-700">
@@ -73,7 +73,7 @@ export default function UpgradePage() {
               <tr key={label} className="border-t border-slate-100">
                 <th className="py-2.5 text-left text-sm font-medium text-slate-800">{label}</th>
                 <td className="py-2.5 text-center text-slate-600">{free === "yes" ? <Check /> : free === "no" ? "—" : free}</td>
-                <td className="bg-[#fbf8f2] py-2.5 text-center font-medium text-slate-900">{paid === "yes" ? <Check /> : paid}</td>
+                <td className="bg-[#E9E5F0] py-2.5 text-center font-medium text-slate-900">{paid === "yes" ? <Check /> : paid}</td>
               </tr>
             ))}
           </tbody>

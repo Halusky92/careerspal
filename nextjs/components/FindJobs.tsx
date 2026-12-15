@@ -1681,7 +1681,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <button
                     type="button"
                     onClick={() => setFeaturedOpen((open) => !open)}
-                    className="w-full h-9 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-sm font-medium hover:bg-indigo-50"
+                    className="w-full h-9 rounded-lg bg-[#F1EEF7] border border-[#D5CDE3] text-[#231F33] text-sm font-medium hover:bg-[#E9E5F0]"
                   >
                     {featuredOpen
                       ? "Show fewer featured"
@@ -1739,7 +1739,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     ? "Create a free account to unlock more jobs"
                     : "Upgrade to Premium to unlock all jobs";
                   return (
-                    <div key={job.id} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div key={job.id} className="relative overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#E9E5F0]">
                       <div className="pointer-events-none select-none px-4 py-4 opacity-60 blur-[1.5px]" aria-hidden="true">
                         <div className="text-[15px] font-bold text-slate-900">{displayJobTitle(job.title)}</div>
                         <div className="mt-1 text-sm text-slate-600">
@@ -1756,7 +1756,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         aria-label={label}
                         className="absolute inset-0 flex items-center justify-center bg-white/50"
                       >
-                        <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm">
+                        <span className="inline-flex items-center gap-2 rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3 py-2 text-sm font-medium text-[#231F33] shadow-sm">
                           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
                             <rect x="5" y="11" width="14" height="9" rx="2" strokeWidth="2" />
                             <path strokeLinecap="round" strokeWidth="2" d="M8 11V8a4 4 0 018 0v3" />
@@ -1767,15 +1767,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     </div>
                   );
                 })}
-                <div className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-4 text-center">
-                  <p className="text-sm font-medium text-slate-800">
+                <div className="rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-center">
+                  <p className="text-sm font-medium text-[#231F33]">
                     {boardAccess === "guest"
                       ? "A free account shows more of the newest jobs."
                       : hiddenNote?.tier === "registered"
                         ? `${hiddenNote.premiumMore} more live ${hiddenNote.premiumMore === 1 ? "job is" : "jobs are"} on Premium.`
                         : "More live jobs are on Premium."}
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-[#5F5A6B]">
                     {boardAccess === "guest" && hiddenNote?.tier === "guest" && hiddenNote.premiumMore > 0
                       ? "Premium adds more than one saved search, and an instant alert when a saved search matches. Instant alerts stop when the membership ends."
                       : "More than one saved search and an email after each search are on Premium."}
@@ -1794,8 +1794,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 </div>
               </div>
             ) : showSearchLimitCta ? (
-              <div className="mt-2 rounded-xl border border-slate-200 bg-white px-4 py-4">
-                <p className="text-sm text-slate-700 leading-relaxed">
+              <div className="mt-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4">
+                <p className="text-sm text-[#5F5A6B] leading-relaxed">
                   {boardAccess === "guest"
                     ? "More live jobs are on the board. Create a free account to unlock more roles."
                     : "More live jobs are available with Premium."}
@@ -1815,12 +1815,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
             ) : null}
 
             {filteredAndSorted.length === 0 && (
-              <div className="bg-white py-8 rounded-xl text-center border border-dashed border-slate-200">
-                <p className="text-sm font-medium text-slate-500">No matches</p>
-                <p className="mt-2 text-base font-semibold text-slate-900">
+              <div className="bg-[#E9E5F0] py-8 rounded-xl text-center border border-dashed border-[#D5CDE3]">
+                <p className="text-sm font-medium text-[#5F5A6B]">No matches</p>
+                <p className="mt-2 text-base font-semibold text-[#231F33]">
                   {showSavedOnly ? "No saved roles yet." : "No roles match your current filters."}
                 </p>
-                <p className="mt-2 text-slate-500 font-medium">
+                <p className="mt-2 text-[#5F5A6B] font-medium">
                   Try fewer keywords or reset filters. Or get an email when a matching role is published.
                 </p>
                 {lockedCategory ? null : (
@@ -1829,7 +1829,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     <button
                       key={hub.slug}
                       onClick={() => setCategory(hub.slug)}
-                      className="cp-hit relative px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 border border-slate-200 bg-white hover:border-indigo-200"
+                      className="cp-hit relative px-3 py-1.5 rounded-full text-xs font-medium text-[#231F33] border border-[#D5CDE3] bg-[#F1EEF7] hover:border-[#0F766E]"
                     >
                       {hub.label}
                     </button>

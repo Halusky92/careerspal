@@ -24,13 +24,13 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex h-full flex-col rounded-2xl border border-[#E0D4AC] bg-[#F8F4E7] p-5 text-[#29243B]">
+        <div className="flex h-full flex-col rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] p-5 text-[#231F33]">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[#0F766E]">Start pack</p>
-          <h2 className="mt-1 text-lg font-semibold text-[#29243B]">First listing</h2>
-          <p className="mt-3 text-5xl font-bold tracking-tight text-[#29243B]">
-            Free <span className="text-base font-medium text-[#706653]">/ 1 Standard</span>
+          <h2 className="mt-1 text-lg font-semibold text-[#231F33]">First listing</h2>
+          <p className="mt-3 text-5xl font-bold tracking-tight text-[#231F33]">
+            Free <span className="text-base font-medium text-[#5F5A6B]">/ 1 Standard</span>
           </p>
-          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#29243B]">
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#231F33]">
             <li className="flex items-start gap-2"><Check />The same Standard listing, free once</li>
             <li className="flex items-start gap-2"><Check />On the public board for 30 days after review</li>
             <li className="flex items-start gap-2"><Check />Your apply link, views, and apply clicks</li>
@@ -44,12 +44,12 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           </button>
         </div>
 
-        <div className="flex h-full flex-col rounded-2xl border border-[#E0D4AC] bg-[#F5EDCF] p-5 text-[#29243B]">
-          <h2 className="text-lg font-semibold text-[#29243B]">Standard</h2>
-          <p className="mt-3 text-5xl font-bold tracking-tight text-[#29243B]">
-            ${PLAN_PRICES.standard} <span className="text-base font-medium text-[#706653]">/ 30 days</span>
+        <div className="flex h-full flex-col rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] p-5 text-[#231F33]">
+          <h2 className="text-lg font-semibold text-[#231F33]">Standard</h2>
+          <p className="mt-3 text-5xl font-bold tracking-tight text-[#231F33]">
+            ${PLAN_PRICES.standard} <span className="text-base font-medium text-[#5F5A6B]">/ 30 days</span>
           </p>
-          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#29243B]">
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#231F33]">
             <li className="flex items-start gap-2"><Check />On the public board for 30 days after review</li>
             <li className="flex items-start gap-2"><Check />Your apply link</li>
             <li className="flex items-start gap-2"><Check />Views, apply clicks, and where they came from</li>
@@ -76,7 +76,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           <button
             type="button"
             onClick={() => onSelectPlan("Featured Pro", PLAN_PRICES.pro)}
-            className="mt-6 h-11 rounded-xl bg-[#F5EDCF] text-sm font-semibold text-[#191629] hover:bg-[#F8F1D8]"
+            className="mt-6 h-11 rounded-xl bg-[#E9E5F0] text-sm font-semibold text-[#191629] hover:bg-[#F1EEF7]"
           >
             Select Pro
           </button>

@@ -104,7 +104,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
           </Link>
           <Link
             href="/jobs"
-            className="mt-3 text-sm font-medium text-slate-600 hover:text-teal-800"
+            className="mt-3 text-sm font-medium text-slate-600 hover:text-[#0F766E]"
           >
             See the board
           </Link>

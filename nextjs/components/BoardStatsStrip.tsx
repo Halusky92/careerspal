@@ -6,7 +6,7 @@ type BoardAccess = "guest" | "registered" | "paid";
 
 function MailIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-indigo-700" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
       <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
       <path d="M4 7.5 12 13l8-5.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -32,7 +32,7 @@ function Stat({
       <dd
         className={[
           "text-sm font-semibold tabular-nums leading-5",
-          accent ? "text-indigo-700" : "text-slate-900",
+          accent ? "text-[#0F766E]" : "text-[#231F33]",
         ].join(" ")}
       >
         {value}
@@ -40,7 +40,7 @@ function Stat({
       <dt
         className={[
           "text-sm font-medium leading-5",
-          accent ? "text-indigo-600" : "text-slate-500",
+          accent ? "text-[#0F766E]" : "text-[#5F5A6B]",
         ].join(" ")}
       >
         {label}
@@ -68,7 +68,7 @@ export default function BoardStatsStrip({
   return (
     <section
       aria-label="Live board"
-      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
+      className="flex flex-col gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
     >
       <div className="flex min-w-0 flex-col justify-center gap-1">
         <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:flex-nowrap">
@@ -77,11 +77,11 @@ export default function BoardStatsStrip({
           <Stat label="New this week" value={`+${formatCount(newThisWeek)}`} accent />
         </dl>
         {paid ? null : (
-          <p className="text-sm leading-5 text-slate-500">
+          <p className="text-sm leading-5 text-[#5F5A6B]">
             <Link
               href="/upgrade"
               onClick={onPremiumClick}
-              className="font-medium text-teal-700 underline decoration-teal-200 underline-offset-2 hover:text-teal-800"
+              className="font-medium text-[#0F766E] underline decoration-[#D5CDE3] underline-offset-2 hover:text-[#0D9488]"
             >
               See Premium
             </Link>
@@ -89,8 +89,8 @@ export default function BoardStatsStrip({
         )}
       </div>
       {alertHref ? (
-        <div className="flex shrink-0 items-center gap-3 lg:border-l lg:border-slate-100 lg:pl-4">
-          <p className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-indigo-950">
+        <div className="flex shrink-0 items-center gap-3 lg:border-l lg:border-[#D5CDE3] lg:pl-4">
+          <p className="flex items-center gap-1.5 text-sm font-semibold leading-5 text-[#231F33]">
             <MailIcon />
             Email alert
           </p>

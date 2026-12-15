@@ -61,7 +61,7 @@ export default async function CategoriesPage() {
             </Link>
           </div>
           <div className="mt-6 max-w-xl rounded-xl bg-white/10 p-4 ring-1 ring-white/15">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e4c56a]">Premium</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E5D69E]">Premium</p>
             <p className="mt-2 text-sm leading-6 text-indigo-100/90">
               Premium sends an email after each search. Premium is {monthly} a month. Cancel any time.
             </p>

@@ -13,7 +13,6 @@ import { HOME_STACK_COUNT } from "../lib/homePreview";
 import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, type HomeSync } from "../lib/homeBoardSync";
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
-import PublicSubscriberNote from "../components/PublicSubscriberNote";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
 import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow, StartCompass } from "../components/HomeSales";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
@@ -87,8 +86,6 @@ export default function HomeClient({
   initialLiveTotal = null,
   initialAccess = "guest",
   initialLocationMenu = null,
-  subscriberCount = null,
-  subscriberNote = null,
   employers = [],
   directory = null,
   boardRest = null,
@@ -97,8 +94,6 @@ export default function HomeClient({
   initialLiveTotal?: number | null;
   initialAccess?: "guest" | "registered" | "paid";
   initialLocationMenu?: StoredLocationMenu | null;
-  subscriberCount?: number | null;
-  subscriberNote?: ReactNode;
   employers?: HiringEmployer[];
   directory?: ReactNode;
   boardRest?: ReactNode;
@@ -347,7 +342,7 @@ export default function HomeClient({
             value={filters.query}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Job title, keyword, or company"
-            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl border border-[#D8CEB2] bg-[#FFFCF5] px-4 text-sm text-[#29243B] outline-none placeholder:text-[#706653]"
+            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B]"
           />
           <button type="submit" className="h-12 shrink-0 rounded-xl bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E]">
             Search
@@ -452,7 +447,7 @@ export default function HomeClient({
               </span>
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-white">For candidates</div>
-                {subscriberNote ?? <PublicSubscriberNote count={subscriberCount} className="truncate text-[11px] leading-4 text-white/90" />}
+                <div className="truncate text-[11px] leading-4 text-white/90">Alert for candidates</div>
               </div>
             </button>
             <button

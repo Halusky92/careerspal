@@ -210,10 +210,10 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                        <span className="px-3 py-1 bg-white text-slate-500 rounded-lg text-[10px] font-black uppercase tracking-widest border border-slate-200/70">{publicCategoryLabel(job)}</span>
                      ) : null}
                      {inferWorkMode(job) ? (
-                       <span className="px-3 py-1 bg-emerald-50 text-teal-800 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">{inferWorkMode(job)}</span>
+                       <span className="px-3 py-1 bg-emerald-50 text-[#0F766E] rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">{inferWorkMode(job)}</span>
                      ) : null}
                      {job.companyVerified && (
-                       <span className="px-3 py-1 bg-emerald-50 text-teal-800 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">
+                       <span className="px-3 py-1 bg-emerald-50 text-[#0F766E] rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">
                          Verified
                        </span>
                      )}
