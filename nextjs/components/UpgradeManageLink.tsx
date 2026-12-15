@@ -18,7 +18,7 @@ export default function UpgradeManageLink() {
   const { accessToken, profile, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (loading || !subscriberFrom(profile)) return error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null;
+  if (loading || !subscriberFrom(profile)) return error ? <p className="mt-3 text-sm text-rose-200">{error}</p> : null;
 
   const openPortal = async () => {
     if (!accessToken) {
@@ -44,10 +44,10 @@ export default function UpgradeManageLink() {
 
   return (
     <>
-      <button type="button" disabled={busy} onClick={() => void openPortal()} className="mt-2 text-sm font-medium text-teal-700 disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void openPortal()} className="mt-2 text-sm font-medium text-[#6ee7b7] disabled:opacity-50">
         Manage subscription
       </button>
-      {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm text-rose-200">{error}</p> : null}
     </>
   );
 }

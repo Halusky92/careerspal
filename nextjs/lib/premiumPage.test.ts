@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+test("candidate Premium is a dark two-card offer with the real prices and facts", () => {
+  const page = readFileSync(new URL("../app/upgrade/page.tsx", import.meta.url), "utf8");
+  const choices = readFileSync(new URL("../components/PremiumPlanChoices.tsx", import.meta.url), "utf8");
+  const offer = choices.slice(choices.indexOf('if (layout === "offer")'), choices.indexOf("const Root = inline"));
+  assert.match(page, /CareersPal&apos;s price for a careful check/);
+  assert.match(page, /cp-premium-title/);
+  assert.match(page, /Steadily more popular with candidates/);
+  assert.equal(/\d[\d,]*\+/.test(page), false);
+  assert.equal(/loved by/i.test(page), false);
+  assert.match(page, /The whole board is open/);
+  assert.match(page, /Apply is \$\{monthly\}/);
+  assert.match(page, /one email on Tuesday/);
+  assert.match(page, /instant matches from saved filters/);
+  assert.match(page, /when the membership ends/);
+  assert.match(page, /cp-premium-fact/);
+  assert.equal(page.includes("More than one saved search"), false);
+  assert.equal(/refund/i.test(page), false);
+  assert.equal(/money-back/i.test(page), false);
+  assert.match(offer, /cp-premium-year/);
+  assert.match(offer, /cp-premium-month/);
+  assert.equal(offer.includes("cp-plan-free"), false);
+  assert.equal(offer.includes("outline-white"), false);
+  assert.match(offer, /Cancel any time/);
+  assert.match(offer, /Secure payment with Stripe/);
+  assert.equal(/refund/i.test(offer), false);
+  assert.match(choices, /amount: BOARD_PREMIUM_PRICE/);
+  assert.match(choices, /amount: BOARD_PREMIUM_YEARLY_PRICE/);
+});
