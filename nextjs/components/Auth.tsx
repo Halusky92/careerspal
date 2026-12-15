@@ -8,18 +8,13 @@ import { hasPendingPosting, postingOwnerKey } from "../lib/postingSession";
 const Auth: React.FC = () => {
   const { signInWithGoogle, signInWithEmail } = useSupabaseAuth();
   const searchParams = useSearchParams();
-  const initialRole = searchParams.get("role") === "employer" ? "employer" : "candidate";
+  const role = searchParams.get("role") === "employer" ? "employer" : "candidate";
   const fromParam = searchParams.get("from");
   const desiredFrom = fromParam && fromParam.startsWith("/") ? fromParam : null;
-  const [role, setRole] = useState<"candidate" | "employer">(initialRole);
   const [isLoading, setIsLoading] = useState(false);
   const [emailStatus, setEmailStatus] = useState<"idle" | "sent" | "error">("idle");
   const [emailMessage, setEmailMessage] = useState("");
   const [email, setEmail] = useState("");
-
-  useEffect(() => {
-    setRole(initialRole);
-  }, [initialRole]);
 
   useEffect(() => {
     try {
@@ -63,26 +58,10 @@ const Auth: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[400px]">
-      <div className="rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-7 py-8 text-[#231F33] shadow-[0_10px_28px_rgba(25,22,41,0.14)]">
+      <div className="cp-auth-card rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-7 py-8 text-[#231F33]">
         <div className="mb-6 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-[#231F33]">Welcome back</h1>
           <p className="mt-2 text-sm text-[#5F5A6B]">Sign in to pick up where you left off.</p>
-          <div className="mt-4 inline-flex rounded-lg bg-[#D5CDE3] p-0.5 text-sm">
-            <button
-              type="button"
-              onClick={() => setRole("candidate")}
-              className={`h-8 rounded-md px-3 font-medium ${role === "candidate" ? "bg-[#0F766E] text-white" : "text-[#5F5A6B]"}`}
-            >
-              Candidate
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole("employer")}
-              className={`h-8 rounded-md px-3 font-medium ${role === "employer" ? "bg-[#0F766E] text-white" : "text-[#5F5A6B]"}`}
-            >
-              Employer
-            </button>
-          </div>
         </div>
 
         <button

@@ -640,6 +640,13 @@ body:has([data-compass-fit]) nav {
   overflow-y: auto;
 }
 
+.cp-auth-card {
+  box-shadow:
+    0 0 0 1px #0f766e,
+    0 0 28px rgba(13, 148, 136, 0.6),
+    0 0 72px rgba(13, 148, 136, 0.32);
+}
+
 .cp-compass-laser-beam {
   background: #0d9488;
   box-shadow: 0 0 10px rgba(13, 148, 136, 0.7);
