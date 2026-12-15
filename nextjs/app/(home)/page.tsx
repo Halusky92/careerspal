@@ -2,22 +2,24 @@ import { Suspense } from "react";
 import Link from "next/link";
 import HomeClient, { PublishHomeLiveTotal } from "../HomeClient";
 import HomeHero from "../../components/HomeHero";
-import type { BoardStripStats } from "../../lib/boardStrip";
 import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { displayJobTitle } from "../../lib/displayTitle";
-import { loadHomeCards } from "../../lib/homePreview";
-import { viewerTier } from "../../lib/viewerTier";
+import { loadHomeCards, type HomeCardLoad } from "../../lib/homePreview";
 import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
-import type { HiringEmployer } from "../../lib/companyBoard";
 import { heroFacesThatLoad } from "../../lib/heroProof";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
-export const dynamic = "force-dynamic";
+/**
+ * Public HTML is cached at the edge.
+ * A cold visit was private and no-store, so the first byte waited on the board
+ * snapshot, then every hero logo, then the card pages.
+ */
+export const revalidate = 60;
 
 function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   const top = jobs.slice(0, 4);
@@ -46,32 +48,42 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   );
 }
 
-async function HomeData() {
-  const tier = await viewerTier();
-  const [loaded, board] = await Promise.all([
-    loadHomeCards(tier === "paid" ? "paid" : "public").catch(() => ({ cards: [] as Job[], pool: [] as Job[] })),
-    loadHomeBoardSnapshot(tier).catch(() => null),
-  ]);
-  const initialLocationMenu: StoredLocationMenu | null = board?.locationMenu ?? null;
-  const cards = loaded.cards;
-  const preview = cards;
+type HomeBoard = Awaited<ReturnType<typeof loadHomeBoardSnapshot>> | null;
+
+async function HomeHeroBlock({ board }: { board: Promise<HomeBoard> }) {
+  const ready = await board;
+  const header = ready?.header ?? null;
+  const employers = ready?.employers ?? [];
+  return <HomeHero header={header} faces={await heroFacesThatLoad(employers)} />;
+}
+
+async function HomeData({
+  cards,
+  board,
+}: {
+  cards: Promise<HomeCardLoad>;
+  board: Promise<HomeBoard>;
+}) {
+  const [loaded, ready] = await Promise.all([cards, board]);
+  const initialLocationMenu: StoredLocationMenu | null = ready?.locationMenu ?? null;
+  const preview = loaded.cards;
   return (
     <>
       <StaticHomeJobs jobs={preview} />
       <HomeClient
         initialJobs={preview}
         searchJobs={loaded.pool}
-        initialAccess={tier}
+        initialAccess="guest"
         initialLocationMenu={initialLocationMenu}
-        employers={board?.employers ?? []}
+        employers={ready?.employers ?? []}
         directory={<HomeDirectory />}
         boardRest={
-          board ? (
+          ready ? (
             <PublishHomeLiveTotal
-              total={board.active}
-              companies={board.companies}
-              premium={board.premium}
-              earlyByCategory={board.earlyByCategory}
+              total={ready.active}
+              companies={ready.companies}
+              premium={ready.premium}
+              earlyByCategory={ready.earlyByCategory}
             />
           ) : null
         }
@@ -93,24 +105,19 @@ function HomeFallback() {
   );
 }
 
-export default async function HomePage() {
-  let header: BoardStripStats | null = null;
-  let employers: HiringEmployer[] = [];
-  try {
-    const board = await loadHomeBoardSnapshot("guest");
-    header = board.header;
-    employers = board.employers;
-  } catch {
-    header = null;
-  }
+export default function HomePage() {
+  const board = loadHomeBoardSnapshot("guest").catch(() => null);
+  const cards = loadHomeCards("public").catch(() => ({ cards: [] as Job[], pool: [] as Job[] }));
   return (
     <HomeBoardMotion>
       <div className="cp-home-ground">
-        <HomeHero header={header} faces={await heroFacesThatLoad(employers)} />
+        <Suspense fallback={<HomeHero />}>
+          <HomeHeroBlock board={board} />
+        </Suspense>
         <WhyLookHere />
       </div>
       <Suspense fallback={<HomeFallback />}>
-        <HomeData />
+        <HomeData cards={cards} board={board} />
       </Suspense>
     </HomeBoardMotion>
   );

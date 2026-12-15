@@ -6,7 +6,7 @@ import { indexableProfessionPages } from "../lib/professionPages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
-import { isFreshSourcePosting } from "../lib/jobPostingLd";
+import { isFreshSourcePosting, publicJobPostingLd } from "../lib/jobPostingLd";
 import { COMPASS_FLOW } from "../lib/compass";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
 
@@ -61,7 +61,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const live = (await getBoardCatalog().catch(() => [])).filter((job) => !isEarlyAccessListing(job));
-  const offeredToGoogle = live.filter((job) => isFreshSourcePosting(job));
+  const offeredToGoogle = live.filter((job) =>
+    publicJobPostingLd(job, `${baseUrl}/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`),
+  );
 
   for (const job of offeredToGoogle) {
     const lastModified = lastmodForJob(job);

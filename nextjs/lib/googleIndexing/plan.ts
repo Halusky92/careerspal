@@ -101,8 +101,8 @@ export function indexVisibility(input: {
 }): IndexVisibility {
   if (input.status !== "published" || !input.onNiche) return "gone";
   if (!input.live || input.early) return "noindex";
-  if (input.pastSource) return "past_source";
   if (input.jobPosting) return "job_posting";
+  if (input.pastSource) return "past_source";
   return "public_without_posting";
 }
 

@@ -227,11 +227,40 @@ test("a hybrid role names the cities the posting confirms", () => {
     }),
     "https://www.careerspal.com/jobs/notion",
   );
-  const places = ld?.jobLocation as Array<{ address: { addressLocality: string } }>;
+  const places = ld?.jobLocation as Array<{ address: { addressLocality: string; addressCountry: string } }>;
   assert.deepEqual(
     places.map((place) => place.address.addressLocality),
     ["San Francisco", "New York City"],
   );
+  assert.deepEqual(
+    places.map((place) => place.address.addressCountry),
+    ["US", "US"],
+  );
+});
+
+test("a city or state gets a country, and a PostalAddress is never sent without one", () => {
+  const city = buildJobPostingLd(
+    job({ location: "New York City", remotePolicy: "" }),
+    "https://www.careerspal.com/jobs/nyc",
+  );
+  const cityAddress = (city?.jobLocation as { address: { addressLocality: string; addressCountry: string } }).address;
+  assert.equal(cityAddress.addressLocality, "New York City");
+  assert.equal(cityAddress.addressCountry, "US");
+  const state = buildJobPostingLd(
+    job({ location: "Bellevue, WA", remotePolicy: "" }),
+    "https://www.careerspal.com/jobs/bellevue",
+  );
+  assert.equal((state?.jobLocation as { address: { addressCountry: string } }).address.addressCountry, "US");
+  const office = buildJobPostingLd(
+    job({ location: "San Francisco Office", remotePolicy: "" }),
+    "https://www.careerspal.com/jobs/sf-office",
+  );
+  assert.equal((office?.jobLocation as { address: { addressCountry: string } }).address.addressCountry, "US");
+  const mixed = buildJobPostingLd(
+    job({ location: "London, Ontario", remotePolicy: "" }),
+    "https://www.careerspal.com/jobs/london-ontario",
+  );
+  assert.equal(mixed, null);
 });
 
 test("a London dollar range is not labeled USD when the posting never names the currency", () => {
@@ -284,7 +313,9 @@ test("a sourced role past the source-date window is not offered to Google", () =
     publishedAt: "2025-05-03T00:00:00.000Z",
   });
   assert.equal(isFreshSourcePosting(old, now), false);
-  assert.equal(publicJobPostingLd(old, "https://www.careerspal.com/jobs/old", now), null);
+  const offered = publicJobPostingLd(old, "https://www.careerspal.com/jobs/old", now);
+  assert.equal(offered?.["@type"], "JobPosting");
+  assert.ok(Date.parse(String(offered?.validThrough)) > now);
 
   const freshAt = now - 5 * 24 * 60 * 60 * 1000;
   const fresh = job({

@@ -826,17 +826,15 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
   const router = useRouter();
   useHoldScroll();
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = compassNeighbor("open", 1);
-    const started = Date.now();
     let timer = 0;
     let cancelled = false;
-    void loadCompassBoard().finally(() => {
+    const go = () => {
       if (cancelled) return;
-      const floor = reduce ? 400 : 900;
-      const wait = Math.max(0, floor - (Date.now() - started));
-      timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), wait);
-    });
+      timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), 0);
+    };
+    if (peekCompassBoard()) go();
+    else void loadCompassBoard().finally(go);
     const stop = () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -872,9 +870,6 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
         >
           <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
         </div>
-        <Link href={compassNeighbor("open", 1)?.path || "/onboard/start"} className="mt-6 text-sm font-medium text-white/80">
-          Skip
-        </Link>
         <CompanyMarks logos={logos} />
         <p className="sr-only">The search is getting ready.</p>
       </div>

@@ -324,6 +324,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes('signInFrom="/onboard/premium"'), false);
   assert.match(screen, /interval: "month"/);
   assert.match(screen, />\s*Skip\s*</);
+  const opening = screen.slice(screen.indexOf("function OpeningScreen"), screen.indexOf("function IdealRolePicture"));
+  assert.equal(opening.includes("Skip"), false);
+  assert.match(opening, /peekCompassBoard\(\)/);
+  assert.match(opening, /loadCompassBoard\(\)\.finally\(go\)/);
+  const homeClient = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.match(homeClient, /loadCompassBoard\(\)/);
   assert.match(screen, /visibleJobs\.length > 0 && step\.id !== "account"/);
   assert.match(screen, /fill="#4285F4"/);
   assert.match(screen, /Continue with Google/);

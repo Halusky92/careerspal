@@ -30,6 +30,7 @@ import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../li
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
 import { emptyExperienceCounts } from "../lib/experienceLevel";
+import { loadCompassBoard } from "../components/compass/compassBoard";
 
 const EMPTY_HOME_FILTERS: CompactFilterValue = {
   query: "",
@@ -135,6 +136,10 @@ export default function HomeClient({
       filters.posted !== "any",
   );
   const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    void loadCompassBoard();
+  }, []);
   const syncRef = useRef<HomeSync>({ tier: null, request: 0 });
   const tier = authLoading ? initialAccess : homeViewerTier(accessToken, profile);
 

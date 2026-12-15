@@ -23,28 +23,29 @@ test("a role listed from 11 December 2026 stays on Premium for 72 hours", () => 
   const job = { publishedAt: "2026-12-11T00:30:00+01:00" };
   assert.equal(isEarlyAccessListing(job, Date.parse("2026-12-13T12:00:00+01:00")), true);
   assert.equal(isEarlyAccessListing(job, Date.parse("2026-12-14T01:00:00+01:00")), false);
-  assert.equal(isNewListing(job, Date.parse("2026-12-14T12:00:00+01:00")), true);
+  assert.equal(isNewListing(job, Date.parse("2026-12-14T12:00:00+01:00")), false);
   const legacy = { publishedAt: "2026-12-10T12:00:00+01:00" };
   assert.equal(isEarlyAccessListing(legacy, Date.parse("2026-12-11T18:00:00+01:00")), false);
 });
 
-test("after 72 hours a public role shows New until hour 96 from publish", () => {
+test("New lasts three days from the posted date and stops when that date is older", () => {
   const publishedAt = "2026-12-11T00:30:00+01:00";
   const listed = Date.parse(publishedAt);
   const job = {
     publishedAt,
-    timestamp: Date.parse("2026-12-01T00:00:00+01:00"),
+    timestamp: listed,
     origin: "greenhouse",
   };
   const hour = 60 * 60 * 1000;
   assert.equal(listingAgeBadge(job, listed + 71 * hour), "premium");
   assert.equal(isEarlyAccessListing(job, listed + 72 * hour), false);
-  assert.equal(isNewListing(job, listed + 72 * hour), true);
-  assert.equal(listingAgeBadge(job, listed + 72 * hour), "new");
+  assert.equal(isNewListing(job, listed + 71 * hour), true);
+  assert.equal(isNewListing(job, listed + 72 * hour), false);
+  assert.equal(listingAgeBadge(job, listed + 72 * hour), null);
   assert.equal(listingsForViewer([job], "guest", listed + 72 * hour).length, 1);
-  assert.equal(listingAgeBadge(job, listed + 95 * hour), "new");
-  assert.equal(isNewListing(job, listed + 96 * hour), false);
-  assert.equal(listingAgeBadge(job, listed + 96 * hour), null);
+  const olderSource = { ...job, timestamp: Date.parse("2026-12-01T00:00:00+01:00") };
+  assert.equal(isNewListing(olderSource, listed + hour), false);
+  assert.equal(listingAgeBadge(olderSource, listed + 72 * hour), null);
 });
 
 test("a role published before 11 December 2026 keeps the 24-hour window", () => {
@@ -200,15 +201,16 @@ test("a company listing is public as soon as it is approved", () => {
   assert.equal(listingsForViewer([job], "guest", now).length, 1);
 });
 
-test("an employer listing keeps the longer New mark after 11 December 2026", () => {
+test("an employer listing drops New after three days", () => {
   const publishedAt = "2026-12-11T00:30:00+01:00";
   const listed = Date.parse(publishedAt);
   const job = { origin: "employer", publishedAt, timestamp: listed };
   const hour = 60 * 60 * 1000;
   assert.equal(isEarlyAccessListing(job, listed + hour), false);
-  assert.equal(listingAgeBadge(job, listed + 95 * hour), "new");
-  assert.equal(isNewListing(job, listed + 119 * hour), true);
-  assert.equal(isNewListing(job, listed + 120 * hour), false);
+  assert.equal(listingAgeBadge(job, listed + 71 * hour), "new");
+  assert.equal(isNewListing(job, listed + 71 * hour), true);
+  assert.equal(isNewListing(job, listed + 72 * hour), false);
+  assert.equal(listingAgeBadge(job, listed + 72 * hour), null);
 });
 
 test("after 7 days it is a normal public role", () => {
