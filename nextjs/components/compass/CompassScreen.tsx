@@ -187,8 +187,6 @@ function RollingSearch({
     if (stayOpen && selected.includes(item.id)) return false;
     return !needle || item.label.toLowerCase().includes(needle);
   });
-  const picked = options.filter((item) => selected.includes(item.id));
-  const showPop = open || picked.length > 0;
   return (
     <div ref={rootRef} className="cp-compass-search relative">
       <input
@@ -218,26 +216,8 @@ function RollingSearch({
         }}
         className="h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
       />
-      {showPop ? (
-        <div className="absolute inset-x-0 top-full z-30 mt-1 flex flex-col gap-1">
-          {picked.length > 0 ? (
-            <ul className="flex flex-wrap gap-1.5">
-              {picked.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => onToggle(item.id)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#0F766E] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33]"
-                  >
-                    <span aria-hidden="true">{item.mark}</span>
-                    {item.label}
-                    <span className="text-[#5F5A6B]">×</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
       {open ? (
+        <div className="absolute inset-x-0 top-full z-30 mt-1">
         <ul
           className="cp-compass-suggest overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
           style={{ maxHeight: "calc(6 * 2.75rem + 0.5rem)" }}
@@ -268,10 +248,36 @@ function RollingSearch({
             );
           })}
         </ul>
-      ) : null}
         </div>
       ) : null}
     </div>
+  );
+}
+
+function PickedChips({
+  items,
+  onToggle,
+}: {
+  items: { id: string; label: string; mark: string }[];
+  onToggle: (id: string) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="cp-compass-picks absolute inset-x-0 top-full z-20 mt-3 flex flex-wrap justify-center gap-1.5">
+      {items.map((item) => (
+        <li key={item.id}>
+          <button
+            type="button"
+            onClick={() => onToggle(item.id)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#6ee7b7] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33] shadow-[0_8px_20px_rgba(25,22,41,0.35)]"
+          >
+            <span aria-hidden="true">{item.mark}</span>
+            {item.label}
+            <span className="text-[#5F5A6B]">×</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -527,6 +533,18 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account" || step.id === "premium";
+  const pickedItems =
+    step.id === "location"
+      ? answers.locations.map((label) => {
+          const place = placeOptions.find((item) => item.label === label);
+          return { id: label, label, mark: place?.kind === "city" ? "📍" : "🌐" };
+        })
+      : step.id === "role"
+        ? answers.roles.map((id) => {
+            const item = COMPASS_ROLES.find((role) => role.id === id);
+            return { id, label: item?.label || id, mark: item?.mark || "•" };
+          })
+        : [];
 
   return (
     <section
@@ -542,6 +560,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
+        <div className="relative w-full">
         <div className={`cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
           <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
             <Compass
@@ -844,6 +863,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         <div className="shrink-0 border-t border-[#D5CDE3] pt-4">
         <Actions stepId={step.id} skipHref={jobsHref} />
         </div>
+        </div>
+        <PickedChips items={pickedItems} onToggle={step.id === "role" ? (id) => toggleRole(id as CompassRole) : togglePlace} />
         </div>
       </div>
     </section>
