@@ -168,7 +168,7 @@ function RollingSearch({
   });
   const picked = options.filter((item) => selected.includes(item.id));
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="cp-compass-search relative">
       {picked.length > 0 ? (
         <ul className="mb-2 flex flex-wrap gap-1.5">
           {picked.map((item) => (
@@ -190,7 +190,9 @@ function RollingSearch({
         aria-label={name}
         value={query}
         placeholder={placeholder}
+        onPointerDown={() => setOpen(true)}
         onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
@@ -198,7 +200,10 @@ function RollingSearch({
         className="h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
       />
       {open ? (
-        <ul className="absolute inset-x-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg">
+        <ul
+          className="cp-compass-suggest mt-1 overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
+          style={{ maxHeight: "min(20rem, calc(100dvh - 26rem))" }}
+        >
           {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#5F5A6B]">No matches.</li> : null}
           {matches.map((item) => {
             const on = selected.includes(item.id);
@@ -211,8 +216,7 @@ function RollingSearch({
                   onClick={() => {
                     onToggle(item.id);
                     setQuery("");
-                    if (stayOpen) setOpen(true);
-                    else setOpen(false);
+                    setOpen(true);
                   }}
                   className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#E9E5F0] text-[#231F33]" : "text-[#231F33] hover:bg-[#F1EEF7]"}`}
                 >
@@ -508,7 +512,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             />
             <LaserMark stepId={step.id} />
           </div>
-          <div className="cp-compass-scroll min-h-0 flex-1">
+          <div className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}>
 
         {waitingForBoard ? (
           <div className="flex min-h-48 items-center justify-center">
@@ -588,7 +592,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         ) : null}
 
         {!waitingForBoard && step.id === "location" ? (
-          <Question title={step.title} hint="Type a place. Skip if it does not matter.">
+          <Question title={step.title} hint="Type a place. Skip if it does not matter." fill>
             {placeOptions.length === 0 ? <p className="text-sm text-[#5F5A6B]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
             <RollingSearch
               name="Location"
@@ -610,10 +614,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         ) : null}
 
         {!waitingForBoard && step.id === "role" ? (
-          <Question title={step.title} hint="Type a role, or pick a starting role.">
+          <Question title={step.title} hint="Type a role, or pick a starting role." fill>
             <RollingSearch
               name="Role"
               placeholder="Type a role"
+              stayOpen
               options={roleOptions.map((item) => ({
                 id: item.id,
                 label: item.label,
@@ -706,7 +711,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               </div>
             ) : null}
             {step.id === "premium" ? (
-              <>
+              <div className="cp-compass-offer">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">CareersPal Premium</p>
                 <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#231F33]">
                   {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month
@@ -719,8 +724,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <PremiumPlanChoices from="onboard" signInFrom={step.path} layout="cards" className="cp-compass-plans mt-5" />
-              </>
+                <PremiumPlanChoices from="onboard" signInFrom={step.path} layout="cards" className="cp-compass-plans cp-gold-laser mt-3" />
+              </div>
             ) : null}
 
             {visibleJobs.length > 0 && step.id !== "account" ? (
@@ -776,7 +781,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "premium" ? (
-              <Link href={jobsHref} className="mt-6 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
+              <Link href={jobsHref} className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
                 See the matching public roles
               </Link>
             ) : null}
@@ -1016,12 +1021,12 @@ function canRevealMore(fetched: number, shown: number) {
   return fetched > shown;
 }
 
-function Question({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Question({ title, hint, children, fill = false }: { title: string; hint?: string; children: ReactNode; fill?: boolean }) {
   return (
-    <div>
+    <div className={fill ? "cp-compass-question flex min-h-0 flex-1 flex-col" : ""}>
       <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h1>
-      {hint ? <p className="mt-2 text-sm text-slate-500">{hint}</p> : null}
-      <div className="mt-5 space-y-2">{children}</div>
+      {hint ? <p className="mt-2 shrink-0 text-sm text-slate-500">{hint}</p> : null}
+      <div className={fill ? "mt-3 flex min-h-0 flex-1 flex-col" : "mt-5 space-y-2"}>{children}</div>
     </div>
   );
 }
