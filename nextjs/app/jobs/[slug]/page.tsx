@@ -178,9 +178,11 @@ async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
   return (
     <section className="cp-dark-board mt-4" aria-label="Similar roles">
       <h2 className="text-sm font-semibold text-white">Similar roles</h2>
-      <div className="mt-3 grid grid-cols-1 items-start gap-3 md:grid-cols-3">
-        {roles.map((role) => (
-          <PublicRoleCard key={role.id} job={role} />
+      <div className="mt-3 flex flex-nowrap items-start gap-3 overflow-x-auto">
+        {roles.slice(0, 3).map((role) => (
+          <div key={role.id} className="w-[calc((100%-1.5rem)/3)] min-w-[16rem] shrink-0">
+            <PublicRoleCard job={role} />
+          </div>
         ))}
       </div>
     </section>
@@ -198,19 +200,19 @@ async function RoleAlerts({
 }) {
   const { subscriberCount } = await loadJobDetailExtras(job, tier);
   return (
-    <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <div className="mt-5 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Email for roles like this</h2>
-          <p className="mt-2 text-slate-600 font-medium max-w-2xl">
+          <h2 className="text-lg font-semibold text-[#231F33]">Email for roles like this</h2>
+          <p className="mt-2 max-w-2xl font-medium text-[#5F5A6B]">
             Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search.
           </p>
-          <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm text-slate-600 font-medium" />
+          <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm font-medium text-[#5F5A6B]" />
         </div>
         <div className="w-full sm:w-auto">
           <Link
             href={alertsHref}
-            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700 sm:w-auto"
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D9488] sm:w-auto"
           >
             Get alerts →
           </Link>
@@ -432,16 +434,16 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           </BackToBoard>
           <Link
             href={`/jobs?jobId=${encodeURIComponent(job.id)}`}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-1.5 text-xs font-medium text-[#231F33] hover:bg-[#F1EEF7]"
           >
             View on board →
           </Link>
         </div>
 
-        <div className={["mt-3 rounded-xl border overflow-hidden", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#E5D69E] bg-[#E9E5F0]" : "border-[#D5CDE3] bg-[#F1EEF7]" : early ? "border-[#E5D69E] bg-white" : "border-slate-200 bg-white"].join(" ")}>
-          <div className="p-4 sm:p-6 border-b border-slate-100">
+        <div className={["mt-3 overflow-hidden rounded-xl border", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#E5D69E] bg-[#E9E5F0]" : "border-[#D5CDE3] bg-[#F1EEF7]" : early ? "border-[#E5D69E] bg-[#E9E5F0]" : "border-[#D5CDE3] bg-[#E9E5F0]"].join(" ")}>
+          <div className="border-b border-[#D5CDE3] p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-start gap-6">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white border border-slate-200/70 p-1 flex-shrink-0">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 overflow-hidden rounded-2xl border border-[#D5CDE3] bg-white p-1">
                 <CompanyLogo
                   name={job.company}
                   logoUrl={job.logo}
@@ -455,52 +457,52 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {categoryLabel && (
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
+                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#231F33]">
                       {categoryLabel}
                     </span>
                   )}
                   {displayType && (
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
                       {displayType}
                     </span>
                   )}
                   {workMode ? (
-                    <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800">
+                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
                       {workMode}
                     </span>
                   ) : null}
                   {locationLabel && (
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
                       {locationLabel}
                     </span>
                   )}
                   {postedLabel ? (
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">
+                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
                       Posted {postedLabel}
                     </span>
                   ) : null}
                 </div>
 
-                <h1 className="mt-4 text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#231F33] sm:text-4xl">
                   {displayJobTitle(job.title)}
                 </h1>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                   <Link
                     href={companyHref}
-                    className="text-sm sm:text-base font-black text-indigo-700 hover:text-indigo-800 hover:underline decoration-indigo-300 underline-offset-2"
+                    className="text-sm font-black text-[#0F766E] underline-offset-2 hover:text-[#0D9488] hover:underline sm:text-base"
                   >
                     {job.company}
                   </Link>
                   {companyRolesLabel ? (
                     <>
-                      <span className="text-slate-300">•</span>
-                      <Link href={companyHref} className="text-sm font-semibold text-slate-500 hover:text-indigo-700 hover:underline">
+                      <span className="text-[#D5CDE3]">•</span>
+                      <Link href={companyHref} className="text-sm font-semibold text-[#5F5A6B] hover:text-[#0F766E] hover:underline">
                         {companyRolesLabel}
                       </Link>
                     </>
                   ) : null}
-                  <span className="text-slate-300">•</span>
-                  <span className="text-sm sm:text-base font-black text-slate-900">{formatJobSalary(job)}</span>
+                  <span className="text-[#D5CDE3]">•</span>
+                  <span className="text-sm font-black text-[#0F766E] sm:text-base">{formatJobSalary(job)}</span>
                   {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : <NewListingBadge job={job} />}
                 </div>
 
@@ -509,20 +511,20 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                     jobId={job.id}
                     tier={tier}
                     wrapClassName="hidden flex-1 flex-col gap-1 lg:flex"
-                    className="inline-flex w-full items-center justify-center rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-medium text-white hover:bg-teal-700"
+                    className="inline-flex w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 py-3.5 text-sm font-medium text-white hover:bg-[#0D9488]"
                   >
                     Apply now
                   </ApplyRoleButton>
-                  <CopyPageLink className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 hover:border-indigo-200" />
+                  <CopyPageLink className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]" />
                   <Link
                     href={alertsHref}
-                    className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 hover:border-indigo-200"
+                    className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
                   >
                     Email similar roles
                   </Link>
                 </div>
 
-                <p className="mt-4 text-xs text-slate-500 font-medium">
+                <p className="mt-4 text-xs font-medium text-[#5F5A6B]">
                   Always verify role details on the official application page.
                 </p>
               </div>
@@ -532,7 +534,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           <div className="p-4 sm:p-6 space-y-5">
             {roleSections.map((section) => (
               <section key={section.heading}>
-                <h2 className="text-sm font-semibold text-slate-900">{section.heading}</h2>
+                <h2 className="text-sm font-semibold text-[#231F33]">{section.heading}</h2>
                 <div className="mt-3">
                   <FormattedDescriptionStatic text={section.body} />
                 </div>
@@ -541,12 +543,12 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
             {stack.length > 0 && (
               <section>
-                <h2 className="text-sm font-semibold text-slate-900">Tool stack</h2>
+                <h2 className="text-sm font-semibold text-[#231F33]">Tool stack</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {stack.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
+                      className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#231F33]"
                     >
                       {tag}
                     </span>
@@ -557,11 +559,11 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
             {benefits.length > 0 && (
               <section>
-                <h2 className="text-sm font-semibold text-slate-900">Benefits</h2>
-                <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700 font-medium">
+                <h2 className="text-sm font-semibold text-[#231F33]">Benefits</h2>
+                <ul className="mt-3 grid grid-cols-1 gap-2 font-medium text-[#231F33] sm:grid-cols-2">
                   {benefits.map((b) => (
                     <li key={b} className="flex items-start gap-2">
-                      <span className="text-emerald-600 font-black mt-0.5">✓</span>
+                      <span className="mt-0.5 font-black text-[#0F766E]">✓</span>
                       <span>{b}</span>
                     </li>
                   ))}
@@ -581,16 +583,16 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
       </div>
 
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D5CDE3] bg-[#F1EEF7] lg:hidden">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-xs text-slate-500">{job.company}</div>
-            <div className="truncate text-sm font-semibold text-slate-900">{displayJobTitle(job.title)}</div>
+            <div className="truncate text-xs text-[#5F5A6B]">{job.company}</div>
+            <div className="truncate text-sm font-semibold text-[#231F33]">{displayJobTitle(job.title)}</div>
           </div>
           <ApplyRoleButton
             jobId={job.id}
             tier={tier}
-            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-teal-600 px-5 text-sm font-medium text-white hover:bg-teal-700"
+            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D9488]"
           >
             Apply now
           </ApplyRoleButton>

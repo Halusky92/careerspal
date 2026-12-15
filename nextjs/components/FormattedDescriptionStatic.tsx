@@ -105,13 +105,13 @@ export default function FormattedDescriptionStatic({
         if (b.kind === "heading") {
           return (
             <div key={`${b.kind}-${idx}`} className="pt-2">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">{b.text}</div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#5F5A6B]">{b.text}</div>
             </div>
           );
         }
         if (b.kind === "list") {
           return (
-            <ul key={`${b.kind}-${idx}`} className="list-disc pl-5 space-y-1 text-sm font-medium text-slate-700">
+            <ul key={`${b.kind}-${idx}`} className="list-disc space-y-1 pl-5 text-sm font-medium text-[#231F33]">
               {b.items.map((it, i) => (
                 <li key={`${idx}-${i}`} className="leading-relaxed">
                   {it}
@@ -121,7 +121,7 @@ export default function FormattedDescriptionStatic({
           );
         }
         return (
-          <p key={`${b.kind}-${idx}`} className="text-sm font-medium text-slate-700 leading-relaxed">
+          <p key={`${b.kind}-${idx}`} className="text-sm font-medium leading-relaxed text-[#231F33]">
             {b.text}
           </p>
         );

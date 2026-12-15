@@ -199,6 +199,13 @@ test("the job page shows similar roles and View on board keeps the job id", () =
   const page = readFileSync(new URL("../../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(page, /Similar roles/);
   assert.match(page, /pickSimilarRoles/);
+  assert.match(page, /roles\.slice\(0, 3\)/);
+  const similar = page.slice(page.indexOf('aria-label="Similar roles"'), page.indexOf("function RoleAlerts"));
+  assert.match(similar, /flex flex-nowrap items-start gap-3 overflow-x-auto/);
+  assert.match(similar, /min-w-\[16rem\] shrink-0/);
+  assert.equal(similar.includes("grid-cols-1"), false);
+  assert.equal(similar.includes("flex-wrap"), false);
+  assert.equal(similar.includes("md:grid-cols-3"), false);
   assert.match(page, /href=\{`\/jobs\?jobId=\$\{encodeURIComponent\(job\.id\)\}`\}/);
   assert.match(page, /View on board/);
   const at = page.indexOf("View on board");

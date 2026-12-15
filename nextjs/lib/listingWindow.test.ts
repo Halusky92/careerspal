@@ -180,7 +180,7 @@ test("premium cards keep the gold treatment and New cards use a lighter tint", (
   assert.match(row, /bg-\[#F8F7FC\] border-\[#D5CDE3\]/);
   assert.match(home, /bg-\[#E9E5F0\]/);
   assert.equal(home.includes("FeaturedBadge"), false);
-  assert.match(detail, /early \? "border-\[#E5D69E\] bg-white" : "border-slate-200 bg-white"/);
+  assert.match(detail, /early \? "border-\[#E5D69E\] bg-\[#E9E5F0\]" : "border-\[#D5CDE3\] bg-\[#E9E5F0\]"/);
 });
 
 test("a company listing is public as soon as it is approved", () => {
