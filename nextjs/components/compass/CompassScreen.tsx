@@ -303,6 +303,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const [total, setTotal] = useState<number | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [shown, setShown] = useState(COMPASS_PREVIEW);
+  const matchScrollRef = useRef<HTMLDivElement>(null);
   const [places, setPlaces] = useState<Array<CompassPlace & { count?: number }> | null>(null);
   const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? null);
   const [boardFailed, setBoardFailed] = useState(false);
@@ -500,7 +501,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className="cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)]">
+        <div className={`cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
           <div className="mb-4 shrink-0">
             <HomeBrand tone="light" />
           </div>
@@ -512,7 +513,10 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             />
             <LaserMark stepId={step.id} />
           </div>
-          <div className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}>
+          <div
+            ref={step.id === "matches" ? matchScrollRef : undefined}
+            className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}
+          >
 
         {waitingForBoard ? (
           <div className="flex min-h-48 items-center justify-center">
@@ -742,7 +746,17 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               canRevealMore(jobs.length, visibleJobs.length) ? (
                 <button
                   type="button"
-                  onClick={() => setShown(jobs.length)}
+                  onClick={() => {
+                    const firstNew = visibleJobs.length;
+                    setShown(jobs.length);
+                    window.requestAnimationFrame(() => {
+                      const scroller = matchScrollRef.current;
+                      const slot = scroller?.querySelectorAll(".cp-job-slot")[firstNew];
+                      if (!scroller || !(slot instanceof HTMLElement)) return;
+                      const top = slot.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+                      scroller.scrollTo({ top: Math.max(0, top - 12) });
+                    });
+                  }}
                   className="mt-4 text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]"
                 >
                   {more}
