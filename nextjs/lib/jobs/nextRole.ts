@@ -9,8 +9,8 @@ import { isOnNicheJob } from "../nicheScope";
  * Guests and free accounts only receive roles that are already public.
  */
 
-/** A job page shows a few similar roles, not a single next card. */
-export const SIMILAR_ROLE_LIMIT = 4;
+/** A job page shows three similar roles in one row. */
+export const SIMILAR_ROLE_LIMIT = 3;
 
 export type NextRoleCandidate = {
   id: string;
