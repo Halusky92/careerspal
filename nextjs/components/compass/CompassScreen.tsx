@@ -148,7 +148,7 @@ function RollingSearch({
   options: { id: string; label: string; mark: string; count?: string }[];
   selected: string[];
   onToggle: (id: string) => void;
-  /** Keep the next unselected option on screen. Closing and refetching makes the next row wait. */
+  /** A chosen option leaves the list, so the next open offers what is left. */
   stayOpen?: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -202,7 +202,7 @@ function RollingSearch({
       {open ? (
         <ul
           className="cp-compass-suggest mt-1 overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
-          style={{ maxHeight: "min(20rem, calc(100dvh - 26rem))" }}
+          style={{ maxHeight: "calc(6 * 2.75rem + 0.5rem)" }}
         >
           {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#5F5A6B]">No matches.</li> : null}
           {matches.map((item) => {
@@ -216,7 +216,7 @@ function RollingSearch({
                   onClick={() => {
                     onToggle(item.id);
                     setQuery("");
-                    setOpen(true);
+                    setOpen(false);
                   }}
                   className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#E9E5F0] text-[#231F33]" : "text-[#231F33] hover:bg-[#F1EEF7]"}`}
                 >

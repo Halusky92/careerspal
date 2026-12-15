@@ -557,7 +557,7 @@ body:has([data-compass-fit]) nav {
 }
 
 .cp-compass-suggest {
-  max-height: min(20rem, calc(100dvh - 26rem));
+  max-height: calc(6 * 2.75rem + 0.5rem);
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }

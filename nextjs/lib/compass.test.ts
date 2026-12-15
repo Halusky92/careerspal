@@ -298,7 +298,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /RollingSearch/);
   assert.match(screen, /stayOpen/);
   assert.match(screen, /if \(stayOpen && selected\.includes\(item\.id\)\) return false/);
-  assert.match(screen, /onToggle\(item\.id\);\s*setQuery\(""\);\s*setOpen\(true\);/);
+  assert.match(screen, /onToggle\(item\.id\);\s*setQuery\(""\);\s*setOpen\(false\);/);
+  assert.match(screen, /maxHeight: "calc\(6 \* 2\.75rem \+ 0\.5rem\)"/);
+  assert.equal(screen.includes("absolute inset-x-0 top-full z-30"), false);
   assert.match(screen, /cp-compass-suggest/);
   assert.match(screen, /name="Role"[\s\S]*stayOpen/);
   assert.match(screen, /step\.id === "location" \? "places"/);
