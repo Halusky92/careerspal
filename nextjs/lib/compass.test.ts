@@ -315,6 +315,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes('signInFrom="/onboard/premium"'), false);
   assert.match(screen, /interval: "month"/);
   assert.match(screen, />\s*Skip\s*</);
+  assert.match(screen, /visibleJobs\.length > 0 && step\.id !== "account"/);
+  assert.match(screen, /fill="#4285F4"/);
+  assert.match(screen, /Continue with Google/);
+  assert.equal(screen.includes("bg-slate-900"), false);
   assert.match(screen, /cp-open-fill/);
   assert.match(screen, /400 \+ index \* 1000/);
   assert.match(screen, /A short search for your next Operations role/);
