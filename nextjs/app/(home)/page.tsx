@@ -16,7 +16,7 @@ import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
 import type { HiringEmployer } from "../../lib/companyBoard";
-import { heroFaces } from "../../lib/heroProof";
+import { heroFacesThatLoad } from "../../lib/heroProof";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 export const dynamic = "force-dynamic";
@@ -116,7 +116,7 @@ export default async function HomePage() {
   return (
     <HomeBoardMotion>
       <div className="cp-home-ground">
-        <HomeHero header={header} faces={heroFaces(employers)} />
+        <HomeHero header={header} faces={await heroFacesThatLoad(employers)} />
         <WhyLookHere />
       </div>
       <Suspense fallback={<HomeFallback />}>

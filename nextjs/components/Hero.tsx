@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import Compass from "./Compass";
 import HeroAtlas from "./HeroAtlas";
@@ -19,8 +19,14 @@ let lockedHeroFaces: HeroFace[] | null = null;
 
 function HeroFaces({ faces }: { faces: HeroFace[] }) {
   if (lockedHeroFaces === null && faces.length > 0) lockedHeroFaces = faces;
-  const shown = lockedHeroFaces ?? faces;
+  const [broken, setBroken] = useState<string[]>([]);
+  const source = lockedHeroFaces ?? faces;
+  const shown = source.filter((face) => !broken.includes(face.slug));
   if (shown.length === 0) return null;
+  const drop = (slug: string) => {
+    if (lockedHeroFaces) lockedHeroFaces = lockedHeroFaces.filter((face) => face.slug !== slug);
+    setBroken((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
+  };
 
   return (
     <ul className="flex items-center" aria-label="Companies hiring on the board">
@@ -31,7 +37,7 @@ function HeroFaces({ faces }: { faces: HeroFace[] }) {
           style={{ zIndex: shown.length - index, marginLeft: index === 0 ? 0 : -8, animationDelay: `${index * 90}ms` }}
         >
           <Link href={`/companies/${face.slug}`} aria-label={face.name} className="block h-full w-full">
-            <img src={face.logo} alt="" className="h-full w-full object-contain" />
+            <img src={face.logo} alt="" className="h-full w-full object-contain" onError={() => drop(face.slug)} />
           </Link>
         </li>
       ))}
