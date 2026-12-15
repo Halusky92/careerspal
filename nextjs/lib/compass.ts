@@ -701,6 +701,15 @@ export function compassJobsHref(answers: CompassAnswers): string {
   return qs ? `/jobs?${qs}` : "/jobs";
 }
 
+/** The filtered board, with this role open the same way a board card opens it. */
+export function compassRoleHref(answers: CompassAnswers, jobId: string): string {
+  const href = compassJobsHref(answers);
+  const id = jobId.trim();
+  if (!id) return href;
+  const joiner = href.includes("?") ? "&" : "?";
+  return `${href}${joiner}jobId=${encodeURIComponent(id)}`;
+}
+
 export function fallbackCompassPlaces(): CompassPlace[] {
   return [
     { label: "North America", kind: "region" },

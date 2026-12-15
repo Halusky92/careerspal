@@ -593,52 +593,6 @@ body:has([data-compass-fit]) nav {
   -webkit-overflow-scrolling: touch;
 }
 
-.cp-gold-laser > div > div {
-  box-shadow: 0 0 0 1px #e5d69e, 0 0 18px rgba(229, 214, 158, 0.55), 0 0 36px rgba(189, 166, 107, 0.4);
-}
-
-[data-compass-fit] .cp-compass-offer .cp-compass-premium-note,
-[data-compass-fit] .cp-compass-offer .cp-compass-benefits {
-  display: none;
-}
-
-[data-compass-fit] .cp-compass-plans .text-4xl {
-  font-size: 1.35rem;
-  line-height: 1.2;
-}
-
-[data-compass-fit] .cp-compass-plans .rounded-2xl {
-  padding: 0.55rem 0.7rem;
-}
-
-[data-compass-fit] .cp-compass-plans .grid {
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-[data-compass-fit] .cp-compass-matches:has(.cp-compass-offer) .cp-job-slot:nth-child(n + 2) {
-  display: none;
-}
-
-[data-compass-fit] .cp-compass-matches:has(.cp-compass-offer) {
-  margin-top: 0;
-}
-
-[data-compass-fit] .cp-compass-matches:has(.cp-compass-offer) .cp-job-stack {
-  margin-top: 0.25rem;
-}
-
-[data-compass-fit] .cp-compass-matches:has(.cp-compass-offer) .cp-job-card {
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
-}
-
-[data-compass-fit] .cp-compass-offer h1 {
-  margin-top: 0.15rem;
-  font-size: 1.15rem;
-  line-height: 1.35rem;
-}
-
 .cp-compass-scroll {
   min-height: 0;
   overflow-y: auto;
@@ -692,6 +646,14 @@ body:has([data-compass-fit]) nav {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.cp-premium-fact-lead {
+  border-color: #6ee7b7;
+  box-shadow:
+    0 0 0 1px #6ee7b7,
+    0 0 22px rgba(13, 148, 136, 0.85),
+    0 0 56px rgba(13, 148, 136, 0.45);
+}
+
 .cp-compass-laser-beam {
   background: #0d9488;
   box-shadow: 0 0 10px rgba(13, 148, 136, 0.7);
@@ -715,28 +677,6 @@ body:has([data-compass-fit]) nav {
 
   [data-compass-fit] .cp-compass-matches {
     margin-top: 0.5rem;
-  }
-
-  [data-compass-fit] .cp-compass-matches:has(.cp-compass-offer) .cp-job-slot:nth-child(n + 2) {
-    display: none;
-  }
-
-  [data-compass-fit] .cp-compass-benefits,
-  [data-compass-fit] .cp-compass-premium-note {
-    display: none;
-  }
-
-  [data-compass-fit] .cp-compass-plans .grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-  }
-
-  [data-compass-fit] .cp-compass-plans .text-4xl {
-    font-size: 1.25rem;
-  }
-
-  [data-compass-fit] .cp-compass-plans .rounded-2xl {
-    padding: 0.5rem 0.65rem;
   }
 
   [data-compass-fit] .cp-compass-account {

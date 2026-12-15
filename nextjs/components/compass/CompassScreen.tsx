@@ -8,13 +8,13 @@ import Compass from "../Compass";
 import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
 import HomePreviewCard from "../HomePreviewCard";
+import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import {
   BOARD_PREMIUM_PRICE,
-  BOARD_PREMIUM_YEARLY_PRICE,
   formatPremiumUsd,
 } from "../../lib/boardAccess";
 import {
@@ -30,6 +30,7 @@ import {
   COMPASS_SENIORITY,
   COMPASS_WORK,
   compassJobsHref,
+  compassRoleHref,
   compassMatchCountLine,
   compassMatchJobs,
   compassMoreLabel,
@@ -58,12 +59,6 @@ import {
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard } from "./compassBoard";
-
-const BENEFITS = [
-  "Instant alerts from this search, until the membership ends.",
-  "A free account still gets one email on Tuesday.",
-  "More than one saved search.",
-] as const;
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -348,18 +343,12 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const [count, setCount] = useState<number | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [shown, setShown] = useState(COMPASS_PREVIEW);
-  const matchScrollRef = useRef<HTMLDivElement>(null);
   const [places, setPlaces] = useState<Array<CompassPlace & { count?: number }> | null>(null);
   const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? null);
   const [boardFailed, setBoardFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [logos, setLogos] = useState<{ name: string; logo: string; website: string }[]>([]);
-
-  useEffect(() => {
-    setShown(COMPASS_PREVIEW);
-  }, [step.id]);
 
   useEffect(() => {
     if (step.id !== "open" && step.id !== "board") return;
@@ -418,7 +407,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   useEffect(() => {
     if (!ready) return;
-    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account" || step.id === "premium";
+    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account";
     if (!needsBoard) return;
     let cancelled = false;
     const apply = (catalog: Job[]) => {
@@ -516,7 +505,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   };
 
   const jobsHref = compassJobsHref(answers);
-  const visibleJobs = jobs.slice(0, step.id === "premium" ? 3 : shown);
+  const visibleJobs = jobs.slice(0, COMPASS_PREVIEW);
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
   const workCounts = boardJobs ? compassWorkCounts(boardJobs) : null;
@@ -531,8 +520,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
+  if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
 
-  const matchesOnScreen = step.id === "matches" || step.id === "account" || step.id === "premium";
+  const matchesOnScreen = step.id === "matches" || step.id === "account";
   const pickedItems =
     step.id === "location"
       ? answers.locations.map((label) => {
@@ -570,10 +560,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             />
             <LaserMark stepId={step.id} />
           </div>
-          <div
-            ref={step.id === "matches" ? matchScrollRef : undefined}
-            className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}
-          >
+          <div className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}>
 
         {waitingForBoard ? (
           <div className="flex min-h-48 items-center justify-center">
@@ -771,58 +758,25 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">An account is optional. The roles stay either way.</p>
               </div>
             ) : null}
-            {step.id === "premium" ? (
-              <div className="cp-compass-offer">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">CareersPal Premium</p>
-                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#231F33]">
-                  {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month
-                </h1>
-                <p className="cp-compass-premium-note mt-2 text-sm leading-6 text-[#5F5A6B]">
-                  Or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends. A free account gets one email on Tuesday.
-                </p>
-                <ul className="cp-compass-benefits mt-4 space-y-1.5 text-sm text-[#231F33]">
-                  {BENEFITS.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <PremiumPlanChoices from="onboard" signInFrom={step.path} layout="cards" className="cp-compass-plans cp-gold-laser mt-3" />
-              </div>
-            ) : null}
-
-            {visibleJobs.length > 0 && step.id !== "account" ? (
+            {step.id === "matches" && visibleJobs.length > 0 ? (
               <div className="cp-compass-jobs cp-job-stack mt-4">
                 {visibleJobs.map((job) => (
                   <div key={job.id} className="cp-job-slot">
-                    <HomePreviewCard job={job} layout="compass" onApply={() => payForRole(job.id)} />
+                    <HomePreviewCard
+                      job={job}
+                      layout="compass"
+                      href={compassRoleHref(answers, job.id)}
+                      onApply={() => payForRole(job.id)}
+                    />
                   </div>
                 ))}
               </div>
             ) : null}
 
             {step.id === "matches" && more ? (
-              canRevealMore(jobs.length, visibleJobs.length) ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const firstNew = visibleJobs.length;
-                    setShown(jobs.length);
-                    window.requestAnimationFrame(() => {
-                      const scroller = matchScrollRef.current;
-                      const slot = scroller?.querySelectorAll(".cp-job-slot")[firstNew];
-                      if (!scroller || !(slot instanceof HTMLElement)) return;
-                      const top = slot.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-                      scroller.scrollTo({ top: Math.max(0, top - 12) });
-                    });
-                  }}
-                  className="mt-4 text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]"
-                >
-                  {more}
-                </button>
-              ) : (
-                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
-                  {more}
-                </Link>
-              )
+              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
+                {more}
+              </Link>
             ) : null}
 
             {step.id === "account" ? (
@@ -850,12 +804,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 }}
               />
             ) : null}
-
-            {step.id === "premium" ? (
-              <Link href={jobsHref} className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
-                See the matching public roles
-              </Link>
-            ) : null}
           </div>
         ) : null}
 
@@ -865,6 +813,44 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
         </div>
         <PickedChips items={pickedItems} onToggle={step.id === "role" ? (id) => toggleRole(id as CompassRole) : togglePlace} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
+  const back = compassNeighbor("premium", -1);
+  return (
+    <section
+      data-hide-site-footer
+      data-compass-fit
+      data-compass-tone="dark"
+      className="fixed inset-0 z-[120] flex flex-col bg-[#282241] text-white"
+    >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
+          <GlobeGround />
+        </div>
+      </div>
+      <div className="relative h-14 shrink-0">
+        <CompassHeader />
+      </div>
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-10">
+          <div className="mx-auto w-full max-w-xs">
+            <LaserMark stepId="premium" onDark />
+          </div>
+          <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" className="mt-8" />
+          <PremiumFacts className="mt-12" />
+          <div className="mt-8 flex items-center justify-between">
+            <Link href={back?.path || "/onboard/account"} className="text-sm font-medium text-white/70">
+              Back
+            </Link>
+            <Link href={jobsHref} className="text-sm font-semibold text-[#6ee7b7]">
+              See the matching public roles
+            </Link>
+          </div>
         </div>
       </div>
     </section>
@@ -1082,10 +1068,6 @@ function CompanyMarks({ logos }: { logos: { name: string; logo: string; website:
       ))}
     </ul>
   );
-}
-
-function canRevealMore(fetched: number, shown: number) {
-  return fetched > shown;
 }
 
 function Question({ title, hint, children, fill = false }: { title: string; hint?: string; children: ReactNode; fill?: boolean }) {
