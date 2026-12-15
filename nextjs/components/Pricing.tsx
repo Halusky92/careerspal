@@ -24,7 +24,6 @@ function PriceCard({
   title,
   amount,
   cadence,
-  tone,
 }: {
   pressed: boolean;
   onPick: () => void;
@@ -32,20 +31,17 @@ function PriceCard({
   title: string;
   amount: string;
   cadence: string;
-  tone: "dark" | "light";
 }) {
-  const muted = tone === "dark" ? "text-[#E5D69E]/80" : "text-[#5F5A6B]";
-  const strong = tone === "dark" ? "text-[#E5D69E]" : "text-[#231F33]";
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onPick}
-      className={`${className} flex min-h-40 w-full flex-col rounded-2xl border p-5 text-left ${pressed ? "outline outline-2 outline-offset-4 outline-white" : ""}`}
+      className={`cp-price-card ${className} ${pressed ? "is-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
     >
-      <h2 className={`text-lg font-semibold ${strong}`}>{title}</h2>
-      <p className={`mt-4 text-5xl font-bold tracking-tight ${strong}`}>
-        {amount} <span className={`text-base font-medium ${muted}`}>{cadence}</span>
+      <h2 className="cp-price-name">{title}</h2>
+      <p className="cp-price-amount">
+        {amount} <span className="cp-price-cadence">{cadence}</span>
       </p>
     </button>
   );
@@ -69,7 +65,6 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
             title="First listing"
             amount="Free"
             cadence="/ 1 Standard"
-            tone="light"
           />
           <PriceCard
             pressed={plan === "standard"}
@@ -78,7 +73,6 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
             title="Standard"
             amount={`$${PLAN_PRICES.standard}`}
             cadence="/ 30 days"
-            tone="light"
           />
           <PriceCard
             pressed={plan === "pro"}
@@ -87,7 +81,6 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
             title="Featured Pro"
             amount={`$${PLAN_PRICES.pro}`}
             cadence="/ 30 days"
-            tone="dark"
           />
         </div>
       }
@@ -95,7 +88,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
         <button
           type="button"
           onClick={() => onSelectPlan(choice.type, choice.price)}
-          className="inline-flex h-12 w-full max-w-md items-center justify-center rounded-xl bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E]"
+          className="inline-flex h-12 w-full max-w-5xl items-center justify-center rounded-lg bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E]"
         >
           {choice.label}
         </button>
