@@ -181,7 +181,7 @@ async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
       <div className="mt-3 flex flex-nowrap items-start gap-3 overflow-x-auto">
         {roles.slice(0, 3).map((role) => (
           <div key={role.id} className="w-[calc((100%-1.5rem)/3)] min-w-[16rem] shrink-0">
-            <PublicRoleCard job={role} />
+            <PublicRoleCard job={role} tight />
           </div>
         ))}
       </div>
@@ -510,8 +510,9 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                   <ApplyRoleButton
                     jobId={job.id}
                     tier={tier}
-                    wrapClassName="hidden flex-1 flex-col gap-1 lg:flex"
-                    className="inline-flex w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 py-3.5 text-sm font-medium text-white hover:bg-[#0D9488]"
+                    note={false}
+                    wrapClassName="hidden min-w-0 flex-1 lg:flex"
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
                   >
                     Apply now
                   </ApplyRoleButton>
@@ -592,7 +593,9 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           <ApplyRoleButton
             jobId={job.id}
             tier={tier}
-            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D9488]"
+            note={false}
+            wrapClassName="inline-flex"
+            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
           >
             Apply now
           </ApplyRoleButton>

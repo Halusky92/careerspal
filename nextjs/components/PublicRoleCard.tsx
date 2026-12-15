@@ -27,7 +27,7 @@ function subscribe(onStoreChange: () => void) {
 }
 
 /** The homepage job card, with the same saved-role heart the board uses. */
-export default function PublicRoleCard({ job }: { job: Job }) {
+export default function PublicRoleCard({ job, tight = false }: { job: Job; tight?: boolean }) {
   const saved = useSyncExternalStore(
     subscribe,
     () => readSaved().includes(job.id),
@@ -45,5 +45,5 @@ export default function PublicRoleCard({ job }: { job: Job }) {
     window.dispatchEvent(new Event(CHANGE));
   };
 
-  return <HomePreviewCard job={job} layout="phone" isSaved={saved} onToggleSave={toggle} />;
+  return <HomePreviewCard job={job} layout="phone" tight={tight} isSaved={saved} onToggleSave={toggle} />;
 }

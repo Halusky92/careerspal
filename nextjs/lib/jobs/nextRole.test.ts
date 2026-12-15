@@ -203,6 +203,10 @@ test("the job page shows similar roles and View on board keeps the job id", () =
   const similar = page.slice(page.indexOf('aria-label="Similar roles"'), page.indexOf("function RoleAlerts"));
   assert.match(similar, /flex flex-nowrap items-start gap-3 overflow-x-auto/);
   assert.match(similar, /min-w-\[16rem\] shrink-0/);
+  assert.match(similar, /<PublicRoleCard job=\{role\} tight \/>/);
+  assert.match(page, /note=\{false\}/);
+  assert.equal(page.includes("Premium required"), false);
+  assert.equal(page.includes("bg-[#0F766E] px-6 py-3.5"), false);
   assert.equal(similar.includes("grid-cols-1"), false);
   assert.equal(similar.includes("flex-wrap"), false);
   assert.equal(similar.includes("md:grid-cols-3"), false);
