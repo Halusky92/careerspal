@@ -11,29 +11,33 @@ export default function SaveRoleButton({
   className = "",
   iconClassName = "h-5 w-5",
   frameClassName = "",
+  noun = "role",
 }: {
   isSaved: boolean;
   onToggle: () => void;
   className?: string;
   iconClassName?: string;
   frameClassName?: string;
+  noun?: "role" | "company";
 }) {
   const [note, setNote] = useState("");
   const [pulse, setPulse] = useState(0);
-  const label = isSaved ? "Unsave this role" : "Save this role";
+  const thing = noun === "company" ? "company" : "role";
+  const plural = noun === "company" ? "companies" : "roles";
+  const label = isSaved ? `Unsave this ${thing}` : `Save this ${thing}`;
 
   return (
     <span className={["relative inline-flex", frameClassName].filter(Boolean).join(" ")}>
       <button
         type="button"
-        title={isSaved ? "Saved. Click to remove it." : "Save this role"}
+        title={isSaved ? "Saved. Click to remove it." : `Save this ${thing}`}
         aria-label={label}
         aria-pressed={isSaved}
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
           onToggle();
-          setNote(isSaved ? "Removed from saved roles" : "Saved");
+          setNote(isSaved ? `Removed from saved ${plural}` : "Saved");
           setPulse((value) => value + 1);
         }}
         className={[

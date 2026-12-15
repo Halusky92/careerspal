@@ -330,6 +330,29 @@ create policy "saved_jobs_delete_own"
 on public.saved_jobs for delete
 using (user_id = auth.uid() or public.is_admin());
 
+-- Saved companies. A heart on a company card. Alerts stay on the existing Tuesday / Premium cadence.
+create table if not exists public.saved_companies (
+  user_id uuid references public.profiles(id) on delete cascade,
+  company_slug text not null,
+  created_at timestamptz not null default now(),
+  last_notified_at timestamptz,
+  primary key (user_id, company_slug)
+);
+
+alter table public.saved_companies enable row level security;
+
+create policy "saved_companies_select_own"
+on public.saved_companies for select
+using (user_id = auth.uid() or public.is_admin());
+
+create policy "saved_companies_insert_own"
+on public.saved_companies for insert
+with check (user_id = auth.uid());
+
+create policy "saved_companies_delete_own"
+on public.saved_companies for delete
+using (user_id = auth.uid() or public.is_admin());
+
 -- Applications
 create table if not exists public.applications (
   id uuid primary key default gen_random_uuid(),

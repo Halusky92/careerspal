@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useLayoutEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
@@ -44,13 +44,57 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
+  const [sheet, setSheet] = useState<"jobs" | "companies">("jobs");
+  const [savedCompanies, setSavedCompanies] = useState<{ slug: string; name: string }[]>([]);
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
 
   useLayoutEffect(() => {
-    if (initialCategory) return;
     const params = new URLSearchParams(window.location.search);
+    if (params.get("sheet") === "companies") setSheet("companies");
+    if (initialCategory) return;
     const raw = params.get("category") || params.get("query");
     if (raw) setSelected(parseAlertQuery(raw));
   }, [initialCategory]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!accessToken) {
+      setSavedCompanies([]);
+      setCompaniesLoaded(true);
+      return;
+    }
+    let cancel = false;
+    void authFetch("/api/saved-companies", { cache: "no-store" }, accessToken)
+      .then(async (response) => {
+        if (!response.ok || cancel) return;
+        const body = (await response.json()) as { savedCompanies?: { slug?: string; name?: string }[] };
+        if (cancel) return;
+        setSavedCompanies(
+          (body.savedCompanies || [])
+            .map((row) => ({ slug: (row.slug || "").trim(), name: (row.name || "").trim() }))
+            .filter((row) => row.slug),
+        );
+        setCompaniesLoaded(true);
+      })
+      .catch(() => {
+        if (!cancel) setCompaniesLoaded(true);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [accessToken, loading]);
+
+  const unsaveCompany = async (slug: string) => {
+    if (!accessToken) return;
+    const previous = savedCompanies;
+    setSavedCompanies((current) => current.filter((company) => company.slug !== slug));
+    const response = await authFetch(
+      "/api/saved-companies",
+      { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) },
+      accessToken,
+    );
+    if (!response.ok) setSavedCompanies(previous);
+  };
 
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
@@ -124,8 +168,96 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     }
   };
 
+  const sheets = [
+    { id: "jobs" as const, label: "Jobs" },
+    { id: "companies" as const, label: "Companies" },
+  ];
+
   return (
-    <div className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
+    <div>
+      <div className="flex items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
+        {sheets.map((item) => {
+          const active = sheet === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`alert-tab-${item.id}`}
+              aria-selected={active}
+              aria-controls="alert-sheet"
+              onClick={() => setSheet(item.id)}
+              className={[
+                "rounded-t-lg border px-4 pb-2 pt-1.5 text-sm font-semibold",
+                active
+                  ? "relative z-10 -mb-px border-[#D5CDE3] border-b-[#F1EEF7] bg-[#F1EEF7] text-[#231F33]"
+                  : "mb-px border-[#C4BDD2] bg-[#D9D3E4] text-[#5F5A6B] hover:bg-[#E4DFEC]",
+              ].join(" ")}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
+      {sheet === "companies" ? (
+        <div className="space-y-6">
+          <label className="block">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
+            {loading ? (
+              <p className="mt-2 text-sm text-[#5F5A6B]">Loading…</p>
+            ) : hasSession ? (
+              <p className="mt-2 text-sm text-[#231F33]">{profile?.email}</p>
+            ) : (
+              <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>
+            )}
+          </label>
+          <Section title="Saved companies">
+            <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">The heart on a company card saves it. New roles from these companies use this alert.</p>
+            {!hasSession ? (
+              <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
+            ) : !companiesLoaded ? (
+              <p className="text-sm text-[#5F5A6B]">Loading…</p>
+            ) : savedCompanies.length === 0 ? (
+              <p className="text-sm text-[#231F33]">None saved yet.</p>
+            ) : (
+              <div className="grid grid-cols-1">
+                {savedCompanies.map((company) => (
+                  <Check
+                    key={company.slug}
+                    checked
+                    onChange={() => void unsaveCompany(company.slug)}
+                    label={company.name || company.slug}
+                  />
+                ))}
+              </div>
+            )}
+          </Section>
+          <div>
+            {hasSession ? (
+              <Link
+                href="/companies"
+                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E]"
+              >
+                Save a company
+              </Link>
+            ) : (
+              <Link
+                href="/auth?from=%2Falerts%3Fsheet%3Dcompanies"
+                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E]"
+              >
+                Create an account
+              </Link>
+            )}
+            <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">
+              A free account gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends an instant alert when one of these companies adds a role. Those emails stop when the membership ends.
+            </p>
+            <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
+            <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />
+            <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
+          </div>
+        </div>
+      ) : (
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -240,6 +372,8 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
         </div>
       </form>
+      )}
+    </div>
     </div>
   );
 }
