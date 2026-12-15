@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import HoverLink from "../../components/HoverLink";
 import { CATEGORY_HUBS, categoryAvailability } from "../../lib/categories";
 import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
 import { indexableProfessionPages, professionHeading } from "../../lib/professionPages";
@@ -81,10 +82,9 @@ export default async function CategoriesPage() {
             const count = open[hub.slug] || 0;
             const share = Math.max(8, Math.round((count / maxOpen) * 100));
             return (
-              <Link
+              <HoverLink
                 key={hub.slug}
                 href={`/categories/${hub.slug}`}
-                unstable_dynamicOnHover
                 className="group rounded-2xl border border-white/20 bg-[#302943] p-4 transition-colors hover:border-teal-300"
               >
                 <div className="flex items-center gap-3">
@@ -100,7 +100,7 @@ export default async function CategoriesPage() {
                 <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/15">
                   <div className="h-full rounded-full bg-teal-600" style={{ width: `${share}%` }} />
                 </div>
-              </Link>
+              </HoverLink>
             );
           })}
         </div>
@@ -114,14 +114,13 @@ export default async function CategoriesPage() {
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {remotePages.map((entry) => (
                 <li key={entry.page.path}>
-                  <Link
+                  <HoverLink
                     href={entry.page.path}
-                    unstable_dynamicOnHover
                     className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#282241] px-3 py-3 hover:border-teal-300"
                   >
                     <span className="text-sm font-semibold text-white">{entry.page.h1}</span>
                     <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
-                  </Link>
+                  </HoverLink>
                 </li>
               ))}
             </ul>
@@ -137,14 +136,13 @@ export default async function CategoriesPage() {
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {professions.map((entry) => (
                 <li key={entry.page.path}>
-                  <Link
+                  <HoverLink
                     href={entry.page.path}
-                    unstable_dynamicOnHover
                     className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#282241] px-3 py-3 hover:border-teal-300"
                   >
                     <span className="text-sm font-semibold text-white">{professionHeading(entry.page)}</span>
                     <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
-                  </Link>
+                  </HoverLink>
                 </li>
               ))}
             </ul>

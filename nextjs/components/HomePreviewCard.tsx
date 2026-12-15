@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import HoverLink from "./HoverLink";
 import type { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
 import JobCardFacts, { jobCardFacts } from "./JobCardFacts";
@@ -30,7 +30,7 @@ export default function HomePreviewCard({
 
   return (
     <div className="cp-job-card group relative rounded-2xl border border-[#29243B] bg-[#F5EDCF] px-4 py-4 text-[#29243B] sm:px-5 sm:py-5">
-      <Link href={href} unstable_dynamicOnHover className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
+      <HoverLink href={href} className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
       <div className="pointer-events-none relative z-10 flex items-start gap-3.5">
         <div className={`relative shrink-0 ${compass ? "h-14 w-14" : "h-12 w-12"}`}>
           <div className={`${compass ? "h-14 w-14" : "h-12 w-12"} overflow-hidden rounded-xl border border-slate-200 bg-white`}>

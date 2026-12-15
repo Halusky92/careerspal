@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HoverLink from "./HoverLink";
 import CompanyLogo from "./CompanyLogo";
 import Compass from "./Compass";
 import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
@@ -235,9 +236,8 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
           const roleLabel = `${employer.roles} ${roleWord}`;
           return (
             <li key={employer.slug}>
-              <Link
+              <HoverLink
                 href={`/companies/${employer.slug}`}
-                unstable_dynamicOnHover
                 aria-label={`${employer.name}, ${roleLabel}`}
                 className="group block h-20 [perspective:800px] sm:h-24"
               >
@@ -257,7 +257,7 @@ export function LogoRow({ employers }: { employers: HiringEmployer[] }) {
                     <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-[#29243B]/70 sm:text-xs">{roleWord}</span>
                   </span>
                 </span>
-              </Link>
+              </HoverLink>
             </li>
           );
         })}
@@ -389,9 +389,9 @@ export function HomeJobLinks({ categories, professions }: { categories: HomeLink
               <ul className="mt-3 grid grid-cols-2 gap-2">
                 {column.items.map((item) => (
                   <li key={item.href} className="min-w-0">
-                    <Link href={item.href} unstable_dynamicOnHover className={chipClass}>
+                    <HoverLink href={item.href} className={chipClass}>
                       {item.label}
-                    </Link>
+                    </HoverLink>
                   </li>
                 ))}
               </ul>
