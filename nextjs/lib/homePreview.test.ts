@@ -86,8 +86,9 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(jobsBoard, /cp-jobs-board cp-dark-board overflow-x-clip bg-\[#282241\]/);
   assert.equal(css.includes("#home-board.cp-jobs-board"), false);
   assert.match(css, /--cp-soft-teal: 0 0 0 1px rgba\(15, 118, 110, 0\.28\), 0 0 22px rgba\(13, 148, 136, 0\.34\)/);
-  assert.match(css, /#home-board \.cp-home-search \{[^}]*box-shadow: var\(--cp-soft-teal\)/);
-  assert.match(css, /\.cp-job-card:hover \{[^}]*box-shadow: var\(--cp-soft-teal\)/);
+  assert.match(css, /#home-board \.cp-home-search,\s*#home-board \.cp-home-search:focus \{[^}]*0 0 18px rgba\(13, 148, 136, 0\.55\)/);
+  assert.match(css, /#home-board \.cp-job-card:hover,\s*\.cp-dark-board \.cp-job-card:hover \{[^}]*border-color: #0D9488;/);
+  assert.match(css, /\.cp-job-card:hover \{[^}]*0 0 0 1px #0F766E/);
   assert.equal(home.includes("exploreHref"), false);
   assert.equal(home.includes("Testimonials"), false);
   assert.match(page, /const preview = cards/);
