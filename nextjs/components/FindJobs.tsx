@@ -216,6 +216,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
   const [urlUpdateTick, setUrlUpdateTick] = useState(0);
@@ -503,7 +504,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setOrDelete("verified", verifiedOnly ? "1" : null);
       setOrDelete("saved", showSavedOnly ? "1" : null);
       const hadJobId = params.get("jobId");
-      const activeJobId = selectedJobId || initialJobIdRef.current;
+      const activeJobId = detailOpen ? (selectedJobId || initialJobIdRef.current) : selectedJobId ? null : initialJobIdRef.current;
       setOrDelete("jobId", activeJobId);
       const qs = params.toString();
       const path = boardPath || "/jobs";
@@ -541,6 +542,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     verifiedOnly,
     showSavedOnly,
     selectedJobId,
+    detailOpen,
     expandedJobId,
     isDesktop,
     urlUpdateTick,
@@ -1285,6 +1287,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     // Returning from the role page should look like the card is still open:
     // the row stays highlighted and the side panel stays on that role.
     setSelectedJobId(initial);
+    setDetailOpen(true);
     setExpandedJobId(initial);
     restoredJobIdRef.current = initial;
 
@@ -1296,6 +1299,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   }, [filteredAndSorted, boardJobs, featuredJobs, featuredOpen, isDesktop, visibleCount, jobs.length, roleCatalog, boardTotal, catalogSettled, onShowMore]);
 
   const closeJobInfo = () => {
+    setDetailOpen(false);
     setSelectedJobId(null);
     setExpandedJobId(null);
     initialJobIdRef.current = null;
@@ -1325,10 +1329,26 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
 
   useEffect(() => {
+    if (!detailOpen) return;
+    const onBoardClick = (event: MouseEvent) => {
+      if (window.matchMedia("(max-width: 1023px)").matches) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[role='dialog']")) return;
+      if (target.closest(".cp-job-card")) return;
+      if (!target.closest(".cp-jobs-board")) return;
+      setDetailOpen(false);
+    };
+    document.addEventListener("click", onBoardClick);
+    return () => document.removeEventListener("click", onBoardClick);
+  }, [detailOpen]);
+
+  useEffect(() => {
     const onPop = () => {
       phoneJobHistoryRef.current = false;
       const id = new URLSearchParams(window.location.search).get("jobId");
       if (!id) {
+        setDetailOpen(false);
         setSelectedJobId(null);
         setExpandedJobId(null);
         initialJobIdRef.current = null;
@@ -1342,6 +1362,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         return;
       }
       setSelectedJobId(id);
+      setDetailOpen(true);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -1356,19 +1377,23 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (featuredJobs.some((j) => j.id === jobId) && featuredJobs.length > FEATURED_ZONE_CAP) {
       setFeaturedOpen(true);
     }
-    if (selectedJobId === jobId) {
+    if (selectedJobId === jobId && detailOpen) {
       closeJobInfo();
       return;
     }
     setSelectedJobId(jobId);
     setExpandedJobId(null);
+    setDetailOpen(true);
   };
 
   useEffect(() => {
     if (initialJobIdRef.current || restoredJobIdRef.current) return;
     if (!selectedJobId) return;
     const stillVisible = filteredAndSorted.some((j) => j.id === selectedJobId);
-    if (!stillVisible) setSelectedJobId(null);
+    if (!stillVisible) {
+      setSelectedJobId(null);
+      setDetailOpen(false);
+    }
   }, [filteredAndSorted, featuredJobs, boardJobs, selectedJobId]);
 
   const flushUrlUpdate = () => {
@@ -1857,7 +1882,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </div>
         </div>
       </div>
-      {selectedJobId ? (
+      {detailOpen && selectedJobId ? (
         <JobDetailPanel
           job={jobs.find((job) => job.id === selectedJobId) || null}
           allJobs={jobs}

@@ -165,6 +165,12 @@ test("a phone card opens the job info, and back from that info returns to the li
   assert.match(board, /history\.back\(\)/);
   assert.match(board, /const closeJobInfo = \(\) => \{[\s\S]*removeItem\(JOBS_RETURN_KEY\)[\s\S]*params\.delete\("jobId"\)/);
   assert.match(board, /onClose=\{closeJobInfo\}/);
+  assert.match(board, /\{detailOpen && selectedJobId \?/);
+  assert.match(board, /if \(selectedJobId === jobId && detailOpen\)/);
+  assert.match(board, /const activeJobId = detailOpen \? \(selectedJobId \|\| initialJobIdRef\.current\) : selectedJobId \? null : initialJobIdRef\.current/);
+  assert.match(board, /target\.closest\("\.cp-job-card"\)/);
+  assert.match(board, /target\.closest\("\.cp-jobs-board"\)/);
+  assert.match(board, /setDetailOpen\(false\)/);
   assert.match(back, /matchMedia\("\(max-width: 1023px\)"\)/);
   assert.match(back, /router\.push\("\/jobs"\)/);
 });
