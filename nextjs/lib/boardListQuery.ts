@@ -22,11 +22,17 @@ export const BOARD_INDEX_REVALIDATE_SECONDS = 300;
 export const BOARD_CDN_SECONDS = 15;
 export const SAVED_FILTER_MAX = 2000;
 
+/** One mode, or both Remote and Hybrid. "All" leaves the mode open. */
+export type BoardWorkMode = "All" | "Remote" | "Hybrid" | "Remote,Hybrid";
+
+/** Joins several places or role phrases. A single value has no separator. */
+export const BOARD_OR_SPLIT = " || ";
+
 export type BoardListFilters = {
   query: string;
   location: string;
   category: string;
-  workMode: "All" | "Remote" | "Hybrid";
+  workMode: BoardWorkMode;
   type: string;
   sort: "newest" | "salary" | "relevant";
   salaryMin: number;
@@ -60,6 +66,38 @@ export const EMPTY_BOARD_FILTERS: BoardListFilters = {
 
 const read = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
+export function normalizeBoardWorkMode(raw?: string | null): BoardWorkMode {
+  const parts = (raw || "").split(",").map((item) => item.trim());
+  const remote = parts.includes("Remote");
+  const hybrid = parts.includes("Hybrid");
+  if (remote && hybrid) return "Remote,Hybrid";
+  if (remote) return "Remote";
+  if (hybrid) return "Hybrid";
+  return "All";
+}
+
+export function boardWorkModeList(value: BoardWorkMode): Array<"Remote" | "Hybrid"> {
+  if (value === "Remote,Hybrid") return ["Remote", "Hybrid"];
+  if (value === "Remote" || value === "Hybrid") return [value];
+  return [];
+}
+
+export function boardOrParts(value: string): string[] {
+  return value
+    .split(BOARD_OR_SPLIT)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export function jobMatchesBoardPlaces(
+  job: Parameters<typeof jobMatchesLocationQuery>[0],
+  location: string,
+): boolean {
+  const parts = boardOrParts(location);
+  if (parts.length === 0) return true;
+  return parts.some((part) => jobMatchesLocationQuery(job, part));
+}
+
 export function filtersFromSearchParams(
   params: Record<string, string | string[] | undefined> | URLSearchParams,
 ): BoardListFilters {
@@ -75,9 +113,10 @@ export function filtersFromSearchParams(
   const locationRaw = get("location");
   const moved = workModeFromPlaceLabel(locationRaw);
   const workRaw = get("workMode");
+  const parsedWork = normalizeBoardWorkMode(workRaw);
   const workMode =
-    workRaw === "Remote" || workRaw === "Hybrid"
-      ? workRaw
+    parsedWork !== "All"
+      ? parsedWork
       : moved === "Remote" || moved === "Hybrid"
         ? moved
         : "All";
@@ -207,19 +246,23 @@ export function jobMatchesBoardListFilters(
   descriptionIds?: ReadonlySet<string>,
 ): boolean {
   if (!isOnNicheJob(job)) return false;
-  const q = filters.query.trim().toLowerCase();
+  const queries = boardOrParts(filters.query).map((item) => item.toLowerCase());
   const matchesQuery =
-    !q ||
+    queries.length === 0 ||
     descriptionIds?.has(job.id) ||
-    job.title.toLowerCase().includes(q) ||
-    job.company.toLowerCase().includes(q) ||
-    (job.keywords || "").toLowerCase().includes(q) ||
-    (job.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
-    (job.tools || []).some((tool) => tool.toLowerCase().includes(q));
+    queries.some(
+      (q) =>
+        job.title.toLowerCase().includes(q) ||
+        job.company.toLowerCase().includes(q) ||
+        (job.keywords || "").toLowerCase().includes(q) ||
+        (job.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
+        (job.tools || []).some((tool) => tool.toLowerCase().includes(q)),
+    );
   if (!matchesQuery) return false;
-  if (!relax.location && !jobMatchesLocationQuery(job, filters.location)) return false;
+  if (!relax.location && !jobMatchesBoardPlaces(job, filters.location)) return false;
   if (!relax.category && !jobMatchesBoardCategory(job, filters.category)) return false;
-  if (!relax.workMode && filters.workMode !== "All" && inferWorkMode(job) !== filters.workMode) return false;
+  const workModes = boardWorkModeList(filters.workMode);
+  if (!relax.workMode && workModes.length && !workModes.includes(inferWorkMode(job) as "Remote" | "Hybrid")) return false;
   if (filters.type !== "All" && job.type !== filters.type) return false;
   const salary = parseSalaryRange(job.salary || "");
   if (!relax.salary) {
