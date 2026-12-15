@@ -1671,6 +1671,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         layout="phone"
                         isSaved={Boolean(isSaved)}
                         onToggleSave={() => onToggleBookmark(job.id)}
+                        onOpen={() => handleSelectJobId(job.id)}
                       />
                     </div>
                   );
@@ -1709,6 +1710,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     layout="phone"
                     isSaved={Boolean(isSaved)}
                     onToggleSave={() => onToggleBookmark(job.id)}
+                    onOpen={() => handleSelectJobId(job.id)}
                   />
                 </div>
               );
