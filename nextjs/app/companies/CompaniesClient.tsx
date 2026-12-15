@@ -328,11 +328,22 @@ const CompaniesClient = ({ companies }: Props) => {
                                 </p>
                               </div>
                             ) : null}
-                            {c.salaryLabel ? (
-                              <div className="relative z-10 mt-2">
-                                <span className="text-base font-semibold leading-5 text-[#0F766E]">{c.salaryLabel}</span>
-                              </div>
-                            ) : null}
+                            <div className="pointer-events-none relative z-10 mt-2 flex items-end justify-between gap-2">
+                              {c.salaryLabel ? (
+                                <span className="min-w-0 text-base font-semibold leading-5 text-[#0F766E]">{c.salaryLabel}</span>
+                              ) : (
+                                <span />
+                              )}
+                              <HoverLink
+                                href={`/companies/${c.slug}`}
+                                className="pointer-events-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] px-2.5 text-sm font-semibold text-white hover:brightness-95"
+                              >
+                                View
+                                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                                  <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              </HoverLink>
+                            </div>
                           </div>
                         </div>
                       </div>
