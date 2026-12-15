@@ -73,7 +73,10 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(searchForm, /preventDefault\(\)/);
   assert.equal(searchForm.includes("showMatches"), false);
   assert.match(home, /bg-\[#302943\]/);
-  assert.match(home, /data\.jobs\.slice\(0, HOME_STACK_COUNT\)/);
+  assert.match(home, /homeSearchSuggestions\(/);
+  assert.match(home, /filterAndSortBoard\(/);
+  assert.equal(home.includes("/api/jobs?"), false);
+  assert.equal(home.includes("filtersActive ? 280"), false);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /#home-board \.cp-job-card,\s*\.cp-dark-board \.cp-job-card \{\s*background-color: #E9E5F0;\s*border-color: #D5CDE3;/);
   assert.match(css, /#home-board \.cp-job-card:hover,\s*\.cp-dark-board \.cp-job-card:hover \{\s*background-color: #F1EEF7;/);

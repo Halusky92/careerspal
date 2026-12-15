@@ -49,8 +49,10 @@ function cardsFromRows(rows: SupabaseJobRow[]) {
   return cards;
 }
 
-async function readHomeCards(audience: HomeAudience) {
-  if (!supabaseAdmin) return [] as Job[];
+export type HomeCardLoad = { cards: Job[]; pool: Job[] };
+
+async function readHomeCards(audience: HomeAudience): Promise<HomeCardLoad> {
+  if (!supabaseAdmin) return { cards: [], pool: [] };
   const byId = new Map<string, SupabaseJobRow>();
   const add = (rows: SupabaseJobRow[]) => {
     for (const row of rows) {
@@ -76,13 +78,15 @@ async function readHomeCards(audience: HomeAudience) {
     if (page.error) throw new Error(page.error.message);
     const batch = (page.data || []) as unknown as SupabaseJobRow[];
     add(batch);
-    const picked = selectHomeCards(cardsFromRows([...byId.values()]), tier);
-    if (picked.length >= HOME_STACK_COUNT || batch.length < pageSize) return picked;
+    const pool = cardsFromRows([...byId.values()]);
+    const picked = selectHomeCards(pool, tier);
+    if (picked.length >= HOME_STACK_COUNT || batch.length < pageSize) return { cards: picked, pool };
   }
-  return selectHomeCards(cardsFromRows([...byId.values()]), tier);
+  const pool = cardsFromRows([...byId.values()]);
+  return { cards: selectHomeCards(pool, tier), pool };
 }
 
 /** Public visitors share one cache. Premium has its own, so a 24-hour role never lands in the guest list. */
-export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v3"], {
+export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v4"], {
   revalidate: 60,
 });

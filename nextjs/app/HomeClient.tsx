@@ -15,8 +15,10 @@ import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
 import { FactsTable, FindRoleAgain, HomeFaq, HowYouFind, LogoRow, StartCompass } from "../components/HomeSales";
+import { HomeBoardFilterProvider } from "../components/HomeCategoryChip";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
+import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSearch";
 import {
   COMPASS_STORAGE_KEY,
   compassPatchFromHomeFilters,
@@ -24,7 +26,7 @@ import {
   serializeCompassAnswers,
   type CompassAnswers,
 } from "../lib/compass";
-import { boardQueryString, EMPTY_BOARD_FILTERS, type BoardFacets } from "../lib/boardListQuery";
+import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
 import { emptyExperienceCounts } from "../lib/experienceLevel";
@@ -83,6 +85,7 @@ function facetsFromLocationMenu(menu: StoredLocationMenu | null | undefined): Bo
 
 export default function HomeClient({
   initialJobs,
+  searchJobs = [],
   initialLiveTotal = null,
   initialAccess = "guest",
   initialLocationMenu = null,
@@ -91,6 +94,8 @@ export default function HomeClient({
   boardRest = null,
 }: {
   initialJobs: Job[];
+  /** Roles already read for the homepage. Search and chips filter this set. */
+  searchJobs?: Job[];
   initialLiveTotal?: number | null;
   initialAccess?: "guest" | "registered" | "paid";
   initialLocationMenu?: StoredLocationMenu | null;
@@ -107,9 +112,11 @@ export default function HomeClient({
     typeof initialLiveTotal === "number" && Number.isFinite(initialLiveTotal) ? initialLiveTotal : null,
   );
   const [filters, setFilters] = useState<CompactFilterValue>(EMPTY_HOME_FILTERS);
-  const [filteredJobs, setFilteredJobs] = useState<Job[] | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const [filterFacets, setFilterFacets] = useState<BoardFacets | null>(() => facetsFromLocationMenu(initialLocationMenu));
-  const [filterLoading, setFilterLoading] = useState(false);
+  void filterFacets;
+  void setFilterFacets;
+  const searchBox = useRef<HTMLDivElement>(null);
   const publishCounts = useMemo(
     () => (counts: { roles: number; companies: number; premium?: number; earlyByCategory?: Record<string, number> | null }) => {
       setLiveTotal(counts.roles);
@@ -219,63 +226,62 @@ export default function HomeClient({
       ),
     [jobs, tier],
   );
+  const searchPool = useMemo(() => {
+    const byId = new Map<string, Job>();
+    for (const job of searchJobs) {
+      if (job?.id) byId.set(job.id, job);
+    }
+    for (const job of jobs) {
+      if (job?.id) byId.set(job.id, job);
+    }
+    return jobsForHomeViewer(
+      [...byId.values()].filter((job) => isOnNicheJob(job)),
+      tier,
+    );
+  }, [jobs, searchJobs, tier]);
+
+  const suggestions = useMemo(
+    () => homeSearchSuggestions(searchPool, filters.query, { companies: employers.map((employer) => employer.name) }),
+    [employers, filters.query, searchPool],
+  );
+
   useEffect(() => {
-    if (authLoading) return;
-    if (filtersActive) setFilterLoading(true);
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      const boardFilters = {
-        ...EMPTY_BOARD_FILTERS,
-        query: filters.query,
-        location: filters.location.trim(),
-        category: filters.category || "All Roles",
-        workMode: filters.workMode,
-        seniority: filters.seniority,
-        salaryMin: filters.salaryMin,
-        salaryMax: filters.salaryMax,
-        tools: filters.tools,
-        posted: filters.posted,
-      };
-      const qs = boardQueryString(boardFilters, 0, filtersActive ? HOME_STACK_COUNT : 1);
-      try {
-        if (filtersActive) setFilterLoading(true);
-        const response =
-          tier === "guest"
-            ? await fetch(`/api/jobs?${qs}`, { signal: controller.signal, credentials: "omit", cache: "no-store" })
-            : await authFetch(`/api/jobs?${qs}`, { signal: controller.signal }, accessToken);
-        if (!response.ok) return;
-        const data = (await response.json()) as { jobs?: Job[]; facets?: BoardFacets };
-        if (data.facets) setFilterFacets(data.facets);
-        if (filtersActive) setFilteredJobs(Array.isArray(data.jobs) ? data.jobs.slice(0, HOME_STACK_COUNT) : []);
-        else setFilteredJobs(null);
-      } catch {
-        // A newer filter owns the list.
-      } finally {
-        if (!controller.signal.aborted) setFilterLoading(false);
-      }
-    }, filtersActive ? 280 : 0);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
+    const close = (event: PointerEvent) => {
+      if (!searchBox.current?.contains(event.target as Node)) setSuggestOpen(false);
     };
-  }, [accessToken, authLoading, filters, filtersActive, tier]);
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
 
   useEffect(() => {
     const name = (profile?.name || "").trim();
     const token = name.split(/\s+/)[0] || "";
     boardMotion?.setMotion({
-      loading: jobsLoading || filterLoading,
+      loading: jobsLoading,
       personalized: filtersActive || (Boolean(token) && !token.includes("@")),
     });
-  }, [boardMotion, filterLoading, filtersActive, jobsLoading, profile?.name]);
+  }, [boardMotion, filtersActive, jobsLoading, profile?.name]);
 
   const shownJobs = useMemo(() => {
-    const source = filteredJobs ?? liveJobs;
+    const source = filtersActive
+      ? filterAndSortBoard(searchPool, {
+          ...EMPTY_BOARD_FILTERS,
+          query: filters.query,
+          location: filters.location.trim(),
+          category: filters.category || "All Roles",
+          workMode: filters.workMode,
+          seniority: filters.seniority,
+          salaryMin: filters.salaryMin,
+          salaryMax: filters.salaryMax,
+          tools: filters.tools,
+          posted: filters.posted,
+        })
+      : liveJobs;
     const featured = sortFeaturedJobs(source.filter(isPaidFeaturedListing));
     const featuredIds = new Set(featured.map((job) => job.id));
     const rest = source.filter((job) => !featuredIds.has(job.id));
     return [...featured, ...rest].slice(0, HOME_STACK_COUNT);
-  }, [filteredJobs, liveJobs]);
+  }, [filters, filtersActive, liveJobs, searchPool]);
 
   const rememberCompass = (patch: Partial<CompassAnswers>) => {
     try {
@@ -291,13 +297,22 @@ export default function HomeClient({
   };
   const openCategory = (slug: string) => {
     setFilters((current) => ({ ...current, category: slug }));
+    setSuggestOpen(false);
+  };
+  const pickSuggestion = (item: HomeSearchSuggestion) => {
+    if (item.kind === "category" && item.categorySlug) {
+      setFilters((current) => ({ ...current, category: item.categorySlug || current.category, query: "" }));
+    } else {
+      setFilters((current) => ({ ...current, query: item.label }));
+    }
+    setSuggestOpen(false);
   };
 
   const signedIn = tier !== "guest";
   const openJobs = shownJobs.slice(0, HOME_STACK_COUNT);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
-  const resultsLoading = jobsLoading || filterLoading;
+  const resultsLoading = jobsLoading;
 
   const handleToggleSave = (jobId: string) => {
     if (!accessToken) {
@@ -325,8 +340,11 @@ export default function HomeClient({
     });
   };
 
+  const suggestionKind = { title: "Title", company: "Company", category: "Category" } as const;
+
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
+      <HomeBoardFilterProvider category={filters.category} openCategory={openCategory}>
       <div>
       <section id="home-board" className="scroll-mt-20 bg-[#282241] pb-10 pt-16">
       <div className="mx-auto max-w-xl px-4">
@@ -334,16 +352,54 @@ export default function HomeClient({
           className="flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
+            setSuggestOpen(false);
           }}
         >
-          <label className="sr-only" htmlFor="home-search">Search roles</label>
-          <input
-            id="home-search"
-            value={filters.query}
-            onChange={(event) => setFilters({ ...filters, query: event.target.value })}
-            placeholder="Job title, keyword, or company"
-            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B]"
-          />
+          <div ref={searchBox} className="relative min-w-0 flex-1">
+            <label className="sr-only" htmlFor="home-search">Search roles</label>
+            <input
+              id="home-search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={suggestOpen && suggestions.length > 0}
+              aria-controls="home-search-suggestions"
+              value={filters.query}
+              autoComplete="off"
+              onChange={(event) => {
+                setFilters({ ...filters, query: event.target.value });
+                setSuggestOpen(true);
+              }}
+              onFocus={() => setSuggestOpen(true)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSuggestOpen(false);
+              }}
+              placeholder="Job title, keyword, or company"
+              className="cp-home-search h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B]"
+            />
+            {suggestOpen && suggestions.length > 0 ? (
+              <ul
+                id="home-search-suggestions"
+                role="listbox"
+                className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-[0_12px_32px_rgba(35,31,51,0.18)]"
+              >
+                {suggestions.map((item) => (
+                  <li key={`${item.kind}:${item.label}`}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-[#231F33] hover:bg-[#F1EEF7]"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pickSuggestion(item)}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="shrink-0 text-xs text-[#5F5A6B]">{suggestionKind[item.kind]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
           <button type="submit" className="h-12 shrink-0 rounded-xl bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E]">
             Search
           </button>
@@ -475,6 +531,7 @@ export default function HomeClient({
       {directory}
       {boardRest}
       </div>
+      </HomeBoardFilterProvider>
     </HomeLiveTotalContext.Provider>
   );
 }

@@ -12,6 +12,7 @@ const loadHomeJobLinks = unstable_cache(
       categories: CATEGORY_HUBS.filter((hub) => (open[hub.slug] || 0) > 0).map((hub) => ({
         href: `/categories/${hub.slug}`,
         label: hub.label,
+        slug: hub.slug,
       })),
       professions: indexableProfessionPages(jobs).map((entry) => ({
         href: entry.page.path,

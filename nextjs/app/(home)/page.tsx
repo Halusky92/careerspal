@@ -48,17 +48,19 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
 
 async function HomeData() {
   const tier = await viewerTier();
-  const [cards, board] = await Promise.all([
-    loadHomeCards(tier === "paid" ? "paid" : "public").catch(() => [] as Job[]),
+  const [loaded, board] = await Promise.all([
+    loadHomeCards(tier === "paid" ? "paid" : "public").catch(() => ({ cards: [] as Job[], pool: [] as Job[] })),
     loadHomeBoardSnapshot(tier).catch(() => null),
   ]);
   const initialLocationMenu: StoredLocationMenu | null = board?.locationMenu ?? null;
+  const cards = loaded.cards;
   const preview = cards;
   return (
     <>
       <StaticHomeJobs jobs={preview} />
       <HomeClient
         initialJobs={preview}
+        searchJobs={loaded.pool}
         initialAccess={tier}
         initialLocationMenu={initialLocationMenu}
         employers={board?.employers ?? []}
