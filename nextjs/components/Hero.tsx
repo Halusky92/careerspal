@@ -80,7 +80,7 @@ const Hero: React.FC<{ header?: BoardHeader; faces?: HeroFace[] }> = ({ header =
 
   return (
     <section className="relative overflow-hidden text-white">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0">
         <div className="cp-hero-map absolute inset-y-0 right-0 w-full opacity-80 sm:w-[68%]">
           <HeroAtlas />
         </div>
