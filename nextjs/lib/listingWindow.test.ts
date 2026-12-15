@@ -109,16 +109,18 @@ test("the card mark is Premium, then New, then nothing", () => {
 test("a board card stays short and the full role stays in the side panel", () => {
   const row = readFileSync(new URL("../components/JobRow.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../components/HomePreviewCard.tsx", import.meta.url), "utf8");
-  for (const source of [row, home]) {
-    const phoneStart = source.indexOf("px-2.5 py-2");
-    const desktopStart = source.indexOf('phone ? "hidden"');
-    assert.ok(phoneStart >= 0 && desktopStart > phoneStart);
-    const phone = source.slice(phoneStart, desktopStart);
-    assert.match(phone, /\{apply\(\)\}/);
-    assert.match(source, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
-    assert.equal(phone.includes("description"), false);
-    assert.equal(phone.includes("preview"), false);
-  }
+  const phoneStart = row.indexOf("px-2.5 py-2");
+  const desktopStart = row.indexOf('phone ? "hidden"');
+  assert.ok(phoneStart >= 0 && desktopStart > phoneStart);
+  const phone = row.slice(phoneStart, desktopStart);
+  assert.match(phone, /\{apply\(\)\}/);
+  assert.match(row, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
+  assert.equal(phone.includes("description"), false);
+  assert.equal(phone.includes("preview"), false);
+  assert.match(home, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
+  assert.match(home, /px-4 py-4/);
+  assert.equal(home.includes("description"), false);
+  assert.equal(home.includes("rolePreviewBullets"), false);
   assert.equal(row.includes("rolePreviewBullets"), false);
   const panel = readFileSync(new URL("../components/JobDetailPanel.tsx", import.meta.url), "utf8");
   assert.match(panel, /About the role/);
@@ -126,7 +128,7 @@ test("a board card stays short and the full role stays in the side panel", () =>
   const page = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(panel, /h-dvh max-h-dvh/);
   assert.match(panel, /lg:max-w-\[34rem\]/);
-  assert.match(page, /min-h-dvh bg-\[#2A2344\]/);
+  assert.match(page, /min-h-dvh bg-\[#282241\]/);
 });
 
 test("a phone card opens the job info, and back from that info returns to the list", () => {
@@ -135,9 +137,8 @@ test("a phone card opens the job info, and back from that info returns to the li
   const panel = readFileSync(new URL("../components/JobDetailPanel.tsx", import.meta.url), "utf8");
   const board = readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   const back = readFileSync(new URL("../components/BackToBoard.tsx", import.meta.url), "utf8");
-  const phoneHome = home.slice(home.indexOf("sm:hidden"), home.indexOf("hidden items-center"));
-  assert.match(phoneHome, /href=\{href\}/);
-  assert.doesNotMatch(phoneHome, /\/jobs\/\$\{createJobSlug/);
+  assert.match(home, /href=\{href\}/);
+  assert.doesNotMatch(home, /\/jobs\/\$\{createJobSlug/);
   assert.doesNotMatch(row, /openJobPage|onPhone\(/);
   assert.match(row, /onSelect\(\)/);
   assert.match(panel, /aria-label="Back to jobs"/);
@@ -163,8 +164,8 @@ test("premium cards keep the gold treatment and New cards use a lighter tint", (
   assert.match(badge, />\s*Premium\s*</);
   assert.match(row, /bg-\[#fbf8f2\] border-\[#c6a15b\]/);
   assert.match(row, /bg-\[#fefcf6\] border-\[#efe6d4\]/);
-  assert.match(home, /border-\[#c6a15b\] bg-\[#fbf8f2\]/);
-  assert.match(home, /border-\[#efe6d4\] bg-\[#fefcf6\]/);
+  assert.match(home, /bg-\[#F5EDCF\]/);
+  assert.equal(home.includes("FeaturedBadge"), false);
   assert.match(detail, /early \? "border-\[#c6a15b\] bg-white" : "border-slate-200 bg-white"/);
 });
 

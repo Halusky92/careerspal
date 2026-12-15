@@ -37,7 +37,7 @@ const ITEMS = [
 
 export default function FaqPage() {
   return (
-    <div className="bg-[#2A2344]">
+    <div className="bg-[#282241]">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <h1 className="text-2xl font-semibold tracking-tight text-white">FAQ</h1>
         <p className="mt-2 text-sm text-white/75">How the board works today.</p>

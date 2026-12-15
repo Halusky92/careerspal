@@ -12,22 +12,22 @@ export default function SalaryFigure({ yearly }: { yearly: number }) {
   const label = unit === "month" ? "per month" : unit === "hour" ? "per hour" : "per year";
   return (
     <div>
-      <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs font-medium text-slate-600">
+      <div className="inline-flex rounded-md border border-[#E0D4AC] bg-[#EDE3C7] p-0.5 text-xs font-medium">
         {(["year", "month", "hour"] as const).map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setUnit(item)}
-            className={`h-7 rounded px-2.5 capitalize ${unit === item ? "bg-white text-slate-900 shadow-sm" : ""}`}
+            className={`h-7 rounded px-2.5 capitalize ${unit === item ? "bg-[#0F766E] text-white" : "bg-[#F5EDCF] text-[#29243B]"}`}
           >
             {item}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight text-slate-900">{money(shown)}</p>
-      <p className="mt-1 text-sm text-slate-500">{label}</p>
+      <p className="mt-3 text-4xl font-semibold tabular-nums tracking-tight text-[#29243B]">{money(shown)}</p>
+      <p className="mt-1 text-sm text-[#706653]">{label}</p>
       {unit !== "year" ? (
-        <p className="mt-2 text-xs text-slate-500">Restated from the yearly midpoint. Not a rate the employer posted.</p>
+        <p className="mt-2 text-xs text-[#706653]">Restated from the yearly midpoint. Not a rate the employer posted.</p>
       ) : null}
     </div>
   );

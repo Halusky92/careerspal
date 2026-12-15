@@ -21,12 +21,12 @@ export default function JobCardFacts({ job, compact = false }: { job: Job; compa
   const facts = jobCardFacts(job);
   if (!facts.mode && !facts.roleType && !facts.place) return null;
   const text = compact ? "text-xs leading-4" : "text-sm leading-5";
+  const placeLine = [facts.place, facts.roleType].filter(Boolean).join(" · ");
   return (
-    <div className={`mt-0.5 min-w-0 ${text}`}>
-      <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        {facts.mode ? <WorkModeMark mode={facts.mode} className="px-1.5 py-px text-[10px]" /> : null}
-        {facts.place ? <span className="text-slate-600">{facts.place}</span> : null}
-        {facts.roleType ? <span className="text-slate-600">{facts.roleType}</span> : null}
+    <div className={`mt-2 min-w-0 ${text}`}>
+      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        {facts.mode ? <WorkModeMark mode={facts.mode} className="px-2 py-0.5 text-[11px]" /> : null}
+        {placeLine ? <span className="text-[#706653]">{[facts.place, facts.roleType].filter(Boolean).join(" · ")}</span> : null}
       </p>
     </div>
   );

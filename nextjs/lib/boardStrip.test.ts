@@ -156,7 +156,7 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(header, /Active Jobs/);
   assert.match(header, /New This Week/);
   assert.match(header, /Companies Hiring/);
-  assert.match(header, /bg-\[#2A2344\]/);
+  assert.match(header, /bg-\[#282241\]/);
   assert.match(header, /text-teal-300/);
   assert.match(header, /if \(items\.length === 0\) return null/);
   assert.equal(header.includes("You see"), false);

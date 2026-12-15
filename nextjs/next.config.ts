@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/compass", destination: "/onboard", permanent: true },
       { source: "/compass/:step", destination: "/onboard/:step", permanent: true },
+      { source: "/salaries", destination: "/salary-insights", permanent: false },
+      { source: "/salaries/:slug", destination: "/salary-insights/:slug", permanent: false },
     ];
   },
   async headers() {

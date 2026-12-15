@@ -94,7 +94,7 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
       : {};
 
   return (
-    <div className="bg-[#2A2344] pb-8">
+    <div className="bg-[#282241] pb-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

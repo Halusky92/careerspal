@@ -17,14 +17,14 @@ export default async function UnsubscribePage({
   }
 
   return (
-    <div className="bg-[#2A2344] pb-8 text-white">
+    <div className="bg-[#282241] pb-8 text-white">
       <div className="max-w-lg mx-auto px-4 sm:px-6 pt-10">
-        <div className="rounded-xl border border-[#e4dff2] bg-white p-5 text-slate-900">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Job alerts</p>
-          <h1 className="mt-1 text-xl font-semibold text-slate-900">
+        <div className="rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] p-5 text-[#29243B]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Job alerts</p>
+          <h1 className="mt-1 text-xl font-semibold text-[#29243B]">
             {error ? "Could not unsubscribe" : done ? "You’re unsubscribed" : "Unsubscribe"}
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-[#706653]">
             {error
               ? "The link is missing or expired. Use the unsubscribe link in a recent email."
               : done
@@ -32,10 +32,10 @@ export default async function UnsubscribePage({
                 : "Open the unsubscribe link from your alert email to stop messages."}
           </p>
           <div className="mt-4 flex gap-2">
-            <Link href="/jobs" className="inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white">
+            <Link href="/jobs" className="inline-flex h-9 items-center rounded-lg bg-[#0D9488] px-4 text-sm font-medium text-white hover:bg-[#0F766E]">
               Browse jobs
             </Link>
-            <Link href="/alerts" className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700">
+            <Link href="/alerts" className="inline-flex h-9 items-center rounded-lg border border-[#E0D4AC] bg-[#F5EDCF] px-4 text-sm font-medium text-[#29243B]">
               Subscribe again
             </Link>
           </div>

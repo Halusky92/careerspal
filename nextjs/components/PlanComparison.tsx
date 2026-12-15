@@ -70,7 +70,7 @@ export default function PlanComparison({
       { title: "More than one search", text: "Keep a separate search for each kind of role." },
     ];
     return (
-      <section className="overflow-hidden rounded-xl bg-[#2A2344] text-white">
+      <section className="overflow-hidden rounded-xl bg-[#282241] text-white">
         <div className="border-b border-white/10 px-4 py-3.5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-200">Premium</p>
           <h3 className="mt-1 text-lg font-semibold tracking-tight">{greeting}</h3>
@@ -117,7 +117,7 @@ export default function PlanComparison({
             </p>
             <div className="mt-3 h-9 w-full">
               {premium ? (
-                <span className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-white text-sm font-medium text-[#2A2344]">
+                <span className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-white text-sm font-medium text-[#282241]">
                   See Premium
                 </span>
               ) : card.id === "account" && current === "guest" && onCreateAccount ? (

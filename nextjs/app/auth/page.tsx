@@ -99,7 +99,7 @@ const AuthPage = () => {
     };
   }, [router, accessToken, loading, profile, refreshProfile, desiredRole, desiredFrom, user?.id]);
 
-  const stage = "relative flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-[#1b1730] bg-cover bg-center px-4 py-12";
+  const stage = "relative flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-[#282241] bg-cover bg-center px-4 py-12";
   const photo = {
     backgroundImage: "linear-gradient(to bottom, rgba(22,16,40,0.28), rgba(22,16,40,0.38)), url(/auth-city-dusk.jpg)",
   };

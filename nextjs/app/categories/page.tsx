@@ -40,8 +40,8 @@ export default async function CategoriesPage() {
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
 
   return (
-    <div className="bg-[#2A2344] pb-10">
-      <section className="bg-[#2A2344] text-white">
+    <div className="bg-[#282241] pb-10">
+      <section className="bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-200">CareersPal</p>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
@@ -85,7 +85,7 @@ export default async function CategoriesPage() {
                 key={hub.slug}
                 href={`/categories/${hub.slug}`}
                 unstable_dynamicOnHover
-                className="group rounded-2xl border border-white/20 bg-[#1b1730] p-4 transition-colors hover:border-teal-300"
+                className="group rounded-2xl border border-white/20 bg-[#302943] p-4 transition-colors hover:border-teal-300"
               >
                 <div className="flex items-center gap-3">
                   <CategoryMark slug={hub.slug} />
@@ -106,7 +106,7 @@ export default async function CategoriesPage() {
         </div>
 
         {remotePages.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-4">
+          <div className="mt-4 rounded-2xl border border-white/20 bg-[#302943] px-4 py-4">
             <h2 className="text-sm font-semibold text-white">Remote roles</h2>
             <p className="mt-1 max-w-2xl text-sm leading-5 text-white/80">
               Remote listings from the jobs board. A page is linked here when at least three matching roles are public.
@@ -117,7 +117,7 @@ export default async function CategoriesPage() {
                   <Link
                     href={entry.page.path}
                     unstable_dynamicOnHover
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#2A2344] px-3 py-3 hover:border-teal-300"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#282241] px-3 py-3 hover:border-teal-300"
                   >
                     <span className="text-sm font-semibold text-white">{entry.page.h1}</span>
                     <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
@@ -129,7 +129,7 @@ export default async function CategoriesPage() {
         ) : null}
 
         {professions.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-4">
+          <div className="mt-4 rounded-2xl border border-white/20 bg-[#302943] px-4 py-4">
             <h2 className="text-sm font-semibold text-white">Professions</h2>
             <p className="mt-1 max-w-2xl text-sm leading-5 text-white/80">
               Remote listings for one profession. A page is linked here when at least five matching roles are public.
@@ -140,7 +140,7 @@ export default async function CategoriesPage() {
                   <Link
                     href={entry.page.path}
                     unstable_dynamicOnHover
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#2A2344] px-3 py-3 hover:border-teal-300"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#282241] px-3 py-3 hover:border-teal-300"
                   >
                     <span className="text-sm font-semibold text-white">{professionHeading(entry.page)}</span>
                     <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
@@ -151,7 +151,7 @@ export default async function CategoriesPage() {
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/20 bg-[#302943] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-sm font-semibold text-white">Email for one of these categories</div>
             <p className="mt-1 max-w-xl text-sm leading-5 text-white/80">
@@ -169,7 +169,7 @@ export default async function CategoriesPage() {
             <Link
               href="/salary-insights"
               prefetch
-              className="inline-flex h-10 items-center rounded-lg border border-white/25 bg-[#2A2344] px-4 text-sm font-medium text-white hover:border-teal-300"
+              className="inline-flex h-10 items-center rounded-lg border border-white/25 bg-[#282241] px-4 text-sm font-medium text-white hover:border-teal-300"
             >
               Pay on the board
             </Link>

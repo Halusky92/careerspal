@@ -60,7 +60,7 @@ export default async function CategoryPage({ params }: PageProps) {
 
   return (
     <div>
-      <section className="border-b border-white/10 bg-[#2A2344] text-white">
+      <section className="border-b border-white/10 bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-teal-100 hover:text-white">

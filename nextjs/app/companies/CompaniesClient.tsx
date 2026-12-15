@@ -96,7 +96,7 @@ const CompaniesClient = ({ companies }: Props) => {
   };
 
   const Filters = () => (
-    <div className="rounded-2xl border border-[#e4dff2] bg-white p-4 text-slate-900">
+    <div className="cp-filter-panel rounded-2xl border border-[#D8CEB2] bg-[#F8F4E7] p-4 text-[#29243B]">
       <div className="flex items-start justify-between gap-3">
         <div className="text-sm font-semibold text-slate-900">Filter companies</div>
         <button type="button" onClick={clear} className="text-xs font-medium text-slate-500 hover:text-slate-900">
@@ -358,10 +358,10 @@ const CompaniesClient = ({ companies }: Props) => {
 
       {isFilterOpen && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/30" onClick={() => setIsFilterOpen(false)}>
-          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-[#e4dff2] bg-white p-4 text-slate-900" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-[#D8CEB2] bg-[#F8F4E7] p-4 text-[#29243B]" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3">
-              <div className="text-sm font-semibold">Filters</div>
-              <button type="button" onClick={() => setIsFilterOpen(false)} className="text-sm text-slate-500">
+              <div className="text-sm font-semibold text-[#29243B]">Filters</div>
+              <button type="button" onClick={() => setIsFilterOpen(false)} className="text-sm text-[#706653]">
                 Done
               </button>
             </div>

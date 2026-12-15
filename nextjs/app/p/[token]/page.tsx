@@ -60,7 +60,7 @@ export default function PublicProfilePage() {
   const hasHobbies = chips.length > 0;
 
   return (
-    <div className="bg-[#2A2344] pb-8">
+    <div className="bg-[#282241] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
         <Link href="/jobs" className="inline-flex items-center gap-1.5 text-xs font-medium text-white/70 hover:text-white">
           <span aria-hidden="true">←</span> Jobs

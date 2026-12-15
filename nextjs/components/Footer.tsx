@@ -54,13 +54,13 @@ const loadProfessionLinks = unstable_cache(
 export default async function Footer() {
   const professions = await loadProfessionLinks();
   return (
-    <footer data-site-footer className="bg-[#3f3c4e] text-indigo-100">
+    <footer data-site-footer className="bg-[#191629] text-indigo-100">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))]">
           <div>
             <Link href="/" prefetch className="inline-flex items-center gap-2">
               <BrandMark size={32} className="h-8 w-8" />
-              <span className="text-base font-semibold text-white">CareersPal</span>
+              <span className="text-base font-semibold text-[#0D9488]">CareersPal</span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-6 text-indigo-100">
               Salary-first Ops roles. Remote and hybrid. Apply on the company site.

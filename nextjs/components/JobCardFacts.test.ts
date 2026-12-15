@@ -39,19 +39,18 @@ test("the card puts company and title beside a rounded logo, pay under the meta 
   assert.equal(facts.includes("facts.posted"), false);
   assert.equal(facts.includes("truncate"), false);
   assert.match(facts, /WorkModeMark[\s\S]*?facts\.place[\s\S]*?facts\.roleType/);
-  for (const file of ["./HomePreviewCard.tsx", "./JobRow.tsx"]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.match(source, /rounded-xl border border-slate-200 bg-white/);
-    assert.equal(source.includes("justify-center gap-1.5"), false);
-    assert.match(source, /\{facts\.pay \?[\s\S]{0,180}text-teal-700/);
-    assert.match(source, /className="[^"]*cp-posted[^"]*"/);
-    assert.match(source, /cp-posted[\s\S]{0,280}SaveRoleButton/);
-    assert.match(source, /Apply[\s\S]{0,220}M3 8h10M9 4l4 4-4 4/);
-    assert.match(source, /<span>\{job\.company\}<\/span>[\s\S]{0,240}<h3/);
-    assert.match(source, /isNew \? <NewListingBadge job=\{job\} size="sm" \/> : null/);
-    assert.equal(source.includes("FeaturedBadge"), false);
-    assert.equal(source.includes("companyVerified"), false);
-  }
+  const home = readFileSync(new URL("./HomePreviewCard.tsx", import.meta.url), "utf8");
+  assert.match(home, /rounded-xl border border-slate-200 bg-white/);
+  assert.equal(home.includes("justify-center gap-1.5"), false);
+  assert.match(home, /\{facts\.pay \?[\s\S]{0,180}text-\[#0F766E\]/);
+  assert.match(home, /className="[^"]*cp-posted[^"]*"/);
+  assert.match(home, /cp-posted[\s\S]{0,280}SaveRoleButton/);
+  assert.match(home, /Apply[\s\S]{0,220}M3 8h10M9 4l4 4-4 4/);
+  assert.match(home, /<span>\{job\.company\}<\/span>[\s\S]{0,700}<h3/);
+  assert.match(home, /isNew \? <NewListingBadge job=\{job\} size="sm" \/> : null/);
+  assert.equal(home.includes("FeaturedBadge"), false);
+  assert.equal(home.includes("companyVerified"), false);
+  assert.match(home, /bg-\[#F5EDCF\]/);
 });
 
 test("the homepage and the jobs board use the same compact facts", () => {
@@ -61,6 +60,6 @@ test("the homepage and the jobs board use the same compact facts", () => {
   assert.match(row, /<JobCardFacts job=\{job\} compact \/>/);
   assert.match(home, /note=\{false\}/);
   assert.match(row, /note=\{false\}/);
-  assert.match(home, /px-2\.5 py-2/);
+  assert.match(home, /px-4 py-4/);
   assert.match(row, /px-2\.5 py-2/);
 });

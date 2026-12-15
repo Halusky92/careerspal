@@ -226,7 +226,7 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#1b1730]">
+      <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#191629]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <Link
@@ -243,7 +243,7 @@ const Navbar: React.FC = () => {
               aria-label="CareersPal home"
             >
               <BrandMark size={44} className="h-11 w-11" />
-              <span className="text-[22px] font-semibold tracking-tight text-white">CareersPal</span>
+              <span className="text-[22px] font-semibold tracking-tight text-[#0D9488]">CareersPal</span>
             </Link>
 
             <div className="hidden items-center justify-center gap-1 md:flex">
