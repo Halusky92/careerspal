@@ -67,18 +67,26 @@ const BENEFITS = [
 
 let stopCompassAuto: (() => void) | null = null;
 
-function HomeBrand({ tone = "dark" }: { tone?: "dark" | "light" }) {
-  const text = tone === "light" || tone === "dark" ? "text-[#0D9488]" : "text-[#0D9488]";
+function HomeBrand() {
   return (
     <Link
       href="/"
       prefetch
       onClick={() => stopCompassAuto?.()}
-      className={`inline-flex items-center gap-2 text-sm font-semibold ${text}`}
+      className="inline-flex items-center gap-2 text-lg font-semibold text-[#0D9488]"
     >
-      <BrandMark size={28} className="h-7 w-7" />
+      <BrandMark size={36} className="h-9 w-9" />
       CareersPal
     </Link>
+  );
+}
+
+function CompassHeader({ extra }: { extra?: ReactNode }) {
+  return (
+    <header className="cp-compass-header absolute left-0 top-0 z-40 flex items-center gap-4 px-4 pt-3 sm:px-6">
+      <HomeBrand />
+      {extra}
+    </header>
   );
 }
 
@@ -89,7 +97,7 @@ function LaserMark({ stepId, onDark = false }: { stepId: CompassStepId; onDark?:
   const pct = total <= 1 ? 0 : (index / (total - 1)) * 100;
   return (
     <div
-      className="cp-compass-laser relative h-3 min-w-[7rem] flex-1"
+      className="cp-compass-laser relative h-11 min-w-[7rem] flex-1"
       role="progressbar"
       aria-valuemin={1}
       aria-valuemax={total}
@@ -97,9 +105,21 @@ function LaserMark({ stepId, onDark = false }: { stepId: CompassStepId; onDark?:
       aria-valuetext={current?.title || ""}
       aria-label={`Step ${index + 1} of ${total}`}
     >
-      <span className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 ${onDark ? "bg-white/25" : "bg-[#D5CDE3]"}`} />
-      <span className="cp-compass-laser-beam absolute left-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ width: `${pct}%` }} />
-      <span className="cp-compass-laser-head absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pct}%` }} />
+      <span
+        className="cp-compass-boat pointer-events-none absolute bottom-3 -translate-x-1/2"
+        style={{ left: `${pct}%` }}
+        aria-hidden="true"
+      >
+        <svg viewBox="-22 -26 46 36" className="h-6 w-8 overflow-visible">
+          <path d="M22 3.6C11 3.6-2 7.2-20 6.8L-12 0-20-6.8C-2-7.2 11-3.6 22-3.6Z" fill="#0D9488" stroke="#083344" strokeWidth="0.9" />
+          <path d="M-3 -2 L-3 -24 L14 -2.4 Z" fill="#99f6e4" />
+        </svg>
+      </span>
+      <span className="absolute inset-x-0 bottom-0 h-3">
+        <span className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 ${onDark ? "bg-white/25" : "bg-[#D5CDE3]"}`} />
+        <span className="cp-compass-laser-beam absolute left-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ width: `${pct}%` }} />
+        <span className="cp-compass-laser-head absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pct}%` }} />
+      </span>
     </div>
   );
 }
@@ -154,6 +174,7 @@ function RollingSearch({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const closedByPointer = useRef(false);
   useEffect(() => {
     const onPointer = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
@@ -167,41 +188,58 @@ function RollingSearch({
     return !needle || item.label.toLowerCase().includes(needle);
   });
   const picked = options.filter((item) => selected.includes(item.id));
+  const showPop = open || picked.length > 0;
   return (
     <div ref={rootRef} className="cp-compass-search relative">
-      {picked.length > 0 ? (
-        <ul className="mb-2 flex flex-wrap gap-1.5">
-          {picked.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => onToggle(item.id)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#0F766E] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33]"
-              >
-                <span aria-hidden="true">{item.mark}</span>
-                {item.label}
-                <span className="text-[#5F5A6B]">×</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <input
         aria-label={name}
+        aria-expanded={open}
         value={query}
         placeholder={placeholder}
-        onPointerDown={() => setOpen(true)}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
+        onPointerDown={(event) => {
+          if (open) {
+            event.preventDefault();
+            closedByPointer.current = true;
+            setOpen(false);
+            return;
+          }
+          setOpen(true);
+        }}
+        onFocus={() => {
+          if (closedByPointer.current) {
+            closedByPointer.current = false;
+            return;
+          }
+          setOpen(true);
+        }}
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
         }}
         className="h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
       />
+      {showPop ? (
+        <div className="absolute inset-x-0 top-full z-30 mt-1 flex flex-col gap-1">
+          {picked.length > 0 ? (
+            <ul className="flex flex-wrap gap-1.5">
+              {picked.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => onToggle(item.id)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#0F766E] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33]"
+                  >
+                    <span aria-hidden="true">{item.mark}</span>
+                    {item.label}
+                    <span className="text-[#5F5A6B]">×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
       {open ? (
         <ul
-          className="cp-compass-suggest mt-1 overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
+          className="cp-compass-suggest overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
           style={{ maxHeight: "calc(6 * 2.75rem + 0.5rem)" }}
         >
           {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#5F5A6B]">No matches.</li> : null}
@@ -230,6 +268,8 @@ function RollingSearch({
             );
           })}
         </ul>
+      ) : null}
+        </div>
       ) : null}
     </div>
   );
@@ -495,6 +535,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       data-compass-fit
       className="relative bg-[#282241]"
     >
+      <CompassHeader />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
           <GlobeGround />
@@ -502,9 +543,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
         <div className={`cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
-          <div className="mb-4 shrink-0">
-            <HomeBrand tone="light" />
-          </div>
           <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
             <Compass
               className={`h-8 w-8 text-[#0F766E] ${step.id === "ready" ? "invisible" : ""}`}
@@ -853,9 +891,7 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
         </div>
       </div>
       <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <div className="absolute left-5 top-5 z-10">
-          <HomeBrand />
-        </div>
+        <CompassHeader />
         <Compass className="h-16 w-16 text-[#5eead4]" spinning />
         <p className="mt-6 max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
           A short search for your next Operations role.
@@ -958,12 +994,13 @@ function StageScreen({ title, note }: { title: string; note: string }) {
         </div>
       </div>
       <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <div className="absolute left-5 top-5 z-10 flex items-center gap-4">
-          <HomeBrand />
-          <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/70">
-            Back
-          </Link>
-        </div>
+        <CompassHeader
+          extra={
+            <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/70">
+              Back
+            </Link>
+          }
+        />
         <h1 className="max-w-md text-center text-2xl font-semibold tracking-tight">{title}</h1>
         <div className="mt-4 w-full max-w-xs">
           <LaserMark stepId="start" onDark />
