@@ -194,7 +194,7 @@ export default function JobDetailPanel({
 
   return createPortal(
     <div
-      className="fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col bg-white pt-14 lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent lg:pt-0"
+      className="fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col overflow-hidden bg-white pt-14 lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent lg:pt-0"
       style={phoneFrame ? { top: phoneFrame.top, height: phoneFrame.height, maxHeight: phoneFrame.height } : undefined}
     >
       <button type="button" aria-label="Close details" className="absolute inset-0 hidden bg-slate-900/30 lg:block" onClick={onClose} />
@@ -202,7 +202,7 @@ export default function JobDetailPanel({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:left-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
+        className="cp-detail-in relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 lg:px-5">
           <button

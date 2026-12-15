@@ -1604,7 +1604,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     .join(" · ");
 
   return (
-    <div className={`cp-dark-board overflow-x-clip bg-[#282241] ${selectedJobId ? "lg:ml-[34rem]" : ""}`}>
+    <div className="cp-dark-board overflow-x-clip bg-[#282241]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">

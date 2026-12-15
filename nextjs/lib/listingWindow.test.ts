@@ -127,7 +127,8 @@ test("a board card stays short and the full role stays in the side panel", () =>
   assert.match(panel, /Posted /);
   const page = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(panel, /h-dvh max-h-dvh/);
-  assert.match(panel, /lg:left-0/);
+  assert.match(panel, /lg:right-0/);
+  assert.match(panel, /cp-detail-in/);
   assert.match(panel, /lg:max-w-\[34rem\]/);
   assert.match(page, /min-h-dvh bg-\[#282241\]/);
 });
@@ -141,7 +142,7 @@ test("a phone card opens the job info, and back from that info returns to the li
   assert.match(home, /href=\{href\}/);
   assert.match(home, /onOpen \?/);
   assert.match(board, /onOpen=\{\(\) => handleSelectJobId\(job\.id\)\}/);
-  assert.match(board, /lg:ml-\[34rem\]/);
+  assert.equal(board.includes("lg:ml-[34rem]"), false);
   assert.doesNotMatch(home, /\/jobs\/\$\{createJobSlug/);
   assert.doesNotMatch(row, /openJobPage|onPhone\(/);
   assert.match(row, /onSelect\(\)/);
