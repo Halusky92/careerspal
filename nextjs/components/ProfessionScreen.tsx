@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Job } from "../types";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
-import { getCategoryHub } from "../lib/categories";
+import { categoryCountsForJobs, getCategoryHub } from "../lib/categories";
 import { createJobSlug } from "../lib/jobs";
 import { displayJobTitle } from "../lib/displayTitle";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
@@ -18,7 +18,9 @@ import {
   professionSalaryStat,
 } from "../lib/professionPages";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
-import { RoleCard } from "./RemoteRoleScreen";
+import JobsClient from "../app/jobs/JobsClient";
+import { publicBoardModel } from "../lib/boardFilterIndex";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
 
 const loadCatalog = cache(async (): Promise<Job[]> => {
   try {
@@ -49,6 +51,32 @@ export async function professionMetadata(slug: string): Promise<Metadata> {
     openGraph: { title, description, url: canonical, type: "website" },
     twitter: { card: "summary", title, description },
   };
+}
+
+function ProfessionBoard({ jobs, path }: { jobs: Job[]; path: string }) {
+  const model = publicBoardModel(jobs);
+  const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
+  return (
+    <JobsClient
+      initialJobs={model.cards}
+      filterIndex={model.index}
+      indexMode={model.indexMode}
+      initialLocked={[]}
+      initialCompanies={0}
+      initialNewThisWeek={0}
+      initialAccess="guest"
+      initialTotal={model.total}
+      initialCategoryTotals={categoryCountsForJobs(model.index)}
+      initialFacets={facets}
+      initialQuery=""
+      initialLocation=""
+      initialCategory="All Roles"
+      initialFilterKey={boardFilterKey(EMPTY_BOARD_FILTERS)}
+      hideCategory
+      freezeCatalog
+      boardPath={path}
+    />
+  );
 }
 
 function SalaryLine({ jobs }: { jobs: Job[] }) {
@@ -126,40 +154,38 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
           </div>
           <Link
             href={`/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`}
-            className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 hover:border-slate-300"
+            className="inline-flex h-10 shrink-0 items-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white hover:bg-[#0D9488]"
           >
             {hub ? `All remote ${hub.label}` : "Open on the board"}
           </Link>
         </div>
 
-        <div className="cp-dark-board cp-job-stack mt-4">
-          {entry.jobs.map((job) => (
-            <RoleCard key={job.id} job={job} />
-          ))}
+        <div className="mt-4">
+          <ProfessionBoard jobs={entry.jobs} path={page.path} />
         </div>
 
-        <nav className="mt-6 rounded-2xl border border-slate-200 bg-white px-4 py-4" aria-label="Related professions">
-          <h2 className="text-sm font-semibold text-slate-900">Related</h2>
-          <ul className="mt-2 flex flex-col gap-1.5 text-sm text-slate-700">
+        <nav className="mt-6" aria-label="Related professions">
+          <h2 className="text-sm font-semibold text-white">Related</h2>
+          <ul className="mt-2 flex flex-col gap-1.5 text-sm text-white/80">
             {hub ? (
               <li>
-                <Link href={`/categories/${hub.slug}`} className="hover:text-indigo-700">
+                <Link href={`/categories/${hub.slug}`} className="hover:text-white">
                   All {hub.label} roles
                 </Link>
               </li>
             ) : null}
             {relatedRemote.map((item) => (
               <li key={item.page.path}>
-                <Link href={item.page.path} className="hover:text-indigo-700">
+                <Link href={item.page.path} className="hover:text-white">
                   {item.page.h1}
                 </Link>
               </li>
             ))}
             {others.map((item) => (
               <li key={item.page.path}>
-                <Link href={item.page.path} className="hover:text-indigo-700">
+                <Link href={item.page.path} className="hover:text-white">
                   {professionLinkLabel(item.page)}
-                  <span className="text-slate-500"> · {item.count}</span>
+                  <span className="text-white/60"> · {item.count}</span>
                 </Link>
               </li>
             ))}

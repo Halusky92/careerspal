@@ -28,13 +28,20 @@ import {
   COMPASS_WORK,
   compassJobsHref,
   compassMatchCountLine,
+  compassMatchJobs,
   compassMoreLabel,
   compassNeighbor,
+  compassPayCount,
   compassPayLine,
   compassPhaseDots,
+  compassPlaceChoices,
+  compassRoleCounts,
+  compassSalaryCounts,
   compassSearchParams,
+  compassSeniorityCounts,
   compassStep,
-  fallbackCompassPlaces,
+  compassThinCount,
+  compassWorkCounts,
   salaryBandLabel,
   type CompassApplied,
   type CompassAnswers,
@@ -48,9 +55,11 @@ import {
 } from "../../lib/compass";
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
+import { loadCompassBoard, peekCompassBoard } from "./compassBoard";
 
 const BENEFITS = [
-  "An email after each search when a role matches.",
+  "Instant alerts from this search, until the membership ends.",
+  "A free account still gets one email on Tuesday.",
   "More than one saved search.",
 ] as const;
 
@@ -151,11 +160,13 @@ function Choice({
   pressed,
   onClick,
   mark,
+  count,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
   mark: string;
+  count?: string;
   children: ReactNode;
 }) {
   return (
@@ -164,13 +175,14 @@ function Choice({
       aria-pressed={pressed}
       onClick={onClick}
       className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 text-left text-base font-medium transition-colors duration-200 ${
-        pressed ? "border-teal-700 bg-teal-50 text-slate-950" : "border-[#c8c2dc] bg-white text-slate-800 hover:border-teal-700/40"
+        pressed ? "border-[#0F766E] bg-[#E7F6F2] text-[#29243B]" : "border-[#E0D4AC] bg-[#FFFCF5] text-[#29243B] hover:border-[#0F766E]"
       }`}
     >
       <span className="w-6 shrink-0 text-center text-base leading-none" aria-hidden="true">
         {mark}
       </span>
-      {children}
+      <span className="min-w-0 flex-1">{children}</span>
+      {count ? <span className="text-sm font-semibold tabular-nums text-[#706653]">{count}</span> : null}
     </button>
   );
 }
@@ -185,7 +197,7 @@ function RollingSearch({
 }: {
   name: string;
   placeholder: string;
-  options: { id: string; label: string; mark: string }[];
+  options: { id: string; label: string; mark: string; count?: string }[];
   selected: string[];
   onToggle: (id: string) => void;
   /** Keep the next unselected option on screen. Closing and refetching makes the next row wait. */
@@ -216,11 +228,11 @@ function RollingSearch({
               <button
                 type="button"
                 onClick={() => onToggle(item.id)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-teal-700 bg-teal-50 px-2.5 text-sm font-medium text-slate-900"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#0F766E] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#29243B]"
               >
                 <span aria-hidden="true">{item.mark}</span>
                 {item.label}
-                <span className="text-slate-500">×</span>
+                <span className="text-[#706653]">×</span>
               </button>
             </li>
           ))}
@@ -235,11 +247,11 @@ function RollingSearch({
           setQuery(event.target.value);
           setOpen(true);
         }}
-        className="h-12 w-full rounded-xl border border-[#c8c2dc] bg-white px-4 text-base text-slate-900 outline-none focus:border-teal-700"
+        className="h-12 w-full rounded-xl border border-[#D8CEB2] bg-[#FFFCF5] px-4 text-base text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0F766E]"
       />
       {open ? (
-        <ul className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#c8c2dc] bg-white py-1 shadow-lg">
-          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-slate-500">No matches.</li> : null}
+        <ul className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#E0D4AC] bg-[#FBF8EE] py-1 shadow-lg">
+          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#706653]">No matches.</li> : null}
           {matches.map((item) => {
             const on = selected.includes(item.id);
             return (
@@ -254,12 +266,13 @@ function RollingSearch({
                     if (stayOpen) setOpen(true);
                     else setOpen(false);
                   }}
-                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-teal-50 text-slate-950" : "text-slate-800 hover:bg-slate-50"}`}
+                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#F5EDCF] text-[#29243B]" : "text-[#29243B] hover:bg-[#F5EDCF]"}`}
                 >
                   <span className="w-6 text-center" aria-hidden="true">
                     {item.mark}
                   </span>
-                  {item.label}
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#706653]">{item.count}</span> : null}
                 </button>
               </li>
             );
@@ -275,13 +288,13 @@ function Actions({ stepId }: { stepId: CompassStepId }) {
   const next = step ? compassNeighbor(stepId, 1) : null;
   const prev = step ? compassNeighbor(stepId, -1) : null;
   if (!step) return null;
-  const quiet = "text-sm font-medium text-slate-600 hover:text-slate-900";
+  const quiet = "text-sm font-medium text-[#706653] hover:text-[#29243B]";
   return (
     <div>
       {next ? (
         <Link
           href={next.path}
-          className="flex h-12 w-full items-center justify-center rounded-xl bg-teal-600 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+          className="flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
         >
           {step.next}
         </Link>
@@ -318,7 +331,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const [total, setTotal] = useState<number | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [shown, setShown] = useState(COMPASS_PREVIEW);
-  const [places, setPlaces] = useState<CompassPlace[] | null>(null);
+  const [places, setPlaces] = useState<Array<CompassPlace & { count?: number }> | null>(null);
+  const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? null);
+  const [boardFailed, setBoardFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [logos, setLogos] = useState<{ name: string; logo: string; website: string }[]>([]);
@@ -371,37 +386,55 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     step.id === "location" ? "places" : step.id === "pay" ? `pay:${answers.salaryMin ?? ""}` : compassSearchParams(answers).toString();
 
   useEffect(() => {
+    let live = true;
+    void loadCompassBoard().then((result) => {
+      if (!live) return;
+      setBoardFailed(result.failed);
+      if (!result.failed) setBoardJobs(result.jobs);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
     const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account" || step.id === "premium";
     if (!needsBoard) return;
-    const controller = new AbortController();
-    const params = step.id === "location" ? new URLSearchParams() : compassSearchParams(answers);
-    if (step.id === "pay") params.set("view", "pay");
-    else if (step.id === "location") params.set("view", "places");
-    else {
-      params.set("view", "matches");
-      params.set("limit", String(COMPASS_FETCH_MAX));
+    let cancelled = false;
+    const apply = (catalog: Job[]) => {
+      if (cancelled) return;
+      if (step.id === "location") setPlaces(compassPlaceChoices(catalog));
+      else if (step.id === "pay") setCount(compassPayCount(catalog, answers.salaryMin));
+      else {
+        const matched = compassMatchJobs(catalog, answers);
+        setTotal(matched.length);
+        setJobs(matched.slice(0, COMPASS_FETCH_MAX));
+      }
+      setLoading(false);
+      setFailed(false);
+    };
+    const cached = peekCompassBoard();
+    if (cached && !cached.failed) {
+      apply(cached.jobs);
+      return () => {
+        cancelled = true;
+      };
     }
     setLoading(true);
     setFailed(false);
-    const load = async () => {
-      try {
-        const response = await fetch(`/api/compass?${params}`, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error("unavailable");
-        const data = (await response.json()) as { count?: number; total?: number; jobs?: Job[]; places?: CompassPlace[] };
-        if (typeof data.count === "number") setCount(data.count);
-        if (typeof data.total === "number") setTotal(data.total);
-        if (Array.isArray(data.jobs)) setJobs(data.jobs);
-        if (Array.isArray(data.places)) setPlaces(data.places);
-      } catch (error) {
-        if ((error as { name?: string }).name === "AbortError") return;
+    void loadCompassBoard().then((result) => {
+      if (cancelled) return;
+      if (result.failed) {
         setFailed(true);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        setLoading(false);
+        return;
       }
+      apply(result.jobs);
+    });
+    return () => {
+      cancelled = true;
     };
-    void load();
-    return () => controller.abort();
   }, [boardQuery, ready, step.id]);
 
   const patch = (next: Partial<CompassAnswers>) => save({ ...answers, ...next });
@@ -430,8 +463,16 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const jobsHref = compassJobsHref(answers);
   const visibleJobs = jobs.slice(0, step.id === "premium" ? 3 : shown);
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
-  const placeOptions =
-    places && places.length > 0 ? places : ready && !loading && (failed || places != null) ? fallbackCompassPlaces() : [];
+  const placeOptions = places || [];
+  const workCounts = boardJobs ? compassWorkCounts(boardJobs) : null;
+  const seniorityCounts = boardJobs ? compassSeniorityCounts(boardJobs) : null;
+  const salaryCounts = boardJobs ? compassSalaryCounts(boardJobs) : null;
+  const roleCounts = boardJobs ? compassRoleCounts(boardJobs) : null;
+  const workOptions = workCounts ? COMPASS_WORK.filter((item) => workCounts[item.id] > 0) : COMPASS_WORK;
+  const seniorityOptions = seniorityCounts ? COMPASS_SENIORITY.filter((item) => seniorityCounts[item.id] > 0) : COMPASS_SENIORITY;
+  const salaryOptions = salaryCounts ? COMPASS_SALARY_BANDS.filter((amount) => salaryCounts[amount] > 0) : COMPASS_SALARY_BANDS;
+  const roleOptions = COMPASS_ROLES.filter((item) => item.id === "unsure" || !roleCounts || (roleCounts[item.id] || 0) > 0);
+  const waitingForBoard = !boardJobs && !boardFailed && (step.id === "work" || step.id === "seniority" || step.id === "salary" || step.id === "pay" || step.id === "location" || step.id === "role");
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
@@ -442,7 +483,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     <section
       data-compass-tone="light"
       {...(matchesOnScreen ? {} : { "data-hide-site-footer": true, "data-compass-fit": true })}
-      className={matchesOnScreen ? "relative min-h-[calc(100dvh-3.5rem)] bg-[#241e3b]" : "relative bg-[#241e3b]"}
+      className={matchesOnScreen ? "relative min-h-[calc(100dvh-3.5rem)] bg-[#282241]" : "relative bg-[#282241]"}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
@@ -450,13 +491,13 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         </div>
       </div>
       <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className={`cp-compass-panel flex w-full flex-col rounded-2xl border border-[#e7e2f2] bg-[#fffdf8] px-5 py-6 shadow-[0_18px_50px_rgba(16,12,32,0.35)] ${matchesOnScreen ? "" : "max-h-full overflow-hidden"}`}>
+        <div className={`cp-compass-panel flex w-full flex-col rounded-2xl border border-[#E0D4AC] bg-[#F8F4E7] px-5 py-6 text-[#29243B] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${matchesOnScreen ? "" : "max-h-full overflow-hidden"}`}>
           <div className="mb-4 shrink-0">
             <HomeBrand tone="light" />
           </div>
           <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
             <Compass
-              className={`h-8 w-8 text-teal-700 ${step.id === "ready" ? "invisible" : ""}`}
+              className={`h-8 w-8 text-[#0F766E] ${step.id === "ready" ? "invisible" : ""}`}
               spinning={loading}
               oriented={!loading}
             />
@@ -469,30 +510,37 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
           <div className={`cp-compass-scroll min-h-0 ${matchesOnScreen ? "" : "flex-1"}`}>
 
-        {step.id === "work" ? (
+        {waitingForBoard ? (
+          <div className="flex min-h-48 items-center justify-center">
+            <Compass className="h-16 w-16 text-[#0F766E]" spinning />
+            <p className="sr-only">Loading the public board</p>
+          </div>
+        ) : null}
+
+        {!waitingForBoard && step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
-            {COMPASS_WORK.map((item) => (
-              <Choice key={item.id} mark={item.mark} pressed={answers.work.includes(item.id)} onClick={() => toggleWork(item.id)}>
+            {workOptions.map((item) => (
+              <Choice key={item.id} mark={item.mark} count={workCounts ? compassThinCount(workCounts[item.id]) : ""} pressed={answers.work.includes(item.id)} onClick={() => toggleWork(item.id)}>
                 {item.label}
               </Choice>
             ))}
           </Question>
         ) : null}
 
-        {step.id === "seniority" ? (
+        {!waitingForBoard && step.id === "seniority" ? (
           <Question title={step.title}>
-            {COMPASS_SENIORITY.map((item) => (
-              <Choice key={item.id} mark={item.mark} pressed={answers.seniority === item.id} onClick={() => patch({ seniority: item.id as CompassSeniority })}>
+            {seniorityOptions.map((item) => (
+              <Choice key={item.id} mark={item.mark} count={seniorityCounts ? compassThinCount(seniorityCounts[item.id]) : ""} pressed={answers.seniority === item.id} onClick={() => patch({ seniority: item.id as CompassSeniority })}>
                 {item.label}
               </Choice>
             ))}
           </Question>
         ) : null}
 
-        {step.id === "salary" ? (
+        {!waitingForBoard && step.id === "salary" ? (
           <Question title={step.title} hint="USD, the same floors as the jobs board.">
-            {COMPASS_SALARY_BANDS.map((amount) => (
-              <Choice key={amount} mark="💵" pressed={answers.salaryMin === amount} onClick={() => patch({ salaryMin: amount as CompassSalary })}>
+            {salaryOptions.map((amount) => (
+              <Choice key={amount} mark="💵" count={salaryCounts ? compassThinCount(salaryCounts[amount]) : ""} pressed={answers.salaryMin === amount} onClick={() => patch({ salaryMin: amount as CompassSalary })}>
                 {salaryBandLabel(amount)}
               </Choice>
             ))}
@@ -512,9 +560,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
         ) : null}
 
-        {step.id === "location" ? (
+        {!waitingForBoard && step.id === "location" ? (
           <Question title={step.title} hint="Type a place. Skip if it does not matter.">
-            {placeOptions.length === 0 ? <p className="text-sm text-slate-500">Loading places from the board.</p> : null}
+            {placeOptions.length === 0 ? <p className="text-sm text-[#706653]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
             <RollingSearch
               name="Location"
               placeholder="Type a place"
@@ -523,6 +571,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 id: place.label,
                 label: place.label,
                 mark: place.kind === "city" ? "📍" : "🌐",
+                count: compassThinCount(place.count || 0),
               }))}
               selected={answers.locations}
               onToggle={togglePlace}
@@ -530,12 +579,17 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </Question>
         ) : null}
 
-        {step.id === "role" ? (
+        {!waitingForBoard && step.id === "role" ? (
           <Question title={step.title} hint="Type a role, or pick a starting role.">
             <RollingSearch
               name="Role"
               placeholder="Type a role"
-              options={COMPASS_ROLES.map((item) => ({ id: item.id, label: item.label, mark: item.mark }))}
+              options={roleOptions.map((item) => ({
+                id: item.id,
+                label: item.label,
+                mark: item.mark,
+                count: item.id === "unsure" || !roleCounts ? "" : compassThinCount(roleCounts[item.id] || 0),
+              }))}
               selected={answers.roles}
               onToggle={(id) => toggleRole(id as CompassRole)}
             />
@@ -545,13 +599,13 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         {step.id === "ready" ? (
           <div className="text-center">
             <div className="cp-compass-ready">
-              <Compass className="mx-auto h-24 w-24 text-teal-700" oriented />
+              <Compass className="mx-auto h-24 w-24 text-[#0F766E]" oriented />
             </div>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950">Your search is set.</h1>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#29243B]">Your search is set.</h1>
             <div className="mx-auto mt-6 w-full max-w-xs">
               <PhaseMarks lit={1} labeled />
             </div>
-            <p className="mt-4 text-sm text-slate-600">Saved on this device.</p>
+            <p className="mt-4 text-sm text-[#706653]">Saved on this device.</p>
           </div>
         ) : null}
 
@@ -577,9 +631,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "board" ? (
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Other boards are crowded.</h1>
-            <p className="mt-3 text-base leading-7 text-slate-600">
-              CareersPal publishes Operations roles with the pay on the listing. You apply on the company site.
+            <h1 className="text-3xl font-semibold tracking-tight text-[#29243B]">Other boards are crowded.</h1>
+            <p className="mt-3 text-base leading-7 text-[#706653]">
+              Every live role is on the board, with the pay on the listing. Apply is {formatPremiumUsd(BOARD_PREMIUM_PRICE)}, then you continue on the company site.
             </p>
             <CompanyMarks logos={logos} />
           </div>
@@ -598,20 +652,20 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
             {step.id === "account" ? (
               <>
-                <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Save this search</h1>
-                <p className="mt-2 text-sm leading-6 text-slate-600">An account is optional. The roles stay either way.</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-[#29243B]">Save this search</h1>
+                <p className="mt-2 text-sm leading-6 text-[#706653]">An account is optional. The roles stay either way.</p>
               </>
             ) : null}
             {step.id === "premium" ? (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">CareersPal Premium</p>
-                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">CareersPal Premium</p>
+                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#29243B]">
                   {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month
                 </h1>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It renews until you cancel. Canceling keeps Premium until the end of the paid period.
+                <p className="mt-2 text-sm leading-6 text-[#706653]">
+                  Or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends. A free account gets one email on Tuesday.
                 </p>
-                <ul className="mt-4 space-y-1.5 text-sm text-slate-700">
+                <ul className="mt-4 space-y-1.5 text-sm text-[#29243B]">
                   {BENEFITS.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
@@ -635,12 +689,12 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 <button
                   type="button"
                   onClick={() => setShown(jobs.length)}
-                  className="mt-4 text-sm font-semibold text-teal-800 hover:text-teal-950"
+                  className="mt-4 text-sm font-semibold text-[#0F766E] hover:text-[#0D9488]"
                 >
                   {more}
                 </button>
               ) : (
-                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-teal-800 hover:text-teal-950">
+                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0D9488]">
                   {more}
                 </Link>
               )
@@ -673,7 +727,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "premium" ? (
-              <Link href={jobsHref} className="mt-6 inline-flex text-sm font-semibold text-teal-800 hover:text-teal-950">
+              <Link href={jobsHref} className="mt-6 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0D9488]">
                 See the matching public roles
               </Link>
             ) : null}
@@ -681,7 +735,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         ) : null}
 
           </div>
-        <div className="shrink-0 border-t border-[#e7e2f2] pt-4">
+        <div className="shrink-0 border-t border-[#E0D4AC] pt-4">
         <Actions stepId={step.id} />
         </div>
         </div>
@@ -706,8 +760,19 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = compassNeighbor("open", 1);
-    const timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), reduce ? 400 : 2400);
-    const stop = () => window.clearTimeout(timer);
+    const started = Date.now();
+    let timer = 0;
+    let cancelled = false;
+    void loadCompassBoard().finally(() => {
+      if (cancelled) return;
+      const floor = reduce ? 400 : 900;
+      const wait = Math.max(0, floor - (Date.now() - started));
+      timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), wait);
+    });
+    const stop = () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
     stopCompassAuto = stop;
     return () => {
       stop();
@@ -715,7 +780,7 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
     };
   }, [router]);
   return (
-    <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#241e3b] text-white">
+    <div data-hide-site-footer data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-y-auto bg-[#282241] text-white">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
           <GlobeGround turn />
@@ -725,7 +790,8 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
         <div className="absolute left-5 top-5 z-10">
           <HomeBrand />
         </div>
-        <p className="max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+        <Compass className="h-16 w-16 text-[#5eead4]" spinning />
+        <p className="mt-6 max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
           A short search for your next Operations role.
         </p>
         <div

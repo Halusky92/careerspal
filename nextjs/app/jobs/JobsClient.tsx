@@ -50,12 +50,16 @@ export default function JobsClient({
   filterIndex,
   indexMode = "card",
   lockedCategory = "",
+  hideCategory = false,
+  freezeCatalog = false,
   boardPath = "/jobs",
 }: {
   initialJobs: Job[];
   filterIndex: Job[];
   indexMode?: BoardIndexMode;
   lockedCategory?: string;
+  hideCategory?: boolean;
+  freezeCatalog?: boolean;
   boardPath?: string;
   initialLocked?: LockedBoardPreview[];
   initialPremiumEarly?: Record<string, number> | null;
@@ -145,7 +149,7 @@ export default function JobsClient({
         };
         if (data.access === "registered" || data.access === "paid") setBoardAccess(data.access);
         const extra = Array.isArray(data.jobs) ? data.jobs : [];
-        if (extra.length && catalogRef.current) {
+        if (!freezeCatalog && extra.length && catalogRef.current) {
           const seen = new Set(catalogRef.current.map((job) => job.id));
           const fresh = extra.filter((job) => {
             if (!job.id || seen.has(job.id)) return false;
@@ -205,7 +209,7 @@ export default function JobsClient({
       }
     };
     loadSaved();
-  }, [accessToken, authLoading, lockedCategory]);
+  }, [accessToken, authLoading, lockedCategory, freezeCatalog]);
 
   useEffect(() => {
     if (authLoading || accessToken) return;
@@ -397,6 +401,7 @@ export default function JobsClient({
         onBoardQuery={onBoardQuery}
         roleCatalog={roleCatalog}
         lockedCategory={lockedCategory}
+        hideCategory={hideCategory}
         boardPath={boardPath}
         catalogSettled={catalogSettled}
       />

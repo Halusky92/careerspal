@@ -20,17 +20,17 @@ type AdminDeskBarProps = {
 
 const AdminDeskBar = ({ pendingCount, onAutoCheck, autoCheckBusy }: AdminDeskBarProps) => {
   return (
-    <div className="mb-6 rounded-xl bg-slate-100 border border-slate-200 px-4 py-3">
+    <div className="mb-6 rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] px-4 py-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
         <div>
-          <p className="text-sm font-medium text-slate-800">Admin desk</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-medium text-[#29243B]">Admin desk</p>
+          <p className="text-xs text-[#706653]">
             Confirm, pipeline, traffic, and your listings. {typeof pendingCount === "number" ? `${pendingCount} waiting.` : ""}
           </p>
         </div>
         <Link
           href="/dashboard/admin?tab=review"
-          className="inline-flex h-9 items-center px-3 rounded-lg bg-slate-800 text-white text-sm font-medium"
+          className="inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white"
         >
           Open desk
         </Link>
@@ -40,7 +40,7 @@ const AdminDeskBar = ({ pendingCount, onAutoCheck, autoCheckBusy }: AdminDeskBar
           <Link
             key={item.href}
             href={item.href}
-            className="h-8 px-3 inline-flex items-center rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-slate-400"
+            className="inline-flex h-8 items-center rounded-lg border border-[#D8CEB2] bg-[#FFFCF5] px-3 text-xs font-medium text-[#29243B] hover:border-[#0F766E]"
           >
             {item.label}
           </Link>
@@ -50,7 +50,7 @@ const AdminDeskBar = ({ pendingCount, onAutoCheck, autoCheckBusy }: AdminDeskBar
             type="button"
             onClick={onAutoCheck}
             disabled={autoCheckBusy}
-            className="h-8 px-3 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 disabled:opacity-50"
+            className="h-8 rounded-lg border border-[#D8CEB2] bg-[#FFFCF5] px-3 text-xs font-medium text-[#29243B] disabled:opacity-50"
           >
             {autoCheckBusy ? "Checking…" : "Auto-check queue"}
           </button>
