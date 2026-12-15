@@ -10,14 +10,8 @@ export const PREMIUM_72H_FROM_MS = Date.parse("2026-12-11T00:00:00+01:00");
 /** A card date inside this window stays at the top of Most relevant. */
 export const PRIORITY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The New mark covers the older one-day Premium window and the next two public days. */
+/** The New mark is only for a role posted within the last three days. */
 export const NEW_BADGE_MS = 3 * 24 * 60 * 60 * 1000;
-
-/** After the 72-hour Premium window, New shows for 24 hours, through hour 96 from publish. */
-const NEW_BADGE_AFTER_72H_MS = 96 * 60 * 60 * 1000;
-
-/** Employer listings are public immediately and keep the previous New length. */
-const EMPLOYER_NEW_BADGE_MS = 5 * 24 * 60 * 60 * 1000;
 
 type Stamp = {
   timestamp?: number | null;
@@ -69,20 +63,6 @@ export function becamePublicAtMs(job: Stamp): number | null {
   return listed + earlyAccessMs(job);
 }
 
-/** Sourced roles listed from 11 December 2026 measure New from publish, not the source date. */
-function usesPublishNewWindow(job: Stamp): boolean {
-  if ((job.origin || "") === "employer") return false;
-  const listed = listedAtMs(job);
-  return listed != null && listed >= PREMIUM_72H_FROM_MS;
-}
-
-function newBadgeMs(job: Stamp): number {
-  if (usesPublishNewWindow(job)) return NEW_BADGE_AFTER_72H_MS;
-  const seen = listedAtMs(job);
-  if (seen != null && seen < PREMIUM_72H_FROM_MS) return NEW_BADGE_MS;
-  return EMPLOYER_NEW_BADGE_MS;
-}
-
 export function isEarlyAccessListing(job: Stamp, now = Date.now()): boolean {
   if ((job.origin || "") === "employer") return false;
   const seen = listedAtMs(job);
@@ -90,7 +70,7 @@ export function isEarlyAccessListing(job: Stamp, now = Date.now()): boolean {
   return now - seen < earlyAccessMs(job);
 }
 
-/** The date printed on the card. Most relevant follows it. New follows it too, except on the 72-hour window, which uses publish time. */
+/** The date printed on the card. Most relevant follows it. New follows it for three days. */
 export function shownPostedAtMs(job: Stamp): number | null {
   return instantMs(job.timestamp) ?? listedAtMs(job);
 }
@@ -128,9 +108,10 @@ export function relevanceLead(a: Stamp, b: Stamp, now = Date.now()): number | nu
 }
 
 export function isNewListing(job: Stamp, now = Date.now()): boolean {
-  const seen = usesPublishNewWindow(job) ? listedAtMs(job) : shownPostedAtMs(job);
+  const seen = shownPostedAtMs(job);
   if (seen == null) return false;
-  return now - seen < newBadgeMs(job);
+  const age = now - seen;
+  return age >= 0 && age < NEW_BADGE_MS;
 }
 
 /** Visual mark only. Access still uses viewerCanSeeListing. */

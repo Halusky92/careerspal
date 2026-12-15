@@ -105,5 +105,14 @@ test("a role without a real JobPosting is not indexed", () => {
     published_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
     description: "Own RevOps systems and reporting.",
   });
-  assert.equal(oldSource.visibility, "past_source");
+  assert.equal(oldSource.visibility, "job_posting");
+  const oldWithoutCountry = toIndexSnapshot({
+    ...row(),
+    location: "Remote",
+    remote_policy: "Remote",
+    timestamp: Date.parse("2025-05-03T00:00:00.000Z"),
+    published_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
+    description: "Own the weekly forecast.",
+  });
+  assert.equal(oldWithoutCountry.visibility, "past_source");
 });

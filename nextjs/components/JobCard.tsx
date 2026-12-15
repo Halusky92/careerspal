@@ -11,6 +11,7 @@ import { formatJobSalary } from "../lib/formatSalary";
 import { visiblePostingTools } from "../lib/postingTools";
 import { inferWorkMode } from "../lib/workMode";
 import { formatRelativePosted } from "../lib/formatPosted";
+import { isNewListing } from "../lib/listingWindow";
 import { useSupabaseAuth } from "./Providers";
 import { openCandidateApply } from "../lib/candidateApply";
 import { displayJobTitle } from "../lib/displayTitle";
@@ -31,11 +32,6 @@ type JobCardProps = {
 };
 
 // description rendering is centralized in <FormattedDescription />
-
-const isNewListing = (postedAt: string) => {
-  const lower = (postedAt || "").toLowerCase();
-  return lower.includes("just now") || lower.includes("hour") || lower.includes("min");
-};
 
 const getWorkMode = (job: Job) => inferWorkMode(job);
 
@@ -66,7 +62,7 @@ export default function JobCard({
   const isElite = job.planType === "Elite Managed";
   const isPro = job.planType === "Featured Pro";
   const isStandard = !isElite && !isPro;
-  const isNew = isNewListing(job.postedAt);
+  const isNew = isNewListing(job);
   const isPrivate = job.status === "private" || job.status === "invite_only";
   const workModeLabel = getWorkMode(job);
   const tools = useMemo(() => visiblePostingTools(job.tools, job.description || ""), [job.description, job.tools]);

@@ -5,6 +5,7 @@ import { isLiveBoardJob } from "./liveBoard";
 import { applyUrlLooksUsable } from "./jobs/applyLinkHealth";
 import type { Job } from "../types";
 import { displayJobTitle } from "./displayTitle";
+import { parsePlaceText } from "./placeCatalog";
 
 const PERIOD_UNIT: Record<SalaryPeriod, string> = {
   year: "YEAR",
@@ -33,6 +34,54 @@ export function googleEmploymentType(type?: string | null): string {
 
 export function countryFromLocation(text?: string | null): string | undefined {
   return countriesInLocation(text)[0];
+}
+
+const PLACE_ISO: Record<string, string> = {
+  us: "US",
+  canada: "CA",
+  uk: "GB",
+  ireland: "IE",
+  germany: "DE",
+  france: "FR",
+  netherlands: "NL",
+  spain: "ES",
+  italy: "IT",
+  sweden: "SE",
+  norway: "NO",
+  denmark: "DK",
+  finland: "FI",
+  poland: "PL",
+  portugal: "PT",
+  belgium: "BE",
+  austria: "AT",
+  switzerland: "CH",
+  "czech republic": "CZ",
+  romania: "RO",
+  india: "IN",
+  singapore: "SG",
+  japan: "JP",
+  china: "CN",
+  "hong kong": "HK",
+  "south korea": "KR",
+  taiwan: "TW",
+  australia: "AU",
+  "new zealand": "NZ",
+};
+
+function derivedCountryCodes(text: string): string[] {
+  const codes = new Set<string>();
+  for (const id of parsePlaceText(text).ids) {
+    const code = PLACE_ISO[id];
+    if (code) codes.add(code);
+  }
+  return [...codes];
+}
+
+/** One ISO country for a street address. A city or state counts. Two countries are not guessed. */
+function addressCountryFor(text: string): string | undefined {
+  const codes = new Set<string>([...countriesInLocation(text), ...derivedCountryCodes(text)]);
+  if (codes.size !== 1) return undefined;
+  return [...codes][0];
 }
 
 function countriesInLocation(text?: string | null): string[] {
@@ -222,13 +271,12 @@ export function shouldEmitJobPosting(job: Job): boolean {
   return isHttpApply(job.applyUrl);
 }
 
-/** The JSON-LD the public page emits. Source dates past the offer window stay out of Google. */
+/** The JSON-LD the public page emits. A live role stays in the index while its markup is valid. */
 export function publicJobPostingLd(job: Job, canonicalUrl: string, now = Date.now()) {
-  if (!isFreshSourcePosting(job, now)) return null;
-  return buildJobPostingLd(job, canonicalUrl);
+  return buildJobPostingLd(job, canonicalUrl, now);
 }
 
-export function buildJobPostingLd(job: Job, canonicalUrl: string) {
+export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now()) {
   if (!shouldEmitJobPosting(job)) return null;
 
   const posted = postedDate(job);
@@ -236,7 +284,8 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
   // validThrough is the source posting date plus the Google offer window.
   // It is when this board stops offering the role as a current job, not an employer close date.
   const offerEnds = googleOfferEndsMs(job);
-  const validThrough = offerEnds != null ? new Date(offerEnds).toISOString() : undefined;
+  const throughMs = offerEnds == null ? null : offerEnds > now ? offerEnds : now + GOOGLE_JOB_OFFER_MS;
+  const validThrough = throughMs != null ? new Date(throughMs).toISOString() : undefined;
 
   const parsed = structuredSalary(job);
   const period = parsed?.salary_period;
@@ -263,8 +312,18 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
   const specificPlace = place && !isCountryOnlyLabel(place) ? place : "";
   const remote = workMode === "Remote" || /^remote\b/i.test(loc);
   const countries = applicantCountries(job);
-  const locationCountry = countriesInLocation(`${loc} ${job.remotePolicy || ""}`);
-  const country = locationCountry.length === 1 ? locationCountry[0] : undefined;
+  const country = addressCountryFor(`${loc} ${job.remotePolicy || ""} ${specificPlace}`);
+  const placeFor = (locality?: string) => {
+    if (!country) return null;
+    return {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        ...(locality ? { addressLocality: locality } : {}),
+        addressCountry: country,
+      },
+    };
+  };
 
   const logo = (job.logo || "").trim();
   const website = (job.companyWebsite || "").trim();
@@ -304,41 +363,18 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string) {
   }
   if (workMode === "Hybrid" && specificPlace) {
     const parts = specificPlace.split(/\s+or\s+/i).map((part) => part.trim()).filter((part) => part.length > 1);
-    const placeFor = (locality: string) => ({
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: locality,
-        addressCountry: country,
-      },
-    });
-    ld.jobLocation = parts.length > 1 ? parts.map(placeFor) : placeFor(specificPlace);
+    const places = (parts.length > 1 ? parts : [specificPlace]).map((locality) => placeFor(locality)).filter((place) => place != null);
+    if (places.length === 1) ld.jobLocation = places[0];
+    else if (places.length > 1) ld.jobLocation = places;
   } else if (specificPlace) {
-    ld.jobLocation = {
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: specificPlace,
-        addressCountry: country,
-      },
-    };
+    const place = placeFor(specificPlace);
+    if (place) ld.jobLocation = place;
   } else if (loc && !isCountryOnlyLabel(loc) && !/^(remote|hybrid)(\b|[\s•·-])/i.test(loc)) {
-    ld.jobLocation = {
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: loc,
-        addressCountry: country,
-      },
-    };
+    const place = placeFor(loc);
+    if (place) ld.jobLocation = place;
   } else if (!remote && country) {
-    ld.jobLocation = {
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        addressCountry: country,
-      },
-    };
+    const place = placeFor();
+    if (place) ld.jobLocation = place;
   }
 
   if (remote && !ld.applicantLocationRequirements) delete ld.jobLocationType;

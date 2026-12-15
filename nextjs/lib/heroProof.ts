@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import type { HiringEmployer } from "./companyBoard";
 import { isDirectoryLogo, isWeakCompanyLogo } from "./companyLogoUrl";
 
@@ -79,13 +80,18 @@ export async function logoFileLoads(url: string): Promise<boolean> {
   }
 }
 
+const cachedLogoFileLoads = unstable_cache(async (url: string) => logoFileLoads(url), ["hero-logo-loads-v1"], {
+  revalidate: 60 * 60,
+});
+
 /** Logos whose files load, in employer order. Broken and missing files are left out. */
 export async function heroFacesThatLoad(
   employers: HiringEmployer[],
   loads: (url: string) => Promise<boolean> = logoFileLoads,
 ): Promise<HeroFace[]> {
+  const check = loads === logoFileLoads ? (url: string) => cachedLogoFileLoads(url) : loads;
   const candidates = heroFaceCandidates(employers);
-  const checks = await Promise.all(candidates.map(async (face) => ((await loads(face.logo)) ? face : null)));
+  const checks = await Promise.all(candidates.map(async (face) => ((await check(face.logo)) ? face : null)));
   const loaded: HeroFace[] = [];
   for (const face of checks) {
     if (!face) continue;

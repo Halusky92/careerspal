@@ -64,6 +64,10 @@ test("visibility follows the public job page", () => {
     "past_source",
   );
   assert.equal(
+    indexVisibility({ status: "published", onNiche: true, live: true, jobPosting: true, pastSource: true }),
+    "job_posting",
+  );
+  assert.equal(
     indexVisibility({ status: "published", onNiche: true, live: true, jobPosting: true, early: true, pastSource: true }),
     "noindex",
   );

@@ -193,6 +193,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   assert.equal(page.includes("getBoardCatalog"), false);
   assert.match(page, /loadHomeBoardSnapshot/);
+  assert.match(page, /export const revalidate = 60/);
+  assert.equal(page.includes("force-dynamic"), false);
+  assert.equal(page.includes("viewerTier"), false);
 
   const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(catalog, /built_at,source_updated_at,counts/);
