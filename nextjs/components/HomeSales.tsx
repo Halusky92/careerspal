@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeCategoryChip } from "./HomeCategoryChip";
 import HoverLink from "./HoverLink";
 import CompanyLogo from "./CompanyLogo";
 import Compass from "./Compass";
@@ -160,7 +161,7 @@ const FAQ = [
   },
 ] as const;
 
-export type HomeLink = { href: string; label: string };
+export type HomeLink = { href: string; label: string; slug?: string };
 
 function withLogos(employers: HiringEmployer[]) {
   return employers.filter((employer) => employer.logo && employer.name);
@@ -388,10 +389,14 @@ export function HomeJobLinks({ categories, professions }: { categories: HomeLink
               <h2 className="text-sm font-semibold text-white">{column.title}</h2>
               <ul className="mt-3 grid grid-cols-2 gap-2">
                 {column.items.map((item) => (
-                  <li key={item.href} className="min-w-0">
-                    <HoverLink href={item.href} className={chipClass}>
-                      {item.label}
-                    </HoverLink>
+                  <li key={item.slug || item.href} className="min-w-0">
+                    {item.slug ? (
+                      <HomeCategoryChip slug={item.slug} label={item.label} />
+                    ) : (
+                      <HoverLink href={item.href} className={chipClass}>
+                        {item.label}
+                      </HoverLink>
+                    )}
                   </li>
                 ))}
               </ul>
