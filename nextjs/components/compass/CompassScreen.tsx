@@ -700,10 +700,10 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               </h1>
             ) : null}
             {step.id === "account" ? (
-              <>
+              <div className="cp-compass-register">
                 <h1 className="text-2xl font-semibold tracking-tight text-[#231F33]">Save this search</h1>
-                <p className="mt-2 text-sm leading-6 text-[#5F5A6B]">An account is optional. The roles stay either way.</p>
-              </>
+                <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">An account is optional. The roles stay either way.</p>
+              </div>
             ) : null}
             {step.id === "premium" ? (
               <>
@@ -723,7 +723,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               </>
             ) : null}
 
-            {visibleJobs.length > 0 ? (
+            {visibleJobs.length > 0 && step.id !== "account" ? (
               <div className="cp-compass-jobs cp-job-stack mt-4">
                 {visibleJobs.map((job) => (
                   <div key={job.id} className="cp-job-slot">
@@ -1044,20 +1044,34 @@ function AccountBox({
   onEmail: (event: FormEvent) => void;
 }) {
   if (email) {
-    return <p className="mt-6 text-sm text-slate-700">Signed in as {email}.</p>;
+    return <p className="cp-compass-account mt-3 text-sm text-[#231F33]">Signed in as {email}.</p>;
   }
   return (
-    <div className="cp-compass-account mt-6 rounded-xl border border-[#D5CDE3] bg-white p-4">
+    <div className="cp-compass-account mt-3 rounded-2xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3">
       <button
         type="button"
         onClick={onGoogle}
         disabled={busy}
-        className="flex h-11 w-full items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-[#D5CDE3] bg-white text-sm font-medium text-[#231F33] hover:border-[#0F766E] disabled:opacity-60"
       >
-        Continue with Google
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
+          <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
+          <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
+        </svg>
+        {busy ? "Connecting…" : "Continue with Google"}
       </button>
-      <form onSubmit={onEmail} className="mt-3 space-y-2">
-        <label className="block text-sm font-medium text-slate-800" htmlFor="compass-email">
+      <div className="relative my-2.5">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-[#D5CDE3]" />
+        </div>
+        <div className="relative flex justify-center">
+          <span className="bg-[#F8F7FC] px-2 text-xs text-[#5F5A6B]">or</span>
+        </div>
+      </div>
+      <form onSubmit={onEmail} className="space-y-2">
+        <label className="block text-sm font-medium text-[#231F33]" htmlFor="compass-email">
           Email
         </label>
         <input
@@ -1065,19 +1079,20 @@ function AccountBox({
           type="email"
           inputMode="email"
           autoComplete="email"
+          placeholder="you@example.com"
           value={draft}
           onChange={(event) => onDraft(event.target.value)}
-          className="h-11 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-900"
+          className="h-10 w-full rounded-xl border border-[#D5CDE3] bg-white px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
         />
         <button
           type="submit"
           disabled={busy || !draft.trim()}
-          className="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60"
+          className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#0D9488] disabled:opacity-60"
         >
-          Email me a link
+          Email me a sign-in link
         </button>
       </form>
-      {note ? <p className="mt-2 text-sm text-slate-600">{note}</p> : null}
+      {note ? <p className="mt-2 text-sm text-[#0F766E]">{note}</p> : null}
     </div>
   );
 }
