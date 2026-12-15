@@ -4,7 +4,7 @@
  */
 
 import type { Job } from "../types";
-import { EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters } from "./boardListQuery";
+import { BOARD_OR_SPLIT, EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters, type BoardWorkMode } from "./boardListQuery";
 import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
@@ -14,6 +14,8 @@ import type { PlaceKind } from "./placeCatalog";
 import { inferWorkMode, type WorkMode } from "./workMode";
 
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
+/** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
+export const COMPASS_PAY_KEY = "cp_compass_pay";
 export const COMPASS_PREVIEW = 3;
 export const COMPASS_FETCH_MAX = 50;
 
@@ -668,19 +670,25 @@ export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
     const levels = seniorityLevels(parsed.seniority);
     if (levels.length === 1) filters.seniority = levels[0];
   }
-  if (parsed.work.length === 1 && (parsed.work[0] === "remote" || parsed.work[0] === "hybrid")) {
-    filters.workMode = parsed.work[0] === "remote" ? "Remote" : "Hybrid";
+  if (parsed.work.length) {
+    const remote = parsed.work.includes("remote");
+    const hybrid = parsed.work.includes("hybrid");
+    const workMode: BoardWorkMode = remote && hybrid ? "Remote,Hybrid" : remote ? "Remote" : hybrid ? "Hybrid" : "All";
+    if (workMode !== "All") filters.workMode = workMode;
   }
-  if (parsed.locations.length === 1) filters.location = parsed.locations[0];
+  if (parsed.locations.length) filters.location = parsed.locations.join(BOARD_OR_SPLIT);
   const roles = parsed.roles.filter((role) => role !== "unsure");
   if (roles.length && !parsed.roles.includes("unsure")) {
     const hubs = new Set<CategorySlug>();
+    const queries: string[] = [];
     for (const role of roles) {
       const hub = COMPASS_ROLES.find((item) => item.id === role)?.hub;
       if (hub) hubs.add(hub);
+      const query = ROLE_QUERY[role];
+      if (query) queries.push(query);
     }
     if (hubs.size) filters.category = [...hubs].join(",");
-    if (roles.length === 1 && ROLE_QUERY[roles[0]]) filters.query = ROLE_QUERY[roles[0]] || "";
+    if (queries.length === roles.length && queries.length) filters.query = queries.join(BOARD_OR_SPLIT);
   }
   return filters;
 }

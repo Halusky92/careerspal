@@ -10,10 +10,42 @@ import {
   type ExperienceFilter,
 } from "../lib/experienceLevel";
 import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
+import { BOARD_OR_SPLIT, type BoardWorkMode } from "../lib/boardListQuery";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 export type PostedWindow = "any" | "1" | "3" | "7";
-export type WorkModeValue = "All" | "Remote" | "Hybrid";
+export type WorkModeValue = BoardWorkMode;
+
+function selectedWorkModes(value: WorkModeValue): Array<"Remote" | "Hybrid"> {
+  if (value === "Remote,Hybrid") return ["Remote", "Hybrid"];
+  if (value === "Remote" || value === "Hybrid") return [value];
+  return [];
+}
+
+function toggleWorkMode(current: WorkModeValue, mode: "Remote" | "Hybrid"): WorkModeValue {
+  const next = new Set(selectedWorkModes(current));
+  if (next.has(mode)) next.delete(mode);
+  else next.add(mode);
+  const remote = next.has("Remote");
+  const hybrid = next.has("Hybrid");
+  if (remote && hybrid) return "Remote,Hybrid";
+  if (remote) return "Remote";
+  if (hybrid) return "Hybrid";
+  return "All";
+}
+
+function placeParts(location: string): string[] {
+  return location
+    .split(BOARD_OR_SPLIT)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function togglePlace(location: string, label: string): string {
+  const parts = placeParts(location);
+  const next = parts.includes(label) ? parts.filter((item) => item !== label) : [...parts, label];
+  return next.join(BOARD_OR_SPLIT);
+}
 export type SeniorityValue = ExperienceFilter;
 
 export type CompactFilterValue = {
@@ -140,7 +172,9 @@ export default function CompactBoardFilters({
     const first = getCategoryHub(selectedCategories[0])?.label || selectedCategories[0];
     return selectedCategories.length === 1 ? first : `${first} +${selectedCategories.length - 1}`;
   })();
-  const positionLabel = value.workMode === "All" ? "Position type" : value.workMode;
+  const positionModes = selectedWorkModes(value.workMode);
+  const positionLabel = positionModes.length ? positionModes.join(", ") : "Position type";
+  const pickedPlaces = placeParts(value.location);
   const experienceLabel =
     value.seniority === "any"
       ? "Experience"
@@ -223,7 +257,7 @@ export default function CompactBoardFilters({
       <div className="relative mt-2">
         <MenuButton
           quiet={quiet}
-          label={value.location.trim() || "Location"}
+          label={pickedPlaces.join(", ") || "Location"}
           open={open === "location"}
           active={Boolean(value.location.trim())}
           onClick={() => {
@@ -273,13 +307,10 @@ export default function CompactBoardFilters({
                 <button
                   key={label}
                   type="button"
-                  onClick={() => {
-                    patch({ location: label });
-                    setOpen(null);
-                  }}
+                  onClick={() => patch({ location: togglePlace(value.location, label) })}
                   className={[
                     "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1EEF7]",
-                    value.location === label ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]",
+                    pickedPlaces.includes(label) ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]",
                   ].join(" ")}
                 >
                   <span className={["min-w-0 flex-1", locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""].filter(Boolean).join(" ")}>{label}</span>
@@ -345,7 +376,7 @@ export default function CompactBoardFilters({
           quiet={quiet}
             label={positionLabel}
             open={open === "position"}
-            active={value.workMode !== "All"}
+            active={positionModes.length > 0}
             onClick={() => toggle("position")}
             icon={
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor">
@@ -360,8 +391,8 @@ export default function CompactBoardFilters({
                 <label key={mode} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
                   <input
                     type="checkbox"
-                    checked={value.workMode === mode}
-                    onChange={() => patch({ workMode: value.workMode === mode ? "All" : mode })}
+                    checked={positionModes.includes(mode)}
+                    onChange={() => patch({ workMode: toggleWorkMode(value.workMode, mode) })}
                     className="h-3.5 w-3.5 accent-[#0D9488]"
                   />
                   <span className="flex-1">{mode}</span>

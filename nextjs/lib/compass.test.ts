@@ -220,6 +220,22 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(params.get("query"), "deal desk");
   assert.equal(params.get("limit"), null);
   assert.equal(compassBoardFilters(parseCompassAnswers(null)).workMode, "All");
+  const many = new URLSearchParams(
+    compassJobsHref({
+      work: ["hybrid", "remote"],
+      seniority: "senior",
+      salaryMin: 80000,
+      locations: ["United States", "Canada"],
+      roles: ["deal-desk", "sales-ops"],
+      looking: null,
+      applied: null,
+    }).split("?")[1],
+  );
+  assert.equal(many.get("workMode"), "Remote,Hybrid");
+  assert.equal(many.get("location"), "United States || Canada");
+  assert.equal(many.get("category"), "revops");
+  assert.equal(many.get("query"), "deal desk || sales op");
+  assert.equal(many.get("salaryMin"), "80000");
 });
 
 test("location choices are the named places and cities already on the board", () => {
@@ -292,7 +308,13 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /data-compass-fit/);
   assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account" \|\| step.id === "premium"/);
   assert.match(screen, /jobs\.slice\(0, step\.id === "premium" \? 3 : shown\)/);
-  assert.match(screen, /matchesOnScreen \? "" : "max-h-full overflow-hidden"/);
+  assert.match(screen, /max-h-full flex-col overflow-hidden/);
+  assert.match(screen, /cp-compass-laser/);
+  assert.match(screen, /from: step\.path/);
+  assert.equal(screen.includes('from: "/onboard/premium"'), false);
+  assert.equal(screen.includes('signInFrom="/onboard/premium"'), false);
+  assert.match(screen, /interval: "month"/);
+  assert.match(screen, />\s*Skip\s*</);
   assert.match(screen, /cp-open-fill/);
   assert.match(screen, /400 \+ index \* 1000/);
   assert.match(screen, /A short search for your next Operations role/);

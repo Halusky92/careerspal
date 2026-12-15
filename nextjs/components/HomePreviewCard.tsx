@@ -15,6 +15,7 @@ export default function HomePreviewCard({
   isSaved = false,
   onToggleSave,
   onOpen,
+  onApply,
   selected = false,
   layout = "home",
   tight = false,
@@ -24,6 +25,8 @@ export default function HomePreviewCard({
   onToggleSave?: () => void;
   /** On the board, a click opens the role panel instead of leaving the page. */
   onOpen?: () => void;
+  /** Compass Apply starts the monthly payment for this role. */
+  onApply?: () => void;
   selected?: boolean;
   /** Phone, home, and compass all use the same roomy card. */
   layout?: "home" | "phone" | "compass";
@@ -83,17 +86,34 @@ export default function HomePreviewCard({
             ) : (
               <span />
             )}
-            <ApplyRoleButton
-              jobId={job.id}
-              note={false}
-              wrapClassName="pointer-events-auto inline-flex"
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${tight ? "h-6 px-2 text-[11px]" : compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
-            >
-              Apply
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </ApplyRoleButton>
+            {onApply ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onApply();
+                }}
+                className={`pointer-events-auto inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${tight ? "h-6 px-2 text-[11px]" : compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
+              >
+                Apply
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ) : (
+              <ApplyRoleButton
+                jobId={job.id}
+                note={false}
+                wrapClassName="pointer-events-auto inline-flex"
+                className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${tight ? "h-6 px-2 text-[11px]" : compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
+              >
+                Apply
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </ApplyRoleButton>
+            )}
           </div>
         </div>
       </div>

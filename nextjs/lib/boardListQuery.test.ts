@@ -417,3 +417,19 @@ test("phone search Enter submits the field and dismisses the keyboard", () => {
   assert.match(search, /sm:text-sm/);
   assert.doesNotMatch(search, /sm:hidden/);
 });
+
+test("several work modes, places, and role phrases stay applied together", () => {
+  const filters = filtersFromSearchParams(
+    new URLSearchParams("workMode=Remote,Hybrid&location=United+States+%7C%7C+Canada&query=deal+desk+%7C%7C+sales+op"),
+  );
+  assert.equal(filters.workMode, "Remote,Hybrid");
+  assert.equal(filters.location, "United States || Canada");
+  const jobs = [
+    role({ id: "remote-us", location: "Remote • United States", title: "Deal Desk Manager", remotePolicy: "Remote" }),
+    role({ id: "hybrid-ca", location: "Toronto, Canada", title: "Sales Operations Lead", remotePolicy: "Hybrid" }),
+    role({ id: "onsite", location: "Austin, United States", title: "Deal Desk Manager", remotePolicy: "Onsite" }),
+    role({ id: "other", location: "London, United Kingdom", title: "Deal Desk Manager", remotePolicy: "Remote" }),
+  ];
+  const matched = filterAndSortBoard(jobs, filters, now).map((job) => job.id);
+  assert.deepEqual(matched.sort(), ["hybrid-ca", "remote-us"]);
+});

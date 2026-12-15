@@ -18,7 +18,8 @@ import FeaturedBoardZone from "./FeaturedBoardZone";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
-import type { BoardFacets, BoardListFilters } from "../lib/boardListQuery";
+import type { BoardFacets, BoardListFilters, BoardWorkMode } from "../lib/boardListQuery";
+import { BOARD_OR_SPLIT, jobMatchesBoardPlaces, normalizeBoardWorkMode } from "../lib/boardListQuery";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
 import {
   emptyExperienceCounts,
@@ -35,6 +36,23 @@ import { roleMentionsBoardTool } from "../lib/postingTools";
 import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
+
+function boardQueryMatches(job: Job, query: string) {
+  const parts = query
+    .split(BOARD_OR_SPLIT)
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  if (!parts.length) return true;
+  const hay = `${job.title} ${job.company} ${(job.tags || []).join(" ")} ${(job.tools || []).join(" ")} ${job.keywords || ""}`.toLowerCase();
+  return parts.some((part) => part.split(/\s+/).every((token) => hay.includes(token)));
+}
+
+function boardWorkMatches(job: Job, mode: BoardWorkMode) {
+  if (mode === "All") return true;
+  const current = inferWorkMode(job);
+  if (mode === "Remote,Hybrid") return current === "Remote" || current === "Hybrid";
+  return current === mode;
+}
 
 interface FindJobsProps {
   jobs: Job[];
@@ -81,7 +99,7 @@ type TzOption = (typeof TZ_OPTIONS)[number];
 type PanelFilterSnapshot = {
   location: string;
   category: string;
-  workMode: "All" | "Remote" | "Hybrid";
+  workMode: BoardWorkMode;
   salaryMin: number;
   salaryMax: number;
   tools: string[];
@@ -195,7 +213,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [query, setQuery] = useState(initialQuery);
   const [locationQuery, setLocationQuery] = useState(initialLocationQuery);
   const [category, setCategory] = useState(lockedCategory || initialCategory);
-  const [workMode, setWorkMode] = useState<'All' | 'Remote' | 'Hybrid'>('All');
+  const [workMode, setWorkMode] = useState<BoardWorkMode>('All');
   const [employmentType, setEmploymentType] = useState<'All' | Job['type']>('All');
   const [sortBy, setSortBy] = useState<SortOption>("relevant");
   const [salaryMin, setSalaryMin] = useState(0);
@@ -352,7 +370,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     }
     if (lockedCategory) setCategory(lockedCategory);
     else if (urlCategory) setCategory(normalizeBoardCategory(urlCategory));
-    if (urlWorkMode && workModes.includes(urlWorkMode as any)) setWorkMode(urlWorkMode as any);
+    const parsedWork = normalizeBoardWorkMode(urlWorkMode);
+    if (parsedWork !== "All") setWorkMode(parsedWork);
     if (urlType && employmentTypes.includes(urlType as any)) setEmploymentType(urlType as any);
     if (urlSort && (urlSort === "newest" || urlSort === "salary" || urlSort === "relevant")) setSortBy(urlSort);
     setSalaryMin(Math.max(0, parseNumberParam(urlSalaryMin, 0)));
@@ -381,9 +400,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
       : urlCategory
         ? normalizeBoardCategory(urlCategory)
         : "All Roles";
+    const parsedPanelWork = normalizeBoardWorkMode(urlWorkMode);
     const panelWork =
-      urlWorkMode && workModes.includes(urlWorkMode as (typeof workModes)[number])
-        ? (urlWorkMode as PanelFilterSnapshot["workMode"])
+      parsedPanelWork !== "All"
+        ? parsedPanelWork
         : movedPlace === "Remote" || movedPlace === "Hybrid"
           ? movedPlace
           : "All";
@@ -699,7 +719,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (!value) return 'Any';
     return `$${Math.round(value / 1000)}k+`;
   };
-  const getWorkMode = (job: Job) => inferWorkMode(job);
 
   // Helper to determine salary competitiveness
   const getSalaryLevel = (salary: string) => {
@@ -919,15 +938,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (serverFiltered) return jobs;
     let result = jobs.filter(j => {
       if (!isOnNicheJob(j)) return false;
-      const q = query.trim().toLowerCase();
-      const matchesQuery = !q ||
-        j.title.toLowerCase().includes(q) ||
-        j.company.toLowerCase().includes(q) ||
-        (j.tags || []).some((t) => t.toLowerCase().includes(q)) ||
-        (j.tools || []).some((t) => t.toLowerCase().includes(q));
-      const matchesLocation = jobMatchesLocationQuery(j, locationQuery);
+      const matchesQuery = boardQueryMatches(j, query);
+      const matchesLocation = jobMatchesBoardPlaces(j, locationQuery);
       const matchesCat = jobMatchesBoardCategory(j, category);
-      const matchesWorkMode = workMode === 'All' || getWorkMode(j) === workMode;
+      const matchesWorkMode = boardWorkMatches(j, workMode);
       const matchesEmployment = employmentType === 'All' || j.type === employmentType;
       const salaryRange = parseSalaryRange(j.salary);
       const matchesSaved = !showSavedOnly || savedIds.has(j.id);
@@ -1208,18 +1222,20 @@ const FindJobs: React.FC<FindJobsProps> = ({
     () => {
       const chips: Array<{ label: string; onClear: () => void }> = [];
       if (query.trim()) {
-        const display = query.length > 26 ? `${query.slice(0, 26)}…` : query;
+        const pretty = query.split(BOARD_OR_SPLIT).map((item) => item.trim()).filter(Boolean).join(", ");
+        const display = pretty.length > 26 ? `${pretty.slice(0, 26)}…` : pretty;
         chips.push({ label: `Search: ${display}`, onClear: () => setQuery('') });
       }
       if (locationQuery.trim()) {
-        const display = locationQuery.length > 22 ? `${locationQuery.slice(0, 22)}…` : locationQuery;
+        const pretty = locationQuery.split(BOARD_OR_SPLIT).map((item) => item.trim()).filter(Boolean).join(", ");
+        const display = pretty.length > 22 ? `${pretty.slice(0, 22)}…` : pretty;
         chips.push({ label: `Location: ${display}`, onClear: () => setLocationQuery('') });
       }
       if (!lockedCategory && category !== 'All Roles') {
         const labels = boardCategorySlugs(category).map((slug) => getCategoryHub(slug)?.label || slug);
         chips.push({ label: labels.join(", "), onClear: () => setCategory('All Roles') });
       }
-      if (workMode !== 'All') chips.push({ label: workMode, onClear: () => setWorkMode('All') });
+      if (workMode !== 'All') chips.push({ label: workMode === "Remote,Hybrid" ? "Remote, Hybrid" : workMode, onClear: () => setWorkMode('All') });
       if (employmentType !== 'All') chips.push({ label: employmentType, onClear: () => setEmploymentType('All') });
       if (salaryMin > 0) chips.push({ label: `Min ${formatSalaryFloor(salaryMin)}`, onClear: () => setSalaryMin(0) });
       if (salaryMax > 0) chips.push({ label: `Max ${formatSalaryFloor(salaryMax)}`, onClear: () => setSalaryMax(0) });
@@ -1480,14 +1496,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
     }
     const match = (job: Job, skip: "category" | "location" | "work" | null) => {
       if (!isOnNicheJob(job)) return false;
-      const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      if (tokens.length > 0) {
-        const hay = `${job.title} ${job.company} ${(job.tags || []).join(" ")} ${(job.tools || []).join(" ")}`.toLowerCase();
-        if (!tokens.every((token) => hay.includes(token))) return false;
-      }
-      if (skip !== "location" && !jobMatchesLocationQuery(job, locationQuery)) return false;
+      if (!boardQueryMatches(job, query)) return false;
+      if (skip !== "location" && !jobMatchesBoardPlaces(job, locationQuery)) return false;
       if (skip !== "category" && !jobMatchesBoardCategory(job, category)) return false;
-      if (skip !== "work" && workMode !== "All" && inferWorkMode(job) !== workMode) return false;
+      if (skip !== "work" && !boardWorkMatches(job, workMode)) return false;
       if (employmentType !== "All" && job.type !== employmentType) return false;
       if (showSavedOnly && !savedIds.has(job.id)) return false;
       if (advancedOk && selectedTools.length > 0 && !jobHasSelectedTools(job, selectedTools)) return false;

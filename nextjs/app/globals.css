@@ -546,9 +546,74 @@ body:has([data-compass-fit]) nav {
   overflow: hidden;
 }
 
+[data-compass-fit] .cp-compass-scroll {
+  overflow: hidden;
+}
+
 .cp-compass-scroll {
   min-height: 0;
   overflow-y: auto;
+}
+
+.cp-compass-laser-beam {
+  background: #0d9488;
+  box-shadow: 0 0 10px rgba(13, 148, 136, 0.7);
+}
+
+.cp-compass-laser-head {
+  background: #6ee7b7;
+  border: 1px solid #0d9488;
+  box-shadow: 0 0 0 1px #0f766e, 0 0 18px rgba(13, 148, 136, 0.55), 0 0 36px rgba(15, 118, 110, 0.35);
+}
+
+@media (max-width: 767px) {
+  [data-compass-fit] .cp-compass-panel {
+    padding: 0.65rem 0.75rem;
+  }
+
+  [data-compass-fit] h1 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+
+  [data-compass-fit] .cp-compass-matches {
+    margin-top: 0.5rem;
+  }
+
+  [data-compass-fit] .cp-compass-jobs .cp-job-slot:nth-child(n + 2) {
+    display: none;
+  }
+
+  [data-compass-fit] .cp-compass-benefits,
+  [data-compass-fit] .cp-compass-premium-note {
+    display: none;
+  }
+
+  [data-compass-fit] .cp-compass-plans .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  [data-compass-fit] .cp-compass-plans .text-4xl {
+    font-size: 1.25rem;
+  }
+
+  [data-compass-fit] .cp-compass-plans .rounded-2xl {
+    padding: 0.5rem 0.65rem;
+  }
+
+  [data-compass-fit] .cp-compass-account {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  [data-compass-fit] .cp-stage-art {
+    height: 3.25rem;
+  }
+
+  [data-compass-fit] .cp-stage-line {
+    height: 0.5rem;
+  }
 }
 
 .cp-compass-dot {
