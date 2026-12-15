@@ -559,6 +559,24 @@ body:has([data-compass-fit]) nav {
   overflow: hidden;
 }
 
+[data-compass-fit] .cp-compass-stage:has(.cp-compass-can-scroll) {
+  align-items: stretch;
+}
+
+[data-compass-fit] .cp-compass-panel.cp-compass-can-scroll {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+
+[data-compass-fit] .cp-compass-can-scroll .cp-compass-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
 [data-compass-fit] .cp-compass-picker {
   display: flex;
   flex-direction: column;
@@ -647,7 +665,7 @@ body:has([data-compass-fit]) nav {
     margin-top: 0.5rem;
   }
 
-  [data-compass-fit] .cp-compass-jobs .cp-job-slot:nth-child(n + 2) {
+  [data-compass-fit] .cp-compass-matches:has(.cp-compass-offer) .cp-job-slot:nth-child(n + 2) {
     display: none;
   }
 

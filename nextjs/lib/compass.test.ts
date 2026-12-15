@@ -312,6 +312,11 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /data-compass-fit/);
   assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account" \|\| step.id === "premium"/);
   assert.match(screen, /jobs\.slice\(0, step\.id === "premium" \? 3 : shown\)/);
+  assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
+  assert.match(screen, /scroller\.scrollTo\(\{ top: Math\.max\(0, top - 12\) \}\)/);
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\[data-compass-fit\] \.cp-compass-can-scroll \.cp-compass-scroll \{[\s\S]*?overflow-y: auto;/);
+  assert.equal(/\.cp-compass-jobs \.cp-job-slot:nth-child\(n \+ 2\)/.test(css), false);
   assert.match(screen, /max-h-full flex-col overflow-hidden/);
   assert.match(screen, /cp-compass-laser/);
   assert.match(screen, /from: step\.path/);
