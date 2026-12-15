@@ -42,16 +42,12 @@ function angleDelta(from: number, to: number) {
 
 export default function HeroMapBoat() {
   const boatRef = useRef<SVGGElement>(null);
-  const compassRef = useRef<SVGGElement>(null);
   const needleRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const boat = boatRef.current;
-    const compass = compassRef.current;
     const needle = needleRef.current;
-    const svg = boat?.ownerSVGElement;
-    const section = svg?.closest("section");
-    if (!boat || !compass || !needle || !svg || !section) return;
+    if (!boat || !needle) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let voyageAt = COASTAL_VOYAGE.indexOf("San Francisco");
@@ -66,7 +62,6 @@ export default function HeroMapBoat() {
     let heading = 0;
     let needleDeg = 0;
     let settle: { from: number; to: number; start: number } | null = null;
-    let pointer: { x: number; y: number } | null = null;
     let frame = 0;
     let last = 0;
     let running = true;
@@ -76,16 +71,6 @@ export default function HeroMapBoat() {
     };
     const placeNeedle = () => {
       needle.setAttribute("transform", `rotate(${needleDeg.toFixed(2)})`);
-    };
-    const placeCompass = () => {
-      if (!pointer) {
-        compass.setAttribute("opacity", "0");
-        return;
-      }
-      const cx = Math.min(1000 - COMPASS_R, Math.max(COMPASS_R, pointer.x));
-      const cy = Math.min(500 - COMPASS_R, Math.max(COMPASS_R, pointer.y));
-      compass.setAttribute("opacity", "1");
-      compass.setAttribute("transform", `translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);
     };
 
     const load = (points: SeaPoint[], names: string[]) => {
@@ -155,28 +140,6 @@ export default function HeroMapBoat() {
     };
     boat.addEventListener("keydown", onKey);
 
-    const onMove = (event: PointerEvent) => {
-      const overCopy = event.target instanceof Element && Boolean(event.target.closest("[data-hero-copy]"));
-      if (overCopy) {
-        pointer = null;
-        if (reduce.matches) placeCompass();
-        return;
-      }
-      const rect = svg.getBoundingClientRect();
-      const scale = Math.min(rect.width / 1000, rect.height / 500);
-      if (scale <= 0) return;
-      const px = (event.clientX - rect.left - (rect.width - 1000 * scale) / 2) / scale;
-      const py = (event.clientY - rect.top - (rect.height - 500 * scale) / 2) / scale;
-      pointer = px < 0 || py < 0 || px > 1000 || py > 500 ? null : { x: px, y: py };
-      if (reduce.matches) placeCompass();
-    };
-    const onLeave = () => {
-      pointer = null;
-      if (reduce.matches) placeCompass();
-    };
-    section.addEventListener("pointermove", onMove);
-    section.addEventListener("pointerleave", onLeave);
-
     const step = (now: number) => {
       if (!running) return;
       frame = requestAnimationFrame(step);
@@ -229,7 +192,6 @@ export default function HeroMapBoat() {
         needleDeg += angleDelta(needleDeg, heading) * 0.12;
       }
       placeNeedle();
-      placeCompass();
     };
 
     placeBoat();
@@ -241,14 +203,12 @@ export default function HeroMapBoat() {
       cancelAnimationFrame(frame);
       boat.removeEventListener("click", sail);
       boat.removeEventListener("keydown", onKey);
-      section.removeEventListener("pointermove", onMove);
-      section.removeEventListener("pointerleave", onLeave);
     };
   }, []);
 
   return (
     <g>
-      <g ref={compassRef} aria-hidden="true" opacity="0" pointerEvents="none">
+      <g aria-hidden="true" opacity="1" pointerEvents="none" transform="translate(760 159)">
         <circle r={COMPASS_R} fill="none" stroke="rgba(226,224,236,0.28)" strokeWidth="1.4" />
         <circle r="26" fill="none" stroke="rgba(226,224,236,0.16)" strokeWidth="0.8" />
         <path d="M0 -40 v7 M0 33 v7 M-40 0 h7 M33 0 h7" stroke="rgba(226,224,236,0.28)" strokeWidth="1.2" strokeLinecap="round" />
