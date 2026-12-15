@@ -135,6 +135,7 @@ button.bg-teal-600:hover,
   background-color: #F8F7FC;
   color: #231F33;
   border-color: #0D9488;
+  font-size: 16px;
   box-shadow:
     0 0 0 1px #0F766E,
     0 0 18px rgba(13, 148, 136, 0.55),

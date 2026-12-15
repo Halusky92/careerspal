@@ -27,6 +27,15 @@ test("homepage chips and search stay on the loaded roles", () => {
   const sales = fs.readFileSync(new URL("../components/HomeSales.tsx", import.meta.url), "utf8");
   assert.match(home, /searchJobs/);
   assert.match(home, /pickSuggestion/);
+  const searchForm = home.slice(home.indexOf("<form"), home.indexOf("</form>"));
+  assert.match(searchForm, /text-base/);
+  assert.match(searchForm, /enterKeyHint="search"/);
+  assert.match(searchForm, /aria-label="Clear search"/);
+  assert.match(searchForm, /type="button"/);
+  assert.match(searchForm, /preventDefault\(\)/);
+  assert.equal(searchForm.includes("text-sm text-\\[#231F33\\] outline-none"), false);
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /#home-board \.cp-home-search,\s*#home-board \.cp-home-search:focus \{[^}]*font-size: 16px;/);
   assert.equal(home.includes("/api/jobs?"), false);
   assert.match(sales, /<HomeCategoryChip slug=\{item\.slug\} label=\{item\.label\} \/>/);
   assert.equal(chip.includes("href"), false);

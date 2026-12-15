@@ -346,19 +346,23 @@ export default function HomeClient({
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <HomeBoardFilterProvider category={filters.category} openCategory={openCategory}>
       <div>
-      <section id="home-board" className="scroll-mt-20 bg-[#282241] pb-10 pt-16">
+      <section id="home-board" className="scroll-mt-20 overflow-x-clip bg-[#282241] pb-10 pt-16">
       <div className="mx-auto max-w-xl px-4">
         <form
-          className="flex gap-2"
+          className="flex min-w-0 gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             setSuggestOpen(false);
+            const field = document.getElementById("home-search");
+            if (field instanceof HTMLInputElement) field.blur();
           }}
         >
           <div ref={searchBox} className="relative min-w-0 flex-1">
             <label className="sr-only" htmlFor="home-search">Search roles</label>
             <input
               id="home-search"
+              type="text"
+              enterKeyHint="search"
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={suggestOpen && suggestions.length > 0}
@@ -374,8 +378,24 @@ export default function HomeClient({
                 if (event.key === "Escape") setSuggestOpen(false);
               }}
               placeholder="Job title, keyword, or company"
-              className="cp-home-search h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B]"
+              className="cp-home-search h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 pr-10 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B]"
             />
+            {filters.query ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#5F5A6B] hover:bg-[#E9E5F0] hover:text-[#231F33]"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setFilters((current) => ({ ...current, query: "" }));
+                  setSuggestOpen(false);
+                }}
+              >
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                  <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+                </svg>
+              </button>
+            ) : null}
             {suggestOpen && suggestions.length > 0 ? (
               <ul
                 id="home-search-suggestions"
