@@ -53,61 +53,26 @@ const REASONS = [
   },
 ] as const;
 
-function FilterGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path d="M4 6h16l-6 7v5l-4 2v-7L4 6z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function PayGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <rect x="4" y="6" width="16" height="12" rx="2" />
-      <path d="M4 10h16" />
-    </svg>
-  );
-}
-
-function CheckedGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <circle cx="12" cy="12" r="7" />
-      <path d="M8.5 12.2l2.4 2.4 4.6-5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function WindowGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <circle cx="12" cy="12" r="7" />
-      <path d="M12 8.5V12l2.4 1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 const REQUIREMENTS = [
   {
     title: "Strict Operations filter",
     detail: "Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff.",
-    mark: <FilterGlyph />,
+    mark: "🎯",
   },
   {
     title: "Published pay",
-    detail: "A listing shows the pay the employer included.",
-    mark: <PayGlyph />,
+    detail: "The pay is on the roles. About every role on the board shows the pay the employer included.",
+    mark: "💵",
   },
   {
     title: "Each role checked",
     detail: "A role is reviewed before it is published.",
-    mark: <CheckedGlyph />,
+    mark: "🔎",
   },
   {
-    title: "Tuesday email",
-    detail: "A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.",
-    mark: <WindowGlyph />,
+    title: "Premium alerts",
+    detail: "Premium gets instant alerts, until the membership ends. A free account gets one email every Tuesday.",
+    mark: "📬",
   },
 ] as const;
 
@@ -277,20 +242,23 @@ export function FactsTable() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-white/15">
-                <th scope="col" className="px-5 py-4 text-sm font-medium text-white/60">
+                <th scope="col" className="px-4 py-4 text-sm font-medium text-white/60 sm:px-5">
                   <span className="sr-only">Requirement</span>
                 </th>
-                <th scope="col" className="w-28 px-4 py-4 text-center text-sm font-semibold text-white">
+                <th scope="col" className="w-20 px-1 py-4 text-center text-xs font-semibold text-[#6ee7b7] sm:w-28 sm:px-3 sm:text-sm">
                   CareersPal
+                </th>
+                <th scope="col" className="w-16 px-1 py-4 text-center text-xs font-semibold text-white/70 sm:w-24 sm:px-3 sm:text-sm">
+                  Other
                 </th>
               </tr>
             </thead>
             <tbody>
               {REQUIREMENTS.map((row) => (
                 <tr key={row.title} className="border-t border-white/10">
-                  <th scope="row" className="px-5 py-4 font-semibold text-white">
+                  <th scope="row" className="px-4 py-4 font-semibold text-white sm:px-5">
                     <span className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#282241] text-[#d5cef0]">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#282241] text-base" aria-hidden="true">
                         {row.mark}
                       </span>
                       <span>
@@ -299,12 +267,20 @@ export function FactsTable() {
                       </span>
                     </span>
                   </th>
-                  <td className="px-4 py-4 text-center">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-teal-600 text-white">
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <td className="px-1 py-4 text-center sm:px-3">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#16A34A] text-white">
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
                         <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
-                      <span className="sr-only">Required</span>
+                      <span className="sr-only">Yes</span>
+                    </span>
+                  </td>
+                  <td className="px-1 py-4 text-center sm:px-3">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] text-white">
+                      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" strokeLinecap="round" />
+                      </svg>
+                      <span className="sr-only">No</span>
                     </span>
                   </td>
                 </tr>
