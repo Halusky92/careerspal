@@ -95,40 +95,40 @@ export default function PlanComparison({
         const body = (
           <>
             <div>
-              <h3 className={`text-base font-semibold ${premium ? "text-white" : "text-slate-950"}`}>{card.title}</h3>
-              <p className={`text-xs font-semibold ${yours ? (premium ? "text-white" : "text-teal-800") : "invisible"}`}>Your plan</p>
+              <h3 className={`text-base font-semibold ${premium ? "text-[#E5D69E]" : "text-[#29243B]"}`}>{card.title}</h3>
+              <p className={`text-xs font-semibold ${yours ? (premium ? "text-[#E5D69E]" : "text-[#0F766E]") : "invisible"}`}>Your plan</p>
             </div>
             <ul className="mt-2 w-full space-y-1 text-sm font-semibold leading-5">
               {card.lines.map((line) => (
                 <li key={line.text} className="flex items-center justify-center gap-2">
                   <span
                     aria-hidden="true"
-                    className={line.ok ? (premium ? "text-white" : "text-teal-700") : premium ? "text-red-100" : "text-red-700"}
+                    className={line.ok ? (premium ? "text-[#E5D69E]" : "text-[#0F766E]") : premium ? "text-[#E5D69E]/50" : "text-red-700"}
                   >
                     {line.ok ? "✓" : "×"}
                   </span>
-                  <span className={premium ? "text-white" : "text-slate-950"}>{line.text}</span>
+                  <span className={premium ? "text-[#E5D69E]" : "text-[#29243B]"}>{line.text}</span>
                 </li>
               ))}
             </ul>
-            <p className={`mt-3 text-2xl font-semibold tracking-tight ${premium ? "text-white" : "text-slate-950"}`}>
+            <p className={`mt-3 text-2xl font-semibold tracking-tight ${premium ? "text-[#E5D69E]" : "text-[#29243B]"}`}>
               {premium ? formatPremiumUsd(BOARD_PREMIUM_PRICE) : card.price}
               {!premium && card.note ? <span className="text-base font-medium text-slate-600">{card.note}</span> : null}
             </p>
             <div className="mt-3 h-9 w-full">
               {premium ? (
-                <span className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-white text-sm font-medium text-[#282241]">
+                <span className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#F5EDCF] text-sm font-medium text-[#191629]">
                   See Premium
                 </span>
               ) : card.id === "account" && current === "guest" && onCreateAccount ? (
-                <button type="button" onClick={onCreateAccount} className="h-9 w-full rounded-lg bg-teal-600 text-sm font-medium text-white hover:bg-teal-700">
+                <button type="button" onClick={onCreateAccount} className="h-9 w-full rounded-lg bg-[#0F766E] text-sm font-medium text-white hover:bg-[#0D9488]">
                   Create account
                 </button>
               ) : null}
             </div>
           </>
         );
-        const shell = `grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto] rounded-lg border p-3 text-center ${premium ? "border-teal-600 bg-teal-600 text-white hover:bg-teal-700" : "border-[#c8c2dc] bg-white"}`;
+        const shell = `grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto] rounded-lg border p-3 text-center ${premium ? "border-[#BDA66B] bg-[#191629] text-[#E5D69E] hover:bg-[#221c36]" : "border-[#E0D4AC] bg-[#F8F4E7]"}`;
         if (premium) {
           return (
             <Link

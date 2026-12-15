@@ -6,69 +6,77 @@ interface PricingProps {
   onSelectPlan: (type: PlanType, price: number) => void;
 }
 
+function Check({ gold = false }: { gold?: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${gold ? "text-[#E5D69E]" : "text-[#0F766E]"}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8">
-      <div className="mb-5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Post a role on the board</h1>
-        <p className="mt-1 text-sm text-white/80">Post → review → the public board. Candidates apply on your link. Prices in USD.</p>
+    <div className="mx-auto max-w-6xl px-4 pb-24">
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">Post a role on the board</h1>
+        <p className="mt-3 text-sm text-white/80">Post → review → the public board. Candidates apply on your link. Prices in USD.</p>
         <p className="mt-2 text-sm text-white/70">{PLAN_PRICE_LINE}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="flex flex-col rounded-2xl border border-[#e4dff2] bg-white p-5 text-slate-900">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-800">Start pack</p>
-          <h2 className="mt-1 text-base font-semibold text-slate-900">First listing</h2>
-          <p className="mt-2 text-3xl font-semibold text-slate-950">
-            Free <span className="text-sm font-medium text-slate-500">/ 1 Standard</span>
+      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex h-full flex-col rounded-2xl border border-[#E0D4AC] bg-[#F8F4E7] p-5 text-[#29243B]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#0F766E]">Start pack</p>
+          <h2 className="mt-1 text-lg font-semibold text-[#29243B]">First listing</h2>
+          <p className="mt-3 text-5xl font-bold tracking-tight text-[#29243B]">
+            Free <span className="text-base font-medium text-[#706653]">/ 1 Standard</span>
           </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-slate-700 flex-1">
-            <li>The same Standard listing, free once</li>
-            <li>On the public board for 30 days after review</li>
-            <li>Your apply link, views, and apply clicks</li>
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#29243B]">
+            <li className="flex items-start gap-2"><Check />The same Standard listing, free once</li>
+            <li className="flex items-start gap-2"><Check />On the public board for 30 days after review</li>
+            <li className="flex items-start gap-2"><Check />Your apply link, views, and apply clicks</li>
           </ul>
           <button
             type="button"
             onClick={() => onSelectPlan("Standard", PLAN_PRICES.startPack)}
-            className="mt-4 h-11 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700"
+            className="mt-6 h-11 rounded-xl bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#0D9488]"
           >
             Use Start pack
           </button>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-[#e4dff2] bg-white p-5 text-slate-900">
-          <h2 className="text-base font-semibold text-slate-900">Standard</h2>
-          <p className="mt-2 text-3xl font-semibold text-slate-900">
-            ${PLAN_PRICES.standard} <span className="text-sm font-medium text-slate-500">/ 30 days</span>
+        <div className="flex h-full flex-col rounded-2xl border border-[#E0D4AC] bg-[#F5EDCF] p-5 text-[#29243B]">
+          <h2 className="text-lg font-semibold text-[#29243B]">Standard</h2>
+          <p className="mt-3 text-5xl font-bold tracking-tight text-[#29243B]">
+            ${PLAN_PRICES.standard} <span className="text-base font-medium text-[#706653]">/ 30 days</span>
           </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-slate-700 flex-1">
-            <li>On the public board for 30 days after review</li>
-            <li>Your apply link</li>
-            <li>Views, apply clicks, and where they came from</li>
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#29243B]">
+            <li className="flex items-start gap-2"><Check />On the public board for 30 days after review</li>
+            <li className="flex items-start gap-2"><Check />Your apply link</li>
+            <li className="flex items-start gap-2"><Check />Views, apply clicks, and where they came from</li>
           </ul>
           <button
             type="button"
             onClick={() => onSelectPlan("Standard", PLAN_PRICES.standard)}
-            className="mt-4 h-11 rounded-xl border border-[#c8c2dc] text-sm font-semibold text-slate-800 hover:bg-white"
+            className="mt-6 h-11 rounded-xl bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#0D9488]"
           >
             Select Standard
           </button>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-white/25 bg-[#191629] p-5 text-white sm:col-span-2 lg:col-span-1">
-          <h2 className="text-base font-semibold">Featured Pro</h2>
-          <p className="mt-2 text-3xl font-semibold">
-            ${PLAN_PRICES.pro} <span className="text-sm font-medium text-white/70">/ 30 days</span>
+        <div className="flex h-full flex-col rounded-2xl border border-[#BDA66B] bg-[#191629] p-5 text-[#E5D69E] sm:col-span-2 lg:col-span-1">
+          <h2 className="text-lg font-semibold text-[#E5D69E]">Featured Pro</h2>
+          <p className="mt-3 text-5xl font-bold tracking-tight text-[#E5D69E]">
+            ${PLAN_PRICES.pro} <span className="text-base font-medium text-[#E5D69E]/80">/ 30 days</span>
           </p>
-          <ul className="mt-3 flex-1 space-y-1.5 text-sm text-white/85">
-            <li>Everything on Standard</li>
-            <li>Featured zone above the list for 30 days</li>
-            <li>Pro label on the listing</li>
+          <ul className="mt-4 flex-1 space-y-2 text-sm text-[#E5D69E]">
+            <li className="flex items-start gap-2"><Check gold />Everything on Standard</li>
+            <li className="flex items-start gap-2"><Check gold />Featured zone above the list for 30 days</li>
+            <li className="flex items-start gap-2"><Check gold />Pro label on the listing</li>
           </ul>
           <button
             type="button"
             onClick={() => onSelectPlan("Featured Pro", PLAN_PRICES.pro)}
-            className="mt-4 h-11 rounded-xl bg-white text-sm font-semibold text-[#282241] hover:bg-[#fffdf8]"
+            className="mt-6 h-11 rounded-xl bg-[#F5EDCF] text-sm font-semibold text-[#191629] hover:bg-[#F8F1D8]"
           >
             Select Pro
           </button>

@@ -176,9 +176,9 @@ async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
   const roles = similarRoles.filter((role) => role.id !== job.id);
   if (roles.length === 0) return null;
   return (
-    <section className="border-b border-slate-100 px-4 py-4 sm:px-6" aria-label="Similar roles">
-      <h2 className="text-sm font-semibold text-slate-900">Similar roles</h2>
-      <div className="cp-dark-board cp-job-stack mt-3">
+    <section className="cp-dark-board mt-4" aria-label="Similar roles">
+      <h2 className="text-sm font-semibold text-white">Similar roles</h2>
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 md:grid-cols-3">
         {roles.map((role) => (
           <PublicRoleCard key={role.id} job={role} />
         ))}
@@ -529,10 +529,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
             </div>
           </div>
 
-          <Suspense fallback={null}>
-            <SimilarRoles job={job} tier={tier} />
-          </Suspense>
-
           <div className="p-4 sm:p-6 space-y-5">
             {roleSections.map((section) => (
               <section key={section.heading}>
@@ -574,6 +570,10 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
             )}
           </div>
         </div>
+
+        <Suspense fallback={null}>
+          <SimilarRoles job={job} tier={tier} />
+        </Suspense>
 
         <Suspense fallback={null}>
           <RoleAlerts job={job} tier={tier} alertsHref={alertsHref} />

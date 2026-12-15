@@ -17,8 +17,10 @@ import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
-import { primaryPress, quietPress } from "../../lib/sitePress";
-
+const accountButton =
+  "bg-[#0F766E] text-white transition-colors duration-200 hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60";
+const accountField =
+  "rounded-lg border border-[#D8CEB2] bg-[#FFFCF5] text-sm text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0F766E]";
 type AccountUser = {
   name?: string;
   email?: string;
@@ -64,7 +66,7 @@ type SubscriberRow = { email: string; preference: string; created_at?: string };
 
 function BenefitMark() {
   return (
-    <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white" aria-hidden>
+    <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-white" aria-hidden>
       <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
         <path d="M3.5 8.2 6.4 11.1 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -373,8 +375,8 @@ const AccountPageInner = () => {
         subData.pendingConfirm
           ? "Check your email. Click the confirm link before we send roles."
           : seesPremium(user)
-            ? "Alert saved. It goes out after each search."
-            : "Alert saved. Once a week, on Tuesday, after a role is on the public board.",
+            ? "Alert saved. Instant alerts run until the membership ends."
+            : "Alert saved. A free account gets one email on Tuesday.",
       );
     } finally {
       setAlertBusy(false);
@@ -425,16 +427,16 @@ const AccountPageInner = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)]">
+    <div className="min-h-[calc(100vh-3.5rem)] bg-[#282241]">
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-10">
         {isLoading ? (
-          <div className="py-16 text-center text-sm text-slate-500">Loading profile…</div>
+          <div className="py-16 text-center text-sm text-white/70">Loading profile…</div>
         ) : (
           <div className="space-y-4">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <section className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
               <div className="flex items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0">
-                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#d9d3ea] bg-[#f4f1fa] text-lg font-semibold text-[#282241]">
+                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#E6DAB5] bg-white text-lg font-semibold text-[#29243B]">
                     {image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={image} alt="" className="h-full w-full object-cover" />
@@ -458,7 +460,7 @@ const AccountPageInner = () => {
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-xl font-semibold tracking-tight text-[#282241]">Account</h1>
+                  <h1 className="text-xl font-semibold tracking-tight text-[#29243B]">Account</h1>
                   {editingName ? (
                     <input
                       value={name}
@@ -468,38 +470,38 @@ const AccountPageInner = () => {
                         if (e.key === "Enter") handleSaveProfile();
                       }}
                       autoFocus
-                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-900"
+                      className="mt-1 h-9 w-full rounded-lg border border-[#D8CEB2] px-3 text-sm font-semibold text-[#29243B]"
                     />
                   ) : (
                     <div className="mt-1 flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-slate-800">{name || "Your name"}</p>
-                      <button type="button" onClick={() => setEditingName(true)} className="text-slate-400 hover:text-teal-700" aria-label="Edit name">
+                      <p className="truncate text-sm font-medium text-[#29243B]">{name || "Your name"}</p>
+                      <button type="button" onClick={() => setEditingName(true)} className="text-[#706653] hover:text-[#0F766E]" aria-label="Edit name">
                         ✎
                       </button>
                     </div>
                   )}
-                  {user?.email ? <p className="truncate text-sm text-slate-500">{user.email}</p> : null}
+                  {user?.email ? <p className="truncate text-sm text-[#706653]">{user.email}</p> : null}
                   {photoMsg ? <p className="text-xs text-rose-600">{photoMsg}</p> : null}
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${premium ? "bg-[#fbf8f2] text-[#8a6a2f] ring-1 ring-[#e7d7a8]" : "bg-slate-100 text-slate-600"}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${premium ? "bg-[#191629] text-[#E5D69E] ring-1 ring-[#BDA66B]" : "bg-[#F8F4E7] text-[#706653] ring-1 ring-[#E0D4AC]"}`}>
                   {premium ? "Premium" : "Free"}
                 </span>
               </div>
             </section>
 
-            <section id="membership" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">Membership</p>
-              <h2 className="mt-1 text-base font-semibold text-[#282241]">{premium ? "Premium" : "Free account"}</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
+            <section id="membership" className="scroll-mt-20 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Membership</p>
+              <h2 className="mt-1 text-base font-semibold text-[#29243B]">{premium ? "Premium" : "Free account"}</h2>
+              <p className="mt-3 text-sm leading-6 text-[#706653]">
                 {user?.role === "admin"
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
-                  : user?.subscriptionStatus
-                    ? `Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}. It renews at ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} each month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} each year, whichever price is on that subscription, until you cancel. Canceling keeps Premium until the end of the paid period.`
-                    : `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and renews until you cancel. The email goes out after each search and uses the same category, salary floor, and stored tools. Canceling keeps it until the end of the paid period.`}
+                  : premium
+                    ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${user?.subscriptionStatus ? ` Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
+                    : `A free account gets one email on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends instant alerts until the membership ends.`}
               </p>
-              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Premium includes</p>
-              <ul className="mt-2 space-y-2 text-sm text-slate-700">
-                {["Instant alerts, until the membership ends", "Email after each search", "More than one saved search"].map((item) => (
+              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#706653]">Premium includes</p>
+              <ul className="mt-2 space-y-2 text-sm text-[#29243B]">
+                {["Instant alerts, until the membership ends", "One Tuesday email on a free account", "More than one saved search"].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <BenefitMark />
                     {item}
@@ -521,7 +523,7 @@ const AccountPageInner = () => {
                         setBillingBusy(false);
                       }
                     }}
-                    className={`mt-4 inline-flex h-9 items-center rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 ${quietPress}`}
+                    className={`mt-4 inline-flex h-9 items-center rounded-lg border border-[#E0D4AC] px-3 text-sm font-medium text-[#29243B] hover:border-[#0F766E]`}
                   >
                     {billingBusy ? "Opening…" : "Manage in Stripe"}
                   </button>
@@ -529,21 +531,21 @@ const AccountPageInner = () => {
               ) : (
                 <>
                   <PremiumPlanChoices from="account_plan" layout="cards" className="mt-4" />
-                  <p className="mt-2 text-center text-xs text-slate-500">Cancel anytime.</p>
+                  <p className="mt-2 text-center text-xs text-[#706653]">Cancel anytime.</p>
                 </>
               )}
             </section>
 
-            <section id="job-alerts" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">Job alerts</p>
-              <h2 className="mt-1 text-base font-semibold text-[#282241]">New roles by email</h2>
-              <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
+            <section id="job-alerts" className="scroll-mt-20 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Job alerts</p>
+              <h2 className="mt-1 text-base font-semibold text-[#29243B]">New roles by email</h2>
+              <ul className="mt-3 space-y-1.5 text-sm text-[#706653]">
                 <li className="flex items-start gap-2">
                   <BenefitMark />
                   <span>
                     {seesPremium(user)
-                      ? "An email after each search."
-                      : "Once a week, on Tuesday, after a role is public."}
+                      ? "Instant alerts until the membership ends."
+                      : "One email on Tuesday."}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -558,11 +560,11 @@ const AccountPageInner = () => {
                 />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Minimum salary</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Minimum salary</span>
                     <select
                       value={alertMinSalary}
                       onChange={(event) => setAlertMinSalary(Number(event.target.value))}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-[#E0D4AC] bg-[#FFFCF5] px-3 text-sm text-[#29243B]"
                     >
                       {ALERT_MIN_SALARIES.map((amount) => (
                         <option key={amount} value={amount}>
@@ -572,11 +574,11 @@ const AccountPageInner = () => {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Region</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Region</span>
                     <select
                       value={alertRegion}
                       onChange={(event) => setAlertRegion(event.target.value as AlertRegion)}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-[#E0D4AC] bg-[#FFFCF5] px-3 text-sm text-[#29243B]"
                     >
                       {ALERT_REGIONS.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -586,11 +588,11 @@ const AccountPageInner = () => {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Work mode</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Work mode</span>
                     <select
                       value={alertWorkMode}
                       onChange={(event) => setAlertWorkMode(event.target.value as AlertWorkMode)}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-[#E0D4AC] bg-[#FFFCF5] px-3 text-sm text-[#29243B]"
                     >
                       {ALERT_WORK_MODES.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -605,27 +607,27 @@ const AccountPageInner = () => {
                   type="button"
                   onClick={handleSaveAlert}
                   disabled={alertBusy}
-                  className={`inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${primaryPress}`}
+                  className={`inline-flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold ${accountButton}`}
                 >
                   {alertBusy ? "Saving…" : subscriber ? "Save alert" : "Turn on alerts"}
                 </button>
-                {alertMsg ? <p className="text-sm text-slate-600">{alertMsg}</p> : null}
+                {alertMsg ? <p className="text-sm text-[#706653]">{alertMsg}</p> : null}
                 {subscriber ? (
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="min-w-0 truncate text-slate-500">{alertPrefsLabel(parseAlertPrefs(subscriber.preference))}</p>
-                    <button type="button" onClick={handleStopEmail} disabled={alertBusy} className="shrink-0 text-slate-500 hover:text-rose-600">
+                    <p className="min-w-0 truncate text-[#706653]">{alertPrefsLabel(parseAlertPrefs(subscriber.preference))}</p>
+                    <button type="button" onClick={handleStopEmail} disabled={alertBusy} className="shrink-0 text-[#706653] hover:text-rose-600">
                       Stop
                     </button>
                   </div>
                 ) : null}
                 {alerts.length > 0 ? (
-                  <div className="border-t border-slate-100 pt-4">
-                    <p className="text-sm font-medium text-slate-900">Saved searches</p>
-                    <div className="mt-2 divide-y divide-slate-100">
+                  <div className="border-t border-[#E6DAB5] pt-4">
+                    <p className="text-sm font-medium text-[#29243B]">Saved searches</p>
+                    <div className="mt-2 divide-y divide-[#E6DAB5]">
                       {alerts.map((row) => (
                         <div key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                          <p className="min-w-0 truncate text-sm text-slate-800">{savedSearchLabel(row.query)}</p>
-                          <button type="button" onClick={() => handleDeleteAlert(row.id)} className="shrink-0 text-xs text-slate-500 hover:text-rose-600">
+                          <p className="min-w-0 truncate text-sm text-[#29243B]">{savedSearchLabel(row.query)}</p>
+                          <button type="button" onClick={() => handleDeleteAlert(row.id)} className="shrink-0 text-xs text-[#706653] hover:text-rose-600">
                             Remove
                           </button>
                         </div>
@@ -636,14 +638,14 @@ const AccountPageInner = () => {
               </div>
             </section>
 
-            <section id="account-settings" className="scroll-mt-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <section id="account-settings" className="scroll-mt-20 space-y-4 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">Profile</p>
-                <h2 className="mt-1 text-base font-semibold text-[#282241]">Settings</h2>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Profile</p>
+                <h2 className="mt-1 text-base font-semibold text-[#29243B]">Settings</h2>
               </div>
               {user?.role === "admin" ? <AdminDeskBar /> : null}
               <div className="space-y-3">
-                <p className="text-sm font-medium text-slate-900">Who can see this profile</p>
+                <p className="text-sm font-medium text-[#29243B]">Who can see this profile</p>
                 <ProfileVisibilitySelect
                   value={visibility}
                   onChange={(next) => {
@@ -664,15 +666,15 @@ const AccountPageInner = () => {
                   }}
                 />
                 {visibility !== "private" && shareToken ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#706653]">
                     Preview:{" "}
-                    <Link href={`/p/${shareToken}`} className="font-medium text-teal-700">
+                    <Link href={`/p/${shareToken}`} className="font-medium text-[#0F766E]">
                       Open my public profile
                     </Link>
                   </p>
                 ) : null}
-                <p className="pt-2 text-sm font-medium text-slate-900">About you</p>
-                <p className="text-xs text-slate-500">
+                <p className="pt-2 text-sm font-medium text-[#29243B]">About you</p>
+                <p className="text-xs text-[#706653]">
                   {visibility === "private"
                     ? "Saved on your account only until you change who can see this."
                     : visibility === "employers"
@@ -683,34 +685,34 @@ const AccountPageInner = () => {
                   value={headline}
                   onChange={(e) => setHeadline(e.target.value)}
                   placeholder="e.g. RevOps manager · Notion & Salesforce"
-                  className="cp-field h-10 w-full rounded-lg px-3 text-sm"
+                  className={`h-10 w-full px-3 ${accountField}`}
                 />
                 <textarea
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="What you work on. Tools you like. What you’re looking for next."
                   rows={4}
-                  className="cp-field min-h-[6rem] w-full rounded-lg px-3 py-2 text-sm"
+                  className={`min-h-[6rem] w-full px-3 py-2 ${accountField}`}
                 />
                 <input
                   value={hobbies}
                   onChange={(e) => setHobbies(e.target.value)}
                   placeholder="Outside work: cycling, chess, cooking…"
-                  className="cp-field h-10 w-full rounded-lg px-3 text-sm"
+                  className={`h-10 w-full px-3 ${accountField}`}
                 />
                 <button
                   type="button"
                   onClick={handleSaveProfile}
                   disabled={isSaving}
-                  className={`h-9 rounded-lg px-4 text-sm font-medium ${primaryPress}`}
+                  className={`h-9 rounded-lg px-4 text-sm font-medium ${accountButton}`}
                 >
                   {isSaving ? "Saving…" : "Save profile"}
                 </button>
               </div>
 
-              <div className="space-y-2 border-t border-slate-100 pt-4">
-                <p className="text-sm font-medium text-slate-900">Photo</p>
-                <p className="text-sm text-slate-500">Change it with the + on your avatar. No URL needed.</p>
+              <div className="space-y-2 border-t border-[#E6DAB5] pt-4">
+                <p className="text-sm font-medium text-[#29243B]">Photo</p>
+                <p className="text-sm text-[#706653]">Change it with the + on your avatar. No URL needed.</p>
                 {image ? (
                   <button
                     type="button"
@@ -718,25 +720,25 @@ const AccountPageInner = () => {
                       await authFetch("/api/account/avatar", { method: "DELETE" }, accessToken);
                       setImage("");
                     }}
-                    className="h-9 px-3 text-sm text-slate-500"
+                    className="h-9 px-3 text-sm text-[#706653]"
                   >
                     Remove photo
                   </button>
                 ) : null}
               </div>
 
-              <div className="border-t border-slate-100 pt-4">
-                <p className="text-sm font-medium text-slate-900">Account type</p>
+              <div className="border-t border-[#E6DAB5] pt-4">
+                <p className="text-sm font-medium text-[#29243B]">Account type</p>
                 {user?.role === "admin" ? (
                   <>
-                    <p className="mt-1 text-sm text-slate-500">This account is admin. Role switch is off so you keep dashboard access.</p>
+                    <p className="mt-1 text-sm text-[#706653]">This account is admin. Role switch is off so you keep dashboard access.</p>
                     <div className="mt-3 inline-flex h-9 items-center rounded-lg border border-[#282241] bg-[#282241] px-3 text-sm text-white">
                       Admin
                     </div>
                   </>
                 ) : (
                   <>
-                    <p className="mt-1 text-sm text-slate-500">Switch only if you also hire on the board.</p>
+                    <p className="mt-1 text-sm text-[#706653]">Switch only if you also hire on the board.</p>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -744,8 +746,8 @@ const AccountPageInner = () => {
                         disabled={user?.role === "candidate"}
                         className={`h-9 rounded-lg border text-sm ${
                           user?.role === "candidate"
-                            ? "border-teal-200 bg-teal-50 text-teal-800"
-                            : "border-slate-200 text-slate-600"
+                            ? "border-[#0F766E] bg-[#0F766E] text-white"
+                            : "border-[#E0D4AC] bg-[#FFFCF5] text-[#706653]"
                         }`}
                       >
                         Candidate
@@ -756,8 +758,8 @@ const AccountPageInner = () => {
                         disabled={user?.role === "employer"}
                         className={`h-9 rounded-lg border text-sm ${
                           user?.role === "employer"
-                            ? "border-teal-200 bg-teal-50 text-teal-800"
-                            : "border-slate-200 text-slate-600"
+                            ? "border-[#0F766E] bg-[#0F766E] text-white"
+                            : "border-[#E0D4AC] bg-[#FFFCF5] text-[#706653]"
                         }`}
                       >
                         Employer
@@ -767,7 +769,7 @@ const AccountPageInner = () => {
                 )}
               </div>
 
-              <label className="flex items-start gap-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
+              <label className="flex items-start gap-2 border-t border-[#E6DAB5] pt-4 text-sm text-[#706653]">
                 <input
                   type="checkbox"
                   className="mt-1"
@@ -789,12 +791,12 @@ const AccountPageInner = () => {
                 <span>Weekly newsletter of live roles. Off until you tick this.</span>
               </label>
 
-              <div className="space-y-2 border-t border-slate-100 pt-4">
+              <div className="space-y-2 border-t border-[#E6DAB5] pt-4">
                 <a
                   href="/api/account/activity"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-3 text-sm text-slate-700"
+                  className="inline-flex h-9 items-center rounded-lg border border-[#E0D4AC] px-3 text-sm text-[#29243B]"
                 >
                   Download my data
                 </a>
@@ -805,19 +807,19 @@ const AccountPageInner = () => {
                 >
                   Delete account
                 </button>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#706653]">
                   Closing the login does not reset the free listing. We keep the email and company for that quota.
                 </p>
               </div>
             </section>
 
             {tab === "saved" ? (
-              <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h2 className="text-base font-semibold text-[#282241]">Saved jobs</h2>
+              <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+                <h2 className="text-base font-semibold text-[#29243B]">Saved jobs</h2>
                 {savedJobRows.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
-                    <p className="text-sm text-slate-600">No saved roles yet.</p>
-                    <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-teal-700">
+                  <div className="rounded-xl border border-dashed border-[#D8CEB2] p-8 text-center">
+                    <p className="text-sm text-[#706653]">No saved roles yet.</p>
+                    <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-[#0F766E]">
                       Browse jobs
                     </Link>
                   </div>
@@ -828,12 +830,12 @@ const AccountPageInner = () => {
                         <PublicRoleCard job={job} />
                       </div>
                     ) : (
-                      <div key={jobId} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
-                        <p className="truncate text-sm font-medium text-slate-900">{jobId}</p>
+                      <div key={jobId} className="flex items-center justify-between gap-3 rounded-xl border border-[#E0D4AC] px-4 py-3">
+                        <p className="truncate text-sm font-medium text-[#29243B]">{jobId}</p>
                         <button
                           type="button"
                           onClick={() => handleRemoveSaved(jobId)}
-                          className="shrink-0 text-xs text-slate-500 hover:text-red-600"
+                          className="shrink-0 text-xs text-[#706653] hover:text-red-600"
                         >
                           Remove
                         </button>
@@ -845,12 +847,12 @@ const AccountPageInner = () => {
             ) : null}
 
             {tab === "documents" ? (
-              <section id="account-documents" className="scroll-mt-20 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h2 className="text-base font-semibold text-[#282241]">Files</h2>
-                <p className="text-sm text-slate-500">
+              <section id="account-documents" className="scroll-mt-20 space-y-3 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+                <h2 className="text-base font-semibold text-[#29243B]">Files</h2>
+                <p className="text-sm text-[#706653]">
                   Keep a CV here for yourself. We don’t send files to employers — you apply on their link.
                 </p>
-                <label className={`inline-flex h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-medium ${primaryPress}`}>
+                <label className={`inline-flex h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-medium ${accountButton}`}>
                   {isUploading ? "Uploading…" : "Upload CV"}
                   <input
                     type="file"
@@ -864,14 +866,14 @@ const AccountPageInner = () => {
                   />
                 </label>
                 {files.map((file) => (
-                  <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
+                  <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E0D4AC] px-4 py-3">
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-slate-900">{file.name}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="truncate text-sm font-medium text-[#29243B]">{file.name}</div>
+                      <div className="text-xs text-[#706653]">
                         {file.createdAt ? new Date(file.createdAt).toLocaleDateString() : ""}
                       </div>
                     </div>
-                    <a href={file.url} target="_blank" rel="noreferrer" className="text-sm text-teal-700">
+                    <a href={file.url} target="_blank" rel="noreferrer" className="text-sm text-[#0F766E]">
                       Open
                     </a>
                   </div>
@@ -884,7 +886,7 @@ const AccountPageInner = () => {
               onClick={() => {
                 void signOut();
               }}
-              className={`inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-[#282241] ${quietPress}`}
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] text-sm font-semibold text-[#29243B] hover:border-[#0F766E]"
             >
               Log out
             </button>
@@ -897,7 +899,7 @@ const AccountPageInner = () => {
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm text-slate-500">Loading profile…</div>}>
+    <Suspense fallback={<div className="bg-[#282241] py-16 text-center text-sm text-white/70">Loading profile…</div>}>
       <AccountPageInner />
     </Suspense>
   );

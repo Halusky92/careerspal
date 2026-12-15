@@ -32,10 +32,10 @@ function CountFallback() {
 function ListFallback() {
   return (
     <div className="mt-3" aria-hidden="true">
-      <div className="h-10 rounded-lg bg-slate-200/70" />
-      <div className="mt-3 space-y-2">
+      <div className="h-10 rounded-xl border border-[#E6DAB5] bg-[#FBF8EE]" />
+      <div className="mt-3 space-y-3">
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="h-16 rounded-xl bg-white" />
+          <div key={index} className="h-24 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF]" />
         ))}
       </div>
     </div>
@@ -66,10 +66,10 @@ async function CompaniesResults() {
 
   if (companies.length === 0) {
     return (
-      <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center">
-        <p className="font-medium text-slate-800">No companies to show yet.</p>
-        <p className="mt-1 text-sm text-slate-600">Check the job board for the latest roles.</p>
-        <Link href="/jobs" className="mt-4 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white">
+      <div className="mt-3 rounded-xl border border-dashed border-[#E0D4AC] bg-[#F5EDCF] p-6 text-center">
+        <p className="font-semibold text-[#29243B]">No companies to show yet.</p>
+        <p className="mt-1 text-sm text-[#706653]">Check the job board for the latest roles.</p>
+        <Link href="/jobs" className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#0D9488] px-4 text-sm font-medium text-white hover:bg-[#0F766E]">
           Browse jobs
         </Link>
       </div>

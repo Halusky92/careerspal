@@ -24,7 +24,7 @@ export default function AlertCategoryPicker({
 
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Categories</p>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Categories</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button
           type="button"
@@ -33,8 +33,8 @@ export default function AlertCategoryPicker({
           className={[
             "h-8 px-3 rounded-full border text-xs font-medium",
             allOn
-              ? "bg-teal-600 text-white border-teal-700"
-              : "bg-white text-slate-700 border-slate-200 hover:border-indigo-200",
+              ? "border-[#0F766E] bg-[#0F766E] text-white"
+              : "border-[#D8CEB2] bg-[#FFFCF5] text-[#29243B] hover:border-[#0F766E]",
           ].join(" ")}
         >
           All
@@ -50,8 +50,8 @@ export default function AlertCategoryPicker({
               className={[
                 "h-8 px-3 rounded-full border text-xs font-medium",
                 on
-                  ? "bg-indigo-50 text-indigo-800 border-indigo-200"
-                  : "bg-white text-slate-700 border-slate-200 hover:border-indigo-200",
+                  ? "border-[#0F766E] bg-[#0F766E] text-white"
+                  : "border-[#D8CEB2] bg-[#FFFCF5] text-[#29243B] hover:border-[#0F766E]",
               ].join(" ")}
             >
               {hub.label}

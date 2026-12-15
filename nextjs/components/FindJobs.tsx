@@ -61,6 +61,7 @@ interface FindJobsProps {
   onBoardQuery?: (filters: BoardListFilters) => void;
   roleCatalog?: Job[];
   lockedCategory?: string;
+  hideCategory?: boolean;
   boardPath?: string;
   catalogSettled?: boolean;
 }
@@ -175,6 +176,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   onBoardQuery,
   roleCatalog = [],
   lockedCategory = "",
+  hideCategory = false,
   boardPath = "/jobs",
   catalogSettled = false,
 }) => {
@@ -1618,7 +1620,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             seniorityCounts={facet.seniority}
             toolCounts={facet.toolCounts}
             onClear={clearAllFilters}
-            hideCategory={Boolean(lockedCategory)}
+            hideCategory={hideCategory || Boolean(lockedCategory)}
           />
         </aside>
         <div className="min-w-0 max-w-xl">

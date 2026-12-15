@@ -11,7 +11,7 @@ export default function AlertToolPicker({
 }) {
   return (
     <div>
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">{label}</span>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {POSTING_TOOLS.map((tool) => {
           const active = selected.some((item) => item.toLowerCase() === tool.toLowerCase());
@@ -22,7 +22,7 @@ export default function AlertToolPicker({
               aria-pressed={active}
               onClick={() => onChange(toggleTool(selected, tool))}
               className={`h-8 rounded-full border px-3 text-xs font-medium ${
-                active ? "border-teal-700 bg-teal-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-teal-200"
+                active ? "border-[#0F766E] bg-[#0F766E] text-white" : "border-[#D8CEB2] bg-[#FFFCF5] text-[#29243B] hover:border-[#0F766E]"
               }`}
             >
               {tool}

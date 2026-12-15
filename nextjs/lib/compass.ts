@@ -53,7 +53,8 @@ export const COMPASS_ROLES = [
   { id: "bizops", label: "BizOps", mark: "📊", hub: "operations", pattern: /\b(bizops|biz ops|business ops|business operations)\b/i },
   { id: "sales-ops", label: "Sales Ops", mark: "🤝", hub: "revops", pattern: /\b(sales operations|sales ops)\b/i },
   { id: "marketing-ops", label: "Marketing Ops", mark: "📣", hub: "revops", pattern: /\b(marketing operations|marketing ops)\b/i },
-  { id: "business-systems", label: "Business Systems", mark: "🖥️", hub: "systems", pattern: /\bbusiness systems\b/i },
+  { id: "business-systems", label: "Systems", mark: "🖥️", hub: "systems", pattern: /\b(business systems|systems analyst|systems architect)\b/i },
+  { id: "automation", label: "Automation", mark: "⚡", hub: "automation", pattern: /\b(workflow automation|automation (?:engineer|specialist|manager|lead|ops)|internal tools)\b/i },
   { id: "deal-desk", label: "Deal Desk", mark: "📝", hub: "revops", pattern: /\bdeal desk\b/i },
   { id: "chief-of-staff", label: "Chief of Staff", mark: "🗂️", hub: "chief-of-staff", pattern: /\bchief of staff\b/i },
   {
@@ -275,7 +276,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Premium",
-    description: "CareersPal Premium is $11.99 a month or $74.99 a year. An email after each search.",
+    description: "Premium is $11.99 a month or $74.99 a year. Instant alerts run until the membership ends. A free account gets one email on Tuesday.",
     next: "Continue",
     skip: false,
   },
@@ -600,6 +601,63 @@ export function compassPlaces(options: CompassPlace[]): CompassPlace[] {
 export function compassPlacesFromJobs(jobs: Job[], now = Date.now()): CompassPlace[] {
   const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
   return compassPlaces(locationFilterOptions(visible));
+}
+
+/** A choice with only a few live roles shows its count. Empty choices are not offered. */
+export const COMPASS_THIN_MAX = 5;
+
+const guestNicheJobs = (jobs: Job[], now: number) =>
+  listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
+
+export function compassThinCount(count: number): string {
+  const safe = Number.isFinite(count) ? Math.floor(count) : 0;
+  return safe > 0 && safe <= COMPASS_THIN_MAX ? String(safe) : "";
+}
+
+export function compassWorkCounts(jobs: Job[], now = Date.now()): Record<CompassWork, number> {
+  const visible = guestNicheJobs(jobs, now);
+  return {
+    remote: visible.filter((job) => inferWorkMode(job) === "Remote").length,
+    hybrid: visible.filter((job) => inferWorkMode(job) === "Hybrid").length,
+  };
+}
+
+export function compassSeniorityCounts(jobs: Job[], now = Date.now()): Record<CompassSeniority, number> {
+  const visible = guestNicheJobs(jobs, now);
+  const counts = {} as Record<CompassSeniority, number>;
+  for (const level of COMPASS_SENIORITY) {
+    counts[level.id] = visible.filter((job) => experienceLevelOf(job) === level.id).length;
+  }
+  return counts;
+}
+
+export function compassSalaryCounts(jobs: Job[], now = Date.now()): Record<number, number> {
+  const visible = guestNicheJobs(jobs, now);
+  const counts: Record<number, number> = {};
+  for (const band of COMPASS_SALARY_BANDS) {
+    counts[band] = visible.filter((job) => parseSalaryRange(job.salary || "").max >= band).length;
+  }
+  return counts;
+}
+
+export function compassRoleCounts(jobs: Job[], now = Date.now()): Partial<Record<CompassRole, number>> {
+  const visible = guestNicheJobs(jobs, now);
+  const counts: Partial<Record<CompassRole, number>> = {};
+  for (const role of COMPASS_ROLES) {
+    if (role.id === "unsure") continue;
+    counts[role.id] = visible.filter((job) => jobMatchesCompassRole(job, role.id)).length;
+  }
+  return counts;
+}
+
+export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<CompassPlace & { count: number }> {
+  const visible = guestNicheJobs(jobs, now);
+  return compassPlacesFromJobs(jobs, now)
+    .map((place) => ({
+      ...place,
+      count: visible.filter((job) => jobMatchesLocationQuery(job, place.label)).length,
+    }))
+    .filter((place) => place.count > 0);
 }
 
 export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {

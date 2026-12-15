@@ -48,18 +48,18 @@ export default function ProfileVisibilitySelect({ value, onChange }: Props) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full rounded-xl border border-indigo-500 bg-indigo-50 px-3 py-2.5 text-left"
+        className="w-full rounded-xl border border-[#0F766E] bg-[#FFFCF5] px-3 py-2.5 text-left"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-sm font-medium text-slate-900">{current.title}</div>
-            <div className="text-xs text-slate-500 mt-0.5">{current.body}</div>
+            <div className="text-sm font-medium text-[#29243B]">{current.title}</div>
+            <div className="mt-0.5 text-xs text-[#706653]">{current.body}</div>
           </div>
-          <span className="text-slate-400 text-xs mt-1">{open ? "▴" : "▾"}</span>
+          <span className="mt-1 text-xs text-[#706653]">{open ? "▴" : "▾"}</span>
         </div>
       </button>
       {open ? (
-        <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+        <div className="absolute z-20 mt-1 w-full rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] p-1 shadow-lg">
           {others.map((opt) => (
             <button
               key={opt.id}
@@ -68,10 +68,10 @@ export default function ProfileVisibilitySelect({ value, onChange }: Props) {
                 onChange(opt.id);
                 setOpen(false);
               }}
-              className="w-full rounded-lg px-3 py-2.5 text-left hover:bg-slate-50"
+              className="w-full rounded-lg px-3 py-2.5 text-left hover:bg-[#F5EDCF]"
             >
-              <div className="text-sm font-medium text-slate-900">{opt.title}</div>
-              <div className="text-xs text-slate-500 mt-0.5">{opt.body}</div>
+              <div className="text-sm font-medium text-[#29243B]">{opt.title}</div>
+              <div className="mt-0.5 text-xs text-[#706653]">{opt.body}</div>
             </button>
           ))}
         </div>

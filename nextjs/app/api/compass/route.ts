@@ -27,6 +27,13 @@ export async function GET(request: Request) {
   const view = url.searchParams.get("view") || "matches";
   const answers = compassAnswersFromParams(url.searchParams);
 
+  if (view === "catalog") {
+    return NextResponse.json(
+      { jobs },
+      { headers: { "Cache-Control": "private, max-age=60" } },
+    );
+  }
+
   if (view === "places") {
     return NextResponse.json(
       { places: compassPlacesFromJobs(jobs) },
