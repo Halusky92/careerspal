@@ -171,8 +171,13 @@ test("a phone card opens the job info, and back from that info returns to the li
   assert.match(board, /target\.closest\("\.cp-job-card"\)/);
   assert.match(board, /target\.closest\("\.cp-jobs-board"\)/);
   assert.match(board, /setDetailOpen\(false\)/);
-  assert.match(back, /matchMedia\("\(max-width: 1023px\)"\)/);
-  assert.match(back, /router\.push\("\/jobs"\)/);
+  assert.match(back, /jobsBoardHref/);
+  assert.match(back, /router\.push\(next\)/);
+  assert.equal(back.includes("history.back()"), false);
+  assert.equal(back.includes('router.push("/jobs")'), false);
+  assert.match(panel, /onLeaveBoard\?\.\(\)/);
+  assert.match(board, /rememberJobsReturn/);
+  assert.match(board, /onLeaveBoard=\{rememberBoardPlace\}/);
 });
 
 test("premium cards keep the gold treatment and New cards use a lighter tint", () => {

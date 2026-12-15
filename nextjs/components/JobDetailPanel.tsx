@@ -35,6 +35,7 @@ type JobDetailPanelProps = {
   onToggleSave?: (jobId: string) => void;
   isSaved?: (jobId: string) => boolean;
   roleCatalog?: Job[];
+  onLeaveBoard?: () => void;
 };
 
 const formatPosted = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
@@ -63,6 +64,7 @@ export default function JobDetailPanel({
   onToggleSave,
   isSaved,
   roleCatalog = [],
+  onLeaveBoard,
 }: JobDetailPanelProps) {
   const router = useRouter();
   const detailScrollRef = useRef<HTMLDivElement>(null);
@@ -283,7 +285,7 @@ export default function JobDetailPanel({
             {onToggleSave && isSaved ? (
               <SaveRoleButton isSaved={saved} onToggle={() => onToggleSave(job.id)} className="h-9 w-9" />
             ) : null}
-            <Link href={detailPath} className="ml-auto text-sm font-medium text-[#0F766E] hover:underline">
+            <Link href={detailPath} onClick={() => onLeaveBoard?.()} className="ml-auto text-sm font-medium text-[#0F766E] hover:underline">
               Full page
             </Link>
           </div>

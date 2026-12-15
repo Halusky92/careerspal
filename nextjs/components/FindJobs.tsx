@@ -34,7 +34,7 @@ import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { roleMentionsBoardTool } from "../lib/postingTools";
 import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
-import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
+import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
 function boardQueryMatches(job: Job, query: string) {
@@ -483,6 +483,54 @@ const FindJobs: React.FC<FindJobsProps> = ({
     return () => window.removeEventListener("pageshow", reset);
   }, []);
 
+  const boardSearchParams = () => {
+    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+    const setOrDelete = (key: string, value: string | null) => {
+      if (value && value.trim()) params.set(key, value);
+      else params.delete(key);
+    };
+    const panel = serverFiltered ? appliedPanel : null;
+    const urlLocation = panel ? panel.location : locationQuery;
+    const urlCategory = panel ? panel.category : category;
+    const urlWorkMode = panel ? panel.workMode : workMode;
+    const urlSalaryMin = panel ? panel.salaryMin : salaryMin;
+    const urlSalaryMax = panel ? panel.salaryMax : salaryMax;
+    const urlTools = panel ? panel.tools : selectedTools;
+    const urlSeniority = panel ? panel.seniority : seniority;
+    setOrDelete("query", query.trim() || null);
+    setOrDelete("location", urlLocation.trim() || null);
+    if (lockedCategory) params.delete("category");
+    else setOrDelete("category", urlCategory !== "All Roles" ? urlCategory : null);
+    setOrDelete("workMode", urlWorkMode !== "All" ? urlWorkMode : null);
+    setOrDelete("type", employmentType !== "All" ? employmentType : null);
+    setOrDelete("sort", sortBy !== "relevant" ? sortBy : null);
+    setOrDelete("salaryMin", urlSalaryMin > 0 ? String(urlSalaryMin) : null);
+    setOrDelete("salaryMax", urlSalaryMax > 0 ? String(urlSalaryMax) : null);
+    setOrDelete("tools", urlTools.length > 0 ? urlTools.join(",") : null);
+    setOrDelete("tz", timezone !== "any" ? timezone : null);
+    setOrDelete("seniority", urlSeniority !== "any" ? urlSeniority : null);
+    setOrDelete("posted", posted !== "any" ? posted : null);
+    setOrDelete("verified", verifiedOnly ? "1" : null);
+    setOrDelete("saved", showSavedOnly ? "1" : null);
+    const activeJobId = detailOpen ? (selectedJobId || initialJobIdRef.current) : selectedJobId ? null : initialJobIdRef.current;
+    setOrDelete("jobId", activeJobId);
+    return params;
+  };
+
+  const rememberBoardPlace = () => {
+    const jobId = (selectedJobId || initialJobIdRef.current || "").trim();
+    if (!jobId || typeof window === "undefined") return;
+    const params = boardSearchParams();
+    params.set("jobId", jobId);
+    rememberJobsReturn({
+      jobId,
+      scrollY: window.scrollY,
+      visibleCount,
+      loadedCount: jobs.length,
+      search: params.toString(),
+    });
+  };
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!panelReady) return;
@@ -495,37 +543,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
       return;
     }
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams(window.location.search);
-      const setOrDelete = (key: string, value: string | null) => {
-        if (value && value.trim()) params.set(key, value);
-        else params.delete(key);
-      };
-      const panel = serverFiltered ? appliedPanel : null;
-      const urlLocation = panel ? panel.location : locationQuery;
-      const urlCategory = panel ? panel.category : category;
-      const urlWorkMode = panel ? panel.workMode : workMode;
-      const urlSalaryMin = panel ? panel.salaryMin : salaryMin;
-      const urlSalaryMax = panel ? panel.salaryMax : salaryMax;
-      const urlTools = panel ? panel.tools : selectedTools;
-      const urlSeniority = panel ? panel.seniority : seniority;
-      setOrDelete("query", query.trim() || null);
-      setOrDelete("location", urlLocation.trim() || null);
-      if (lockedCategory) params.delete("category");
-      else setOrDelete("category", urlCategory !== "All Roles" ? urlCategory : null);
-      setOrDelete("workMode", urlWorkMode !== "All" ? urlWorkMode : null);
-      setOrDelete("type", employmentType !== "All" ? employmentType : null);
-      setOrDelete("sort", sortBy !== "relevant" ? sortBy : null);
-      setOrDelete("salaryMin", urlSalaryMin > 0 ? String(urlSalaryMin) : null);
-      setOrDelete("salaryMax", urlSalaryMax > 0 ? String(urlSalaryMax) : null);
-      setOrDelete("tools", urlTools.length > 0 ? urlTools.join(",") : null);
-      setOrDelete("tz", timezone !== "any" ? timezone : null);
-      setOrDelete("seniority", urlSeniority !== "any" ? urlSeniority : null);
-      setOrDelete("posted", posted !== "any" ? posted : null);
-      setOrDelete("verified", verifiedOnly ? "1" : null);
-      setOrDelete("saved", showSavedOnly ? "1" : null);
-      const hadJobId = params.get("jobId");
-      const activeJobId = detailOpen ? (selectedJobId || initialJobIdRef.current) : selectedJobId ? null : initialJobIdRef.current;
-      setOrDelete("jobId", activeJobId);
+      const hadJobId = new URLSearchParams(window.location.search).get("jobId");
+      const params = boardSearchParams();
+      const activeJobId = params.get("jobId");
       const qs = params.toString();
       const path = boardPath || "/jobs";
       const nextUrl = qs ? `${path}?${qs}` : path;
@@ -1904,6 +1924,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           onToggleSave={onToggleBookmark}
           isSaved={(id) => Boolean(user?.savedJobIds?.includes(id))}
           roleCatalog={roleCatalog}
+          onLeaveBoard={rememberBoardPlace}
         />
       ) : null}
     </div>
