@@ -301,6 +301,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /onToggle\(item\.id\);\s*setQuery\(""\);\s*setOpen\(false\);/);
   assert.match(screen, /maxHeight: "calc\(6 \* 2\.75rem \+ 0\.5rem\)"/);
   assert.match(screen, /absolute inset-x-0 top-full z-30/);
+  assert.match(screen, /cp-compass-picks absolute inset-x-0 top-full/);
+  const search = screen.slice(screen.indexOf("function RollingSearch"), screen.indexOf("function PickedChips"));
+  assert.equal(search.includes("cp-compass-picks"), false);
   assert.match(screen, /if \(open\) \{\s*event\.preventDefault\(\);\s*closedByPointer\.current = true;\s*setOpen\(false\);/);
   assert.match(screen, /if \(!rootRef\.current\?\.contains\(event\.target as Node\)\) setOpen\(false\)/);
   assert.match(screen, /cp-compass-suggest/);
