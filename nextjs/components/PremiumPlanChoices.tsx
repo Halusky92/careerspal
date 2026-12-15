@@ -139,14 +139,14 @@ export default function PremiumPlanChoices({
                 data-premium-plan={plan.interval}
                 aria-pressed={selected}
                 onClick={() => setPicked(plan.interval)}
-                className={`${yearly ? "cp-plan-year" : "cp-plan-free"} flex min-h-40 w-full flex-col rounded-2xl border p-5 text-left text-[#231F33] ${selected ? "outline outline-2 outline-offset-4 outline-white" : ""}`}
+                className={`${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
               >
-                <h2 className="text-lg font-semibold">{plan.label}</h2>
-                <p className="mt-4 text-5xl font-bold tracking-tight text-[#0F766E]">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">{plan.label}</h2>
+                <p className={`mt-5 text-5xl font-bold tracking-tight ${yearly ? "text-[#6ee7b7]" : "text-white"}`}>
                   {formatPremiumUsd(plan.amount)}
-                  <span className="text-base font-medium text-[#5F5A6B]"> / {plan.cadence}</span>
+                  <span className="text-base font-medium text-white/65"> / {plan.cadence}</span>
                 </p>
-                <p className="mt-3 text-sm text-[#5F5A6B]">{plan.billed}</p>
+                <p className="mt-3 text-sm text-white/70">{plan.billed}</p>
               </button>
             );
           })}
@@ -157,11 +157,27 @@ export default function PremiumPlanChoices({
             disabled={disabled}
             aria-busy={busy === picked}
             onClick={() => void startCheckout(picked)}
-            className="inline-flex h-12 w-full max-w-md items-center justify-center rounded-xl bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-12 w-full max-w-3xl items-center justify-center rounded-lg bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy === picked ? "Redirecting…" : `Continue · ${formatPremiumUsd(pickedPlan.amount)} / ${pickedPlan.cadence}`}
           </button>
         </div>
+        <ul className="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/80">
+          <li className="inline-flex items-center gap-2">
+            <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#22c55e]" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M6.5 10.2l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Cancel any time
+          </li>
+          <li className="inline-flex items-center gap-2">
+            <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#22c55e]" aria-hidden="true">
+              <rect x="4" y="9" width="12" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            Secure payment with Stripe
+          </li>
+        </ul>
         {open === false ? <p className="mt-3 text-center text-sm text-white/70">Premium checkout is not open.</p> : null}
         {error ? <p className="mt-3 text-center text-sm text-rose-200">{error}</p> : null}
       </div>
