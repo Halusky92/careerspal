@@ -52,7 +52,7 @@ function StaticJobsList({
   const preview = jobs;
   const headline = boardAccessHeadline("guest", total, listCompanies);
   return (
-    <section className="cp-dark-board cp-static-jobs bg-[#282241] py-4">
+    <section className="cp-jobs-board cp-dark-board cp-static-jobs bg-[#282241] py-4">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <BoardStatsStrip
           active={active}
