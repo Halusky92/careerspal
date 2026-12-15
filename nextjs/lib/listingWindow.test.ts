@@ -118,7 +118,7 @@ test("a board card stays short and the full role stays in the side panel", () =>
   assert.equal(phone.includes("description"), false);
   assert.equal(phone.includes("preview"), false);
   assert.match(home, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
-  assert.match(home, /px-4 py-4/);
+  assert.match(home, /px-3 py-3/);
   assert.equal(home.includes("description"), false);
   assert.equal(home.includes("rolePreviewBullets"), false);
   assert.equal(row.includes("rolePreviewBullets"), false);
@@ -127,6 +127,7 @@ test("a board card stays short and the full role stays in the side panel", () =>
   assert.match(panel, /Posted /);
   const page = readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(panel, /h-dvh max-h-dvh/);
+  assert.match(panel, /lg:left-0/);
   assert.match(panel, /lg:max-w-\[34rem\]/);
   assert.match(page, /min-h-dvh bg-\[#282241\]/);
 });
@@ -140,6 +141,7 @@ test("a phone card opens the job info, and back from that info returns to the li
   assert.match(home, /href=\{href\}/);
   assert.match(home, /onOpen \?/);
   assert.match(board, /onOpen=\{\(\) => handleSelectJobId\(job\.id\)\}/);
+  assert.match(board, /lg:ml-\[34rem\]/);
   assert.doesNotMatch(home, /\/jobs\/\$\{createJobSlug/);
   assert.doesNotMatch(row, /openJobPage|onPhone\(/);
   assert.match(row, /onSelect\(\)/);
@@ -166,7 +168,7 @@ test("premium cards keep the gold treatment and New cards use a lighter tint", (
   assert.match(badge, />\s*Premium\s*</);
   assert.match(row, /bg-\[#fbf8f2\] border-\[#c6a15b\]/);
   assert.match(row, /bg-\[#fefcf6\] border-\[#efe6d4\]/);
-  assert.match(home, /bg-\[#F5EDCF\]/);
+  assert.match(home, /bg-\[#F7F5ED\]/);
   assert.equal(home.includes("FeaturedBadge"), false);
   assert.match(detail, /early \? "border-\[#c6a15b\] bg-white" : "border-slate-200 bg-white"/);
 });

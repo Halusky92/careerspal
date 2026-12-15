@@ -88,7 +88,7 @@ export default function CompanyRoleBoard({
       <aside className="lg:w-[250px]">
         <div className="overflow-hidden rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] text-[#29243B] lg:sticky lg:top-20">
           {profile}
-          <div className={`cp-filter-panel space-y-2 bg-[#F8F4E7] px-3 py-3 text-[#29243B] ${profile ? "border-t border-[#E0D4AC]" : ""}`}>
+          <div className={`cp-filter-panel space-y-2 bg-[#EFEEE7] px-3 py-3 text-[#29243B] ${profile ? "border-t border-[#DFDBD0]" : ""}`}>
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold text-[#29243B]">Filters</div>
               {filtersOn ? (

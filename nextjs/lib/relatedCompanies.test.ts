@@ -93,13 +93,13 @@ test("company pages use the cream header and the shared job card", () => {
   const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
   const board = readFileSync(new URL("../components/CompanyRoleBoard.tsx", import.meta.url), "utf8");
   const jobs = readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
-  assert.match(home, /border-\[#29243B\] bg-\[#F5EDCF\]/);
+  assert.match(home, /border-\[#DFDBD0\] bg-\[#F7F5ED\]/);
   assert.match(page, /bg-\[#F5EDCF\]/);
   assert.match(page, /View roles/);
   assert.doesNotMatch(page, /border-\[#e4dff2\] bg-white/);
   assert.match(page, /You might also be interested/);
   assert.match(board, /lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
-  assert.match(board, /bg-\[#F8F4E7\]/);
+  assert.match(board, /bg-\[#EFEEE7\]/);
   assert.match(board, /PublicRoleCard/);
   assert.doesNotMatch(board, /bg-white/);
   assert.match(jobs, /HomePreviewCard/);
