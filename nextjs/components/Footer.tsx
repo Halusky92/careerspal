@@ -29,10 +29,10 @@ function BrowseColumn({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-function Item({ href, children }: { href: string; children: ReactNode }) {
+function Item({ href, children, prefetch = false }: { href: string; children: ReactNode; prefetch?: boolean }) {
   return (
     <li>
-      <Link href={href} className={linkClass}>
+      <Link href={href} prefetch={prefetch || undefined} className={linkClass}>
         {children}
       </Link>
     </li>
@@ -58,7 +58,7 @@ export default async function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,1fr))]">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2">
+            <Link href="/" prefetch className="inline-flex items-center gap-2">
               <BrandMark size={32} className="h-8 w-8" />
               <span className="text-base font-semibold text-white">CareersPal</span>
             </Link>
@@ -67,13 +67,13 @@ export default async function Footer() {
             </p>
           </div>
           <Column title="Jobs">
-            <Item href="/alerts">Job alerts</Item>
-            <Item href="/jobs">Jobs</Item>
-            <Item href="/categories">Categories</Item>
-            <Item href="/companies">Companies</Item>
-            <Item href="/salary-insights">Salaries</Item>
-            <Item href="/jobs?workMode=Remote">Remote</Item>
-            <Item href="/jobs?workMode=Hybrid">Hybrid</Item>
+            <Item href="/alerts" prefetch>Job alerts</Item>
+            <Item href="/jobs" prefetch>Jobs</Item>
+            <Item href="/categories" prefetch>Categories</Item>
+            <Item href="/companies" prefetch>Companies</Item>
+            <Item href="/salary-insights" prefetch>Salaries</Item>
+            <Item href="/jobs?workMode=Remote" prefetch>Remote</Item>
+            <Item href="/jobs?workMode=Hybrid" prefetch>Hybrid</Item>
           </Column>
           <Column title="Products">
             <Item href="/upgrade">Premium</Item>

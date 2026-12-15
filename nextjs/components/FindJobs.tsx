@@ -1839,6 +1839,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   </button>
                   <Link
                     href="/alerts"
+                    prefetch
                     className="inline-flex h-10 items-center px-4 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-sm font-medium hover:bg-indigo-100"
                   >
                     Get email alerts

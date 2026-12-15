@@ -53,6 +53,7 @@ export default async function CategoriesPage() {
             </div>
             <Link
               href="/jobs"
+              prefetch
               className="inline-flex h-11 items-center justify-center rounded-md bg-teal-600 px-5 text-sm font-semibold text-white hover:bg-teal-500"
             >
               Browse jobs
@@ -83,6 +84,7 @@ export default async function CategoriesPage() {
               <Link
                 key={hub.slug}
                 href={`/categories/${hub.slug}`}
+                unstable_dynamicOnHover
                 className="group rounded-2xl border border-white/20 bg-[#1b1730] p-4 transition-colors hover:border-teal-300"
               >
                 <div className="flex items-center gap-3">
@@ -114,6 +116,7 @@ export default async function CategoriesPage() {
                 <li key={entry.page.path}>
                   <Link
                     href={entry.page.path}
+                    unstable_dynamicOnHover
                     className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#2A2344] px-3 py-3 hover:border-teal-300"
                   >
                     <span className="text-sm font-semibold text-white">{entry.page.h1}</span>
@@ -136,6 +139,7 @@ export default async function CategoriesPage() {
                 <li key={entry.page.path}>
                   <Link
                     href={entry.page.path}
+                    unstable_dynamicOnHover
                     className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#2A2344] px-3 py-3 hover:border-teal-300"
                   >
                     <span className="text-sm font-semibold text-white">{professionHeading(entry.page)}</span>
@@ -157,12 +161,14 @@ export default async function CategoriesPage() {
           <div className="flex shrink-0 flex-wrap gap-2">
             <Link
               href="/alerts"
+              prefetch
               className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-500"
             >
               Email alerts
             </Link>
             <Link
               href="/salary-insights"
+              prefetch
               className="inline-flex h-10 items-center rounded-lg border border-white/25 bg-[#2A2344] px-4 text-sm font-medium text-white hover:border-teal-300"
             >
               Pay on the board

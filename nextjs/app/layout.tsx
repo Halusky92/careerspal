@@ -125,7 +125,9 @@ export default function RootLayout({
           <ApplyResume />
           <HashScroll />
           <main>{children}</main>
-          <Footer />
+          <Suspense fallback={null}>
+            <Footer />
+          </Suspense>
         </Providers>
       </body>
     </html>
