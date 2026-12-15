@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import type { BoardTier } from "./boardAccess";
 import { toBoardCard } from "./boardListQuery";
+import { CATEGORY_HUBS, categoryCountsForJobs, resolveCategoryHub } from "./categories";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "./featuredListing";
 import { companySpreadKey, spreadCompanies } from "./companySpread";
 import { isPriorityListing, listingsForViewer } from "./listingWindow";
@@ -38,6 +39,42 @@ export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) 
   return [...featured, ...rest];
 }
 
+/** True when the scanned board already has a full stack for every category chip. */
+export function homeHubsCovered(
+  jobs: Array<{ title?: string | null; category?: string | null }>,
+  perHub = HOME_STACK_COUNT,
+) {
+  const counts = categoryCountsForJobs(jobs);
+  return CATEGORY_HUBS.every((hub) => (counts[hub.slug] || 0) >= perHub);
+}
+
+/** Peek cards, plus enough roles in each hub for that chip to fill the stack. */
+export function homeFilterPool<T extends { id?: string | null; title?: string | null; category?: string | null; timestamp?: number | null }>(
+  jobs: T[],
+  peek: T[],
+  perHub = HOME_STACK_COUNT,
+): T[] {
+  const counts: Record<string, number> = {};
+  const kept: T[] = [];
+  const seen = new Set<string>();
+  const push = (job: T) => {
+    const id = job.id || "";
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    kept.push(job);
+    const slug = resolveCategoryHub(job)?.slug;
+    if (slug) counts[slug] = (counts[slug] || 0) + 1;
+  };
+  for (const job of peek) push(job);
+  const ranked = [...jobs].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
+  for (const job of ranked) {
+    const slug = resolveCategoryHub(job)?.slug;
+    if (!slug || (counts[slug] || 0) >= perHub) continue;
+    push(job);
+  }
+  return kept;
+}
+
 function cardsFromRows(rows: SupabaseJobRow[]) {
   const cards: Job[] = [];
   for (const row of rows) {
@@ -71,7 +108,8 @@ async function readHomeCards(audience: HomeAudience): Promise<HomeCardLoad> {
   add((featured.data || []) as unknown as SupabaseJobRow[]);
 
   const pageSize = 80;
-  for (let offset = 0; offset < 640; offset += pageSize) {
+  // Chips filter this pool. Keep reading until every hub can fill a stack, or the board ends.
+  for (let offset = 0; offset < 960; offset += pageSize) {
     const page = await applyLiveBoardFilter(
       supabaseAdmin.from("jobs").select(HOME_CARD_SELECT).eq("status", "published").order("timestamp", { ascending: false }),
     ).range(offset, offset + pageSize - 1);
@@ -80,13 +118,17 @@ async function readHomeCards(audience: HomeAudience): Promise<HomeCardLoad> {
     add(batch);
     const pool = cardsFromRows([...byId.values()]);
     const picked = selectHomeCards(pool, tier);
-    if (picked.length >= HOME_STACK_COUNT || batch.length < pageSize) return { cards: picked, pool };
+    const boardEnded = batch.length < pageSize;
+    if ((picked.length >= HOME_STACK_COUNT && homeHubsCovered(pool)) || boardEnded) {
+      return { cards: picked, pool: homeFilterPool(pool, picked) };
+    }
   }
   const pool = cardsFromRows([...byId.values()]);
-  return { cards: selectHomeCards(pool, tier), pool };
+  const picked = selectHomeCards(pool, tier);
+  return { cards: picked, pool: homeFilterPool(pool, picked) };
 }
 
 /** Public visitors share one cache. Premium has its own, so a 24-hour role never lands in the guest list. */
-export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v4"], {
+export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v5"], {
   revalidate: 60,
 });
