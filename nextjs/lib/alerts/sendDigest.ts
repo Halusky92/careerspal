@@ -9,6 +9,7 @@ import { getPublicSiteUrl } from "./siteUrl";
 import { getResendFrom } from "../resendFrom";
 import { ownerAdminEmails } from "../adminAccess";
 import { jobsForDigest } from "./digestJobs";
+import { jobsForCompanyWatch, watchesForUser, type SavedCompanyRow } from "./companyAlert";
 import { resolveBoardTier } from "../boardAccess";
 import { isEarlyAccessListing, listedAtMs } from "../listingWindow";
 
@@ -35,7 +36,7 @@ type JobRow = {
   timestamp: number | null;
   published_at?: string | null;
   created_at?: string | null;
-  companies?: { name?: string | null } | Array<{ name?: string | null }> | null;
+  companies?: { name?: string | null; slug?: string | null } | Array<{ name?: string | null; slug?: string | null }> | null;
 };
 
 export type SendDigestOptions = {
@@ -45,10 +46,17 @@ export type SendDigestOptions = {
   cadence?: "daily" | "weekly";
 };
 
-const getCompanyName = (job: JobRow) => {
-  if (Array.isArray(job.companies)) return job.companies[0]?.name || "Company";
-  return job.companies?.name || "Company";
-};
+const companyRel = (job: JobRow) => (Array.isArray(job.companies) ? job.companies[0] : job.companies);
+
+const getCompanyName = (job: JobRow) => companyRel(job)?.name || "Company";
+
+const companyJob = (job: JobRow) => ({
+  id: job.id,
+  name: companyRel(job)?.name || "",
+  slug: companyRel(job)?.slug || "",
+  atMs: listedAtMs(job) ?? job.timestamp ?? 0,
+  job,
+});
 
 /** A few roles, not a link dump. */
 const DIGEST_NOTE_LIMIT = 3;
@@ -89,6 +97,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   if (!supabaseAdmin) {
     return { ok: false as const, error: "Supabase not configured." };
   }
+  const db = supabaseAdmin;
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     return { ok: false as const, error: "Resend not configured." };
@@ -107,7 +116,19 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     return { ok: false as const, error: "Failed to load alerts." };
   }
 
-  const userIds = (alerts || []).map((alert) => alert.user_id).filter((id): id is string => Boolean(id));
+  const { data: savedCompanyData, error: savedCompanyError } = await supabaseAdmin
+    .from("saved_companies")
+    .select("user_id, company_slug, created_at, last_notified_at");
+  const savedCompanyRows = savedCompanyError ? [] : ((savedCompanyData || []) as SavedCompanyRow[]);
+
+  const userIds = Array.from(
+    new Set(
+      [
+        ...(alerts || []).map((alert) => alert.user_id),
+        ...savedCompanyRows.map((row) => row.user_id),
+      ].filter((id): id is string => Boolean(id)),
+    ),
+  );
   const { data: alertProfiles } = userIds.length
     ? await supabaseAdmin.from("profiles").select("id,email,role,board_premium_until").in("id", userIds)
     : { data: [] };
@@ -121,7 +142,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
 
   let jobQuery = supabaseAdmin
     .from("jobs")
-    .select("id,title,description,location,salary,remote_policy,apply_url,keywords,tags,tools,category,timestamp,published_at,created_at,companies(name)")
+    .select("id,title,description,location,salary,remote_policy,apply_url,keywords,tags,tools,category,timestamp,published_at,created_at,companies(name,slug)")
     .eq("status", "published")
     .order("timestamp", { ascending: false })
     .limit(trial ? 40 : 80);
@@ -143,6 +164,50 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   const emailed = new Set<string>();
   let matchedTotal = 0;
   const recipients: string[] = [];
+  const handledWatchUsers = new Set<string>();
+
+  const stampCompanyWatch = async (userId: string) => {
+    if (dryRun || !watchesForUser(savedCompanyRows, userId, now.getTime()).length) return;
+    await db.from("saved_companies").update({ last_notified_at: now.toISOString() }).eq("user_id", userId);
+  };
+
+  const sendMatch = async (toEmail: string, bundle: JobRow[], companyOnly: boolean) => {
+    const noted = toDigestJobs(bundle, baseUrl);
+    const daily = cadence === "daily";
+    const sendResult = await resend.emails.send({
+      from,
+      to: toEmail,
+      subject: trial ? "Roles on CareersPal" : daily ? "Matching roles on CareersPal" : "Tuesday roles on CareersPal",
+      html: renderAlertEmail({
+        title: daily ? "Matching roles" : "Tuesday roles",
+        preheader: `${noted.length} ${noted.length === 1 ? "role" : "roles"} with the pay from the listing.`,
+        introHtml: noteIntro(
+          noted.length,
+          companyOnly
+            ? daily
+              ? "Premium match from a company you saved. It stops when Premium ends."
+              : "Tuesday note for a company you saved, after the role is on the public board."
+            : daily
+              ? "Premium match from a saved search. It stops when Premium ends."
+              : "Tuesday note, after the role is on the public board.",
+        ),
+        jobs: noted,
+        unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
+        footerNote: companyOnly
+          ? daily
+            ? "Premium alert. Sent when a company you saved adds a role. It stops when Premium ends. Manage it in your account."
+            : "Once a week, on Tuesday, after a role from a company you saved is on the public board. Change or stop this in your account."
+          : daily
+            ? "Premium alert. Sent when a saved search matches. It stops when Premium ends. Manage it in your account."
+            : "Once a week, on Tuesday, after a role is on the public board. Change or stop this in your account.",
+      }),
+    });
+    if (!sendResult.error) {
+      sent += 1;
+      emailed.add(toEmail);
+      recipients.push(toEmail);
+    }
+  };
 
   for (const alert of (alerts || []) as AlertRow[]) {
     if (!alert.user_id || !alert.query) continue;
@@ -150,47 +215,61 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     // Free accounts stay on the Tuesday email. Instant alerts are the daily cadence, and only while Premium is active.
     if (cadence === "daily" && !paid && !trial) continue;
     if (cadence === "weekly" && paid && !trial) continue;
+    handledWatchUsers.add(alert.user_id);
     const toEmail = String(emailByUser.get(alert.user_id) || "").trim().toLowerCase();
     if (!toEmail || emailed.has(toEmail)) continue;
     const since = trial ? 0 : alert.last_run_at ? new Date(alert.last_run_at).getTime() : sinceDefault.getTime();
     const search = parseSavedSearch(alert.query);
     const pool = paid ? published : publicPublished;
-    const matched = pool.filter((job) => arrivedSince(job, since) && jobMatchesSavedSearch(job, search));
+    const searchMatched = pool.filter((job) => arrivedSince(job, since) && jobMatchesSavedSearch(job, search));
+    const companyMatched = jobsForCompanyWatch(
+      pool.map(companyJob),
+      watchesForUser(savedCompanyRows, alert.user_id, now.getTime()),
+    ).map((item) => item.job);
+    const matched = [...searchMatched];
+    for (const job of companyMatched) {
+      if (!matched.some((item) => item.id === job.id)) matched.push(job);
+    }
     const bundle = jobsForDigest(matched, pool.slice(0, 8), trial);
     matchedTotal += matched.length;
     if (bundle.length === 0) {
-      if (!dryRun) await supabaseAdmin.from("alerts").update({ last_run_at: now.toISOString() }).eq("id", alert.id);
+      if (!dryRun) {
+        await supabaseAdmin.from("alerts").update({ last_run_at: now.toISOString() }).eq("id", alert.id);
+        await stampCompanyWatch(alert.user_id);
+      }
       continue;
     }
     if (!dryRun) {
-      const noted = toDigestJobs(bundle, baseUrl);
-      const sendResult = await resend.emails.send({
-        from,
-        to: toEmail,
-        subject: trial ? "Roles on CareersPal" : cadence === "daily" ? "Matching roles on CareersPal" : "Tuesday roles on CareersPal",
-        html: renderAlertEmail({
-          title: cadence === "daily" ? "Matching roles" : "Tuesday roles",
-          preheader: `${noted.length} ${noted.length === 1 ? "role" : "roles"} with the pay from the listing.`,
-          introHtml: noteIntro(
-            noted.length,
-            cadence === "daily"
-              ? "Premium match from a saved search. It stops when Premium ends."
-              : "Tuesday note, after the role is on the public board.",
-          ),
-          jobs: noted,
-          unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
-          footerNote:
-            cadence === "daily"
-              ? "Premium alert. Sent when a saved search matches. It stops when Premium ends. Manage it in your account."
-              : "Once a week, on Tuesday, after a role is on the public board. Change or stop this in your account.",
-        }),
-      });
-      if (!sendResult.error) {
-        sent += 1;
-        emailed.add(toEmail);
-        recipients.push(toEmail);
-      }
+      await sendMatch(toEmail, bundle, searchMatched.length === 0);
       await supabaseAdmin.from("alerts").update({ last_run_at: now.toISOString() }).eq("id", alert.id);
+      await stampCompanyWatch(alert.user_id);
+    } else {
+      recipients.push(toEmail);
+    }
+  }
+
+  for (const userId of Array.from(new Set(savedCompanyRows.map((row) => row.user_id).filter((id): id is string => Boolean(id))))) {
+    if (handledWatchUsers.has(userId)) continue;
+    const paid = Boolean(paidByUser.get(userId));
+    // A saved company uses the same cadence. A free account does not get an instant alert.
+    if (cadence === "daily" && !paid && !trial) continue;
+    if (cadence === "weekly" && paid && !trial) continue;
+    const toEmail = String(emailByUser.get(userId) || "").trim().toLowerCase();
+    if (!toEmail || emailed.has(toEmail)) continue;
+    const pool = paid ? published : publicPublished;
+    const companyMatched = jobsForCompanyWatch(
+      pool.map(companyJob),
+      watchesForUser(savedCompanyRows, userId, now.getTime()),
+    ).map((item) => item.job);
+    const bundle = jobsForDigest(companyMatched, [], trial);
+    matchedTotal += companyMatched.length;
+    if (bundle.length === 0) {
+      if (!dryRun) await stampCompanyWatch(userId);
+      continue;
+    }
+    if (!dryRun) {
+      await sendMatch(toEmail, bundle, true);
+      await stampCompanyWatch(userId);
     } else {
       recipients.push(toEmail);
     }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import HoverLink from "../../components/HoverLink";
 import CompanyLogo from "../../components/CompanyLogo";
+import SaveCompanyButton from "../../components/SaveCompanyButton";
 import WorkModeMark from "../../components/WorkModeMark";
 import { CATEGORY_HUBS, getCategoryHub, type CategorySlug } from "../../lib/categories";
 import {
@@ -296,6 +297,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     <div key={c.id} className="cp-job-slot">
                       <div className="cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:px-4 sm:py-4">
                         <HoverLink href={`/companies/${c.slug}`} className="absolute inset-0 z-0 rounded-xl" aria-label={c.name} />
+                        <SaveCompanyButton slug={c.slug} className="absolute right-3 top-3 z-20" />
                         <div className="pointer-events-none relative z-10 flex items-start gap-2.5">
                           <div className="relative h-9 w-9 shrink-0">
                             <div className="h-9 w-9 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -309,7 +311,7 @@ const CompaniesClient = ({ companies }: Props) => {
                               />
                             </div>
                           </div>
-                          <div className="min-w-0 flex-1 text-left">
+                          <div className="min-w-0 flex-1 pr-8 text-left">
                             <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#5F5A6B]">
                               <span>{roleLine}</span>
                               {c.verified ? (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import CompanyLogo from "../../../components/CompanyLogo";
+import SaveCompanyButton from "../../../components/SaveCompanyButton";
 import { createCompanySlug } from "../../../lib/jobs";
 import type { Company } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
@@ -220,6 +221,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <SaveCompanyButton slug={slug} />
             <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-3.5 text-sm font-semibold text-white hover:bg-[#0D9488]">
               View roles
             </a>
@@ -300,10 +302,10 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               {relatedCompanies.companies.map((item) => {
                 const roles = formatLiveRoleCount(item.liveRoles);
                 return (
-                  <li key={item.slug}>
+                  <li key={item.slug} className="flex h-full items-center gap-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3.5 py-3 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)]">
                     <Link
                       href={`/companies/${item.slug}`}
-                      className="flex h-full items-center gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3.5 py-3 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)] transition hover:-translate-y-px hover:bg-[#F1EEF7]"
+                      className="flex min-w-0 flex-1 items-center gap-3 transition hover:opacity-90"
                     >
                       <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#D5CDE3] bg-white">
                         <CompanyLogo
@@ -327,6 +329,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                         {roles ? <div className="mt-0.5 text-[12px] text-[#5F5A6B]">{roles}</div> : null}
                       </div>
                     </Link>
+                    <SaveCompanyButton slug={item.slug} className="shrink-0" />
                   </li>
                 );
               })}
