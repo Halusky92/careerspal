@@ -11,8 +11,6 @@ import { shownWorkMode } from "../lib/workMode";
 import type { Job } from "../types";
 
 const WORKS = ["Remote", "Hybrid"] as const;
-const panelClass = "border border-[#e4dff2] bg-white text-slate-900";
-
 function roleWork(job: Job) {
   const mode = shownWorkMode(job);
   return mode === "Remote" || mode === "Hybrid" ? mode : "";
@@ -86,11 +84,11 @@ export default function CompanyRoleBoard({
   };
 
   return (
-    <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <aside className="lg:col-span-4">
-        <div className={`overflow-hidden rounded-xl border lg:sticky lg:top-20 ${panelClass}`}>
+    <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside className="lg:w-[250px]">
+        <div className="overflow-hidden rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] text-[#29243B] lg:sticky lg:top-20">
           {profile}
-          <div className={`cp-filter-panel space-y-2 bg-[#F8F4E7] px-4 py-3 text-[#29243B] ${profile ? "border-t border-[#D8CEB2]" : ""}`}>
+          <div className={`cp-filter-panel space-y-2 bg-[#F8F4E7] px-3 py-3 text-[#29243B] ${profile ? "border-t border-[#E0D4AC]" : ""}`}>
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold text-[#29243B]">Filters</div>
               {filtersOn ? (
@@ -130,7 +128,7 @@ export default function CompanyRoleBoard({
           </div>
         </div>
       </aside>
-      <div className="space-y-3 lg:col-span-8">
+      <div className="min-w-0 space-y-3">
         <section id="roles">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-white/60">Roles</div>
           <h2 className="mt-1 text-base font-semibold text-white">{companyName} roles on the board</h2>
@@ -142,13 +140,13 @@ export default function CompanyRoleBoard({
               ))}
             </div>
           ) : (
-            <div className="mt-4 rounded-lg border border-dashed border-white/25 bg-[#302943] p-4 text-center">
-              <p className="text-sm text-white/80">
+            <div className="mt-4 rounded-xl border border-dashed border-[#E0D4AC] bg-[#F5EDCF] p-4 text-center">
+              <p className="text-sm text-[#706653]">
                 {filtersOn ? "No roles match these filters." : "Browse the job board for other live roles."}
               </p>
               <Link
                 href="/jobs"
-                className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-500"
+                className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white hover:bg-[#0D9488]"
               >
                 Browse jobs
               </Link>

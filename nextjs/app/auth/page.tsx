@@ -101,7 +101,7 @@ const AuthPage = () => {
 
   const stage = "relative flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-[#282241] bg-cover bg-center px-4 py-12";
   const photo = {
-    backgroundImage: "linear-gradient(to bottom, rgba(22,16,40,0.28), rgba(22,16,40,0.38)), url(/auth-city-dusk.jpg)",
+    backgroundImage: "linear-gradient(rgba(25,22,41,0.15), rgba(25,22,41,0.15)), url(/auth-city-dusk.jpg)",
   };
 
   if (loading) {

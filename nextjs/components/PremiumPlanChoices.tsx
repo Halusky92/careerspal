@@ -139,6 +139,8 @@ export default function PremiumPlanChoices({
             ? inverse
               ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-[#282241] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
               : "inline-flex h-8 items-center justify-center rounded-full bg-teal-600 px-3 text-xs font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+            : layout === "cards"
+            ? "inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#F5EDCF] text-sm font-semibold text-[#191629] hover:bg-[#F8F1D8] disabled:cursor-not-allowed disabled:opacity-60"
             : inverse
             ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-[#282241] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
             : "inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60";
@@ -146,16 +148,16 @@ export default function PremiumPlanChoices({
           return (
             <Item
               key={plan.interval}
-              className={layout === "cards" ? "flex flex-col rounded-2xl border border-slate-200 bg-white px-4 py-4 text-left" : ""}
+              className={layout === "cards" ? "flex h-full flex-col rounded-2xl border border-[#BDA66B] bg-[#191629] px-4 py-4 text-left text-[#E5D69E]" : ""}
             >
               {layout === "cards" ? (
                 <>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-700">{plan.label}</p>
-                  <p className="mt-2 text-slate-950">
-                    <span className="text-4xl font-semibold tracking-tight">{formatPremiumUsd(plan.amount)}</span>
-                    <span className="text-sm text-slate-500"> / {plan.cadence}</span>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E5D69E]">{plan.label}</p>
+                  <p className="mt-2 text-[#E5D69E]">
+                    <span className="text-4xl font-bold tracking-tight">{formatPremiumUsd(plan.amount)}</span>
+                    <span className="text-sm font-medium text-[#E5D69E]/80"> / {plan.cadence}</span>
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">{plan.billed}</p>
+                  <p className="mt-1 text-xs text-[#E5D69E]/80">{plan.billed}</p>
                 </>
               ) : null}
               <button

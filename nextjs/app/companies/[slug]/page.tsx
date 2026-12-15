@@ -116,24 +116,24 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   if (!result || result.kind === "error") {
     // Prefer a clean fallback over crashing into the global error boundary.
     return (
-      <div className="bg-[#282241] pb-8 text-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company</div>
-            <h1 className="mt-2 text-xl font-semibold text-slate-900">This page is temporarily unavailable</h1>
-            <p className="mt-2 text-sm text-slate-600">
+      <div className="bg-[#282241] pb-8">
+        <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
+          <div className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-6 text-center text-[#29243B]">
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Company</div>
+            <h1 className="mt-2 text-xl font-semibold text-[#29243B]">This page is temporarily unavailable</h1>
+            <p className="mt-2 text-sm text-[#706653]">
               Please try again in a moment. You can still browse roles on the job board.
             </p>
-            <div className="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
+            <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
               <Link
                 href="/jobs"
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-black"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white hover:bg-[#0D9488]"
               >
                 Browse jobs
               </Link>
               <Link
                 href={`/companies/${slug}`}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 hover:border-indigo-200 hover:text-indigo-700"
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-4 text-sm font-medium text-[#29243B] hover:border-[#0F766E]"
               >
                 Retry
               </Link>
@@ -194,51 +194,52 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className="mt-3 flex flex-col gap-4 rounded-2xl border border-[#e4dff2] bg-white p-4 text-slate-900 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
-          <div className="h-32 w-32 shrink-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_8px_20px_rgba(42,35,68,0.06)]">
+        <header className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] px-3 py-3 text-[#29243B] sm:gap-4 sm:px-4">
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#E6DAB5] bg-white sm:h-16 sm:w-16">
             <CompanyLogo
               name={companyName}
               logoUrl={company.logo}
               website={companyWebsite || undefined}
-              className="h-full w-full overflow-hidden rounded-xl bg-white"
-              imageClassName="h-full w-full object-contain"
-              fallbackClassName="text-lg"
+              className="h-full w-full overflow-hidden bg-white"
+              imageClassName="h-full w-full object-contain bg-white"
+              fallbackClassName="text-sm"
             />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{companyName}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-[#29243B] sm:text-3xl">{companyName}</h1>
               {showVerified ? (
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-700">
+                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
                   Verified
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-slate-600">
-              {jobs.length} live {jobs.length === 1 ? "role" : "roles"}
-              {pay.label ? <span className="text-slate-400"> · </span> : null}
-              {pay.label ? <span className="font-semibold tabular-nums text-emerald-700">{pay.label}</span> : null}
+            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <span className="text-base font-semibold text-[#29243B]">
+                {jobs.length} live {jobs.length === 1 ? "role" : "roles"}
+              </span>
+              {pay.label ? <span className="text-base font-semibold tabular-nums text-[#0F766E]">{pay.label}</span> : null}
             </p>
             {(companyLocation || (employeeCount && employeeCount !== "—")) ? (
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-0.5 text-sm text-[#706653]">
                 {[companyLocation ? `HQ ${companyLocation}` : "", employeeCount && employeeCount !== "—" ? employeeCount : ""].filter(Boolean).join(" · ")}
               </p>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-teal-600 px-3.5 text-sm font-medium text-white hover:bg-teal-700">
-                View roles
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-3.5 text-sm font-semibold text-white hover:bg-[#0D9488]">
+              View roles
+            </a>
+            {companyWebsite && safeHost(companyWebsite) && !/greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com/i.test(safeHost(companyWebsite)) ? (
+              <a
+                href={companyWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-3.5 text-sm font-medium text-[#29243B] hover:border-[#0F766E]"
+              >
+                Website
               </a>
-              {companyWebsite && safeHost(companyWebsite) && !/greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com/i.test(safeHost(companyWebsite)) ? (
-                <a
-                  href={companyWebsite}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800 hover:border-teal-600 hover:text-teal-800"
-                >
-                  Company website
-                </a>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         </header>
 
@@ -253,39 +254,39 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           extra={
             <>
             {companyDescription && !companyDescription.toLowerCase().includes("coming soon") ? (
-            <section id="about" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">About</div>
-              <h2 className="mt-1 text-base font-semibold text-slate-900">What they do</h2>
-              <p className="mt-2 text-sm text-slate-700 leading-relaxed">
+            <section id="about" className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B]">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">About</div>
+              <h2 className="mt-1 text-base font-semibold text-[#29243B]">What they do</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#706653]">
                 {companyDescription}
               </p>
             </section>
             ) : null}
 
             {stack.length > 0 && (
-              <section id="stack" className="rounded-xl border border-[#e4dff2] bg-white p-4 text-slate-900 sm:p-5">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Stack</div>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">Tools & keywords seen in roles</h2>
+              <section id="stack" className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B]">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Stack</div>
+                <h2 className="mt-1 text-base font-semibold text-[#29243B]">Tools and keywords seen in roles</h2>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {stack.map((t) => (
-                    <span key={t} className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    <span key={t} className="inline-flex items-center rounded-full border border-[#E6DAB5] bg-[#F8F3DF] px-2 py-0.5 text-[11px] font-medium text-[#5E5137]">
                       {t}
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[#706653]">
                   Derived from published role descriptions. Not guaranteed for every team.
                 </p>
               </section>
             )}
 
             {benefits.length > 0 && (
-              <section id="benefits" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Benefits</div>
-                <h2 className="mt-1 text-base font-semibold text-slate-900">Benefits mentioned in roles</h2>
+              <section id="benefits" className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B]">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Benefits</div>
+                <h2 className="mt-1 text-base font-semibold text-[#29243B]">Benefits mentioned in roles</h2>
                 <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {benefits.map((b) => (
-                    <li key={b} className="rounded-lg border border-slate-200 bg-[#f8faf9] px-3 py-2 text-sm text-slate-700">
+                    <li key={b} className="rounded-lg border border-[#E6DAB5] bg-[#F8F4E7] px-3 py-2 text-sm text-[#29243B]">
                       {b}
                     </li>
                   ))}
@@ -309,28 +310,28 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                   <li key={item.slug}>
                     <Link
                       href={`/companies/${item.slug}`}
-                      className="flex h-full items-center gap-3 rounded-xl border border-[#e4dff2] bg-white p-3.5 text-slate-900 transition-colors hover:border-teal-600"
+                      className="flex h-full items-center gap-3 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] px-3.5 py-3 text-[#29243B] shadow-[0_2px_8px_rgba(41,36,59,0.06)] transition hover:-translate-y-px hover:bg-[#F8F1D8]"
                     >
-                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#E6DAB5] bg-white">
                         <CompanyLogo
                           name={item.name}
                           logoUrl={item.logoUrl}
                           website={item.website || undefined}
-                          className="h-full w-full overflow-hidden rounded-md bg-white"
-                          imageClassName="h-full w-full object-contain"
+                          className="h-full w-full overflow-hidden bg-white"
+                          imageClassName="h-full w-full object-contain bg-white"
                           fallbackClassName="text-[10px]"
                         />
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <div className="truncate text-sm font-semibold text-slate-900">{item.name}</div>
+                          <div className="truncate text-sm font-semibold text-[#29243B]">{item.name}</div>
                           {item.verified ? (
-                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-emerald-700">
+                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-800">
                               Verified
                             </span>
                           ) : null}
                         </div>
-                        {roles ? <div className="mt-0.5 text-[12px] text-slate-500">{roles}</div> : null}
+                        {roles ? <div className="mt-0.5 text-[12px] text-[#706653]">{roles}</div> : null}
                       </div>
                     </Link>
                   </li>

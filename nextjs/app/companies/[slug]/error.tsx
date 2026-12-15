@@ -30,32 +30,32 @@ export default function CompanyError({
   return (
     <div className="min-h-screen bg-[#282241]">
       <div className="max-w-3xl mx-auto px-6 pt-20 pb-24">
-        <div className="rounded-[2.75rem] border border-slate-200/60 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.06)] p-10 text-center">
-          <h1 className="text-4xl font-black text-slate-900 mb-4">Something went wrong</h1>
-          <p className="text-slate-500 font-medium mb-8">
+        <div className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-8 text-center text-[#29243B]">
+          <h1 className="mb-3 text-2xl font-bold text-[#29243B]">Something went wrong</h1>
+          <p className="mb-6 text-sm text-[#706653]">
             This company page hit an unexpected issue. Please try again.
           </p>
 
           {error?.digest ? (
-            <div className="mb-8">
-              <div className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Error digest</div>
-              <div className="mt-2 font-mono text-xs text-slate-700 break-all">{error.digest}</div>
-              <p className="mt-3 text-xs text-slate-500">
+            <div className="mb-6">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Error digest</div>
+              <div className="mt-2 break-all font-mono text-xs text-[#29243B]">{error.digest}</div>
+              <p className="mt-3 text-xs text-[#706653]">
                 Send this digest to support so we can pinpoint the server error.
               </p>
             </div>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
             <button
               onClick={reset}
-              className="inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-indigo-600 text-white font-black shadow-xl shadow-indigo-100"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#0F766E] px-5 text-sm font-semibold text-white hover:bg-[#0D9488]"
             >
               Reload page
             </button>
             <Link
               href="/jobs"
-              className="inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-white border border-slate-200 text-slate-800 font-black hover:border-indigo-200 hover:text-indigo-700 transition-colors"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-5 text-sm font-semibold text-[#29243B] hover:border-[#0F766E]"
             >
               Back to jobs
             </Link>
