@@ -35,7 +35,7 @@ export default function PremiumFacts({ className = "" }: { className?: string })
     {
       icon: "link",
       title: "Apply is open",
-      text: `Apply is open for Premium. It is ${monthly}. You continue on the company site.`,
+      text: `Every Apply is open once Premium is paid. It is ${monthly}. You continue on the company site.`,
     },
     {
       icon: "mail",

@@ -23,7 +23,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(facts, /Every live role stays on the board/);
   assert.match(facts, /The board is open to everyone/);
   assert.match(facts, /Apply is open/);
-  assert.match(facts, /Apply is open for Premium/);
+  assert.match(facts, /Every Apply is open once Premium is paid/);
   assert.match(facts, /It is \$\{monthly\}/);
   assert.match(facts, /More interviews, faster/);
   assert.match(facts, /Most members hear back within the first week/);

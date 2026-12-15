@@ -1,11 +1,14 @@
+import Link from "next/link";
+
 export default function CompaniesLoading() {
   return (
     <div className="bg-[#282241] pb-6">
       <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
-        <div className="h-7 w-64 rounded bg-slate-200/80" />
+        <h1 className="text-xl font-semibold tracking-tight text-white">Companies with live roles</h1>
         <div className="mt-2 flex flex-nowrap items-center gap-2">
-          <div className="h-8 w-24 shrink-0 rounded-lg bg-slate-200/80" />
-          <div className="h-8 w-24 shrink-0 rounded-lg bg-slate-200/80" />
+          <Link href="/jobs" className="inline-flex h-8 shrink-0 items-center rounded-lg border border-white/20 bg-[#302943] px-3 text-xs font-medium text-white">
+            Browse jobs
+          </Link>
           <div className="h-8 w-24 shrink-0 rounded-lg bg-indigo-100" />
           <div className="h-8 w-20 shrink-0 rounded-lg bg-indigo-200" />
         </div>

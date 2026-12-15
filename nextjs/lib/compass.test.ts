@@ -360,8 +360,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, />\s*Skip\s*</);
   const opening = screen.slice(screen.indexOf("function OpeningScreen"), screen.indexOf("function IdealRolePicture"));
   assert.equal(opening.includes("Skip"), false);
-  assert.match(opening, /peekCompassBoard\(\)/);
-  assert.match(opening, /loadCompassBoard\(\)\.finally\(go\)/);
+  assert.match(opening, /void loadCompassBoard\(\)/);
+  assert.match(opening, /go\(\)/);
+  assert.equal(opening.includes(".finally(go)"), false);
+  assert.equal(opening.includes("peekCompassBoard"), false);
   const homeClient = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.match(homeClient, /loadCompassBoard\(\)/);
   assert.match(screen, /step\.id === "matches" && visibleJobs\.length > 0/);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import JobsClient from "../JobsClient";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { Job } from "../../../types";
@@ -84,7 +85,22 @@ function StaticJobsList({
   );
 }
 
-export default async function JobsPage() {
+function JobsFirstScreen() {
+  return (
+    <section className="cp-jobs-board cp-dark-board bg-[#282241] py-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="text-xs font-black uppercase tracking-widest text-white/70">Jobs</div>
+          <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
+            Reviewed before publish
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+async function JobsBoard() {
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
   let headerReady = false;
@@ -114,12 +130,6 @@ export default async function JobsPage() {
         <PublicBoardHeader active={headerStats.active} newThisWeek={headerStats.newThisWeek} companies={headerStats.companies} />
       ) : null}
       <div className="pt-1">
-      <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `try{var p=JSON.parse(sessionStorage.getItem("cp_jobs_return")||"null");if(p&&p.scrollY>0)document.documentElement.classList.add("cp-restore-jobs")}catch(e){}`,
-        }}
-      />
       <noscript>
         <StaticJobsList
           jobs={cards}
@@ -150,6 +160,22 @@ export default async function JobsPage() {
         initialFilterKey={initialFilterKey}
       />
       </div>
+    </div>
+  );
+}
+
+export default function JobsPage() {
+  return (
+    <div>
+      <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{var p=JSON.parse(sessionStorage.getItem("cp_jobs_return")||"null");if(p&&p.scrollY>0)document.documentElement.classList.add("cp-restore-jobs")}catch(e){}`,
+        }}
+      />
+      <Suspense fallback={<JobsFirstScreen />}>
+        <JobsBoard />
+      </Suspense>
     </div>
   );
 }

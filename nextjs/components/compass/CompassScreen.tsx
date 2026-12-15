@@ -516,7 +516,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const seniorityOptions = seniorityCounts ? COMPASS_SENIORITY.filter((item) => seniorityCounts[item.id] > 0) : COMPASS_SENIORITY;
   const salaryOptions = salaryCounts ? COMPASS_SALARY_BANDS.filter((amount) => salaryCounts[amount] > 0) : COMPASS_SALARY_BANDS;
   const roleOptions = COMPASS_ROLES.filter((item) => item.id === "unsure" || !roleCounts || (roleCounts[item.id] || 0) > 0);
-  const waitingForBoard = !boardJobs && !boardFailed && (step.id === "work" || step.id === "seniority" || step.id === "salary" || step.id === "pay" || step.id === "location" || step.id === "role");
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
@@ -562,14 +561,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
           <div className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}>
 
-        {waitingForBoard ? (
-          <div className="flex min-h-48 items-center justify-center">
-            <Compass className="h-16 w-16 text-[#0F766E]" spinning />
-            <p className="sr-only">Loading the public board</p>
-          </div>
-        ) : null}
-
-        {!waitingForBoard && step.id === "work" ? (
+        {step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
             {workOptions.map((item) => (
               <Choice
@@ -588,7 +580,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </Question>
         ) : null}
 
-        {!waitingForBoard && step.id === "seniority" ? (
+        {step.id === "seniority" ? (
           <Question title={step.title}>
             {seniorityOptions.map((item) => (
               <Choice
@@ -607,7 +599,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </Question>
         ) : null}
 
-        {!waitingForBoard && step.id === "salary" ? (
+        {step.id === "salary" ? (
           <Question title={step.title} hint="USD, the same floors as the jobs board.">
             {salaryOptions.map((amount) => (
               <Choice
@@ -639,7 +631,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
         ) : null}
 
-        {!waitingForBoard && step.id === "location" ? (
+        {step.id === "location" ? (
           <Question title={step.title} hint="Type a place. Skip if it does not matter." fill>
             {placeOptions.length === 0 ? <p className="text-sm text-[#5F5A6B]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
             <RollingSearch
@@ -661,7 +653,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </Question>
         ) : null}
 
-        {!waitingForBoard && step.id === "role" ? (
+        {step.id === "role" ? (
           <Question title={step.title} hint="Type a role, or pick a starting role." fill>
             <RollingSearch
               name="Role"
@@ -878,8 +870,8 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
       if (cancelled) return;
       timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), 0);
     };
-    if (peekCompassBoard()) go();
-    else void loadCompassBoard().finally(go);
+    void loadCompassBoard();
+    go();
     const stop = () => {
       cancelled = true;
       window.clearTimeout(timer);

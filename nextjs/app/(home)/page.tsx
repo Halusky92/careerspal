@@ -11,7 +11,7 @@ import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
-import { heroFacesThatLoad } from "../../lib/heroProof";
+import { heroFaces } from "../../lib/heroProof";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 /**
@@ -54,7 +54,7 @@ async function HomeHeroBlock({ board }: { board: Promise<HomeBoard> }) {
   const ready = await board;
   const header = ready?.header ?? null;
   const employers = ready?.employers ?? [];
-  return <HomeHero header={header} faces={await heroFacesThatLoad(employers)} />;
+  return <HomeHero header={header} faces={heroFaces(employers)} />;
 }
 
 async function HomeData({
