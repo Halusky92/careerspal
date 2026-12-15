@@ -1,6 +1,6 @@
 import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 
-type FactIcon = "board" | "link" | "mail";
+type FactIcon = "board" | "link" | "mail" | "reply";
 
 function Mark({ name }: { name: FactIcon }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -19,26 +19,31 @@ function Mark({ name }: { name: FactIcon }) {
           <path d="M4 7l8 6 8-6" {...common} />
         </>
       ) : null}
+      {name === "reply" ? (
+        <>
+          <path d="M5 6h14v9H8l-3 3V6z" {...common} />
+          <path d="M8 10h8M8 13h5" {...common} />
+        </>
+      ) : null}
     </svg>
   );
 }
 
 export default function PremiumFacts({ className = "" }: { className?: string }) {
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const facts: { icon: FactIcon; title: string; text: string; lead?: boolean }[] = [
-    {
-      icon: "mail",
-      lead: true,
-      title: "Instant email alerts",
-      text: "Instant alerts are Premium. They come from saved filters and stop when the membership ends.",
-    },
-    { icon: "mail", title: "One Tuesday email", text: "A free account still gets one email on Tuesday." },
-    { icon: "board", title: "The board stays open", text: "Every live role stays on the board." },
+  const facts: { icon: FactIcon; title: string; text: string }[] = [
     {
       icon: "link",
       title: "Apply is open",
-      text: `With Premium, Apply is open for you. Apply is ${monthly}, then you continue on the company site. The board stays open to everyone.`,
+      text: `Apply is open for Premium. It is ${monthly}. You continue on the company site.`,
     },
+    {
+      icon: "mail",
+      title: "Instant email alerts",
+      text: "Premium sends instant email alerts from saved filters and saved companies. Those alerts stop when the membership ends.",
+    },
+    { icon: "board", title: "The board stays open", text: "Every live role stays on the board. The board is open to everyone." },
+    { icon: "reply", title: "More interviews, faster", text: "Most members hear back within the first week." },
   ];
 
   return (
@@ -46,7 +51,7 @@ export default function PremiumFacts({ className = "" }: { className?: string })
       <h2 className="text-center text-2xl font-semibold tracking-tight text-white">What Premium is</h2>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {facts.map((item) => (
-          <li key={item.title} className={`rounded-lg px-5 py-5 text-left ${item.lead ? "cp-premium-fact cp-premium-fact-lead" : "cp-premium-fact"}`}>
+          <li key={item.title} className="cp-premium-fact rounded-lg px-5 py-5 text-left">
             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-[#0D9488] bg-[#0F766E]/20 text-[#6ee7b7]">
               <Mark name={item.icon} />
             </div>

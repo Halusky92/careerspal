@@ -139,14 +139,14 @@ export default function PremiumPlanChoices({
                 data-premium-plan={plan.interval}
                 aria-pressed={selected}
                 onClick={() => setPicked(plan.interval)}
-                className={`${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
+                className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
               >
-                <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">{plan.label}</h2>
-                <p className={`mt-5 text-5xl font-bold tracking-tight ${yearly ? "text-[#6ee7b7]" : "text-white"}`}>
+                <h2 className="cp-price-name">{plan.label}</h2>
+                <p className="cp-price-amount">
                   {formatPremiumUsd(plan.amount)}
-                  <span className="text-base font-medium text-white/65"> / {plan.cadence}</span>
+                  <span className="cp-price-cadence"> / {plan.cadence}</span>
                 </p>
-                <p className="mt-3 text-sm text-white/70">{plan.billed}</p>
+                <p className="mt-3 text-sm text-white">{plan.billed}</p>
               </button>
             );
           })}
@@ -209,16 +209,16 @@ export default function PremiumPlanChoices({
           return (
             <Item
               key={plan.interval}
-              className={layout === "cards" ? "flex h-full flex-col rounded-2xl border border-[#BDA66B] bg-[#191629] px-4 py-4 text-left text-[#E5D69E]" : ""}
+              className={layout === "cards" ? "cp-price-card flex h-full flex-col rounded-lg border px-6 py-6 text-left" : ""}
             >
               {layout === "cards" ? (
                 <>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E5D69E]">{plan.label}</p>
-                  <p className="mt-2 text-[#E5D69E]">
-                    <span className="text-4xl font-bold tracking-tight">{formatPremiumUsd(plan.amount)}</span>
-                    <span className="text-sm font-medium text-[#E5D69E]/80"> / {plan.cadence}</span>
+                  <p className="cp-price-name">{plan.label}</p>
+                  <p className="cp-price-amount">
+                    {formatPremiumUsd(plan.amount)}
+                    <span className="cp-price-cadence"> / {plan.cadence}</span>
                   </p>
-                  <p className="mt-1 text-xs text-[#E5D69E]/80">{plan.billed}</p>
+                  <p className="mt-3 text-sm text-white">{plan.billed}</p>
                 </>
               ) : null}
               <button

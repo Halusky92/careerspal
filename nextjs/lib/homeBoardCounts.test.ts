@@ -354,7 +354,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const premiumFacts = fs.readFileSync(new URL("../components/PremiumFacts.tsx", import.meta.url), "utf8");
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /Every live role is on the board/);
-  assert.match(premiumFacts, /one email on Tuesday/);
+  assert.match(premiumFacts, /Most members hear back within the first week/);
+  assert.equal(premiumFacts.includes("one email on Tuesday"), false);
+  assert.match(upgrade, /One email on Tuesday/);
   assert.match(upgrade, /instant matches from saved filters/);
   assert.match(upgrade, /layout="offer"/);
   assert.match(upgrade, /BOARD_PREMIUM_YEARLY_PRICE/);

@@ -1332,28 +1332,19 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
               </div>
            </div>
            
-           <div className={[
-              "rounded-xl border p-4",
-              selectedPlan.type === "Featured Pro"
-                ? "border-indigo-600 bg-indigo-600 text-white"
-                : selectedPlan.type === "Elite Managed"
-                  ? "border-[#E5D69E] bg-slate-950 text-[#E5D69E]"
-                  : "border-[#D5CDE3] bg-[#F8F7FC] text-slate-900",
-            ].join(" ")}>
-              <p className="text-3xl font-semibold tracking-tight">
-                {showStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)}
-              </p>
-              <p className={["mt-1 text-xl font-semibold", selectedPlan.type === "Featured Pro" ? "text-white" : selectedPlan.type === "Elite Managed" ? "text-[#E5D69E]" : "text-slate-800"].join(" ")}>
+           <div className="cp-price-card is-on rounded-lg border p-6 text-left">
+              <p className="cp-price-name">{showStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)}</p>
+              <p className="cp-price-amount">
                 {showStartPack ? "Free" : formatPrice(selectedPlan.price)}
-                <span className={["text-sm font-medium", selectedPlan.type === "Standard" ? "text-slate-500" : selectedPlan.type === "Featured Pro" ? "text-indigo-200" : "text-[#E5D69E]"].join(" ")}> / 30 days</span>
+                <span className="cp-price-cadence"> / 30 days</span>
               </p>
               {showStartPack && !user ? (
-                <p className="mt-2 text-xs font-medium text-slate-600">Free once per company and account.</p>
+                <p className="mt-2 text-xs font-medium text-white">Free once per company and account.</p>
               ) : null}
-              <div className={["mt-4 flex items-center justify-between gap-3 border-t pt-3", selectedPlan.type === "Featured Pro" ? "border-indigo-400/40" : selectedPlan.type === "Elite Managed" ? "border-[#E5D69E]/40" : "border-[#D5CDE3]"].join(" ")}>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-3">
                 <button
                   type="button"
-                  className={["text-sm font-medium", selectedPlan.type === "Elite Managed" || selectedPlan.type === "Featured Pro" ? "text-rose-200 hover:text-white" : "text-rose-700 hover:text-rose-900"].join(" ")}
+                  className="text-sm font-medium text-rose-200 hover:text-white"
                   onClick={() => {
                     if (!window.confirm("Delete this draft and start from an empty form?")) return;
                     const draftId = !initialJob?.id ? readPostingItem("cp_pending_job_id", owner) : "";
@@ -1376,7 +1367,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 </button>
                 {isEmployerAccount ? (
                   <details>
-                    <summary className={["cursor-pointer text-sm font-medium", selectedPlan.type === "Featured Pro" ? "text-white" : selectedPlan.type === "Elite Managed" ? "text-[#E5D69E]" : "text-slate-700"].join(" ")}>Other plans</summary>
+                    <summary className="cursor-pointer text-sm font-medium text-white">Other plans</summary>
                     <ul className="mt-2 w-56 space-y-2">
                       {otherPlans.map((plan) => (
                         <li key={plan.type}>

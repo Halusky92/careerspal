@@ -101,39 +101,31 @@ textarea::placeholder {
 }
 
 .cp-plan-free {
-  background-color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.72);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.34),
-    0 0 14px rgba(255, 255, 255, 0.28);
+  background-color: #191629;
+  border-color: rgba(13, 148, 136, 0.42);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(25, 22, 41, 0.28);
 }
 
 .cp-plan-standard {
-  background-color: color-mix(in srgb, #0D9488 14%, white);
-  border-color: #0D9488;
-  box-shadow:
-    0 0 0 1px #0F766E,
-    0 0 18px rgba(13, 148, 136, 0.55),
-    0 0 36px rgba(15, 118, 110, 0.35);
+  background-color: #191629;
+  border-color: rgba(13, 148, 136, 0.42);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(25, 22, 41, 0.28);
 }
 
 .cp-plan-pro {
   background-color: #191629;
-  border-color: #BDA66B;
-  color: #E5D69E;
-  box-shadow:
-    0 0 0 1px #BDA66B,
-    0 0 18px rgba(189, 166, 107, 0.55),
-    0 0 36px rgba(229, 214, 158, 0.4);
+  border-color: rgba(13, 148, 136, 0.42);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(25, 22, 41, 0.28);
 }
 
 .cp-plan-year {
-  background-color: color-mix(in srgb, #0D9488 14%, white);
-  border-color: #0D9488;
-  box-shadow:
-    0 0 0 1px #0F766E,
-    0 0 18px rgba(13, 148, 136, 0.55),
-    0 0 36px rgba(15, 118, 110, 0.35);
+  background-color: #191629;
+  border-color: rgba(13, 148, 136, 0.42);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(25, 22, 41, 0.28);
 }
 
 .cp-chip-glow:hover,
@@ -618,40 +610,53 @@ body:has([data-compass-fit]) nav {
   filter: drop-shadow(0 0 12px rgba(94, 234, 212, 0.7)) drop-shadow(0 0 32px rgba(13, 148, 136, 0.55));
 }
 
-.cp-premium-month {
-  background: #191629;
-  border-color: rgba(255, 255, 255, 0.14);
+.cp-price-name {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: #fff;
-  box-shadow: none;
 }
 
-.cp-premium-month-on {
-  border-color: #0d9488;
-  box-shadow: 0 0 0 1px #0f766e;
+.cp-price-amount {
+  margin-top: 1.25rem;
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
+.cp-price-cadence {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #fff;
+}
+
+.cp-price-card,
+.cp-premium-month,
 .cp-premium-year {
   background: #191629;
-  border-color: #6ee7b7;
+  border-color: rgba(13, 148, 136, 0.42);
   color: #fff;
-  box-shadow:
-    0 0 0 1px #6ee7b7,
-    0 0 22px rgba(13, 148, 136, 0.95),
-    0 0 56px rgba(13, 148, 136, 0.62),
-    0 0 96px rgba(110, 231, 183, 0.32);
+  box-shadow: 0 1px 2px rgba(25, 22, 41, 0.28);
+}
+
+.cp-price-card.is-on,
+.cp-premium-month.is-on,
+.cp-premium-year.is-on,
+.cp-premium-month-on {
+  border-color: rgba(94, 234, 212, 0.55);
+  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.3), 0 1px 2px rgba(25, 22, 41, 0.28);
 }
 
 .cp-premium-fact {
   background: linear-gradient(180deg, #342c4a 0%, #221c36 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.cp-premium-fact-lead {
-  border-color: #6ee7b7;
-  box-shadow:
-    0 0 0 1px #6ee7b7,
-    0 0 22px rgba(13, 148, 136, 0.85),
-    0 0 56px rgba(13, 148, 136, 0.45);
+  border: 1px solid rgba(13, 148, 136, 0.42);
+  box-shadow: 0 1px 2px rgba(25, 22, 41, 0.22);
 }
 
 .cp-compass-laser-beam {
