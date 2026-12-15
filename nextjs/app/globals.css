@@ -274,6 +274,86 @@ button.bg-teal-600:hover,
   color: #0D9488;
 }
 
+/* /jobs only. Homepage and company boards keep the cream card and filter colors. */
+.cp-jobs-board .cp-job-card {
+  background-color: #E9E5F0;
+  border-color: #D5CDE3;
+  color: #231F33;
+}
+
+.cp-jobs-board .cp-job-card h3,
+.cp-jobs-board .cp-job-card .text-\[\#29243B\] {
+  color: #231F33;
+}
+
+.cp-jobs-board .cp-job-card .text-\[\#686473\],
+.cp-jobs-board .cp-posted {
+  color: #5F5A6B;
+}
+
+.cp-jobs-board .cp-job-card .text-\[\#0F766E\] {
+  color: #0F766E;
+}
+
+.cp-jobs-board .cp-job-card:hover {
+  background-color: #F1EEF7;
+  border-color: #D5CDE3;
+}
+
+.cp-jobs-board .cp-job-card.is-selected,
+.cp-jobs-board .cp-job-card.is-selected:hover {
+  background-color: #F1EEF7;
+  border-color: #0F766E;
+  box-shadow: var(--cp-soft-teal);
+}
+
+.cp-jobs-board .cp-job-card .bg-\[\#f3e4bc\] {
+  background-color: #E5D69E;
+  color: #231F33;
+  border-radius: 999px;
+}
+
+.cp-jobs-board .cp-filter-panel {
+  background-color: #F1EEF7;
+  border-color: #D5CDE3;
+}
+
+.cp-jobs-board .cp-filter-panel input:not([type="checkbox"]):not([type="radio"]),
+.cp-jobs-board .cp-filter-panel select,
+.cp-jobs-board .cp-filter-panel textarea,
+.cp-jobs-board .cp-filter-panel button[aria-expanded],
+.cp-jobs-board .cp-filter-panel .cp-field,
+.cp-jobs-board .cp-filter-panel .bg-\[\#FFFCF5\] {
+  background-color: #F8F7FC;
+  border-color: #D5CDE3;
+  color: #231F33;
+}
+
+.cp-jobs-board .cp-filter-panel input::placeholder,
+.cp-jobs-board .cp-filter-panel textarea::placeholder {
+  color: #5F5A6B;
+}
+
+.cp-jobs-board .cp-filter-panel .border-\[\#D8CEB2\] {
+  border-color: #D5CDE3;
+}
+
+.cp-jobs-board .cp-filter-panel .bg-\[\#F5EDCF\],
+.cp-jobs-board .cp-filter-panel .hover\:bg-\[\#F5EDCF\]:hover {
+  background-color: #E9E5F0;
+}
+
+.cp-jobs-board .cp-filter-panel input:not([type="checkbox"]):not([type="radio"]):focus,
+.cp-jobs-board .cp-filter-panel select:focus,
+.cp-jobs-board .cp-filter-panel textarea:focus,
+.cp-jobs-board .cp-filter-panel .cp-field:focus,
+.cp-jobs-board .cp-filter-panel .cp-field:focus-within,
+.cp-jobs-board .cp-filter-panel button[aria-expanded="true"] {
+  border-color: #0D9488;
+  box-shadow: 0 0 0 1px #0D9488;
+  background-color: #F8F7FC;
+}
+
 .cp-home-ground {
   background-color: #282241;
 }
