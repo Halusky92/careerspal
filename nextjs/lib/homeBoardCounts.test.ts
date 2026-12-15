@@ -229,6 +229,18 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(/other boards/i.test(sales), false);
   assert.match(sales, /A free account gets one email on Tuesday/);
   assert.match(sales, /Instant alerts are Premium/);
+  const facts = sales.slice(sales.indexOf("const REQUIREMENTS"), sales.indexOf("function SearchMark"));
+  const table = sales.slice(sales.indexOf("export function FactsTable"), sales.indexOf("export function FindRoleAgain"));
+  assert.match(facts, /Strict Operations filter/);
+  assert.match(facts, /The pay is on the roles\. About every role on the board shows the pay the employer included\./);
+  assert.match(facts, /A role is reviewed before it is published\./);
+  assert.match(facts, /Premium gets instant alerts, until the membership ends\. A free account gets one email every Tuesday\./);
+  assert.equal(facts.includes("100 positions"), false);
+  assert.equal(facts.includes("100%"), false);
+  assert.match(table, /CareersPal/);
+  assert.match(table, />\s*Other\s*</);
+  assert.match(table, /bg-\[#16A34A\]/);
+  assert.match(table, /bg-\[#DC2626\]/);
   assert.match(home, /Browse all jobs/);
   assert.equal(home.includes("How we find roles"), false);
   assert.equal(home.includes("We read company boards"), false);
