@@ -71,20 +71,18 @@ test("a guest count leaves the first 24 hours out, and Premium includes them", (
   assert.equal(boardCategoryLabel("revops,product-ops"), "RevOps and Product Ops");
 });
 
-test("category pages use the jobs board and the index offers Premium at the monthly price", () => {
+test("category pages use the jobs board, and Compass sits next to Browse jobs", () => {
   const index = readFileSync(new URL("../app/categories/page.tsx", import.meta.url), "utf8");
   const hub = readFileSync(new URL("../app/categories/[slug]/page.tsx", import.meta.url), "utf8");
-  assert.match(index, /PremiumPlanChoices/);
-  assert.match(index, /BOARD_PREMIUM_PRICE/);
+  assert.equal(index.includes("PremiumPlanChoices"), false);
+  assert.equal(index.includes("BOARD_PREMIUM_PRICE"), false);
+  assert.equal(index.includes("cp-teal-halo"), false);
   assert.match(index, /bg-\[#282241\]/);
   assert.match(index, /bg-\[#E9E5F0\]/);
   assert.match(index, /text-\[#0F766E\]/);
-  assert.match(index, /cp-teal-halo/);
-  assert.match(index, /BOARD_PREMIUM_YEARLY_PRICE/);
-  assert.match(index, /Every live role is on the board\. Apply is /);
-  assert.match(index, /A free account gets one email on Tuesday/);
-  assert.match(index, /instant matches from saved filters/);
-  assert.match(index, /Those stop when the membership ends/);
+  assert.match(index, /Browse jobs/);
+  assert.match(index, /href="\/onboard"/);
+  assert.match(index, /Compass/);
   assert.equal(index.includes("after each search"), false);
   assert.equal(index.includes("72"), false);
   assert.equal(index.includes('tone="inverse"'), false);
@@ -93,10 +91,11 @@ test("category pages use the jobs board and the index offers Premium at the mont
   assert.equal(index.includes("viewerTier"), false);
   assert.equal(index.includes("hidden total"), false);
   assert.equal(/before everyone else/i.test(index), false);
-  const grid = index.indexOf("CATEGORY_HUBS.map");
-  const premium = index.indexOf("Every live role is on the board");
+  const browse = index.indexOf("Browse jobs");
+  const compass = index.indexOf('href="/onboard"');
+  const grid = index.indexOf("{CATEGORY_HUBS.map");
   const remote = index.indexOf("Remote roles");
-  assert.ok(grid > 0 && premium > grid && remote > premium);
+  assert.ok(browse > 0 && compass > browse && grid > compass && remote > grid);
   assert.match(hub, /JobsClient/);
   assert.match(hub, /lockedCategory=\{hub\.slug\}/);
   assert.match(hub, /hideCategory|lockedCategory/);

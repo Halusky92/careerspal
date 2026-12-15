@@ -7,16 +7,6 @@ import HomePreviewCard from "./HomePreviewCard";
 const STORAGE_KEY = "cp_saved_jobs";
 const CHANGE = "cp-saved-jobs";
 
-function readSaved(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange);
   window.addEventListener(CHANGE, onStoreChange);
@@ -26,17 +16,25 @@ function subscribe(onStoreChange: () => void) {
   };
 }
 
-/** The homepage job card, with the same saved-role heart the board uses. */
-export default function PublicRoleCard({ job, tight = false }: { job: Job; tight?: boolean }) {
-  const saved = useSyncExternalStore(
-    subscribe,
-    () => readSaved().includes(job.id),
-    () => false,
-  );
+function savedSnapshot() {
+  if (typeof window === "undefined") return "";
+  try {
+    return localStorage.getItem(STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
 
-  const toggle = () => {
-    const ids = readSaved();
-    const next = saved ? ids.filter((id) => id !== job.id) : Array.from(new Set([...ids, job.id]));
+export function useSavedJobs() {
+  const raw = useSyncExternalStore(subscribe, savedSnapshot, () => "");
+  const toggle = (jobId: string) => {
+    let ids: string[] = [];
+    try {
+      ids = raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      ids = [];
+    }
+    const next = ids.includes(jobId) ? ids.filter((id) => id !== jobId) : Array.from(new Set([...ids, jobId]));
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -44,6 +42,40 @@ export default function PublicRoleCard({ job, tight = false }: { job: Job; tight
     }
     window.dispatchEvent(new Event(CHANGE));
   };
+  const isSaved = (jobId: string) => {
+    if (!raw) return false;
+    try {
+      return (JSON.parse(raw) as string[]).includes(jobId);
+    } catch {
+      return false;
+    }
+  };
+  return { isSaved, toggle };
+}
 
-  return <HomePreviewCard job={job} layout="phone" tight={tight} isSaved={saved} onToggleSave={toggle} />;
+/** The homepage job card, with the same saved-role heart the board uses. */
+export default function PublicRoleCard({
+  job,
+  tight = false,
+  onOpen,
+  selected = false,
+}: {
+  job: Job;
+  tight?: boolean;
+  onOpen?: () => void;
+  selected?: boolean;
+}) {
+  const saved = useSavedJobs();
+
+  return (
+    <HomePreviewCard
+      job={job}
+      layout="phone"
+      tight={tight}
+      isSaved={saved.isSaved(job.id)}
+      onToggleSave={() => saved.toggle(job.id)}
+      onOpen={onOpen}
+      selected={selected}
+    />
+  );
 }
