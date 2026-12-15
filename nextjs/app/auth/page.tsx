@@ -104,7 +104,7 @@ const AuthPage = () => {
   return (
     <div className={stage}>
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <img src="/auth-city-dusk.jpg" alt="" className="h-full w-full object-cover object-center" />
+        <img src="/auth-skyline.jpg" alt="" className="h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-[#191629]/60" />
       </div>
       <div className="relative z-10 w-full">
