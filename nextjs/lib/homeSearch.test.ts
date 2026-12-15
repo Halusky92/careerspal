@@ -27,7 +27,11 @@ test("homepage chips and search stay on the loaded roles", () => {
   const sales = fs.readFileSync(new URL("../components/HomeSales.tsx", import.meta.url), "utf8");
   assert.match(home, /searchJobs/);
   assert.match(home, /pickSuggestion/);
-  const searchForm = home.slice(home.indexOf("<form"), home.indexOf("</form>"));
+  const line = home.indexOf("Your next career move starts here.");
+  const form = home.indexOf("<form");
+  assert.ok(line > 0 && line < form);
+  assert.match(home.slice(line - 80, form), /<p className="mb-3 text-center text-sm text-white">Your next career move starts here\.<\/p>\s*$/);
+  const searchForm = home.slice(form, home.indexOf("</form>"));
   assert.match(searchForm, /text-base/);
   assert.match(searchForm, /enterKeyHint="search"/);
   assert.match(searchForm, /aria-label="Clear search"/);

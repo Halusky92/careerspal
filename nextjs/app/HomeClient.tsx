@@ -348,6 +348,7 @@ export default function HomeClient({
       <div>
       <section id="home-board" className="scroll-mt-20 overflow-x-clip bg-[#282241] pb-10 pt-16">
       <div className="mx-auto max-w-xl px-4">
+        <p className="mb-3 text-center text-sm text-white">Your next career move starts here.</p>
         <form
           className="flex min-w-0 gap-2"
           onSubmit={(event) => {
