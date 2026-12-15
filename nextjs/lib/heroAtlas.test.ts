@@ -36,7 +36,7 @@ test("every map dot is a link to jobs in that city", () => {
   assert.match(atlas, /r="3\.2" className="cp-city-pulse"/);
   assert.match(atlas, /<HeroMapBoat \/>/);
   const boat = fs.readFileSync(new URL("../components/HeroMapBoat.tsx", import.meta.url), "utf8");
-  assert.match(boat, /transform="translate\(760 159\)"/);
+  assert.match(boat, /transform="translate\(956 160\)"/);
   assert.equal(boat.includes("pointermove"), false);
   assert.match(boat, /Math\.sin\(t \* Math\.PI\) \* 16/);
   assert.match(hero, /data-hero-copy/);

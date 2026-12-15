@@ -208,7 +208,7 @@ export default function HeroMapBoat() {
 
   return (
     <g>
-      <g aria-hidden="true" opacity="1" pointerEvents="none" transform="translate(760 159)">
+      <g aria-hidden="true" opacity="1" pointerEvents="none" transform="translate(956 160)">
         <circle r={COMPASS_R} fill="none" stroke="rgba(226,224,236,0.28)" strokeWidth="1.4" />
         <circle r="26" fill="none" stroke="rgba(226,224,236,0.16)" strokeWidth="0.8" />
         <path d="M0 -40 v7 M0 33 v7 M-40 0 h7 M33 0 h7" stroke="rgba(226,224,236,0.28)" strokeWidth="1.2" strokeLinecap="round" />
