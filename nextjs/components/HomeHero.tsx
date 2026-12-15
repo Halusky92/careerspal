@@ -1,7 +1,7 @@
 "use client";
 
 import Hero from "./Hero";
-import type { HiringEmployer } from "../lib/companyBoard";
+import type { HeroFace } from "../lib/heroProof";
 
 type BoardHeader = {
   active: number;
@@ -11,10 +11,10 @@ type BoardHeader = {
 
 export default function HomeHero({
   header = null,
-  employers = [],
+  faces = [],
 }: {
   header?: BoardHeader;
-  employers?: HiringEmployer[];
+  faces?: HeroFace[];
 }) {
-  return <Hero header={header} employers={employers} />;
+  return <Hero header={header} faces={faces} />;
 }

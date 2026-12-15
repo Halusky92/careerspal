@@ -129,6 +129,8 @@ test("a board card stays short and the full role stays in the side panel", () =>
   assert.match(panel, /h-dvh max-h-dvh/);
   assert.match(panel, /lg:right-0/);
   assert.match(panel, /cp-detail-in/);
+  assert.equal(panel.includes('body.style.overflow = "hidden"'), false);
+  assert.match(panel, /window\.scrollTo\(pinX, pinY\)/);
   assert.match(panel, /lg:max-w-\[34rem\]/);
   assert.match(page, /min-h-dvh bg-\[#282241\]/);
 });

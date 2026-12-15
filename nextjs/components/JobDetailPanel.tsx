@@ -86,20 +86,47 @@ export default function JobDetailPanel({
 
   useEffect(() => {
     if (!job) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
     const phoneQuery = window.matchMedia("(max-width: 1023px)");
     const body = document.body;
-    const previousOverflow = body.style.overflow;
     let scrollY = 0;
+    const pinX = window.scrollX;
+    const pinY = window.scrollY;
     const fit = () => {
       const viewport = window.visualViewport;
       setPhoneFrame({
         top: viewport?.offsetTop ?? 0,
         height: viewport?.height ?? window.innerHeight,
       });
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (phoneQuery.matches) return;
+      const movesPage = event.key === " " || event.key === "PageUp" || event.key === "PageDown" || event.key === "Home" || event.key === "End" || event.key === "ArrowUp" || event.key === "ArrowDown";
+      if (!movesPage) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest("button, a, input, textarea, select")) return;
+      const scroller = detailScrollRef.current;
+      if (scroller && event.target instanceof Node && scroller.contains(event.target)) return;
+      event.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    // Keep the scrollbar. Hiding it widens the page and shifts the board.
+    const pinScroll = () => {
+      if (window.scrollX !== pinX || window.scrollY !== pinY) window.scrollTo(pinX, pinY);
+    };
+    const blockBackgroundScroll = (event: Event) => {
+      const scroller = detailScrollRef.current;
+      if (scroller && event.target instanceof Node && scroller.contains(event.target)) {
+        if (!(event instanceof WheelEvent)) return;
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((event.deltaY < 0 && atTop) || (event.deltaY > 0 && atBottom)) event.preventDefault();
+        return;
+      }
+      event.preventDefault();
     };
     if (phoneQuery.matches) {
       scrollY = window.scrollY;
@@ -112,10 +139,15 @@ export default function JobDetailPanel({
       window.visualViewport?.addEventListener("resize", fit);
       window.visualViewport?.addEventListener("scroll", fit);
     } else {
-      body.style.overflow = "hidden";
+      window.addEventListener("scroll", pinScroll);
+      window.addEventListener("wheel", blockBackgroundScroll, { passive: false });
+      window.addEventListener("touchmove", blockBackgroundScroll, { passive: false });
     }
     return () => {
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", pinScroll);
+      window.removeEventListener("wheel", blockBackgroundScroll);
+      window.removeEventListener("touchmove", blockBackgroundScroll);
       window.visualViewport?.removeEventListener("resize", fit);
       window.visualViewport?.removeEventListener("scroll", fit);
       body.style.position = "";
@@ -123,7 +155,6 @@ export default function JobDetailPanel({
       body.style.left = "";
       body.style.right = "";
       body.style.width = "";
-      body.style.overflow = previousOverflow;
       setPhoneFrame(null);
       if (phoneQuery.matches) window.scrollTo(0, scrollY);
     };
