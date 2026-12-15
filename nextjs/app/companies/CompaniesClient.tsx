@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import HoverLink from "../../components/HoverLink";
 import CompanyLogo from "../../components/CompanyLogo";
 import { CATEGORY_HUBS, getCategoryHub, type CategorySlug } from "../../lib/categories";
 import {
@@ -298,9 +298,8 @@ const CompaniesClient = ({ companies }: Props) => {
                   const meta = [`${c.liveRoles} open role${c.liveRoles === 1 ? "" : "s"}`, host].filter(Boolean).join(" · ");
                   return (
                     <li key={c.id}>
-                      <Link
+                      <HoverLink
                         href={`/companies/${c.slug}`}
-                        unstable_dynamicOnHover
                         className="flex items-start gap-3.5 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] px-4 py-4 text-[#29243B] shadow-[0_2px_8px_rgba(41,36,59,0.06)] transition duration-200 hover:-translate-y-px hover:bg-[#F8F1D8] hover:shadow-[0_8px_18px_rgba(41,36,59,0.12)] sm:px-5 sm:py-5"
                       >
                         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E6DAB5] bg-white">
@@ -353,7 +352,7 @@ const CompaniesClient = ({ companies }: Props) => {
                           ) : null}
                           {c.description ? <p className="mt-2 line-clamp-2 text-sm leading-5 text-[#706653]">{c.description}</p> : null}
                         </div>
-                      </Link>
+                      </HoverLink>
                     </li>
                   );
                 })}
