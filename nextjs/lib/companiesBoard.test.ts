@@ -99,6 +99,9 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   assert.match(client, /cp-job-card/);
   assert.match(client, /cp-dark-board/);
   assert.match(client, /max-w-xl/);
+  assert.match(client, /View\s*<svg/);
+  assert.match(client, /bg-\[#0F766E\]/);
+  assert.equal(client.includes("Apply"), false);
   assert.equal(client.includes("line-clamp-2"), false);
   assert.equal(page.includes("Tuesday and Friday"), false);
   assert.equal(page.includes("Instant email"), false);
