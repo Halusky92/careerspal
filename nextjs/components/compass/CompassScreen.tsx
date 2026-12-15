@@ -81,7 +81,7 @@ function DotLine({
 let stopCompassAuto: (() => void) | null = null;
 
 function HomeBrand({ tone = "dark" }: { tone?: "dark" | "light" }) {
-  const text = tone === "dark" ? "text-white" : "text-[#2A2344]";
+  const text = tone === "light" || tone === "dark" ? "text-[#0D9488]" : "text-[#0D9488]";
   return (
     <Link
       href="/"
@@ -746,14 +746,14 @@ function IdealRolePicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
       <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
-      <circle cx="48" cy="40" r="14" fill="#2A2344" />
+      <circle cx="48" cy="40" r="14" fill="#282241" />
       <path d="M28 78c2-16 12-24 20-24s18 8 20 24" fill="#3c3264" />
-      <circle cx="132" cy="46" r="26" fill="none" stroke="#2A2344" strokeWidth="3" />
+      <circle cx="132" cy="46" r="26" fill="none" stroke="#282241" strokeWidth="3" />
       <circle cx="132" cy="46" r="16" fill="none" stroke="#3c3264" strokeWidth="3" />
       <circle cx="132" cy="46" r="6" fill="#6ee7b7" />
-      <path d="M150 64l28 16" stroke="#2A2344" strokeWidth="3" strokeLinecap="round" />
+      <path d="M150 64l28 16" stroke="#282241" strokeWidth="3" strokeLinecap="round" />
       <rect x="186" y="22" width="74" height="48" rx="10" fill="#f3efe6" />
-      <rect x="196" y="32" width="40" height="5" rx="2.5" fill="#2A2344" />
+      <rect x="196" y="32" width="40" height="5" rx="2.5" fill="#282241" />
       <rect x="196" y="42" width="54" height="4" rx="2" fill="#c8c2dc" />
       <path d="M196 58l6 6 12-12" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -764,18 +764,18 @@ function SearchPicture() {
   return (
     <svg viewBox="0 0 280 92" className="h-[5.75rem] w-full" aria-hidden="true">
       <rect x="1" y="1" width="278" height="90" rx="16" fill="#fffdf8" />
-      <circle cx="58" cy="40" r="22" fill="none" stroke="#2A2344" strokeWidth="4" />
+      <circle cx="58" cy="40" r="22" fill="none" stroke="#282241" strokeWidth="4" />
       <circle cx="58" cy="40" r="12" fill="#e7f8f2" />
       <path d="M74 56l18 16" stroke="#0f766e" strokeWidth="5" strokeLinecap="round" />
       <rect x="112" y="18" width="146" height="16" rx="8" fill="#f3efe6" />
       <circle cx="124" cy="26" r="3.5" fill="#c8c2dc" />
-      <rect x="134" y="23" width="64" height="6" rx="3" fill="#2A2344" />
+      <rect x="134" y="23" width="64" height="6" rx="3" fill="#282241" />
       <rect x="112" y="38" width="146" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
       <circle cx="124" cy="46" r="3.5" fill="#0f766e" />
-      <rect x="134" y="43" width="80" height="6" rx="3" fill="#2A2344" />
+      <rect x="134" y="43" width="80" height="6" rx="3" fill="#282241" />
       <rect x="112" y="58" width="146" height="16" rx="8" fill="#f3efe6" />
       <circle cx="124" cy="66" r="3.5" fill="#c8c2dc" />
-      <rect x="134" y="63" width="52" height="6" rx="3" fill="#2A2344" />
+      <rect x="134" y="63" width="52" height="6" rx="3" fill="#282241" />
     </svg>
   );
 }
@@ -786,9 +786,9 @@ function MatchesPicture() {
       <rect x="46" y="8" width="188" height="22" rx="8" fill="#3c3264" />
       <rect x="58" y="16" width="64" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
       <rect x="18" y="24" width="244" height="58" rx="14" fill="#fffdf8" />
-      <rect x="32" y="36" width="22" height="22" rx="6" fill="#2A2344" />
+      <rect x="32" y="36" width="22" height="22" rx="6" fill="#282241" />
       <path d="M38 47l4 4 8-9" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="62" y="36" width="128" height="7" rx="3.5" fill="#2A2344" />
+      <rect x="62" y="36" width="128" height="7" rx="3.5" fill="#282241" />
       <rect x="62" y="48" width="84" height="5" rx="2.5" fill="#c8c2dc" />
       <rect x="62" y="60" width="52" height="12" rx="6" fill="#6ee7b7" />
       <circle cx="232" cy="42" r="14" fill="#0f766e" />

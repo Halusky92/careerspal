@@ -76,7 +76,7 @@ test("category pages use the jobs board and the index offers Premium at the mont
   const hub = readFileSync(new URL("../app/categories/[slug]/page.tsx", import.meta.url), "utf8");
   assert.match(index, /PremiumPlanChoices/);
   assert.match(index, /BOARD_PREMIUM_PRICE/);
-  assert.match(index, /bg-\[#2A2344\]/);
+  assert.match(index, /bg-\[#282241\]/);
   assert.equal(index.includes("viewerTier"), false);
   assert.equal(index.includes("hidden total"), false);
   assert.match(hub, /JobsClient/);

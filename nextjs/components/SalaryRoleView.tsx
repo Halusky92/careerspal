@@ -64,23 +64,23 @@ function RangeRow({
   const right = Math.min(100, Math.max(left, (barHigh / span) * 100));
   const mark = Math.min(100, Math.max(0, (median / span) * 100));
   return (
-    <li className="grid grid-cols-1 items-center gap-1 border-t border-slate-100 px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
+    <li className="grid grid-cols-1 items-center gap-1 border-t border-[#E0D4AC] bg-[#F8F4E7] px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-900">{label}</p>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm font-medium text-[#29243B]">{label}</p>
+        <p className="text-xs text-[#706653]">
           {count} {count === 1 ? "posting" : "postings"}
           {detail ? ` · ${detail}` : ""}
         </p>
       </div>
       <div className="relative h-8">
-        <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-slate-200" />
+        <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#E0D4AC]" />
         <span
-          className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-teal-600"
+          className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#0D9488]"
           style={{ left: `${left}%`, width: `${Math.max(right - left, 0.6)}%` }}
         />
-        <span className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-slate-900" style={{ left: `${mark}%` }} />
+        <span className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-[#29243B]" style={{ left: `${mark}%` }} />
       </div>
-      <span className="text-sm font-semibold tabular-nums text-slate-900 sm:text-right">{money(median)}</span>
+      <span className="text-sm font-semibold tabular-nums text-[#29243B] sm:text-right">{money(median)}</span>
     </li>
   );
 }
@@ -96,8 +96,8 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
   const binMax = Math.max(1, ...role.bins.map((bin) => bin.count));
 
   return (
-    <div className="bg-[#2A2344] text-white">
-      <section className="bg-[#2A2344] px-4 pb-28 pt-12 text-center text-white sm:pt-16">
+    <div className="bg-[#282241] text-white">
+      <section className="bg-[#282241] px-4 pb-28 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">{role.categoryLabel}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{role.label} pay</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/80">
@@ -109,12 +109,12 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
       </section>
 
       <div className="mx-auto -mt-16 max-w-3xl px-4 pb-16">
-        <div className="rounded-lg border border-[#c8c2dc] bg-white px-5 py-6 text-center shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Median listing midpoint</p>
+        <div className="rounded-lg border border-[#E0D4AC] bg-[#F5EDCF] px-5 py-6 text-center text-[#29243B]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#706653]">Median listing midpoint</p>
           <div className="mt-3">
             <SalaryFigure yearly={role.median} />
           </div>
-          <div className={`mt-5 grid gap-3 text-sm text-slate-700 ${role.lowTail != null ? "sm:grid-cols-3" : ""}`}>
+          <div className={`mt-5 grid gap-3 text-sm text-[#29243B] ${role.lowTail != null ? "sm:grid-cols-3" : ""}`}>
             {role.lowTail != null ? (
               <p>
                 Lowest 10% under <span className="font-semibold">{moneyShort(role.lowTail)}</span>
@@ -134,14 +134,14 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-lg border border-[#c8c2dc] bg-[#c8c2dc] shadow-sm">
-          <div className="bg-white px-4 py-4 text-center">
-            <p className="text-2xl font-semibold tabular-nums text-slate-900">{role.count.toLocaleString("en-US")}</p>
-            <p className="mt-1 text-xs text-slate-500">job postings</p>
+        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#E0D4AC] bg-[#E0D4AC]">
+          <div className="bg-[#F5EDCF] px-4 py-4 text-center">
+            <p className="text-2xl font-semibold tabular-nums text-[#29243B]">{role.count.toLocaleString("en-US")}</p>
+            <p className="mt-1 text-xs text-[#706653]">job postings</p>
           </div>
-          <div className="bg-white px-4 py-4 text-center">
-            <p className="text-2xl font-semibold tabular-nums text-slate-900">{role.companies.toLocaleString("en-US")}</p>
-            <p className="mt-1 text-xs text-slate-500">companies</p>
+          <div className="bg-[#F5EDCF] px-4 py-4 text-center">
+            <p className="text-2xl font-semibold tabular-nums text-[#29243B]">{role.companies.toLocaleString("en-US")}</p>
+            <p className="mt-1 text-xs text-[#706653]">companies</p>
           </div>
         </div>
 
@@ -149,14 +149,14 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
           <section className="mt-8">
             <h2 className="text-lg font-semibold text-white">How pay is spread</h2>
             <p className="mt-1 text-sm text-white/75">Share of these listings in each step of yearly midpoint.</p>
-            <div className="mt-4 rounded-lg border border-[#c8c2dc] bg-white px-4 py-4">
+            <div className="mt-4 rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-4 py-4">
               <div className="flex h-36 items-end gap-1">
                 {role.bins.map((bin) => {
                   const shaded = role.barKind === "middle" && bin.end > role.barLow && bin.start < role.barHigh;
                   return (
                     <div key={bin.start} className="flex h-full min-w-0 flex-1 flex-col justify-end">
                       <div
-                        className={`rounded-sm ${shaded ? "bg-teal-600" : "bg-teal-200"}`}
+                        className={`rounded-sm bg-[#0D9488] ${shaded ? "" : "opacity-40"}`}
                         style={{ height: bin.count === 0 ? "0%" : `${Math.max(6, (bin.count / binMax) * 100)}%` }}
                         title={`${moneyShort(bin.start)} to ${moneyShort(bin.end)}: ${bin.count}`}
                       />
@@ -164,11 +164,11 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
                   );
                 })}
               </div>
-              <div className="mt-2 flex justify-between text-[10px] text-slate-400">
+              <div className="mt-2 flex justify-between text-[10px] text-[#706653]">
                 <span>{moneyShort(role.bins[0].start)}</span>
                 <span>{moneyShort(role.bins[role.bins.length - 1].end)}</span>
               </div>
-              <ul className="mt-3 space-y-1 text-xs text-slate-600">
+              <ul className="mt-3 space-y-1 text-xs text-[#706653]">
                 {role.bins.map((bin) => (
                   <li key={bin.start}>
                     {moneyShort(bin.start)} to {moneyShort(bin.end)}: {bin.count} {bin.count === 1 ? "posting" : "postings"}
@@ -183,7 +183,7 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
           <section className="mt-8">
             <h2 className="text-lg font-semibold text-white">By experience level</h2>
             <p className="mt-1 text-sm text-white/75">Bar: the same range as the role list. Mark: the median.</p>
-            <ul className="mt-3 overflow-hidden rounded-lg border border-[#c8c2dc] bg-white">
+            <ul className="mt-3 overflow-hidden rounded-lg border border-[#E0D4AC] bg-[#F8F4E7]">
               {role.experience.map((row) => (
                 <RangeRow
                   key={row.id}

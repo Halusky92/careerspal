@@ -1,6 +1,6 @@
 export default function CompaniesLoading() {
   return (
-    <div className="bg-[#2A2344] pb-6">
+    <div className="bg-[#282241] pb-6">
       <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
         <div className="h-7 w-64 rounded bg-slate-200/80" />
         <div className="mt-1.5 h-4 w-24 rounded bg-slate-200/70" />

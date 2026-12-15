@@ -333,7 +333,7 @@ export default function HomeClient({
   return (
     <HomeLiveTotalContext.Provider value={publishCounts}>
       <div>
-      <section id="home-board" className="scroll-mt-20 bg-[#2A2344] pb-10 pt-16">
+      <section id="home-board" className="scroll-mt-20 bg-[#282241] pb-10 pt-16">
       <div className="mx-auto max-w-xl px-4">
         <form
           className="flex gap-2"
@@ -347,9 +347,9 @@ export default function HomeClient({
             value={filters.query}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Job title, keyword, or company"
-            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl px-4 text-sm outline-none"
+            className="cp-home-search h-12 min-w-0 flex-1 rounded-xl border border-[#D8CEB2] bg-[#FFFCF5] px-4 text-sm text-[#29243B] outline-none placeholder:text-[#706653]"
           />
-          <button type="submit" className="cp-glow h-12 shrink-0 rounded-xl border border-white/20 bg-[#1b1730] px-5 text-sm font-semibold text-white hover:bg-[#2A2344]">
+          <button type="submit" className="h-12 shrink-0 rounded-xl bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E]">
             Search
           </button>
         </form>
@@ -362,7 +362,7 @@ export default function HomeClient({
               type="button"
               aria-pressed={selected}
               onClick={() => openCategory(hub.slug)}
-              className={`h-9 shrink-0 rounded-full border px-3 text-sm font-medium text-white transition-colors duration-200 ${selected ? "border-white/70 bg-[#1b1730]" : "border-white/25 bg-[#1b1730] hover:border-white/50"}`}
+              className={`h-9 shrink-0 rounded-full border px-3 text-sm font-medium text-white transition-colors duration-200 ${selected ? "border-[#0D9488] bg-[#0D9488]" : "border-white/25 bg-[#191629] hover:border-white/50"}`}
             >
               {hub.label}
             </button>
@@ -375,13 +375,13 @@ export default function HomeClient({
             <div className="flex justify-center py-3">
               <Compass className="h-8 w-8 text-teal-700" spinning />
             </div>
-            <div className="h-16 rounded-2xl bg-[#1b1730]" />
-            <div className="h-16 rounded-2xl bg-[#1b1730]" />
-            <div className="h-16 rounded-2xl bg-[#1b1730]" />
+            <div className="h-16 rounded-2xl bg-[#191629]" />
+            <div className="h-16 rounded-2xl bg-[#191629]" />
+            <div className="h-16 rounded-2xl bg-[#191629]" />
           </div>
         ) : null}
         {!resultsLoading && !hasJobs && (signedIn || boardKnownEmpty || filtersActive) ? (
-          <div className="mt-5 rounded-2xl border border-white/20 bg-[#1b1730] px-4 py-6 text-center">
+          <div className="mt-5 rounded-2xl border border-white/20 bg-[#191629] px-4 py-6 text-center">
             <p className="text-sm font-medium text-white">
               {filtersActive ? "No roles match these filters." : "No live roles right now."}
             </p>
@@ -436,13 +436,13 @@ export default function HomeClient({
       <FactsTable />
       <FindRoleAgain />
       <LogoRow employers={employers} />
-      <section className="bg-[#1b1730] px-4 py-10" aria-label="Who CareersPal is for">
+      <section className="bg-[#302943] px-4 py-10" aria-label="Who CareersPal is for">
       <div className="mx-auto max-w-3xl">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => router.push("/alerts")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#1b1730] px-3 text-left transition-colors duration-200 hover:border-white/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#191629] px-3 text-left transition-colors duration-200 hover:border-white/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -458,7 +458,7 @@ export default function HomeClient({
             <button
               type="button"
               onClick={() => router.push("/hire-talent")}
-              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#1b1730] px-3 text-left transition-colors duration-200 hover:border-white/30"
+              className="flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-[#191629] px-3 text-left transition-colors duration-200 hover:border-white/30"
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/15 text-white/80">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">

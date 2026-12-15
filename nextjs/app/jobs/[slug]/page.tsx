@@ -415,7 +415,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
   const alertsHref = alertHub ? `/alerts?category=${encodeURIComponent(alertHub.slug)}` : "/alerts";
 
   return (
-    <div className="min-h-dvh bg-[#2A2344] pb-8 max-lg:pb-28">
+    <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
       <div>
       <JobViewTracker jobId={job.id} />
       {jobPostingLd ? (

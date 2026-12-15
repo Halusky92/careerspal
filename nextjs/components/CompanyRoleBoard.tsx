@@ -90,15 +90,15 @@ export default function CompanyRoleBoard({
       <aside className="lg:col-span-4">
         <div className={`overflow-hidden rounded-xl border lg:sticky lg:top-20 ${panelClass}`}>
           {profile}
-          <div className={`space-y-2 px-4 py-3 ${profile ? "border-t border-slate-100" : ""}`}>
+          <div className={`cp-filter-panel space-y-2 bg-[#F8F4E7] px-4 py-3 text-[#29243B] ${profile ? "border-t border-[#D8CEB2]" : ""}`}>
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-slate-900">Filters</div>
+              <div className="text-sm font-semibold text-[#29243B]">Filters</div>
               {filtersOn ? (
-                <button type="button" onClick={reset} className="text-xs font-medium text-slate-500 hover:text-slate-900">
+                <button type="button" onClick={reset} className="text-xs font-medium text-[#706653] hover:text-[#0D9488]">
                   Reset
                 </button>
               ) : (
-                <span className="text-xs text-slate-400">Reset</span>
+                <span className="text-xs text-[#706653]">Reset</span>
               )}
             </div>
             <input
@@ -107,7 +107,7 @@ export default function CompanyRoleBoard({
               aria-label="Search roles"
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none"
+              className="h-9 w-full rounded-lg border border-[#D8CEB2] bg-[#FFFCF5] px-3 text-sm text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0D9488]"
             />
             <FilterMenu
               label="Job categories"
@@ -142,7 +142,7 @@ export default function CompanyRoleBoard({
               ))}
             </div>
           ) : (
-            <div className="mt-4 rounded-lg border border-dashed border-white/25 bg-[#1b1730] p-4 text-center">
+            <div className="mt-4 rounded-lg border border-dashed border-white/25 bg-[#302943] p-4 text-center">
               <p className="text-sm text-white/80">
                 {filtersOn ? "No roles match these filters." : "Browse the job board for other live roles."}
               </p>

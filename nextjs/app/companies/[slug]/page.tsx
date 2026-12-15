@@ -116,7 +116,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   if (!result || result.kind === "error") {
     // Prefer a clean fallback over crashing into the global error boundary.
     return (
-      <div className="bg-[#2A2344] pb-8 text-white">
+      <div className="bg-[#282241] pb-8 text-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10">
           <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company</div>
@@ -188,7 +188,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const relatedHubLabel = relatedCompanies.hub ? getCategoryHub(relatedCompanies.hub)?.label || null : null;
 
   return (
-    <div className="bg-[#2A2344] pb-8">
+    <div className="bg-[#282241] pb-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
         <Link href="/companies" className="inline-flex items-center gap-1.5 text-xs font-medium text-white/70 hover:text-white">
           <span aria-hidden="true">←</span> All companies

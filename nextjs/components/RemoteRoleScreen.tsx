@@ -57,7 +57,7 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
   const countLabel = `${jobs.length} remote ${jobs.length === 1 ? "role" : "roles"}`;
 
   return (
-    <div className="bg-[#2A2344] pb-8">
+    <div className="bg-[#282241] pb-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

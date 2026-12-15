@@ -48,7 +48,7 @@ export default function PublicBoardHeader({
   );
   if (variant === "inline") return grid;
   return (
-    <section className={`overflow-x-clip border-b border-white/10 bg-[#2A2344] text-white ${className}`}>
+    <section className={`overflow-x-clip border-b border-white/10 bg-[#282241] text-white ${className}`}>
       <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-3.5">{grid}</div>
     </section>
   );

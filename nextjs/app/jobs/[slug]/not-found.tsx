@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function JobNotFound() {
   return (
-    <div className="min-h-screen bg-[#2A2344]">
+    <div className="min-h-screen bg-[#282241]">
       <div className="max-w-3xl mx-auto px-6 pt-20 pb-24">
         <div className="rounded-[2.75rem] border border-slate-200/60 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.06)] p-10 text-center">
           <h1 className="text-4xl font-black text-slate-900 mb-4">Role not found</h1>

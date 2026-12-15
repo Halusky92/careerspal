@@ -17,7 +17,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
 
   return (
     <div>
-      <section className="bg-[#2A2344] text-white">
+      <section className="bg-[#282241] text-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-100">For employers</p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight">
@@ -62,7 +62,7 @@ export default function HireTalent({ companyNames = [] }: HireTalentProps) {
       </section>
 
       {logosLabel && (
-        <section className="border-t border-white/10 bg-[#2A2344]">
+        <section className="border-t border-white/10 bg-[#282241]">
           <div className="max-w-4xl mx-auto px-4 py-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
             {logosLabel.map((name) => (
               <span key={name} className="text-sm font-semibold text-white/90 tracking-tight">

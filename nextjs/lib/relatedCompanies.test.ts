@@ -93,7 +93,7 @@ test("company pages use white panels and the homepage job card", () => {
   const page = readFileSync(new URL("../app/companies/[slug]/page.tsx", import.meta.url), "utf8");
   const board = readFileSync(new URL("../components/CompanyRoleBoard.tsx", import.meta.url), "utf8");
   const jobs = readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
-  assert.match(home, /border-\[#c8c2dc\] bg-\[#fffdf8\]/);
+  assert.match(home, /border-\[#29243B\] bg-\[#F5EDCF\]/);
   assert.match(page, /border-\[#e4dff2\] bg-white/);
   assert.match(page, /You might also be interested/);
   assert.match(board, /border-\[#e4dff2\] bg-white/);

@@ -55,7 +55,7 @@ const ACCENT: Record<string, string> = {
   automation: "bg-[#fbf8f2] text-[#8a6a2f]",
   revops: "bg-indigo-50 text-indigo-800",
   "product-ops": "bg-teal-50 text-teal-800",
-  "chief-of-staff": "bg-[#efeaf8] text-[#2A2344]",
+  "chief-of-staff": "bg-[#efeaf8] text-[#282241]",
 };
 
 export default function CategoryMark({ slug }: { slug: string }) {

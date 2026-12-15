@@ -55,7 +55,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           </button>
         </div>
 
-        <div className="flex flex-col rounded-2xl border border-white/25 bg-[#1b1730] p-5 text-white sm:col-span-2 lg:col-span-1">
+        <div className="flex flex-col rounded-2xl border border-white/25 bg-[#191629] p-5 text-white sm:col-span-2 lg:col-span-1">
           <h2 className="text-base font-semibold">Featured Pro</h2>
           <p className="mt-2 text-3xl font-semibold">
             ${PLAN_PRICES.pro} <span className="text-sm font-medium text-white/70">/ 30 days</span>
@@ -68,7 +68,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
           <button
             type="button"
             onClick={() => onSelectPlan("Featured Pro", PLAN_PRICES.pro)}
-            className="mt-4 h-11 rounded-xl bg-white text-sm font-semibold text-[#2A2344] hover:bg-[#fffdf8]"
+            className="mt-4 h-11 rounded-xl bg-white text-sm font-semibold text-[#282241] hover:bg-[#fffdf8]"
           >
             Select Pro
           </button>

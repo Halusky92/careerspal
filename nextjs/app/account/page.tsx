@@ -434,7 +434,7 @@ const AccountPageInner = () => {
             <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <div className="flex items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0">
-                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#d9d3ea] bg-[#f4f1fa] text-lg font-semibold text-[#2A2344]">
+                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#d9d3ea] bg-[#f4f1fa] text-lg font-semibold text-[#282241]">
                     {image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={image} alt="" className="h-full w-full object-cover" />
@@ -442,7 +442,7 @@ const AccountPageInner = () => {
                       initialsFrom(name, user?.email)
                     )}
                   </div>
-                  <label htmlFor="cp-avatar-upload" className="absolute -bottom-0.5 -right-0.5 h-6 w-6 cursor-pointer rounded-full bg-[#2A2344] text-center text-sm leading-6 text-white" title="Upload photo">
+                  <label htmlFor="cp-avatar-upload" className="absolute -bottom-0.5 -right-0.5 h-6 w-6 cursor-pointer rounded-full bg-[#282241] text-center text-sm leading-6 text-white" title="Upload photo">
                     +
                   </label>
                   <input
@@ -458,7 +458,7 @@ const AccountPageInner = () => {
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-xl font-semibold tracking-tight text-[#2A2344]">Account</h1>
+                  <h1 className="text-xl font-semibold tracking-tight text-[#282241]">Account</h1>
                   {editingName ? (
                     <input
                       value={name}
@@ -489,7 +489,7 @@ const AccountPageInner = () => {
 
             <section id="membership" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">Membership</p>
-              <h2 className="mt-1 text-base font-semibold text-[#2A2344]">{premium ? "Premium" : "Free account"}</h2>
+              <h2 className="mt-1 text-base font-semibold text-[#282241]">{premium ? "Premium" : "Free account"}</h2>
               <p className="mt-3 text-sm leading-6 text-slate-600">
                 {user?.role === "admin"
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
@@ -536,7 +536,7 @@ const AccountPageInner = () => {
 
             <section id="job-alerts" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">Job alerts</p>
-              <h2 className="mt-1 text-base font-semibold text-[#2A2344]">New roles by email</h2>
+              <h2 className="mt-1 text-base font-semibold text-[#282241]">New roles by email</h2>
               <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
                 <li className="flex items-start gap-2">
                   <BenefitMark />
@@ -639,7 +639,7 @@ const AccountPageInner = () => {
             <section id="account-settings" className="scroll-mt-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-700">Profile</p>
-                <h2 className="mt-1 text-base font-semibold text-[#2A2344]">Settings</h2>
+                <h2 className="mt-1 text-base font-semibold text-[#282241]">Settings</h2>
               </div>
               {user?.role === "admin" ? <AdminDeskBar /> : null}
               <div className="space-y-3">
@@ -730,7 +730,7 @@ const AccountPageInner = () => {
                 {user?.role === "admin" ? (
                   <>
                     <p className="mt-1 text-sm text-slate-500">This account is admin. Role switch is off so you keep dashboard access.</p>
-                    <div className="mt-3 inline-flex h-9 items-center rounded-lg border border-[#2A2344] bg-[#2A2344] px-3 text-sm text-white">
+                    <div className="mt-3 inline-flex h-9 items-center rounded-lg border border-[#282241] bg-[#282241] px-3 text-sm text-white">
                       Admin
                     </div>
                   </>
@@ -813,7 +813,7 @@ const AccountPageInner = () => {
 
             {tab === "saved" ? (
               <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h2 className="text-base font-semibold text-[#2A2344]">Saved jobs</h2>
+                <h2 className="text-base font-semibold text-[#282241]">Saved jobs</h2>
                 {savedJobRows.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
                     <p className="text-sm text-slate-600">No saved roles yet.</p>
@@ -846,7 +846,7 @@ const AccountPageInner = () => {
 
             {tab === "documents" ? (
               <section id="account-documents" className="scroll-mt-20 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h2 className="text-base font-semibold text-[#2A2344]">Files</h2>
+                <h2 className="text-base font-semibold text-[#282241]">Files</h2>
                 <p className="text-sm text-slate-500">
                   Keep a CV here for yourself. We don’t send files to employers — you apply on their link.
                 </p>
@@ -884,7 +884,7 @@ const AccountPageInner = () => {
               onClick={() => {
                 void signOut();
               }}
-              className={`inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-[#2A2344] ${quietPress}`}
+              className={`inline-flex h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-[#282241] ${quietPress}`}
             >
               Log out
             </button>

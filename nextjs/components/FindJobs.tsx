@@ -1602,7 +1602,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     .join(" · ");
 
   return (
-    <div className="cp-dark-board overflow-x-clip bg-[#2A2344]">
+    <div className="cp-dark-board overflow-x-clip bg-[#282241]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
@@ -1630,7 +1630,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 id="board-sort"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
-                className="h-9 rounded-md border border-white/20 bg-[#1b1730] px-2 text-sm text-white"
+                className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
               >
                 <option value="relevant">Most relevant</option>
                 <option value="newest">Newest</option>
@@ -1642,7 +1642,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   onClick={() => setShowSavedOnly((prev) => !prev)}
                   disabled={savedCount === 0}
                   aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#1b1730] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
                 </button>
@@ -1718,7 +1718,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   type="button"
                   onClick={showMoreJobs}
                   disabled={loadingMore}
-                  className="h-11 w-full rounded-md border border-white/20 bg-[#1b1730] text-sm font-medium text-white hover:border-teal-300 disabled:opacity-60"
+                  className="h-11 w-full rounded-md border border-white/20 bg-[#191629] text-sm font-medium text-white hover:border-teal-300 disabled:opacity-60"
                 >
                   {loadingMore ? "Loading jobs" : "Show more jobs"}
                 </button>

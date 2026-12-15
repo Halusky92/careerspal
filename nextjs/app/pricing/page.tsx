@@ -16,7 +16,7 @@ const PricingPage = () => {
   };
 
   return (
-    <div className="bg-[#2A2344] pt-6 text-white">
+    <div className="bg-[#282241] pt-6 text-white">
       <Pricing onSelectPlan={handleSelectPlan} />
     </div>
   );
