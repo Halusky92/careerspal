@@ -318,25 +318,25 @@ const Navbar: React.FC = () => {
                     Account
                   </button>
                   {isAccountOpen && (
-                    <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] py-2 text-sm text-[#29243B] shadow-lg" role="menu">
-                      <div className="truncate border-b border-[#E6DAB5] px-4 py-2 text-[#706653]">{profile.email}</div>
+                    <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] py-2 text-sm text-[#231F33] shadow-lg" role="menu">
+                      <div className="truncate border-b border-[#D5CDE3] px-4 py-2 text-[#5F5A6B]">{profile.email}</div>
                       {adminLinks.length > 0 ? (
                         <>
-                          <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#706653]">Admin</p>
+                          <p className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Admin</p>
                           {adminLinks.map((item) => (
-                            <Link key={item.href} href={item.href} role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-[#29243B] transition-colors duration-200 hover:bg-[#F5EDCF]">
-                              <span className="text-[#706653]"><NavIcon name={item.icon} /></span>
+                            <Link key={item.href} href={item.href} role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-[#231F33] transition-colors duration-200 hover:bg-[#F1EEF7]">
+                              <span className="text-[#5F5A6B]"><NavIcon name={item.icon} /></span>
                               {item.label}
                             </Link>
                           ))}
                         </>
                       ) : null}
-                      <div className={adminLinks.length > 0 ? "mt-2 border-t border-[#E6DAB5] pt-1" : "pt-1"}>
-                        <Link href="/account" role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-[#29243B] transition-colors duration-200 hover:bg-[#F5EDCF]">
-                          <span className="text-[#706653]"><NavIcon name="profile" /></span>
+                      <div className={adminLinks.length > 0 ? "mt-2 border-t border-[#D5CDE3] pt-1" : "pt-1"}>
+                        <Link href="/account" role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-[#231F33] transition-colors duration-200 hover:bg-[#F1EEF7]">
+                          <span className="text-[#5F5A6B]"><NavIcon name="profile" /></span>
                           Profile
                         </Link>
-                        <button type="button" role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-[#0F766E] transition-colors duration-200 hover:bg-[#F5EDCF]">
+                        <button type="button" role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-[#0F766E] transition-colors duration-200 hover:bg-[#F1EEF7]">
                           <NavIcon name="sign-out" />
                           Sign out
                         </button>

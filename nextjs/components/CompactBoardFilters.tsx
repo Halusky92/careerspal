@@ -44,7 +44,7 @@ const SENIORITY_OPTIONS: { id: (typeof EXPERIENCE_LEVELS)[number]; label: string
 
 function Chevron() {
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-[#686473]" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-[#5F5A6B]" fill="currentColor" aria-hidden="true">
       <path d="M5.2 7.5 10 12.3l4.8-4.8 1.2 1.2L10 14.7 4 8.7l1.2-1.2Z" />
     </svg>
   );
@@ -73,11 +73,11 @@ function MenuButton({
       className={[
         "flex h-9 w-full items-center gap-2 rounded-md border px-2.5 text-left text-sm transition-colors duration-200",
         open || active
-          ? "border-[#0D9488] bg-[#FFFCF5] text-[#29243B] ring-1 ring-[#0D9488]"
-          : "border-[#D8CEB2] bg-[#FFFCF5] text-[#29243B] hover:border-[#0D9488]",
+          ? "border-[#0D9488] bg-[#F8F7FC] text-[#231F33] ring-1 ring-[#0D9488]"
+          : "border-[#D5CDE3] bg-[#F8F7FC] text-[#231F33] hover:border-[#0D9488]",
       ].join(" ")}
     >
-      <span className={active ? "text-[#0D9488]" : "text-[#686473]"}>{icon}</span>
+      <span className={active ? "text-[#0F766E]" : "text-[#5F5A6B]"}>{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <Chevron />
     </button>
@@ -164,18 +164,18 @@ export default function CompactBoardFilters({
       ref={rootRef}
       className={
         quiet
-          ? "cp-filter-panel rounded-xl border border-[#DFDBD0] bg-[#EFEEE7] p-2.5 text-[#29243B]"
-          : "cp-filter-panel rounded-xl border border-[#DFDBD0] bg-[#EFEEE7] p-3 text-[#29243B]"
+          ? "cp-filter-panel rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-2.5 text-[#231F33]"
+          : "cp-filter-panel rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-3 text-[#231F33]"
       }
     >
       <div className="flex items-center justify-between gap-2">
-        <p className={quiet ? "text-sm font-medium text-[#29243B]" : "text-[10px] font-semibold uppercase tracking-[0.14em] text-[#686473]"}>
+        <p className={quiet ? "text-sm font-medium text-[#231F33]" : "text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]"}>
           {quiet ? "Filters" : "Search"}
         </p>
         <button
           type="button"
           onClick={onClear}
-          className="text-xs font-medium text-[#686473] transition-colors duration-200 hover:text-[#0D9488]"
+          className="text-xs font-medium text-[#5F5A6B] transition-colors duration-200 hover:text-[#0F766E]"
         >
           Clear
         </button>
@@ -192,7 +192,7 @@ export default function CompactBoardFilters({
           else searchRef.current?.blur();
         }}
       >
-        <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#686473]" fill="none" stroke="currentColor" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F5A6B]" fill="none" stroke="currentColor" aria-hidden="true">
           <circle cx="8.5" cy="8.5" r="5.5" strokeWidth="1.6" />
           <path d="M12.5 12.5 16.5 16.5" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
@@ -204,7 +204,7 @@ export default function CompactBoardFilters({
           value={value.query}
           onChange={(event) => patch({ query: event.target.value })}
           placeholder="Job title, keyword, or company"
-          className="h-10 w-full rounded-md border border-[#D8CEB2] bg-[#FFFCF5] pl-8 pr-2 text-base text-[#29243B] outline-none transition-colors duration-200 placeholder:text-[#686473] focus:border-[#0D9488] sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="h-10 w-full rounded-md border border-[#D5CDE3] bg-[#F8F7FC] pl-8 pr-2 text-base text-[#231F33] outline-none transition-colors duration-200 placeholder:text-[#5F5A6B] focus:border-[#0D9488] sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
         <button type="submit" className="sr-only">
           Search
@@ -238,8 +238,8 @@ export default function CompactBoardFilters({
           }
         />
         {open === "location" ? (
-          <div className="absolute left-0 right-0 z-40 mt-1 max-h-64 overflow-hidden rounded-md border border-[#D8CEB2] bg-[#FFFCF5] shadow-lg">
-            <div className="border-b border-[#D8CEB2] p-2">
+          <div className="absolute left-0 right-0 z-40 mt-1 max-h-64 overflow-hidden rounded-md border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+            <div className="border-b border-[#D5CDE3] p-2">
               <input
                 value={placeQuery}
                 onChange={(event) => setPlaceQuery(event.target.value)}
@@ -251,7 +251,7 @@ export default function CompactBoardFilters({
                   setOpen(null);
                 }}
                 placeholder="Type to search a place"
-                className="h-10 w-full rounded-md border border-[#D8CEB2] bg-[#FFFCF5] px-2 text-base text-[#29243B] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
+                className="h-10 w-full rounded-md border border-[#D5CDE3] bg-[#F8F7FC] px-2 text-base text-[#231F33] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
               />
             </div>
             <div className="max-h-48 overflow-y-auto py-1">
@@ -262,12 +262,12 @@ export default function CompactBoardFilters({
                   setOpen(null);
                 }}
                 className={[
-                  "flex w-full items-center px-3 py-1.5 text-left text-sm text-[#686473] hover:bg-[#F5EDCF]",
+                  "flex w-full items-center px-3 py-1.5 text-left text-sm text-[#5F5A6B] hover:bg-[#F1EEF7]",
                   knownLocationCounts ? "justify-between gap-2" : "",
                 ].join(" ")}
               >
                 <span className="min-w-0 flex-1">Any location</span>
-                {knownLocationCounts ? <span className="text-xs tabular-nums text-[#686473]">{locationTotal}</span> : null}
+                {knownLocationCounts ? <span className="text-xs tabular-nums text-[#5F5A6B]">{locationTotal}</span> : null}
               </button>
               {placeOptions.map((label) => (
                 <button
@@ -278,23 +278,23 @@ export default function CompactBoardFilters({
                     setOpen(null);
                   }}
                   className={[
-                    "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F5EDCF]",
-                    value.location === label ? "bg-[#F5EDCF] text-[#0D9488]" : "text-[#29243B]",
+                    "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1EEF7]",
+                    value.location === label ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]",
                   ].join(" ")}
                 >
                   <span className={["min-w-0 flex-1", locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""].filter(Boolean).join(" ")}>{label}</span>
                   {knownLocationCounts ? (
-                    <span className="text-xs tabular-nums text-[#686473]">{locationCounts[label] || 0}</span>
+                    <span className="text-xs tabular-nums text-[#5F5A6B]">{locationCounts[label] || 0}</span>
                   ) : null}
                 </button>
               ))}
-              {placeOptions.length === 0 ? <p className="px-3 py-2 text-sm text-[#686473]">No matching places on the board.</p> : null}
+              {placeOptions.length === 0 ? <p className="px-3 py-2 text-sm text-[#5F5A6B]">No matching places on the board.</p> : null}
             </div>
           </div>
         ) : null}
       </div>
 
-      {quiet ? null : <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#686473]">Filter by</p>}
+      {quiet ? null : <p className="mb-2 mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Filter by</p>}
       <div className={quiet ? "mt-2 space-y-1.5" : "space-y-2"}>
         {hideCategory ? null : (
         <div className="relative">
@@ -314,11 +314,11 @@ export default function CompactBoardFilters({
             }
           />
           {open === "category" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-md border border-[#D8CEB2] bg-[#FFFCF5] py-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-md border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg">
               {categories.map((hub) => {
                 const active = selectedCategories.includes(hub.slug);
                 return (
-                  <label key={hub.slug} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#29243B] hover:bg-[#F5EDCF]">
+                  <label key={hub.slug} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
                     <input
                       type="checkbox"
                       checked={active}
@@ -331,7 +331,7 @@ export default function CompactBoardFilters({
                       className="h-3.5 w-3.5 accent-[#0D9488]"
                     />
                     <span className="min-w-0 flex-1">{hub.label}</span>
-                    {knownCounts ? <span className="text-xs tabular-nums text-[#686473]">{categoryCounts[hub.slug] || 0}</span> : null}
+                    {knownCounts ? <span className="text-xs tabular-nums text-[#5F5A6B]">{categoryCounts[hub.slug] || 0}</span> : null}
                   </label>
                 );
               })}
@@ -355,9 +355,9 @@ export default function CompactBoardFilters({
             }
           />
           {open === "position" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D8CEB2] bg-[#FFFCF5] py-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg">
               {(["Remote", "Hybrid"] as const).map((mode) => (
-                <label key={mode} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#29243B] hover:bg-[#F5EDCF]">
+                <label key={mode} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
                   <input
                     type="checkbox"
                     checked={value.workMode === mode}
@@ -365,7 +365,7 @@ export default function CompactBoardFilters({
                     className="h-3.5 w-3.5 accent-[#0D9488]"
                   />
                   <span className="flex-1">{mode}</span>
-                  <span className="text-xs tabular-nums text-[#686473]">{workCounts[mode] || 0}</span>
+                  <span className="text-xs tabular-nums text-[#5F5A6B]">{workCounts[mode] || 0}</span>
                 </label>
               ))}
             </div>
@@ -387,9 +387,9 @@ export default function CompactBoardFilters({
             }
           />
           {open === "experience" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D8CEB2] bg-[#FFFCF5] py-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg">
               {SENIORITY_OPTIONS.filter((item) => item.id === value.seniority || (seniorityCounts[item.id] || 0) > 0).map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#29243B] hover:bg-[#F5EDCF]">
+                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
                   <input
                     type="checkbox"
                     checked={value.seniority === item.id}
@@ -397,7 +397,7 @@ export default function CompactBoardFilters({
                     className="h-3.5 w-3.5 accent-[#0D9488]"
                   />
                   <span className="flex-1">{item.label}</span>
-                  <span className="text-xs tabular-nums text-[#686473]">{seniorityCounts[item.id] || 0}</span>
+                  <span className="text-xs tabular-nums text-[#5F5A6B]">{seniorityCounts[item.id] || 0}</span>
                 </label>
               ))}
             </div>
@@ -422,7 +422,7 @@ export default function CompactBoardFilters({
             }
           />
           {open === "salary" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D8CEB2] bg-[#FFFCF5] p-3 shadow-lg">
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D5CDE3] bg-[#F8F7FC] p-3 shadow-lg">
               <SalaryRangeSlider
                 min={salaryDraft.min}
                 max={salaryDraft.max}
@@ -465,30 +465,30 @@ export default function CompactBoardFilters({
             }
           />
           {open === "tools" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-hidden rounded-md border border-[#D8CEB2] bg-[#FFFCF5] shadow-lg">
-              <div className="border-b border-[#D8CEB2] p-2">
+            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-hidden rounded-md border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+              <div className="border-b border-[#D5CDE3] p-2">
                 <input
                   value={toolQuery}
                   onChange={(event) => setToolQuery(event.target.value)}
                   placeholder="Type to search a tool"
                   aria-label="Search tools"
-                  className="h-10 w-full rounded-md border border-[#D8CEB2] bg-[#FFFCF5] px-2 text-base text-[#29243B] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
+                  className="h-10 w-full rounded-md border border-[#D5CDE3] bg-[#F8F7FC] px-2 text-base text-[#231F33] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
                 />
               </div>
               <div className="max-h-56 overflow-y-auto py-1">
-              {toolGroups.length === 0 ? <p className="px-3 py-2 text-sm text-[#686473]">No tools on this list.</p> : null}
+              {toolGroups.length === 0 ? <p className="px-3 py-2 text-sm text-[#5F5A6B]">No tools on this list.</p> : null}
               {toolGroups.map((group) => {
                 const needle = toolQuery.trim().toLowerCase();
                 const tools = group.tools.filter((name) => !needle || name.toLowerCase().includes(needle));
                 if (tools.length === 0) return null;
                 return (
                 <div key={group.label}>
-                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#686473]">{group.label}</p>
+                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">{group.label}</p>
                   {tools.map((name) => {
                     const active = value.tools.some((tool) => tool.toLowerCase() === name.toLowerCase());
                     const count = toolCount(name);
                     return (
-                      <label key={name} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#29243B] hover:bg-[#F5EDCF]">
+                      <label key={name} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
                         <input
                           type="checkbox"
                           checked={active}
@@ -496,7 +496,7 @@ export default function CompactBoardFilters({
                           className="h-3.5 w-3.5 accent-[#0D9488]"
                         />
                         <span className="min-w-0 flex-1">{name}</span>
-                        {count > 0 ? <span className="text-xs tabular-nums text-[#686473]">{count}</span> : null}
+                        {count > 0 ? <span className="text-xs tabular-nums text-[#5F5A6B]">{count}</span> : null}
                       </label>
                     );
                   })}
@@ -523,9 +523,9 @@ export default function CompactBoardFilters({
             }
           />
           {open === "posted" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D8CEB2] bg-[#FFFCF5] py-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-40 mt-1 rounded-md border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg">
               {POSTED_OPTIONS.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#29243B] hover:bg-[#F5EDCF]">
+                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
                   <input
                     type="radio"
                     name="posted-date"

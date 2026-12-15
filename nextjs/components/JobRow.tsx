@@ -103,14 +103,14 @@ export default function JobRow({
         menuOpen ? "z-30 overflow-visible" : "overflow-hidden",
         isBoosted
           ? isElite
-            ? "bg-[#fbf8f2] border-[#c6a15b]"
-            : "bg-[#f6f3fb] border-[#cfc6e4]"
+            ? "bg-[#E9E5F0] border-[#E5D69E]"
+            : "bg-[#F1EEF7] border-[#D5CDE3]"
           : isEarly
-            ? "bg-[#fbf8f2] border-[#c6a15b]"
+            ? "bg-[#E9E5F0] border-[#E5D69E]"
             : isNew
-              ? "bg-[#fefcf6] border-[#efe6d4]"
-              : "bg-[#fffdf8] border-[#c8c2dc]",
-        selected ? "ring-2 ring-teal-600 ring-offset-1 ring-offset-[#f3efe6]" : "",
+              ? "bg-[#F8F7FC] border-[#D5CDE3]"
+              : "bg-[#E9E5F0] border-[#D5CDE3]",
+        selected ? "ring-2 ring-teal-600 ring-offset-1 ring-offset-[#F1EEF7]" : "",
         isPrivate ? "opacity-80" : "",
       ].join(" ")}
       role="button"
@@ -161,7 +161,7 @@ export default function JobRow({
             <div className="min-w-0">
               <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
                 <a
-                  className="min-w-0 font-medium text-slate-700 hover:text-teal-800"
+                  className="min-w-0 font-medium text-slate-700 hover:text-[#0F766E]"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onOpenCompany) {

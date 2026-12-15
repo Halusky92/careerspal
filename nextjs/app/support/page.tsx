@@ -28,7 +28,7 @@ export default function SupportPage() {
         </a>
         .
       </p>
-      <div className="mt-5 rounded-xl border border-[#e4dff2] bg-white p-4 text-slate-900">
+      <div className="mt-5 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-slate-900">
         <SupportForm />
       </div>
     </div>

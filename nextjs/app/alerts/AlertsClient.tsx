@@ -18,7 +18,7 @@ type AlertsClientProps = {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#706653]">{title}</h2>
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">{title}</h2>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -26,8 +26,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Check({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
-    <label className="flex items-center gap-2.5 py-1 text-sm text-[#29243B]">
-      <input type="checkbox" checked={checked} onChange={onChange} className="h-4 w-4 rounded border-[#D8CEB2] accent-[#0D9488]" />
+    <label className="flex items-center gap-2.5 py-1 text-sm text-[#231F33]">
+      <input type="checkbox" checked={checked} onChange={onChange} className="h-4 w-4 rounded border-[#D5CDE3] accent-[#0D9488]" />
       {label}
     </label>
   );
@@ -125,7 +125,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   };
 
   return (
-    <div className="rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-5 py-6 text-[#29243B] sm:px-7">
+    <div className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -134,18 +134,18 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         className="space-y-6"
       >
         <label className="block">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#706653]">Email address</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
           {loading ? (
-            <p className="mt-2 text-sm text-[#706653]">Loading…</p>
+            <p className="mt-2 text-sm text-[#5F5A6B]">Loading…</p>
           ) : hasSession ? (
-            <p className="mt-2 text-sm text-[#29243B]">{profile?.email}</p>
+            <p className="mt-2 text-sm text-[#231F33]">{profile?.email}</p>
           ) : (
-            <p className="mt-2 text-sm text-[#29243B]">Create an account to get this email.</p>
+            <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>
           )}
         </label>
 
         <Section title="Locations">
-          <p className="mb-2 text-xs leading-5 text-[#706653]">Anywhere, Europe / EMEA, the United States, or Asia. One region per alert.</p>
+          <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">Anywhere, Europe / EMEA, the United States, or Asia. One region per alert.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2">
             {ALERT_REGIONS.map((item) => (
               <Check key={item.id} checked={region === item.id} onChange={() => setRegion(item.id)} label={item.label} />
@@ -158,11 +158,11 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             <Check checked={remoteOn} onChange={() => setRemoteOn((on) => !on)} label="Remote" />
             <Check checked={hybridOn} onChange={() => setHybridOn((on) => !on)} label="Hybrid" />
           </div>
-          <p className="mt-1 text-xs text-[#706653]">Leave both clear to include remote and hybrid.</p>
+          <p className="mt-1 text-xs text-[#5F5A6B]">Leave both clear to include remote and hybrid.</p>
         </Section>
 
         <Section title="Salary">
-          <p className="text-sm font-medium text-[#29243B]">
+          <p className="text-sm font-medium text-[#231F33]">
             {minSalary > 0 ? `$${Math.round(minSalary / 1000)}k+ a year` : "Any listed salary"}
           </p>
           <input
@@ -175,7 +175,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             aria-label="Minimum salary"
             className="mt-2 w-full accent-[#0D9488]"
           />
-          <p className="mt-1 text-xs leading-5 text-[#706653]">
+          <p className="mt-1 text-xs leading-5 text-[#5F5A6B]">
             Optional. A role is included when its listed yearly pay reaches this floor. USD.
           </p>
         </Section>
@@ -194,7 +194,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         </Section>
 
         <Section title="Tools">
-          <p className="mb-1 text-xs text-[#706653]">Optional. The role must already list every tool you check.</p>
+          <p className="mb-1 text-xs text-[#5F5A6B]">Optional. The role must already list every tool you check.</p>
           <div className="grid grid-cols-1 items-start sm:grid-cols-2">
             {POSTING_TOOLS.map((tool) => (
               <Check
@@ -224,11 +224,11 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
               Create an account
             </Link>
           )}
-          <p className="mt-3 text-center text-xs leading-5 text-[#706653]">
+          <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">
             A free account gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends instant matches from these saved filters. Those emails stop when the membership ends.
           </p>
           <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
-          <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#706653]" />
+          <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />
           {hasSession ? (
             <Link href="/account?tab=alerts" className="mt-2 block text-center text-sm font-medium text-[#0F766E] hover:underline">
               Manage in account
@@ -237,7 +237,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           {saveMsg ? (
             <p className={`mt-3 text-center text-sm ${status === "error" ? "text-rose-700" : "text-emerald-800"}`}>{saveMsg}</p>
           ) : null}
-          <p className="mt-3 text-center text-xs text-[#706653]">Unsubscribe anytime from the email.</p>
+          <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
         </div>
       </form>
     </div>

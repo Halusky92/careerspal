@@ -86,17 +86,17 @@ export default function CompanyRoleBoard({
   return (
     <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="lg:w-[250px]">
-        <div className="overflow-hidden rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] text-[#29243B] lg:sticky lg:top-20">
+        <div className="overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-[#231F33] lg:sticky lg:top-20">
           {profile}
-          <div className={`cp-filter-panel space-y-2 bg-[#EFEEE7] px-3 py-3 text-[#29243B] ${profile ? "border-t border-[#DFDBD0]" : ""}`}>
+          <div className={`cp-filter-panel space-y-2 bg-[#F1EEF7] px-3 py-3 text-[#231F33] ${profile ? "border-t border-[#D5CDE3]" : ""}`}>
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-[#29243B]">Filters</div>
+              <div className="text-sm font-semibold text-[#231F33]">Filters</div>
               {filtersOn ? (
-                <button type="button" onClick={reset} className="text-xs font-medium text-[#706653] hover:text-[#0D9488]">
+                <button type="button" onClick={reset} className="text-xs font-medium text-[#5F5A6B] hover:text-[#0F766E]">
                   Reset
                 </button>
               ) : (
-                <span className="text-xs text-[#706653]">Reset</span>
+                <span className="text-xs text-[#5F5A6B]">Reset</span>
               )}
             </div>
             <input
@@ -105,7 +105,7 @@ export default function CompanyRoleBoard({
               aria-label="Search roles"
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}
-              className="h-9 w-full rounded-lg border border-[#D8CEB2] bg-[#FFFCF5] px-3 text-sm text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0D9488]"
+              className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488]"
             />
             <FilterMenu
               label="Job categories"
@@ -140,8 +140,8 @@ export default function CompanyRoleBoard({
               ))}
             </div>
           ) : (
-            <div className="mt-4 rounded-xl border border-dashed border-[#E0D4AC] bg-[#F5EDCF] p-4 text-center">
-              <p className="text-sm text-[#706653]">
+            <div className="mt-4 rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] p-4 text-center">
+              <p className="text-sm text-[#5F5A6B]">
                 {filtersOn ? "No roles match these filters." : "Browse the job board for other live roles."}
               </p>
               <Link

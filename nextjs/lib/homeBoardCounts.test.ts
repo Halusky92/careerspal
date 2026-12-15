@@ -203,7 +203,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(home.includes("You see"), false);
   assert.equal(home.includes("CatalogWindowBar"), false);
   assert.match(home, /For candidates/);
+  assert.match(home, /Alert for candidates/);
   assert.match(home, /For employers/);
+  assert.match(home, /Post a role/);
   assert.match(home, /router\.push\("\/alerts"\)/);
   assert.match(home, /router\.push\("\/hire-talent"\)/);
 
@@ -277,9 +279,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(footer, /bg-\[#191629\]/);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   const lightText = css.indexOf("#home-board .cp-job-card .text-slate-900");
-  const badgeText = css.indexOf("#home-board .cp-job-card .bg-\\[\\#f3e4bc\\]");
+  const badgeText = css.indexOf("#home-board .cp-job-card .bg-\\[\\#E5D69E\\]");
   assert.ok(lightText > 0 && badgeText > lightText);
-  assert.match(css.slice(badgeText, badgeText + 180), /color: #0f172a/);
+  assert.match(css.slice(badgeText, badgeText + 220), /color: #231F33/);
   const directory = fs.readFileSync(new URL("../components/HomeDirectory.tsx", import.meta.url), "utf8");
   assert.match(directory, /\/categories\/\$\{hub\.slug\}/);
   assert.match(directory, /indexableProfessionPages/);

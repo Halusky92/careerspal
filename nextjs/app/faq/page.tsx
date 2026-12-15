@@ -43,7 +43,7 @@ export default function FaqPage() {
         <p className="mt-2 text-sm text-white/75">How the board works today.</p>
         <dl className="mt-8 space-y-3">
           {ITEMS.map((item) => (
-            <div key={item.q} className="rounded-2xl border border-[#e4dff2] bg-white px-5 py-4 text-slate-900">
+            <div key={item.q} className="rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] px-5 py-4 text-slate-900">
               <dt className="text-sm font-semibold text-slate-900">{item.q}</dt>
               <dd className="mt-1 text-sm leading-6 text-slate-600">{item.a}</dd>
             </div>

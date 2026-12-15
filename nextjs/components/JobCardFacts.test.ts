@@ -50,7 +50,7 @@ test("the card puts company and title beside a rounded logo, pay under the meta 
   assert.match(home, /isNew \? <NewListingBadge job=\{job\} size="sm" \/> : null/);
   assert.equal(home.includes("FeaturedBadge"), false);
   assert.equal(home.includes("companyVerified"), false);
-  assert.match(home, /bg-\[#F7F5ED\]/);
+  assert.match(home, /bg-\[#E9E5F0\]/);
 });
 
 test("the homepage and the jobs board use the same compact facts", () => {

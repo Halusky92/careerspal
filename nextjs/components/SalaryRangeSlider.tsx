@@ -102,10 +102,10 @@ export default function SalaryRangeSlider({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <div className="text-[11px] font-medium text-[#706653]">Salary range</div>
-        {typeof count === "number" ? <span className="text-xs text-[#706653] tabular-nums">{count}</span> : null}
+        <div className="text-[11px] font-medium text-[#5F5A6B]">Salary range</div>
+        {typeof count === "number" ? <span className="text-xs text-[#5F5A6B] tabular-nums">{count}</span> : null}
       </div>
-      <div className={["relative mt-1 pr-8 text-sm font-medium leading-5 text-[#29243B]", marked ? "rounded-xl border border-[#0D9488] px-3 py-1.5 shadow-[0_0_0_3px_rgba(13,148,136,0.18)]" : ""].join(" ")}>
+      <div className={["relative mt-1 pr-8 text-sm font-medium leading-5 text-[#231F33]", marked ? "rounded-xl border border-[#0D9488] px-3 py-1.5 shadow-[0_0_0_3px_rgba(13,148,136,0.18)]" : ""].join(" ")}>
         {label}
         {onClear ? (
           <button
@@ -150,7 +150,7 @@ export default function SalaryRangeSlider({
           }}
           onLostPointerCapture={endDrag}
           onKeyDown={onThumbKey("min")}
-          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#FFFCF5] bg-[#0D9488] shadow-[0_0_0_1px_#D8CEB2]"
+          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#F8F7FC] bg-[#0D9488] shadow-[0_0_0_1px_#D5CDE3]"
           style={{ left: `${leftPct}%`, zIndex: dragRef.current === "min" ? 2 : 1 }}
         />
         <button
@@ -168,7 +168,7 @@ export default function SalaryRangeSlider({
           }}
           onLostPointerCapture={endDrag}
           onKeyDown={onThumbKey("max")}
-          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#FFFCF5] bg-[#0D9488] shadow-[0_0_0_1px_#D8CEB2]"
+          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#F8F7FC] bg-[#0D9488] shadow-[0_0_0_1px_#D5CDE3]"
           style={{ left: `${rightPct}%`, zIndex: dragRef.current === "max" ? 2 : 1 }}
         />
       </div>

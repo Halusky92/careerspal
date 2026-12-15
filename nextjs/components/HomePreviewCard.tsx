@@ -34,7 +34,7 @@ export default function HomePreviewCard({
   const facts = jobCardFacts(job);
 
   return (
-    <div className={`cp-job-card group relative rounded-xl border border-[#DFDBD0] bg-[#F7F5ED] px-3 py-3 text-[#29243B] sm:px-4 sm:py-4 ${selected ? "is-selected" : ""}`}>
+    <div className={`cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:px-4 sm:py-4 ${selected ? "is-selected" : ""}`}>
       {onOpen ? (
         <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-xl" aria-label={title} aria-current={selected ? "true" : undefined} />
       ) : (
@@ -55,12 +55,12 @@ export default function HomePreviewCard({
         </div>
         <div className="min-w-0 flex-1 text-left">
           <div className="flex items-start justify-between gap-3">
-            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#686473]">
+            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#5F5A6B]">
               <span>{job.company}</span>
               {isNew ? <NewListingBadge job={job} size="sm" /> : null}
             </p>
             <div className="pointer-events-none flex shrink-0 items-center gap-1">
-              {facts.posted ? <span className="cp-posted whitespace-nowrap text-xs text-[#686473]">{facts.posted}</span> : null}
+              {facts.posted ? <span className="cp-posted whitespace-nowrap text-xs text-[#5F5A6B]">{facts.posted}</span> : null}
               {onToggleSave ? (
                 <SaveRoleButton
                   isSaved={isSaved}
@@ -72,7 +72,7 @@ export default function HomePreviewCard({
               ) : null}
             </div>
           </div>
-          <h3 className={`mt-0.5 font-semibold leading-5 text-[#29243B] ${compass ? "text-base" : "text-sm"}`}>{title}</h3>
+          <h3 className={`mt-0.5 font-semibold leading-5 text-[#231F33] ${compass ? "text-base" : "text-sm"}`}>{title}</h3>
           <JobCardFacts job={job} compact={!compass} />
           <div className="pointer-events-none relative z-10 mt-2 flex items-end justify-between gap-2">
             {facts.pay ? (

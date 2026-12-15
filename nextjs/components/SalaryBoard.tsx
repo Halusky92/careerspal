@@ -35,12 +35,12 @@ function RangeBar({ role, axisMax }: { role: SalaryRoleSummary; axisMax: number 
       : `Observed midpoints ${money(role.barLow)} to ${money(role.barHigh)}`;
   return (
     <div className="relative h-8" title={range} aria-label={`${role.label}. ${range}. Median ${money(role.median)}.`}>
-      <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#E0D4AC]" />
+      <span className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#D5CDE3]" />
       <span
         className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#0D9488]"
         style={{ left: `${left}%`, width: `${Math.max(right - left, 0.6)}%` }}
       />
-      <span className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-[#29243B]" style={{ left: `${mark}%` }} />
+      <span className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-[#231F33]" style={{ left: `${mark}%` }} />
     </div>
   );
 }
@@ -56,17 +56,17 @@ function axisTicks(axisMax: number) {
 function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
   const ticks = axisTicks(block.axisMax);
   return (
-    <section className="overflow-hidden rounded-lg border border-[#E0D4AC] bg-[#F8F4E7]">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[#EDE3C7] px-4 py-3 sm:px-5">
+    <section className="overflow-hidden rounded-lg border border-[#D5CDE3] bg-[#F1EEF7]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[#D5CDE3] px-4 py-3 sm:px-5">
         <Link href={`/jobs?category=${block.slug}`} className="text-base font-semibold text-[#0F766E] hover:underline">
           {block.label} →
         </Link>
-        <div className="text-xs text-[#706653] sm:text-right">
+        <div className="text-xs text-[#5F5A6B] sm:text-right">
           <p>
             {block.listedCount.toLocaleString("en-US")} {block.listedCount === 1 ? "posting" : "postings"} in these roles · median {money(block.listedMedian)}
           </p>
           {block.count > block.listedCount ? (
-            <p className="mt-0.5 text-[#706653]">
+            <p className="mt-0.5 text-[#5F5A6B]">
               {block.count.toLocaleString("en-US")} {block.label} listings have a USD range. A row needs at least 3 listings with the same role name.
             </p>
           ) : null}
@@ -74,21 +74,21 @@ function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
       </div>
       <ul>
         {block.roles.map((role) => (
-          <li key={role.slug} className="grid grid-cols-1 items-center gap-1 border-t border-[#E0D4AC] px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
+          <li key={role.slug} className="grid grid-cols-1 items-center gap-1 border-t border-[#D5CDE3] px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
             <Link href={`/salary-insights/${role.slug}`} className="min-w-0">
               <span className="block text-sm font-medium text-[#0F766E] hover:underline">{role.label}</span>
-              <span className="block text-xs text-[#706653]">
+              <span className="block text-xs text-[#5F5A6B]">
                 {role.count} {role.count === 1 ? "posting" : "postings"}
               </span>
             </Link>
             <RangeBar role={role} axisMax={block.axisMax} />
-            <span className="text-sm font-semibold tabular-nums text-[#29243B] sm:text-right">{money(role.median)}</span>
+            <span className="text-sm font-semibold tabular-nums text-[#231F33] sm:text-right">{money(role.median)}</span>
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] gap-4 border-t border-[#E0D4AC] px-5 py-3 max-sm:hidden">
+      <div className="grid grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] gap-4 border-t border-[#D5CDE3] px-5 py-3 max-sm:hidden">
         <span />
-        <div className="relative h-4 text-[10px] text-[#706653]">
+        <div className="relative h-4 text-[10px] text-[#5F5A6B]">
           {ticks.map((tick, index) => (
             <span
               key={tick}
@@ -107,9 +107,9 @@ function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="bg-[#F5EDCF] px-4 py-4 text-center">
-      <p className="text-2xl font-semibold tabular-nums text-[#29243B]">{value}</p>
-      <p className="mt-1 text-xs text-[#706653]">{label}</p>
+    <div className="bg-[#E9E5F0] px-4 py-4 text-center">
+      <p className="text-2xl font-semibold tabular-nums text-[#231F33]">{value}</p>
+      <p className="mt-1 text-xs text-[#5F5A6B]">{label}</p>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
   const roleCount = index.categories.reduce((sum, block) => sum + block.roles.length, 0);
   const shown = hub === "all" ? index.categories : index.categories.filter((block) => block.slug === hub);
   const chipClass = (on: boolean) =>
-    `h-8 rounded-full border px-3 text-xs font-medium ${on ? "border-[#0F766E] bg-[#0F766E] text-white" : "border-[#E0D4AC] bg-[#F5EDCF] text-[#29243B] hover:border-[#0F766E]"}`;
+    `h-8 rounded-full border px-3 text-xs font-medium ${on ? "border-[#0F766E] bg-[#0F766E] text-white" : "border-[#D5CDE3] bg-[#E9E5F0] text-[#231F33] hover:border-[#0F766E]"}`;
 
   return (
     <div className="bg-[#282241]">
@@ -137,7 +137,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
 
       <div className="mx-auto -mt-14 max-w-5xl px-4 pb-16">
         {index.postings > 0 ? (
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#E0D4AC] bg-[#E0D4AC] shadow-sm sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#D5CDE3] bg-[#D5CDE3] shadow-sm sm:grid-cols-4">
             <Stat value={String(roleCount)} label="roles with a salary page" />
             <Stat value={index.postings.toLocaleString("en-US")} label="job postings with a pay range" />
             <Stat value={index.companies.toLocaleString("en-US")} label="companies" />
@@ -146,8 +146,8 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
         ) : null}
 
         {roleCount === 0 ? (
-          <div className="mt-4 rounded-lg border border-dashed border-[#E0D4AC] bg-[#F8F4E7] px-4 py-8 text-center">
-            <p className="text-sm text-[#29243B]">No role has three listings with a USD range yet.</p>
+          <div className="mt-4 rounded-lg border border-dashed border-[#D5CDE3] bg-[#F1EEF7] px-4 py-8 text-center">
+            <p className="text-sm text-[#231F33]">No role has three listings with a USD range yet.</p>
             <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-[#0F766E] hover:underline">
               Browse jobs
             </Link>
@@ -170,7 +170,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
                 Middle half when a role has at least 4 listings. Otherwise the bar is the observed midpoints.
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="inline-block h-3.5 w-0.5 bg-[#F5EDCF]" />
+                <span className="inline-block h-3.5 w-0.5 bg-[#E9E5F0]" />
                 Median, US dollars a year
               </span>
             </p>

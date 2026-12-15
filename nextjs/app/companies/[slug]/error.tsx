@@ -30,17 +30,17 @@ export default function CompanyError({
   return (
     <div className="min-h-screen bg-[#282241]">
       <div className="max-w-3xl mx-auto px-6 pt-20 pb-24">
-        <div className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-8 text-center text-[#29243B]">
-          <h1 className="mb-3 text-2xl font-bold text-[#29243B]">Something went wrong</h1>
-          <p className="mb-6 text-sm text-[#706653]">
+        <div className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-8 text-center text-[#231F33]">
+          <h1 className="mb-3 text-2xl font-bold text-[#231F33]">Something went wrong</h1>
+          <p className="mb-6 text-sm text-[#5F5A6B]">
             This company page hit an unexpected issue. Please try again.
           </p>
 
           {error?.digest ? (
             <div className="mb-6">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Error digest</div>
-              <div className="mt-2 break-all font-mono text-xs text-[#29243B]">{error.digest}</div>
-              <p className="mt-3 text-xs text-[#706653]">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Error digest</div>
+              <div className="mt-2 break-all font-mono text-xs text-[#231F33]">{error.digest}</div>
+              <p className="mt-3 text-xs text-[#5F5A6B]">
                 Send this digest to support so we can pinpoint the server error.
               </p>
             </div>
@@ -55,7 +55,7 @@ export default function CompanyError({
             </button>
             <Link
               href="/jobs"
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-5 text-sm font-semibold text-[#29243B] hover:border-[#0F766E]"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 text-sm font-semibold text-[#231F33] hover:border-[#0F766E]"
             >
               Back to jobs
             </Link>

@@ -118,10 +118,10 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
     return (
       <div className="bg-[#282241] pb-8">
         <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
-          <div className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-6 text-center text-[#29243B]">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Company</div>
-            <h1 className="mt-2 text-xl font-semibold text-[#29243B]">This page is temporarily unavailable</h1>
-            <p className="mt-2 text-sm text-[#706653]">
+          <div className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-6 text-center text-[#231F33]">
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Company</div>
+            <h1 className="mt-2 text-xl font-semibold text-[#231F33]">This page is temporarily unavailable</h1>
+            <p className="mt-2 text-sm text-[#5F5A6B]">
               Please try again in a moment. You can still browse roles on the job board.
             </p>
             <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
@@ -133,7 +133,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               </Link>
               <Link
                 href={`/companies/${slug}`}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-4 text-sm font-medium text-[#29243B] hover:border-[#0F766E]"
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-4 text-sm font-medium text-[#231F33] hover:border-[#0F766E]"
               >
                 Retry
               </Link>
@@ -194,8 +194,8 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] px-3 py-3 text-[#29243B] sm:gap-4 sm:px-4">
-          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#E6DAB5] bg-white sm:h-16 sm:w-16">
+        <header className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:gap-4 sm:px-4">
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D5CDE3] bg-white sm:h-16 sm:w-16">
             <CompanyLogo
               name={companyName}
               logoUrl={company.logo}
@@ -207,7 +207,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-[#29243B] sm:text-3xl">{companyName}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl">{companyName}</h1>
               {showVerified ? (
                 <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
                   Verified
@@ -215,13 +215,13 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               ) : null}
             </div>
             <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="text-base font-semibold text-[#29243B]">
+              <span className="text-base font-semibold text-[#231F33]">
                 {jobs.length} live {jobs.length === 1 ? "role" : "roles"}
               </span>
               {pay.label ? <span className="text-base font-semibold tabular-nums text-[#0F766E]">{pay.label}</span> : null}
             </p>
             {(companyLocation || (employeeCount && employeeCount !== "—")) ? (
-              <p className="mt-0.5 text-sm text-[#706653]">
+              <p className="mt-0.5 text-sm text-[#5F5A6B]">
                 {[companyLocation ? `HQ ${companyLocation}` : "", employeeCount && employeeCount !== "—" ? employeeCount : ""].filter(Boolean).join(" · ")}
               </p>
             ) : null}
@@ -235,7 +235,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                 href={companyWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E0D4AC] bg-[#F8F4E7] px-3.5 text-sm font-medium text-[#29243B] hover:border-[#0F766E]"
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3.5 text-sm font-medium text-[#231F33] hover:border-[#0F766E]"
               >
                 Website
               </a>
@@ -254,39 +254,39 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           extra={
             <>
             {companyDescription && !companyDescription.toLowerCase().includes("coming soon") ? (
-            <section id="about" className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B]">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">About</div>
-              <h2 className="mt-1 text-base font-semibold text-[#29243B]">What they do</h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#706653]">
+            <section id="about" className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">About</div>
+              <h2 className="mt-1 text-base font-semibold text-[#231F33]">What they do</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#5F5A6B]">
                 {companyDescription}
               </p>
             </section>
             ) : null}
 
             {stack.length > 0 && (
-              <section id="stack" className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B]">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Stack</div>
-                <h2 className="mt-1 text-base font-semibold text-[#29243B]">Tools and keywords seen in roles</h2>
+              <section id="stack" className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Stack</div>
+                <h2 className="mt-1 text-base font-semibold text-[#231F33]">Tools and keywords seen in roles</h2>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {stack.map((t) => (
-                    <span key={t} className="inline-flex items-center rounded-full border border-[#E6DAB5] bg-[#F8F3DF] px-2 py-0.5 text-[11px] font-medium text-[#5E5137]">
+                    <span key={t} className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F1EEF7] px-2 py-0.5 text-[11px] font-medium text-[#5F5A6B]">
                       {t}
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-[#706653]">
+                <p className="mt-2 text-xs text-[#5F5A6B]">
                   Derived from published role descriptions. Not guaranteed for every team.
                 </p>
               </section>
             )}
 
             {benefits.length > 0 && (
-              <section id="benefits" className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B]">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Benefits</div>
-                <h2 className="mt-1 text-base font-semibold text-[#29243B]">Benefits mentioned in roles</h2>
+              <section id="benefits" className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Benefits</div>
+                <h2 className="mt-1 text-base font-semibold text-[#231F33]">Benefits mentioned in roles</h2>
                 <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {benefits.map((b) => (
-                    <li key={b} className="rounded-lg border border-[#E6DAB5] bg-[#F8F4E7] px-3 py-2 text-sm text-[#29243B]">
+                    <li key={b} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3 py-2 text-sm text-[#231F33]">
                       {b}
                     </li>
                   ))}
@@ -310,9 +310,9 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                   <li key={item.slug}>
                     <Link
                       href={`/companies/${item.slug}`}
-                      className="flex h-full items-center gap-3 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] px-3.5 py-3 text-[#29243B] shadow-[0_2px_8px_rgba(41,36,59,0.06)] transition hover:-translate-y-px hover:bg-[#F8F1D8]"
+                      className="flex h-full items-center gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3.5 py-3 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)] transition hover:-translate-y-px hover:bg-[#F1EEF7]"
                     >
-                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#E6DAB5] bg-white">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#D5CDE3] bg-white">
                         <CompanyLogo
                           name={item.name}
                           logoUrl={item.logoUrl}
@@ -324,14 +324,14 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <div className="truncate text-sm font-semibold text-[#29243B]">{item.name}</div>
+                          <div className="truncate text-sm font-semibold text-[#231F33]">{item.name}</div>
                           {item.verified ? (
                             <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-800">
                               Verified
                             </span>
                           ) : null}
                         </div>
-                        {roles ? <div className="mt-0.5 text-[12px] text-[#706653]">{roles}</div> : null}
+                        {roles ? <div className="mt-0.5 text-[12px] text-[#5F5A6B]">{roles}</div> : null}
                       </div>
                     </Link>
                   </li>

@@ -20,7 +20,7 @@ import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 const accountButton =
   "bg-[#0F766E] text-white transition-colors duration-200 hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60";
 const accountField =
-  "rounded-lg border border-[#D8CEB2] bg-[#FFFCF5] text-sm text-[#29243B] outline-none placeholder:text-[#706653] focus:border-[#0F766E]";
+  "rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]";
 type AccountUser = {
   name?: string;
   email?: string;
@@ -433,10 +433,10 @@ const AccountPageInner = () => {
           <div className="py-16 text-center text-sm text-white/70">Loading profile…</div>
         ) : (
           <div className="space-y-4">
-            <section className="rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+            <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <div className="flex items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0">
-                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#E6DAB5] bg-white text-lg font-semibold text-[#29243B]">
+                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#D5CDE3] bg-white text-lg font-semibold text-[#231F33]">
                     {image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={image} alt="" className="h-full w-full object-cover" />
@@ -460,7 +460,7 @@ const AccountPageInner = () => {
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-xl font-semibold tracking-tight text-[#29243B]">Account</h1>
+                  <h1 className="text-xl font-semibold tracking-tight text-[#231F33]">Account</h1>
                   {editingName ? (
                     <input
                       value={name}
@@ -470,37 +470,37 @@ const AccountPageInner = () => {
                         if (e.key === "Enter") handleSaveProfile();
                       }}
                       autoFocus
-                      className="mt-1 h-9 w-full rounded-lg border border-[#D8CEB2] px-3 text-sm font-semibold text-[#29243B]"
+                      className="mt-1 h-9 w-full rounded-lg border border-[#D5CDE3] px-3 text-sm font-semibold text-[#231F33]"
                     />
                   ) : (
                     <div className="mt-1 flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-[#29243B]">{name || "Your name"}</p>
-                      <button type="button" onClick={() => setEditingName(true)} className="text-[#706653] hover:text-[#0F766E]" aria-label="Edit name">
+                      <p className="truncate text-sm font-medium text-[#231F33]">{name || "Your name"}</p>
+                      <button type="button" onClick={() => setEditingName(true)} className="text-[#5F5A6B] hover:text-[#0F766E]" aria-label="Edit name">
                         ✎
                       </button>
                     </div>
                   )}
-                  {user?.email ? <p className="truncate text-sm text-[#706653]">{user.email}</p> : null}
+                  {user?.email ? <p className="truncate text-sm text-[#5F5A6B]">{user.email}</p> : null}
                   {photoMsg ? <p className="text-xs text-rose-600">{photoMsg}</p> : null}
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${premium ? "bg-[#191629] text-[#E5D69E] ring-1 ring-[#BDA66B]" : "bg-[#F8F4E7] text-[#706653] ring-1 ring-[#E0D4AC]"}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${premium ? "bg-[#191629] text-[#E5D69E] ring-1 ring-[#BDA66B]" : "bg-[#F1EEF7] text-[#5F5A6B] ring-1 ring-[#D5CDE3]"}`}>
                   {premium ? "Premium" : "Free"}
                 </span>
               </div>
             </section>
 
-            <section id="membership" className="scroll-mt-20 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+            <section id="membership" className="scroll-mt-20 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Membership</p>
-              <h2 className="mt-1 text-base font-semibold text-[#29243B]">{premium ? "Premium" : "Free account"}</h2>
-              <p className="mt-3 text-sm leading-6 text-[#706653]">
+              <h2 className="mt-1 text-base font-semibold text-[#231F33]">{premium ? "Premium" : "Free account"}</h2>
+              <p className="mt-3 text-sm leading-6 text-[#5F5A6B]">
                 {user?.role === "admin"
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                   : premium
                     ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${user?.subscriptionStatus ? ` Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
                     : `A free account gets one email on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends instant alerts until the membership ends.`}
               </p>
-              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#706653]">Premium includes</p>
-              <ul className="mt-2 space-y-2 text-sm text-[#29243B]">
+              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Premium includes</p>
+              <ul className="mt-2 space-y-2 text-sm text-[#231F33]">
                 {["Instant alerts, until the membership ends", "One Tuesday email on a free account", "More than one saved search"].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <BenefitMark />
@@ -523,7 +523,7 @@ const AccountPageInner = () => {
                         setBillingBusy(false);
                       }
                     }}
-                    className={`mt-4 inline-flex h-9 items-center rounded-lg border border-[#E0D4AC] px-3 text-sm font-medium text-[#29243B] hover:border-[#0F766E]`}
+                    className={`mt-4 inline-flex h-9 items-center rounded-lg border border-[#D5CDE3] px-3 text-sm font-medium text-[#231F33] hover:border-[#0F766E]`}
                   >
                     {billingBusy ? "Opening…" : "Manage in Stripe"}
                   </button>
@@ -531,15 +531,15 @@ const AccountPageInner = () => {
               ) : (
                 <>
                   <PremiumPlanChoices from="account_plan" layout="cards" className="mt-4" />
-                  <p className="mt-2 text-center text-xs text-[#706653]">Cancel anytime.</p>
+                  <p className="mt-2 text-center text-xs text-[#5F5A6B]">Cancel anytime.</p>
                 </>
               )}
             </section>
 
-            <section id="job-alerts" className="scroll-mt-20 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+            <section id="job-alerts" className="scroll-mt-20 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Job alerts</p>
-              <h2 className="mt-1 text-base font-semibold text-[#29243B]">New roles by email</h2>
-              <ul className="mt-3 space-y-1.5 text-sm text-[#706653]">
+              <h2 className="mt-1 text-base font-semibold text-[#231F33]">New roles by email</h2>
+              <ul className="mt-3 space-y-1.5 text-sm text-[#5F5A6B]">
                 <li className="flex items-start gap-2">
                   <BenefitMark />
                   <span>
@@ -560,11 +560,11 @@ const AccountPageInner = () => {
                 />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Minimum salary</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Minimum salary</span>
                     <select
                       value={alertMinSalary}
                       onChange={(event) => setAlertMinSalary(Number(event.target.value))}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#E0D4AC] bg-[#FFFCF5] px-3 text-sm text-[#29243B]"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33]"
                     >
                       {ALERT_MIN_SALARIES.map((amount) => (
                         <option key={amount} value={amount}>
@@ -574,11 +574,11 @@ const AccountPageInner = () => {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Region</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Region</span>
                     <select
                       value={alertRegion}
                       onChange={(event) => setAlertRegion(event.target.value as AlertRegion)}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#E0D4AC] bg-[#FFFCF5] px-3 text-sm text-[#29243B]"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33]"
                     >
                       {ALERT_REGIONS.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -588,11 +588,11 @@ const AccountPageInner = () => {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#706653]">Work mode</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Work mode</span>
                     <select
                       value={alertWorkMode}
                       onChange={(event) => setAlertWorkMode(event.target.value as AlertWorkMode)}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#E0D4AC] bg-[#FFFCF5] px-3 text-sm text-[#29243B]"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33]"
                     >
                       {ALERT_WORK_MODES.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -611,23 +611,23 @@ const AccountPageInner = () => {
                 >
                   {alertBusy ? "Saving…" : subscriber ? "Save alert" : "Turn on alerts"}
                 </button>
-                {alertMsg ? <p className="text-sm text-[#706653]">{alertMsg}</p> : null}
+                {alertMsg ? <p className="text-sm text-[#5F5A6B]">{alertMsg}</p> : null}
                 {subscriber ? (
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="min-w-0 truncate text-[#706653]">{alertPrefsLabel(parseAlertPrefs(subscriber.preference))}</p>
-                    <button type="button" onClick={handleStopEmail} disabled={alertBusy} className="shrink-0 text-[#706653] hover:text-rose-600">
+                    <p className="min-w-0 truncate text-[#5F5A6B]">{alertPrefsLabel(parseAlertPrefs(subscriber.preference))}</p>
+                    <button type="button" onClick={handleStopEmail} disabled={alertBusy} className="shrink-0 text-[#5F5A6B] hover:text-rose-600">
                       Stop
                     </button>
                   </div>
                 ) : null}
                 {alerts.length > 0 ? (
-                  <div className="border-t border-[#E6DAB5] pt-4">
-                    <p className="text-sm font-medium text-[#29243B]">Saved searches</p>
-                    <div className="mt-2 divide-y divide-[#E6DAB5]">
+                  <div className="border-t border-[#D5CDE3] pt-4">
+                    <p className="text-sm font-medium text-[#231F33]">Saved searches</p>
+                    <div className="mt-2 divide-y divide-[#D5CDE3]">
                       {alerts.map((row) => (
                         <div key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                          <p className="min-w-0 truncate text-sm text-[#29243B]">{savedSearchLabel(row.query)}</p>
-                          <button type="button" onClick={() => handleDeleteAlert(row.id)} className="shrink-0 text-xs text-[#706653] hover:text-rose-600">
+                          <p className="min-w-0 truncate text-sm text-[#231F33]">{savedSearchLabel(row.query)}</p>
+                          <button type="button" onClick={() => handleDeleteAlert(row.id)} className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600">
                             Remove
                           </button>
                         </div>
@@ -638,14 +638,14 @@ const AccountPageInner = () => {
               </div>
             </section>
 
-            <section id="account-settings" className="scroll-mt-20 space-y-4 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
+            <section id="account-settings" className="scroll-mt-20 space-y-4 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Profile</p>
-                <h2 className="mt-1 text-base font-semibold text-[#29243B]">Settings</h2>
+                <h2 className="mt-1 text-base font-semibold text-[#231F33]">Settings</h2>
               </div>
               {user?.role === "admin" ? <AdminDeskBar /> : null}
               <div className="space-y-3">
-                <p className="text-sm font-medium text-[#29243B]">Who can see this profile</p>
+                <p className="text-sm font-medium text-[#231F33]">Who can see this profile</p>
                 <ProfileVisibilitySelect
                   value={visibility}
                   onChange={(next) => {
@@ -666,15 +666,15 @@ const AccountPageInner = () => {
                   }}
                 />
                 {visibility !== "private" && shareToken ? (
-                  <p className="text-xs text-[#706653]">
+                  <p className="text-xs text-[#5F5A6B]">
                     Preview:{" "}
                     <Link href={`/p/${shareToken}`} className="font-medium text-[#0F766E]">
                       Open my public profile
                     </Link>
                   </p>
                 ) : null}
-                <p className="pt-2 text-sm font-medium text-[#29243B]">About you</p>
-                <p className="text-xs text-[#706653]">
+                <p className="pt-2 text-sm font-medium text-[#231F33]">About you</p>
+                <p className="text-xs text-[#5F5A6B]">
                   {visibility === "private"
                     ? "Saved on your account only until you change who can see this."
                     : visibility === "employers"
@@ -710,9 +710,9 @@ const AccountPageInner = () => {
                 </button>
               </div>
 
-              <div className="space-y-2 border-t border-[#E6DAB5] pt-4">
-                <p className="text-sm font-medium text-[#29243B]">Photo</p>
-                <p className="text-sm text-[#706653]">Change it with the + on your avatar. No URL needed.</p>
+              <div className="space-y-2 border-t border-[#D5CDE3] pt-4">
+                <p className="text-sm font-medium text-[#231F33]">Photo</p>
+                <p className="text-sm text-[#5F5A6B]">Change it with the + on your avatar. No URL needed.</p>
                 {image ? (
                   <button
                     type="button"
@@ -720,25 +720,25 @@ const AccountPageInner = () => {
                       await authFetch("/api/account/avatar", { method: "DELETE" }, accessToken);
                       setImage("");
                     }}
-                    className="h-9 px-3 text-sm text-[#706653]"
+                    className="h-9 px-3 text-sm text-[#5F5A6B]"
                   >
                     Remove photo
                   </button>
                 ) : null}
               </div>
 
-              <div className="border-t border-[#E6DAB5] pt-4">
-                <p className="text-sm font-medium text-[#29243B]">Account type</p>
+              <div className="border-t border-[#D5CDE3] pt-4">
+                <p className="text-sm font-medium text-[#231F33]">Account type</p>
                 {user?.role === "admin" ? (
                   <>
-                    <p className="mt-1 text-sm text-[#706653]">This account is admin. Role switch is off so you keep dashboard access.</p>
+                    <p className="mt-1 text-sm text-[#5F5A6B]">This account is admin. Role switch is off so you keep dashboard access.</p>
                     <div className="mt-3 inline-flex h-9 items-center rounded-lg border border-[#282241] bg-[#282241] px-3 text-sm text-white">
                       Admin
                     </div>
                   </>
                 ) : (
                   <>
-                    <p className="mt-1 text-sm text-[#706653]">Switch only if you also hire on the board.</p>
+                    <p className="mt-1 text-sm text-[#5F5A6B]">Switch only if you also hire on the board.</p>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -747,7 +747,7 @@ const AccountPageInner = () => {
                         className={`h-9 rounded-lg border text-sm ${
                           user?.role === "candidate"
                             ? "border-[#0F766E] bg-[#0F766E] text-white"
-                            : "border-[#E0D4AC] bg-[#FFFCF5] text-[#706653]"
+                            : "border-[#D5CDE3] bg-[#F8F7FC] text-[#5F5A6B]"
                         }`}
                       >
                         Candidate
@@ -759,7 +759,7 @@ const AccountPageInner = () => {
                         className={`h-9 rounded-lg border text-sm ${
                           user?.role === "employer"
                             ? "border-[#0F766E] bg-[#0F766E] text-white"
-                            : "border-[#E0D4AC] bg-[#FFFCF5] text-[#706653]"
+                            : "border-[#D5CDE3] bg-[#F8F7FC] text-[#5F5A6B]"
                         }`}
                       >
                         Employer
@@ -769,7 +769,7 @@ const AccountPageInner = () => {
                 )}
               </div>
 
-              <label className="flex items-start gap-2 border-t border-[#E6DAB5] pt-4 text-sm text-[#706653]">
+              <label className="flex items-start gap-2 border-t border-[#D5CDE3] pt-4 text-sm text-[#5F5A6B]">
                 <input
                   type="checkbox"
                   className="mt-1"
@@ -791,12 +791,12 @@ const AccountPageInner = () => {
                 <span>Weekly newsletter of live roles. Off until you tick this.</span>
               </label>
 
-              <div className="space-y-2 border-t border-[#E6DAB5] pt-4">
+              <div className="space-y-2 border-t border-[#D5CDE3] pt-4">
                 <a
                   href="/api/account/activity"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-9 items-center rounded-lg border border-[#E0D4AC] px-3 text-sm text-[#29243B]"
+                  className="inline-flex h-9 items-center rounded-lg border border-[#D5CDE3] px-3 text-sm text-[#231F33]"
                 >
                   Download my data
                 </a>
@@ -807,18 +807,18 @@ const AccountPageInner = () => {
                 >
                   Delete account
                 </button>
-                <p className="text-xs text-[#706653]">
+                <p className="text-xs text-[#5F5A6B]">
                   Closing the login does not reset the free listing. We keep the email and company for that quota.
                 </p>
               </div>
             </section>
 
             {tab === "saved" ? (
-              <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
-                <h2 className="text-base font-semibold text-[#29243B]">Saved jobs</h2>
+              <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
+                <h2 className="text-base font-semibold text-[#231F33]">Saved jobs</h2>
                 {savedJobRows.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#D8CEB2] p-8 text-center">
-                    <p className="text-sm text-[#706653]">No saved roles yet.</p>
+                  <div className="rounded-xl border border-dashed border-[#D5CDE3] p-8 text-center">
+                    <p className="text-sm text-[#5F5A6B]">No saved roles yet.</p>
                     <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-[#0F766E]">
                       Browse jobs
                     </Link>
@@ -830,12 +830,12 @@ const AccountPageInner = () => {
                         <PublicRoleCard job={job} />
                       </div>
                     ) : (
-                      <div key={jobId} className="flex items-center justify-between gap-3 rounded-xl border border-[#E0D4AC] px-4 py-3">
-                        <p className="truncate text-sm font-medium text-[#29243B]">{jobId}</p>
+                      <div key={jobId} className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] px-4 py-3">
+                        <p className="truncate text-sm font-medium text-[#231F33]">{jobId}</p>
                         <button
                           type="button"
                           onClick={() => handleRemoveSaved(jobId)}
-                          className="shrink-0 text-xs text-[#706653] hover:text-red-600"
+                          className="shrink-0 text-xs text-[#5F5A6B] hover:text-red-600"
                         >
                           Remove
                         </button>
@@ -847,9 +847,9 @@ const AccountPageInner = () => {
             ) : null}
 
             {tab === "documents" ? (
-              <section id="account-documents" className="scroll-mt-20 space-y-3 rounded-xl border border-[#E0D4AC] bg-[#F5EDCF] p-4 text-[#29243B] sm:p-5">
-                <h2 className="text-base font-semibold text-[#29243B]">Files</h2>
-                <p className="text-sm text-[#706653]">
+              <section id="account-documents" className="scroll-mt-20 space-y-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
+                <h2 className="text-base font-semibold text-[#231F33]">Files</h2>
+                <p className="text-sm text-[#5F5A6B]">
                   Keep a CV here for yourself. We don’t send files to employers — you apply on their link.
                 </p>
                 <label className={`inline-flex h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-medium ${accountButton}`}>
@@ -866,10 +866,10 @@ const AccountPageInner = () => {
                   />
                 </label>
                 {files.map((file) => (
-                  <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E0D4AC] px-4 py-3">
+                  <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] px-4 py-3">
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-[#29243B]">{file.name}</div>
-                      <div className="text-xs text-[#706653]">
+                      <div className="truncate text-sm font-medium text-[#231F33]">{file.name}</div>
+                      <div className="text-xs text-[#5F5A6B]">
                         {file.createdAt ? new Date(file.createdAt).toLocaleDateString() : ""}
                       </div>
                     </div>
@@ -886,7 +886,7 @@ const AccountPageInner = () => {
               onClick={() => {
                 void signOut();
               }}
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#E0D4AC] bg-[#F8F4E7] text-sm font-semibold text-[#29243B] hover:border-[#0F766E]"
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-sm font-semibold text-[#231F33] hover:border-[#0F766E]"
             >
               Log out
             </button>

@@ -438,7 +438,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           </Link>
         </div>
 
-        <div className={["mt-3 rounded-xl border overflow-hidden", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#c6a15b] bg-[#fbf8f2]" : "border-[#ddd4ee] bg-[#f6f3fb]" : early ? "border-[#c6a15b] bg-white" : "border-slate-200 bg-white"].join(" ")}>
+        <div className={["mt-3 rounded-xl border overflow-hidden", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#E5D69E] bg-[#E9E5F0]" : "border-[#D5CDE3] bg-[#F1EEF7]" : early ? "border-[#E5D69E] bg-white" : "border-slate-200 bg-white"].join(" ")}>
           <div className="p-4 sm:p-6 border-b border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-start gap-6">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white border border-slate-200/70 p-1 flex-shrink-0">
