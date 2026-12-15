@@ -5,6 +5,8 @@ export type JobsReturnPlace = {
   scrollY: number;
   visibleCount: number;
   loadedCount: number;
+  /** Board query string, without the leading ?. Keeps the filters that were on screen. */
+  search: string;
 };
 
 export function readJobsReturnPlace(stored: string | null | undefined): JobsReturnPlace | null {
@@ -21,10 +23,30 @@ export function readJobsReturnPlace(stored: string | null | undefined): JobsRetu
       scrollY: Number.isFinite(scrollY) && scrollY > 0 ? scrollY : 0,
       visibleCount: Number.isFinite(visibleCount) && visibleCount > 0 ? Math.floor(visibleCount) : 0,
       loadedCount: Number.isFinite(loadedCount) && loadedCount > 0 ? Math.floor(loadedCount) : 0,
+      search: typeof parsed.search === "string" ? parsed.search : "",
     };
   } catch {
     return null;
   }
+}
+
+export function rememberJobsReturn(place: JobsReturnPlace) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(JOBS_RETURN_KEY, JSON.stringify(place));
+  } catch {
+    // the board link still opens the role
+  }
+}
+
+/** The filtered board, with this role selected when it was the role that left. */
+export function jobsBoardHref(jobId: string, place: JobsReturnPlace | null | undefined): string {
+  const id = jobId.trim();
+  const ownPlace = place && place.jobId === id ? place : null;
+  const params = new URLSearchParams(ownPlace?.search || "");
+  if (id) params.set("jobId", id);
+  const qs = params.toString();
+  return qs ? `/jobs?${qs}` : "/jobs";
 }
 
 export function jobIdToRestore(searchJobId: string | null | undefined, stored: string | null | undefined): string | null {

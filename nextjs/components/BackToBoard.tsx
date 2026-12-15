@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../lib/jobsReturn";
+import { JOBS_RETURN_KEY, jobsBoardHref, readJobsReturnPlace } from "../lib/jobsReturn";
 
 export default function BackToBoard({
   jobId,
@@ -15,32 +15,31 @@ export default function BackToBoard({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const href = `/jobs?jobId=${encodeURIComponent(jobId)}`;
+  const fallback = `/jobs?jobId=${encodeURIComponent(jobId)}`;
+  const [href, setHref] = useState(fallback);
+  useEffect(() => {
+    try {
+      const place = readJobsReturnPlace(window.sessionStorage.getItem(JOBS_RETURN_KEY));
+      setHref(jobsBoardHref(jobId, place));
+    } catch {
+      setHref(fallback);
+    }
+  }, [fallback, jobId]);
   return (
     <Link
       href={href}
       scroll={false}
       className={className}
       onClick={(event) => {
-        const phone = window.matchMedia("(max-width: 1023px)").matches;
-        if (phone) {
-          event.preventDefault();
-          try {
-            window.sessionStorage.removeItem(JOBS_RETURN_KEY);
-          } catch {
-            // the list link still drops the open role
-          }
-          router.push("/jobs");
-          return;
-        }
+        let place = null;
         try {
-          const place = readJobsReturnPlace(window.sessionStorage.getItem(JOBS_RETURN_KEY));
-          if (!place || window.history.length < 2) return;
-          event.preventDefault();
-          window.history.back();
+          place = readJobsReturnPlace(window.sessionStorage.getItem(JOBS_RETURN_KEY));
         } catch {
-          // the link still returns to the board
+          place = null;
         }
+        const next = jobsBoardHref(jobId, place);
+        event.preventDefault();
+        router.push(next);
       }}
     >
       {children}
