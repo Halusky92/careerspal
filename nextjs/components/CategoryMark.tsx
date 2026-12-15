@@ -49,18 +49,9 @@ function Icon({ slug }: { slug: string }) {
   );
 }
 
-const ACCENT: Record<string, string> = {
-  operations: "bg-teal-50 text-teal-800",
-  systems: "bg-[#efeaf8] text-[#625A90]",
-  automation: "bg-[#fbf8f2] text-[#8a6a2f]",
-  revops: "bg-indigo-50 text-indigo-800",
-  "product-ops": "bg-teal-50 text-teal-800",
-  "chief-of-staff": "bg-[#efeaf8] text-[#282241]",
-};
-
 export default function CategoryMark({ slug }: { slug: string }) {
   return (
-    <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${ACCENT[slug] || "bg-slate-50 text-slate-700"}`}>
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#D5CDE3] bg-[#F8F7FC] text-[#0F766E]">
       <Icon slug={slug} />
     </div>
   );

@@ -8,7 +8,7 @@ import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import { getBoardCatalog } from "../../lib/publicBoardCatalog";
 import CategoryMark from "../../components/CategoryMark";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
-import { BOARD_PREMIUM_PRICE, formatPremiumUsd, premiumCheckoutOpen, resolvePremiumStripeKey } from "../../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, premiumCheckoutOpen, resolvePremiumStripeKey } from "../../lib/boardAccess";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
@@ -39,44 +39,32 @@ export default async function CategoriesPage() {
   const professions = indexableProfessionPages(jobs);
   const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
+  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
 
   return (
     <div className="bg-[#282241] pb-10">
       <section className="bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-200">CareersPal</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6ee7b7]">CareersPal</p>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <h1 className="text-3xl font-semibold tracking-tight">Categories</h1>
-              <p className="mt-2 text-sm leading-6 text-indigo-100/80">
+              <p className="mt-2 text-sm leading-6 text-white/75">
                 The number is how many roles are on the board.
               </p>
             </div>
             <Link
               href="/jobs"
               prefetch
-              className="inline-flex h-11 items-center justify-center rounded-md bg-teal-600 px-5 text-sm font-semibold text-white hover:bg-teal-500"
+              className="inline-flex h-11 items-center justify-center rounded-md bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E]"
             >
               Browse jobs
             </Link>
           </div>
-          <div className="mt-6 max-w-xl rounded-xl bg-white/10 p-4 ring-1 ring-white/15">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E5D69E]">Premium</p>
-            <p className="mt-2 text-sm leading-6 text-indigo-100/90">
-              Premium sends an email after each search. Premium is {monthly} a month. Cancel any time.
-            </p>
-            <PremiumPlanChoices
-              from="categories"
-              layout="priced"
-              tone="inverse"
-              checkoutOpen={checkoutOpen}
-              className="mt-4"
-            />
-          </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 pb-2 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORY_HUBS.map((hub) => {
             const count = open[hub.slug] || 0;
@@ -85,30 +73,43 @@ export default async function CategoriesPage() {
               <HoverLink
                 key={hub.slug}
                 href={`/categories/${hub.slug}`}
-                className="group rounded-2xl border border-white/20 bg-[#302943] p-4 transition-colors hover:border-teal-300"
+                className="group rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] transition-colors hover:border-[#0D9488] hover:bg-[#F1EEF7]"
               >
                 <div className="flex items-center gap-3">
                   <CategoryMark slug={hub.slug} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-base font-semibold text-white">{hub.label}</div>
+                    <div className="text-base font-semibold text-[#231F33]">{hub.label}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-2xl font-semibold tabular-nums leading-none text-[#5eead4]">{count}</div>
-                    <div className="mt-1 text-xs text-white/70">{count === 1 ? "role" : "roles"}</div>
+                    <div className="text-2xl font-semibold tabular-nums leading-none text-[#0F766E]">{count}</div>
+                    <div className="mt-1 text-xs text-[#5F5A6B]">{count === 1 ? "role" : "roles"}</div>
                   </div>
                 </div>
-                <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/15">
-                  <div className="h-full rounded-full bg-teal-600" style={{ width: `${share}%` }} />
+                <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#D5CDE3]">
+                  <div className="h-full rounded-full bg-[#0D9488]" style={{ width: `${share}%` }} />
                 </div>
               </HoverLink>
             );
           })}
         </div>
 
+        <div className="cp-teal-halo mx-auto mt-6 max-w-xl rounded-2xl border border-[#0D9488] bg-[#E9E5F0] px-5 py-5 text-center">
+          <p className="inline-flex rounded-full bg-[#E5D69E] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#231F33]">Premium</p>
+          <p className="mt-3 text-sm leading-6 text-[#231F33]">
+            Every live role is on the board. Apply is <span className="font-semibold text-[#0F766E]">{monthly}</span>. A free account gets one email on Tuesday. Premium is <span className="font-semibold text-[#0F766E]">{monthly}</span> a month or <span className="font-semibold text-[#0F766E]">{yearly}</span> a year and sends instant matches from saved filters. Those stop when the membership ends.
+          </p>
+          <PremiumPlanChoices
+            from="categories"
+            layout="priced"
+            checkoutOpen={checkoutOpen}
+            className="mt-4 text-left"
+          />
+        </div>
+
         {remotePages.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-white/20 bg-[#302943] px-4 py-4">
-            <h2 className="text-sm font-semibold text-white">Remote roles</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-white/80">
+          <div className="mt-4 rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4">
+            <h2 className="text-sm font-semibold text-[#231F33]">Remote roles</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-[#5F5A6B]">
               Remote listings from the jobs board. A page is linked here when at least three matching roles are public.
             </p>
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -116,10 +117,10 @@ export default async function CategoriesPage() {
                 <li key={entry.page.path}>
                   <HoverLink
                     href={entry.page.path}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#282241] px-3 py-3 hover:border-teal-300"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
                   >
-                    <span className="text-sm font-semibold text-white">{entry.page.h1}</span>
-                    <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
+                    <span className="text-sm font-semibold text-[#231F33]">{entry.page.h1}</span>
+                    <span className="text-sm tabular-nums text-[#0F766E]">{entry.count}</span>
                   </HoverLink>
                 </li>
               ))}
@@ -128,9 +129,9 @@ export default async function CategoriesPage() {
         ) : null}
 
         {professions.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-white/20 bg-[#302943] px-4 py-4">
-            <h2 className="text-sm font-semibold text-white">Professions</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-white/80">
+          <div className="mt-4 rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4">
+            <h2 className="text-sm font-semibold text-[#231F33]">Professions</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-[#5F5A6B]">
               Remote listings for one profession. A page is linked here when at least five matching roles are public.
             </p>
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -138,10 +139,10 @@ export default async function CategoriesPage() {
                 <li key={entry.page.path}>
                   <HoverLink
                     href={entry.page.path}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#282241] px-3 py-3 hover:border-teal-300"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
                   >
-                    <span className="text-sm font-semibold text-white">{professionHeading(entry.page)}</span>
-                    <span className="text-sm tabular-nums text-[#5eead4]">{entry.count}</span>
+                    <span className="text-sm font-semibold text-[#231F33]">{professionHeading(entry.page)}</span>
+                    <span className="text-sm tabular-nums text-[#0F766E]">{entry.count}</span>
                   </HoverLink>
                 </li>
               ))}
@@ -149,25 +150,25 @@ export default async function CategoriesPage() {
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/20 bg-[#302943] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-sm font-semibold text-white">Email for one of these categories</div>
-            <p className="mt-1 max-w-xl text-sm leading-5 text-white/80">
-              A free account sends that search once a week, on Tuesday. Premium sends it after each search.
+            <div className="text-sm font-semibold text-[#231F33]">Email for one of these categories</div>
+            <p className="mt-1 max-w-xl text-sm leading-5 text-[#5F5A6B]">
+              A free account gets one email on Tuesday. Premium sends instant matches from saved filters, and those stop when the membership ends.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Link
               href="/alerts"
               prefetch
-              className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-500"
+              className="inline-flex h-10 items-center rounded-lg bg-[#0D9488] px-4 text-sm font-medium text-white hover:bg-[#0F766E]"
             >
               Email alerts
             </Link>
             <Link
               href="/salary-insights"
               prefetch
-              className="inline-flex h-10 items-center rounded-lg border border-white/25 bg-[#282241] px-4 text-sm font-medium text-white hover:border-teal-300"
+              className="inline-flex h-10 items-center rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
             >
               Pay on the board
             </Link>
