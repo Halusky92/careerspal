@@ -138,6 +138,8 @@ test("a phone card opens the job info, and back from that info returns to the li
   const board = readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   const back = readFileSync(new URL("../components/BackToBoard.tsx", import.meta.url), "utf8");
   assert.match(home, /href=\{href\}/);
+  assert.match(home, /onOpen \?/);
+  assert.match(board, /onOpen=\{\(\) => handleSelectJobId\(job\.id\)\}/);
   assert.doesNotMatch(home, /\/jobs\/\$\{createJobSlug/);
   assert.doesNotMatch(row, /openJobPage|onPhone\(/);
   assert.match(row, /onSelect\(\)/);

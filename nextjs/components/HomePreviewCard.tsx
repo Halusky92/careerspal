@@ -14,11 +14,14 @@ export default function HomePreviewCard({
   job,
   isSaved = false,
   onToggleSave,
+  onOpen,
   layout = "home",
 }: {
   job: Job;
   isSaved?: boolean;
   onToggleSave?: () => void;
+  /** On the board, a click opens the role panel instead of leaving the page. */
+  onOpen?: () => void;
   /** Phone, home, and compass all use the same roomy card. */
   layout?: "home" | "phone" | "compass";
 }) {
@@ -30,7 +33,11 @@ export default function HomePreviewCard({
 
   return (
     <div className="cp-job-card group relative rounded-2xl border border-[#29243B] bg-[#F5EDCF] px-4 py-4 text-[#29243B] sm:px-5 sm:py-5">
-      <HoverLink href={href} className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
+      {onOpen ? (
+        <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
+      ) : (
+        <HoverLink href={href} className="absolute inset-0 z-0 rounded-2xl" aria-label={title} />
+      )}
       <div className="pointer-events-none relative z-10 flex items-start gap-3.5">
         <div className={`relative shrink-0 ${compass ? "h-14 w-14" : "h-12 w-12"}`}>
           <div className={`${compass ? "h-14 w-14" : "h-12 w-12"} overflow-hidden rounded-xl border border-slate-200 bg-white`}>
