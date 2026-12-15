@@ -130,16 +130,15 @@ button.bg-teal-600:hover,
     0 0 20px rgba(13, 148, 136, 0.7);
 }
 
-#home-board .cp-home-search {
+#home-board .cp-home-search,
+#home-board .cp-home-search:focus {
   background-color: #F8F7FC;
   color: #231F33;
-  border-color: #D5CDE3;
-  box-shadow: var(--cp-soft-teal);
-}
-
-#home-board .cp-home-search:focus {
   border-color: #0D9488;
-  box-shadow: var(--cp-soft-teal);
+  box-shadow:
+    0 0 0 1px #0F766E,
+    0 0 18px rgba(13, 148, 136, 0.55),
+    0 0 36px rgba(15, 118, 110, 0.35);
 }
 
 #home-board .cp-home-search::placeholder {
@@ -193,16 +192,28 @@ button.bg-teal-600:hover,
 #home-board .cp-job-card:hover,
 .cp-dark-board .cp-job-card:hover {
   background-color: #F1EEF7;
-  border-color: #D5CDE3;
+  border-color: #0D9488;
+  box-shadow:
+    0 0 0 1px #0F766E,
+    0 0 18px rgba(13, 148, 136, 0.55),
+    0 0 36px rgba(15, 118, 110, 0.35);
 }
 
 #home-board .cp-job-card.is-selected,
-.cp-dark-board .cp-job-card.is-selected,
-#home-board .cp-job-card.is-selected:hover,
-.cp-dark-board .cp-job-card.is-selected:hover {
+.cp-dark-board .cp-job-card.is-selected {
   background-color: #F1EEF7;
   border-color: #0F766E;
   box-shadow: var(--cp-soft-teal);
+}
+
+#home-board .cp-job-card.is-selected:hover,
+.cp-dark-board .cp-job-card.is-selected:hover {
+  background-color: #F1EEF7;
+  border-color: #0D9488;
+  box-shadow:
+    0 0 0 1px #0F766E,
+    0 0 18px rgba(13, 148, 136, 0.55),
+    0 0 36px rgba(15, 118, 110, 0.35);
 }
 
 .cp-filter-panel {
@@ -654,7 +665,11 @@ body:has([data-compass-fit]) nav {
 
 .cp-job-slot:hover .cp-job-card,
 .cp-job-card:hover {
-  box-shadow: var(--cp-soft-teal);
+  border-color: #0D9488;
+  box-shadow:
+    0 0 0 1px #0F766E,
+    0 0 18px rgba(13, 148, 136, 0.55),
+    0 0 36px rgba(15, 118, 110, 0.35);
   position: relative;
   z-index: 2;
 }
