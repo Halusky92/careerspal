@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { selectHomeCards } from "./homePreview";
+import { homeFilterPool, homeHubsCovered, selectHomeCards } from "./homePreview";
 import type { Job } from "../types";
 
 const now = Date.parse("2026-11-30T18:00:00.000Z");
@@ -108,6 +108,69 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(page, /cp-home-ground/);
   assert.match(page, /WhyLookHere/);
   assert.match(filters, /Show my matches/);
+});
+
+test("category chips keep a stack of Systems roles and the other hubs", () => {
+  const recent = Array.from({ length: 8 }, (_, index) =>
+    role({
+      id: `ops-${index}`,
+      title: "Business Operations Manager",
+      planType: "Standard",
+      timestamp: now - index * 86_400_000,
+      publishedAt: new Date(now - index * 86_400_000).toISOString(),
+    }),
+  );
+  const systems = Array.from({ length: 6 }, (_, index) => ({
+    ...role({
+      id: `sys-${index}`,
+      title: index % 2 === 0 ? "Business Systems Analyst" : "Sr. Analyst Business Systems",
+      planType: "Standard",
+      timestamp: now - (40 + index) * 86_400_000,
+      publishedAt: new Date(now - (40 + index) * 86_400_000).toISOString(),
+    }),
+    category: "Systems Design",
+  }));
+  const others = [
+    { id: "deal", title: "Deal Desk Specialist", category: "Marketing & Growth Ops" },
+    { id: "auto", title: "Automation Engineer", category: "Automation" },
+    { id: "product", title: "Product Operations Manager", category: "Product Management" },
+    { id: "chief", title: "Chief of Staff", category: "Executive & Staff" },
+  ].map((job, index) => ({
+    ...role({
+      id: job.id,
+      title: job.title,
+      planType: "Standard",
+      timestamp: now - (80 + index) * 86_400_000,
+      publishedAt: new Date(now - (80 + index) * 86_400_000).toISOString(),
+    }),
+    category: job.category,
+  }));
+  assert.equal(homeHubsCovered(recent), false);
+  assert.equal(
+    homeHubsCovered(
+      [
+        { title: "Business Operations Manager", category: "Operations" },
+        { title: "Business Systems Analyst", category: "Systems Design" },
+        { title: "Automation Engineer", category: "Automation" },
+        { title: "Deal Desk Specialist", category: "Marketing & Growth Ops" },
+        { title: "Product Operations Manager", category: "Product Management" },
+        { title: "Chief of Staff", category: "Executive & Staff" },
+      ],
+      1,
+    ),
+    true,
+  );
+  const peek = selectHomeCards(recent, "guest", now);
+  const pool = homeFilterPool([...recent, ...systems, ...others], peek);
+  assert.equal(pool.filter((job) => job.id.startsWith("sys-")).length, 5);
+  for (const id of ["deal", "auto", "product", "chief"]) {
+    assert.equal(pool.some((job) => job.id === id), true, id);
+  }
+  for (const card of peek) assert.equal(pool.some((job) => job.id === card.id), true);
+  const src = fs.readFileSync(new URL("./homePreview.ts", import.meta.url), "utf8");
+  assert.match(src, /homeHubsCovered\(pool\)/);
+  assert.match(src, /home-cards-v5/);
+  assert.equal(src.includes("picked.length >= HOME_STACK_COUNT || batch.length"), false);
 });
 
 test("a guest sees the same homepage cards, including a role from the last day", () => {
