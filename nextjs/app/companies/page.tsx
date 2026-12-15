@@ -25,10 +25,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const revalidate = 300;
 
-function CountFallback() {
-  return <div className="mt-0.5 h-4 w-24 rounded bg-slate-200/70" aria-hidden="true" />;
-}
-
 function ListFallback() {
   return (
     <div className="mt-3" aria-hidden="true">
@@ -39,20 +35,6 @@ function ListFallback() {
         ))}
       </div>
     </div>
-  );
-}
-
-async function CompaniesCount() {
-  let count = 0;
-  try {
-    count = (await loadCompaniesForTier("guest")).length;
-  } catch {
-    count = 0;
-  }
-  return (
-    <p className="mt-0.5 text-sm text-white/75">
-      {count} {count === 1 ? "company" : "companies"}
-    </p>
   );
 }
 
@@ -84,9 +66,6 @@ export default function CompaniesPage() {
     <div className="bg-[#282241] pb-6">
       <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
         <h1 className="text-xl font-semibold tracking-tight text-white">Companies with live roles</h1>
-        <Suspense fallback={<CountFallback />}>
-          <CompaniesCount />
-        </Suspense>
         <div className="mt-2 flex flex-nowrap items-center gap-2">
           <Link href="/jobs" className="inline-flex h-8 shrink-0 items-center rounded-lg border border-white/20 bg-[#302943] px-3 text-xs font-medium text-white">
             Browse jobs

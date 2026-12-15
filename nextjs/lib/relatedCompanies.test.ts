@@ -101,6 +101,13 @@ test("company pages use the cream header and the shared job card", () => {
   assert.match(board, /lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
   assert.match(board, /bg-\[#F1EEF7\]/);
   assert.match(board, /PublicRoleCard/);
+  assert.match(board, /onOpen=\{\(\) => openJob\(job\.id\)\}/);
+  assert.match(board, /selected=\{job\.id === selectedJobId\}/);
+  assert.match(board, /JobDetailPanel/);
+  assert.match(board, /setDetailOpen\(false\)/);
+  assert.match(board, /max-w-xl/);
+  assert.equal(board.includes("lg:ml-[34rem]"), false);
+  assert.equal(board.includes("/jobs?jobId="), false);
   assert.doesNotMatch(board, /bg-white/);
   assert.match(jobs, /HomePreviewCard/);
   assert.doesNotMatch(readFileSync(new URL("../app/jobs/[slug]/page.tsx", import.meta.url), "utf8"), /You might also be interested/);

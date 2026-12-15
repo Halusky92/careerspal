@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import HoverLink from "../../components/HoverLink";
 import CompanyLogo from "../../components/CompanyLogo";
+import WorkModeMark from "../../components/WorkModeMark";
 import { CATEGORY_HUBS, getCategoryHub, type CategorySlug } from "../../lib/categories";
 import {
   type BoardCompany,
@@ -288,75 +289,57 @@ const CompaniesClient = ({ companies }: Props) => {
                 </button>
               </div>
             ) : (
-              <ul className="space-y-3">
+              <div className="cp-dark-board cp-job-stack max-w-xl">
                 {filtered.map((c) => {
-                  const host = publicCompanyHost(c.website);
-                  const hubLabels = c.hubs
-                    .map((slug) => getCategoryHub(slug)?.label)
-                    .filter(Boolean)
-                    .slice(0, 3);
-                  const meta = [`${c.liveRoles} open role${c.liveRoles === 1 ? "" : "s"}`, host].filter(Boolean).join(" · ");
+                  const roleLine = `${c.liveRoles} open ${c.liveRoles === 1 ? "role" : "roles"}`;
                   return (
-                    <li key={c.id}>
-                      <HoverLink
-                        href={`/companies/${c.slug}`}
-                        className="flex items-start gap-3.5 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)] transition duration-200 hover:-translate-y-px hover:bg-[#F1EEF7] hover:shadow-[0_8px_18px_rgba(35,31,51,0.12)] sm:px-5 sm:py-5"
-                      >
-                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#D5CDE3] bg-white">
-                          <CompanyLogo
-                            name={c.name}
-                            logoUrl={c.logoUrl}
-                            website={c.website}
-                            className="h-full w-full overflow-hidden bg-white"
-                            imageClassName="h-full w-full object-contain bg-white"
-                            fallbackClassName="text-[10px]"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                <span className="text-base font-semibold text-[#231F33]">{c.name}</span>
-                                {c.verified ? (
-                                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-emerald-800">
-                                    Verified
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                {c.remote ? (
-                                  <span className="inline-flex shrink-0 items-center rounded-full border border-[#C9E6DC] bg-[#E8F6F1] px-2 py-0.5 text-[11px] font-semibold leading-4 text-[#0F766E]">
-                                    Remote
-                                  </span>
-                                ) : null}
-                                {c.hybrid ? (
-                                  <span className="inline-flex shrink-0 items-center rounded-full border border-[#D3D8E0] bg-[#E6EAF0] px-2 py-0.5 text-[11px] font-semibold leading-4 text-[#4E5968]">
-                                    Hybrid
-                                  </span>
-                                ) : null}
-                              </div>
-                              {meta ? <p className="mt-1 text-xs text-[#5F5A6B]">{meta}</p> : null}
+                    <div key={c.id} className="cp-job-slot">
+                      <div className="cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:px-4 sm:py-4">
+                        <HoverLink href={`/companies/${c.slug}`} className="absolute inset-0 z-0 rounded-xl" aria-label={c.name} />
+                        <div className="pointer-events-none relative z-10 flex items-start gap-2.5">
+                          <div className="relative h-9 w-9 shrink-0">
+                            <div className="h-9 w-9 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                              <CompanyLogo
+                                name={c.name}
+                                logoUrl={c.logoUrl}
+                                website={c.website}
+                                className="h-full w-full"
+                                imageClassName="h-full w-full object-contain bg-white"
+                                fallbackClassName="text-[10px]"
+                              />
                             </div>
+                          </div>
+                          <div className="min-w-0 flex-1 text-left">
+                            <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-[#5F5A6B]">
+                              <span>{roleLine}</span>
+                              {c.verified ? (
+                                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-emerald-800">
+                                  Verified
+                                </span>
+                              ) : null}
+                            </p>
+                            <h3 className="mt-0.5 text-sm font-semibold leading-5 text-[#231F33]">{c.name}</h3>
+                            {c.remote || c.hybrid || c.location ? (
+                              <div className="mt-2 min-w-0 text-xs leading-4">
+                                <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                  {c.remote ? <WorkModeMark mode="Remote" className="px-2 py-0.5 text-[11px]" /> : null}
+                                  {c.hybrid ? <WorkModeMark mode="Hybrid" className="px-2 py-0.5 text-[11px]" /> : null}
+                                  {c.location ? <span className="text-[#5F5A6B]">{c.location}</span> : null}
+                                </p>
+                              </div>
+                            ) : null}
                             {c.salaryLabel ? (
-                              <p className="shrink-0 text-right text-lg font-semibold tabular-nums leading-6 text-[#0F766E]">{c.salaryLabel}</p>
+                              <div className="relative z-10 mt-2">
+                                <span className="text-base font-semibold leading-5 text-[#0F766E]">{c.salaryLabel}</span>
+                              </div>
                             ) : null}
                           </div>
-                          {hubLabels.length > 0 ? (
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              {hubLabels.map((label) => (
-                                <span key={label} className="rounded-full border border-[#D5CDE3] bg-[#F1EEF7] px-2 py-0.5 text-[11px] font-medium text-[#5F5A6B]">
-                                  {label}
-                                </span>
-                              ))}
-                            </div>
-                          ) : null}
-                          {c.description ? <p className="mt-2 line-clamp-2 text-sm leading-5 text-[#5F5A6B]">{c.description}</p> : null}
                         </div>
-                      </HoverLink>
-                    </li>
+                      </div>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             )}
           </div>
         </div>

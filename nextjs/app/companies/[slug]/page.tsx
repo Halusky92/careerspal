@@ -6,7 +6,7 @@ import CompanyLogo from "../../../components/CompanyLogo";
 import { createCompanySlug } from "../../../lib/jobs";
 import type { Company } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
-import { companySalarySpan, formatLiveRoleCount, isBoilerplateDescription, readableCompanyText, type BoardCompany } from "../../../lib/companyBoard";
+import { formatLiveRoleCount, isBoilerplateDescription, readableCompanyText, type BoardCompany } from "../../../lib/companyBoard";
 import { loadCompaniesForTier } from "../../../lib/companiesBoard";
 import { loadPublicCompanyBySlug } from "../../../lib/publicCompany";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
@@ -148,7 +148,6 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const { company, jobs: rawJobs } = result;
   const tier = await viewerTier();
   const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), tier);
-  const pay = companySalarySpan(jobs.map((job) => job.salary || ""));
   const companyName = company.name || "Company";
   const companyWebsite = (company.website || "").trim();
   const companyDescriptionRaw = readableCompanyText((company.longDescription || company.description) || "");
@@ -214,12 +213,6 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                 </span>
               ) : null}
             </div>
-            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="text-base font-semibold text-[#231F33]">
-                {jobs.length} live {jobs.length === 1 ? "role" : "roles"}
-              </span>
-              {pay.label ? <span className="text-base font-semibold tabular-nums text-[#0F766E]">{pay.label}</span> : null}
-            </p>
             {(companyLocation || (employeeCount && employeeCount !== "—")) ? (
               <p className="mt-0.5 text-sm text-[#5F5A6B]">
                 {[companyLocation ? `HQ ${companyLocation}` : "", employeeCount && employeeCount !== "—" ? employeeCount : ""].filter(Boolean).join(" · ")}

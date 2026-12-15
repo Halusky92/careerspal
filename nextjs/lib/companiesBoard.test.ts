@@ -94,6 +94,12 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   assert.match(page, /EmailAlertBar/);
   assert.match(page, /layout="inline"/);
   assert.match(page, /flex flex-nowrap items-center gap-2/);
+  assert.equal(page.includes("CompaniesCount"), false);
+  const client = fs.readFileSync(path.join(process.cwd(), "app/companies/CompaniesClient.tsx"), "utf8");
+  assert.match(client, /cp-job-card/);
+  assert.match(client, /cp-dark-board/);
+  assert.match(client, /max-w-xl/);
+  assert.equal(client.includes("line-clamp-2"), false);
   assert.equal(page.includes("Tuesday and Friday"), false);
   assert.equal(page.includes("Instant email"), false);
 

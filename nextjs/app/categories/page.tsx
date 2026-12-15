@@ -7,8 +7,7 @@ import { indexableProfessionPages, professionHeading } from "../../lib/professio
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import { getBoardCatalog } from "../../lib/publicBoardCatalog";
 import CategoryMark from "../../components/CategoryMark";
-import PremiumPlanChoices from "../../components/PremiumPlanChoices";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, premiumCheckoutOpen, resolvePremiumStripeKey } from "../../lib/boardAccess";
+import Compass from "../../components/Compass";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
@@ -37,10 +36,6 @@ export default async function CategoriesPage() {
   const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
   const remotePages = indexableRemoteRolePages(jobs);
   const professions = indexableProfessionPages(jobs);
-  const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
-  const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
-
   return (
     <div className="bg-[#282241] pb-10">
       <section className="bg-[#282241] text-white">
@@ -53,13 +48,23 @@ export default async function CategoriesPage() {
                 The number is how many roles are on the board.
               </p>
             </div>
-            <Link
-              href="/jobs"
-              prefetch
-              className="inline-flex h-11 items-center justify-center rounded-md bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E]"
-            >
-              Browse jobs
-            </Link>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Link
+                href="/jobs"
+                prefetch
+                className="inline-flex h-11 items-center justify-center rounded-md bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E]"
+              >
+                Browse jobs
+              </Link>
+              <Link
+                href="/onboard"
+                prefetch
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-white/20 bg-[#302943] px-5 text-sm font-semibold text-white hover:border-[#0D9488]"
+              >
+                <Compass className="h-4 w-4 text-[#6ee7b7]" />
+                Compass
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -91,19 +96,6 @@ export default async function CategoriesPage() {
               </HoverLink>
             );
           })}
-        </div>
-
-        <div className="cp-teal-halo mx-auto mt-6 max-w-xl rounded-2xl border border-[#0D9488] bg-[#E9E5F0] px-5 py-5 text-center">
-          <p className="inline-flex rounded-full bg-[#E5D69E] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#231F33]">Premium</p>
-          <p className="mt-3 text-sm leading-6 text-[#231F33]">
-            Every live role is on the board. Apply is <span className="font-semibold text-[#0F766E]">{monthly}</span>. A free account gets one email on Tuesday. Premium is <span className="font-semibold text-[#0F766E]">{monthly}</span> a month or <span className="font-semibold text-[#0F766E]">{yearly}</span> a year and sends instant matches from saved filters. Those stop when the membership ends.
-          </p>
-          <PremiumPlanChoices
-            from="categories"
-            layout="priced"
-            checkoutOpen={checkoutOpen}
-            className="mt-4 text-left"
-          />
         </div>
 
         {remotePages.length > 0 ? (

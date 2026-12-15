@@ -10,9 +10,9 @@ export function emailAlertCadence(audience: AlertAudience) {
   return "Once a week, on Tuesday, after a role is public.";
 }
 
-function MailIcon() {
+function MailIcon({ className = "text-indigo-700" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-indigo-700" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
       <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
       <path d="M4 7.5 12 13l8-5.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -22,8 +22,8 @@ function MailIcon() {
 function InlineEmailAlert({ href }: { href: string }) {
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-indigo-950">
-        <MailIcon />
+      <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-white">
+        <MailIcon className="text-[#6ee7b7]" />
         Email alert
       </p>
       <Link

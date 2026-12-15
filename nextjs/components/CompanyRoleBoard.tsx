@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import FilterMenu from "./FilterMenu";
-import PublicRoleCard from "./PublicRoleCard";
+import JobDetailPanel from "./JobDetailPanel";
+import PublicRoleCard, { useSavedJobs } from "./PublicRoleCard";
 import { jobMatchesLocationQuery, locationFacet } from "../lib/locationFilter";
 import { displayJobTitle } from "../lib/displayTitle";
 import { publicCategoryLabel } from "../lib/categories";
@@ -39,6 +40,9 @@ export default function CompanyRoleBoard({
   const [place, setPlace] = useState(initialPlace);
   const [category, setCategory] = useState(initialCategory);
   const [work, setWork] = useState(initialWork);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const saved = useSavedJobs();
   const needle = query.trim().toLowerCase();
 
   const matches = (job: Job, skip: "place" | "category" | "work" | null) => {
@@ -83,8 +87,47 @@ export default function CompanyRoleBoard({
     setWork("");
   };
 
+  const closeJobInfo = () => {
+    setDetailOpen(false);
+    setSelectedJobId(null);
+  };
+
+  const openJob = (jobId: string) => {
+    if (!jobId) return;
+    if (selectedJobId === jobId && detailOpen) {
+      closeJobInfo();
+      return;
+    }
+    setSelectedJobId(jobId);
+    setDetailOpen(true);
+  };
+
+  useEffect(() => {
+    if (!detailOpen) return;
+    const onBoardClick = (event: MouseEvent) => {
+      if (window.matchMedia("(max-width: 1023px)").matches) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[role='dialog']")) return;
+      if (target.closest(".cp-job-card")) return;
+      if (!target.closest(".cp-jobs-board")) return;
+      setDetailOpen(false);
+    };
+    document.addEventListener("click", onBoardClick);
+    return () => document.removeEventListener("click", onBoardClick);
+  }, [detailOpen]);
+
+  useEffect(() => {
+    if (!selectedJobId) return;
+    if (visible.some((job) => job.id === selectedJobId)) return;
+    setSelectedJobId(null);
+    setDetailOpen(false);
+  }, [visible, selectedJobId]);
+
+  const selectedJob = jobs.find((job) => job.id === selectedJobId) || null;
+
   return (
-    <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div className="cp-jobs-board mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="lg:w-[250px]">
         <div className="overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-[#231F33] lg:sticky lg:top-20">
           {profile}
@@ -134,9 +177,15 @@ export default function CompanyRoleBoard({
           <h2 className="mt-1 text-base font-semibold text-white">{companyName} roles on the board</h2>
           <p className="mt-1 text-sm text-white/80">{note}</p>
           {visible.length > 0 ? (
-            <div className="cp-dark-board cp-job-stack mt-3">
+            <div className="cp-dark-board cp-job-stack mt-3 max-w-xl">
               {visible.map((job) => (
-                <PublicRoleCard key={job.id} job={job} />
+                <div key={job.id} className="cp-job-slot">
+                  <PublicRoleCard
+                    job={job}
+                    selected={job.id === selectedJobId}
+                    onOpen={() => openJob(job.id)}
+                  />
+                </div>
               ))}
             </div>
           ) : (
@@ -155,6 +204,17 @@ export default function CompanyRoleBoard({
         </section>
         {extra}
       </div>
+      {detailOpen && selectedJob ? (
+        <JobDetailPanel
+          job={selectedJob}
+          allJobs={jobs}
+          onClose={closeJobInfo}
+          onSelectJobId={openJob}
+          onToggleSave={saved.toggle}
+          isSaved={saved.isSaved}
+          roleCatalog={jobs}
+        />
+      ) : null}
     </div>
   );
 }
