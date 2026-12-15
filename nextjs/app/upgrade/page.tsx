@@ -1,3 +1,4 @@
+import PremiumFacts from "../../components/PremiumFacts";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import UpgradeManageLink from "../../components/UpgradeManageLink";
 import {
@@ -10,16 +11,10 @@ import {
 
 export const revalidate = 300;
 
-const FACES = ["#0F766E", "#0D9488", "#6d5b92", "#a394c4"];
+const FACES = ["/upgrade-faces/man.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man.jpg", "/upgrade-faces/woman.jpg"];
 
-function Face({ fill }: { fill: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className="h-9 w-9 rounded-full ring-2 ring-[#282241]" aria-hidden="true">
-      <circle cx="16" cy="16" r="16" fill={fill} />
-      <circle cx="16" cy="13" r="4.5" fill="#F1EEF7" />
-      <path d="M8 26.5c1.4-4.6 4-6.5 8-6.5s6.6 1.9 8 6.5" fill="#F1EEF7" />
-    </svg>
-  );
+function Face({ src }: { src: string }) {
+  return <img src={src} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#282241]" />;
 }
 
 function Stars() {
@@ -34,38 +29,10 @@ function Stars() {
   );
 }
 
-function Mark({ name }: { name: "board" | "link" | "mail" | "filter" }) {
-  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-      {name === "board" ? (
-        <>
-          <rect x="4" y="4" width="16" height="16" rx="2" {...common} />
-          <path d="M8 9h8M8 13h5" {...common} />
-        </>
-      ) : null}
-      {name === "link" ? <path d="M10 13a5 5 0 007.1.1l1.4-1.5a5 5 0 00-7.1-7.1L10 6M14 11a5 5 0 00-7.1-.1L5.5 12.4a5 5 0 007.1 7.1L14 18" {...common} /> : null}
-      {name === "mail" ? (
-        <>
-          <rect x="3" y="5" width="18" height="14" rx="2" {...common} />
-          <path d="M4 7l8 6 8-6" {...common} />
-        </>
-      ) : null}
-      {name === "filter" ? <path d="M4 5h16l-6 7v6l-4 2v-8L4 5z" {...common} /> : null}
-    </svg>
-  );
-}
-
 export default function UpgradePage() {
   const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
   const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
-  const facts: { icon: "board" | "link" | "mail" | "filter"; title: string; text: string }[] = [
-    { icon: "board", title: "The whole board is open", text: "Every live role stays on the board. Premium does not hide listings." },
-    { icon: "link", title: "Apply is the paid step", text: `Apply is ${monthly}. You continue on the company site.` },
-    { icon: "mail", title: "One Tuesday email", text: "A free account gets one email on Tuesday." },
-    { icon: "filter", title: "Instant matches", text: "Premium sends instant matches from saved filters. Those matches stop when the membership ends." },
-  ];
 
   return (
     <div className="bg-[#282241]">
@@ -75,8 +42,8 @@ export default function UpgradePage() {
           <div className="mt-6 flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <div className="flex -space-x-2">
-                {FACES.map((fill) => (
-                  <Face key={fill} fill={fill} />
+                {FACES.map((src, index) => (
+                  <Face key={index} src={src} />
                 ))}
               </div>
               <Stars />
@@ -90,20 +57,7 @@ export default function UpgradePage() {
         <div className="mt-4 flex justify-center">
           <UpgradeManageLink />
         </div>
-        <section className="mt-16" aria-label="What Premium is">
-          <h2 className="text-center text-2xl font-semibold tracking-tight text-white">What Premium is</h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-            {facts.map((item) => (
-              <li key={item.title} className="cp-premium-fact rounded-lg px-5 py-5 text-left">
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-[#0D9488] bg-[#0F766E]/20 text-[#6ee7b7]">
-                  <Mark name={item.icon} />
-                </div>
-                <p className="text-sm font-semibold text-white">{item.title}</p>
-                <p className="mt-1 text-sm leading-5 text-white/75">{item.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PremiumFacts className="mt-16" />
         <section className="mx-auto mt-16 max-w-2xl" aria-label="FAQ">
           <h2 className="text-center text-2xl font-semibold tracking-tight text-white">FAQ</h2>
           <div className="mt-6 divide-y divide-white/15 border-y border-white/15">

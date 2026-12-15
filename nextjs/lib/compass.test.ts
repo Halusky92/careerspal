@@ -10,6 +10,7 @@ import {
   compassPatchFromHomeFilters,
   compassRoleForCategory,
   compassJobsHref,
+  compassRoleHref,
   compassMatchCountLine,
   compassMatchJobs,
   compassMoreLabel,
@@ -219,6 +220,23 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(params.get("category"), "revops");
   assert.equal(params.get("query"), "deal desk");
   assert.equal(params.get("limit"), null);
+  const roleHref = compassRoleHref(
+    {
+      work: ["remote"],
+      seniority: "senior",
+      salaryMin: 100000,
+      locations: ["United States"],
+      roles: ["deal-desk"],
+      looking: null,
+      applied: null,
+    },
+    "role-1",
+  );
+  const roleParams = new URLSearchParams(roleHref.split("?")[1]);
+  assert.equal(roleParams.get("workMode"), "Remote");
+  assert.equal(roleParams.get("query"), "deal desk");
+  assert.equal(roleParams.get("jobId"), "role-1");
+  assert.equal(compassRoleHref(parseCompassAnswers(null), "role-1"), "/jobs?jobId=role-1");
   assert.equal(compassBoardFilters(parseCompassAnswers(null)).workMode, "All");
   const many = new URLSearchParams(
     compassJobsHref({
@@ -320,10 +338,13 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(/Under 3 years/.test(fs.readFileSync(new URL("../lib/compass.ts", import.meta.url), "utf8")), false);
   assert.match(screen, /data-hide-site-footer/);
   assert.match(screen, /data-compass-fit/);
-  assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account" \|\| step.id === "premium"/);
-  assert.match(screen, /jobs\.slice\(0, step\.id === "premium" \? 3 : shown\)/);
+  assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account"/);
+  assert.match(screen, /jobs\.slice\(0, COMPASS_PREVIEW\)/);
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
-  assert.match(screen, /scroller\.scrollTo\(\{ top: Math\.max\(0, top - 12\) \}\)/);
+  assert.match(screen, /href=\{compassRoleHref\(answers, job\.id\)\}/);
+  assert.match(screen, /step\.id === "matches" && more/);
+  assert.equal(screen.includes("setShown"), false);
+  assert.equal(screen.includes("canRevealMore"), false);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\[data-compass-fit\] \.cp-compass-can-scroll \.cp-compass-scroll \{[\s\S]*?overflow-y: auto;/);
   assert.equal(/\.cp-compass-jobs \.cp-job-slot:nth-child\(n \+ 2\)/.test(css), false);
@@ -343,7 +364,15 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(opening, /loadCompassBoard\(\)\.finally\(go\)/);
   const homeClient = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.match(homeClient, /loadCompassBoard\(\)/);
-  assert.match(screen, /visibleJobs\.length > 0 && step\.id !== "account"/);
+  assert.match(screen, /step\.id === "matches" && visibleJobs\.length > 0/);
+  assert.match(screen, /function PremiumOffer/);
+  assert.match(screen, /layout="offer"/);
+  assert.match(screen, /<PremiumFacts/);
+  assert.equal(screen.includes('layout="cards"'), false);
+  assert.equal(screen.includes("cp-compass-plans"), false);
+  assert.equal(screen.includes("cp-gold-laser"), false);
+  const premium = screen.slice(screen.indexOf("function PremiumOffer"), screen.indexOf("function useHoldScroll"));
+  assert.equal(premium.includes("cp-compass-panel"), false);
   assert.match(screen, /fill="#4285F4"/);
   assert.match(screen, /Continue with Google/);
   assert.equal(screen.includes("bg-slate-900"), false);

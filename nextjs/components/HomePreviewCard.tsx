@@ -16,6 +16,7 @@ export default function HomePreviewCard({
   onToggleSave,
   onOpen,
   onApply,
+  href: hrefOverride,
   selected = false,
   layout = "home",
   tight = false,
@@ -27,6 +28,8 @@ export default function HomePreviewCard({
   onOpen?: () => void;
   /** Compass Apply starts the monthly payment for this role. */
   onApply?: () => void;
+  /** Where a click on the card goes. Compass sends the saved filters with the role. */
+  href?: string;
   selected?: boolean;
   /** Phone, home, and compass all use the same roomy card. */
   layout?: "home" | "phone" | "compass";
@@ -34,7 +37,7 @@ export default function HomePreviewCard({
   tight?: boolean;
 }) {
   const compass = layout === "compass";
-  const href = `/jobs?jobId=${encodeURIComponent(job.id)}`;
+  const href = hrefOverride || `/jobs?jobId=${encodeURIComponent(job.id)}`;
   const isNew = isNewListing(job);
   const title = displayJobTitle(job.title);
   const facts = jobCardFacts(job);
