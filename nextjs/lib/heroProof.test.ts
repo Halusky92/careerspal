@@ -33,13 +33,18 @@ test("the hero logos are six pinned files in a fixed order", () => {
   }
 
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  const sticker = fs.readFileSync(new URL("../components/HeroCompanyProof.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   const homeHero = fs.readFileSync(new URL("../components/HomeHero.tsx", import.meta.url), "utf8");
   const proof = fs.readFileSync(new URL("./heroProof.ts", import.meta.url), "utf8");
-  assert.match(hero, /HERO_COMPANY_FACES\.map/);
+  assert.match(sticker, /HERO_COMPANY_FACES\.map/);
+  assert.match(hero, /<HeroCompanyProof/);
   assert.equal(hero.includes("lockedHeroFaces"), false);
+  assert.equal(sticker.includes("lockedHeroFaces"), false);
   assert.equal(hero.includes("onError"), false);
+  assert.equal(sticker.includes("onError"), false);
   assert.equal(hero.includes("fetch("), false);
+  assert.equal(sticker.includes("fetch("), false);
   assert.equal(page.includes("heroFaces"), false);
   assert.equal(page.includes("faces="), false);
   assert.equal(homeHero.includes("faces"), false);
@@ -51,11 +56,26 @@ test("the hero logos are six pinned files in a fixed order", () => {
 test("the hero puts logos under the button, then the chips", () => {
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const button = hero.indexOf("Find my next role");
-  const faces = hero.indexOf("<HeroFaces");
+  const faces = hero.indexOf("<HeroCompanyProof");
   const verified = hero.indexOf("Verified jobs only");
   const junk = hero.indexOf("No scams, no junk");
   assert.ok(button > 0 && faces > button && verified > faces && junk > verified);
   assert.equal(hero.includes("Loved by"), false);
   assert.equal(hero.includes("sm:grid-cols"), false);
   assert.equal(/\bstar\b/i.test(hero), false);
+});
+
+test("pricing puts the same sticker above the cards and uses the live count", () => {
+  const page = fs.readFileSync(new URL("../app/pricing/page.tsx", import.meta.url), "utf8");
+  const pricing = fs.readFileSync(new URL("../components/Pricing.tsx", import.meta.url), "utf8");
+  const sticker = fs.readFileSync(new URL("../components/HeroCompanyProof.tsx", import.meta.url), "utf8");
+  assert.match(page, /loadHomeBoardSnapshot\("guest"\)/);
+  assert.match(page, /header\?\.companies/);
+  assert.equal(page.includes("300+"), false);
+  assert.equal(pricing.includes("300+"), false);
+  assert.equal(sticker.includes("300+"), false);
+  assert.match(sticker, /heroCompanyLine/);
+  const proof = pricing.indexOf("<HeroCompanyProof");
+  const cards = pricing.indexOf("cp-plan-free");
+  assert.ok(proof > 0 && cards > proof);
 });

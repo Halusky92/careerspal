@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { PlanType } from "../types";
 import { PLAN_PRICES, PLAN_PRICE_LINE } from "../lib/plans";
+import HeroCompanyProof from "./HeroCompanyProof";
 import OfferLayout from "./OfferLayout";
 
 interface PricingProps {
   onSelectPlan: (type: PlanType, price: number) => void;
+  companies?: number;
 }
 
 type EmployerPlan = "free" | "standard" | "pro";
@@ -47,7 +49,7 @@ function PriceCard({
   );
 }
 
-const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
+const Pricing: React.FC<PricingProps> = ({ onSelectPlan, companies = 0 }) => {
   const [plan, setPlan] = useState<EmployerPlan>("pro");
   const choice = CHOICE[plan];
 
@@ -57,31 +59,34 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
       lede="Post → review → the public board. Candidates apply on your link. Prices in USD."
       note={PLAN_PRICE_LINE}
       cards={
-        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-3">
-          <PriceCard
-            pressed={plan === "free"}
-            onPick={() => setPlan("free")}
-            className="cp-plan-free"
-            title="First listing"
-            amount="Free"
-            cadence="/ 1 Standard"
-          />
-          <PriceCard
-            pressed={plan === "standard"}
-            onPick={() => setPlan("standard")}
-            className="cp-plan-standard"
-            title="Standard"
-            amount={`$${PLAN_PRICES.standard}`}
-            cadence="/ 30 days"
-          />
-          <PriceCard
-            pressed={plan === "pro"}
-            onPick={() => setPlan("pro")}
-            className="cp-plan-pro"
-            title="Featured Pro"
-            amount={`$${PLAN_PRICES.pro}`}
-            cadence="/ 30 days"
-          />
+        <div>
+          <HeroCompanyProof companies={companies} className="mb-8 justify-center" />
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-3">
+            <PriceCard
+              pressed={plan === "free"}
+              onPick={() => setPlan("free")}
+              className="cp-plan-free"
+              title="First listing"
+              amount="Free"
+              cadence="/ 1 Standard"
+            />
+            <PriceCard
+              pressed={plan === "standard"}
+              onPick={() => setPlan("standard")}
+              className="cp-plan-standard"
+              title="Standard"
+              amount={`$${PLAN_PRICES.standard}`}
+              cadence="/ 30 days"
+            />
+            <PriceCard
+              pressed={plan === "pro"}
+              onPick={() => setPlan("pro")}
+              className="cp-plan-pro"
+              title="Featured Pro"
+              amount={`$${PLAN_PRICES.pro}`}
+              cadence="/ 30 days"
+            />
+          </div>
         </div>
       }
       action={
