@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
+import { placeOnboardMenu } from "../components/compass/onboardMenu";
 import { EMPTY_BOARD_FILTERS, boardFiltersFromUrl } from "./boardListQuery";
+import { placeKindLabel } from "./placeCatalog";
 import {
   COMPASS_FLOW,
   COMPASS_WORK,
@@ -17,8 +19,10 @@ import {
   compassMoreLabel,
   compassPayCount,
   compassPayLine,
+  COMPASS_EVERYWHERE,
   compassPlaces,
   compassPlacesFromJobs,
+  compassSpecificLocations,
   fallbackCompassPlaces,
   jobMatchesCompassRole,
   parseCompassAnswers,
@@ -181,6 +185,18 @@ test("matches use salary, work mode, place, seniority, and role, and skip the 72
   const starting = compassMatchJobs(jobs, { ...parseCompassAnswers(null), roles: ["unsure"] }, now);
   assert.equal(starting[0]?.id, "low");
   assert.equal(starting.some((item) => item.id === "early"), true);
+
+  const everywhere = compassMatchJobs(jobs, { ...parseCompassAnswers(null), locations: [COMPASS_EVERYWHERE] }, now);
+  assert.equal(everywhere.some((item) => item.id === "deal"), true);
+  assert.equal(everywhere.some((item) => item.id === "rev"), true);
+  const everywhereDropped = compassMatchJobs(
+    jobs,
+    { ...parseCompassAnswers(null), locations: [COMPASS_EVERYWHERE, "Canada"] },
+    now,
+  );
+  assert.equal(everywhereDropped.some((item) => item.id === "deal"), true);
+  assert.equal(everywhereDropped.some((item) => item.id === "rev"), false);
+  assert.deepEqual(compassSpecificLocations(["Everywhere", "Austin"]), ["Austin"]);
 });
 
 test("a homepage search starts Compass with the fields it already asks for", () => {
@@ -217,6 +233,16 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(params.get("workMode"), "Remote");
   assert.equal(params.get("seniority"), "senior");
   assert.equal(params.get("salaryMin"), "100000");
+  const allPlaces = compassJobsHref({
+    work: [],
+    seniority: null,
+    salaryMin: null,
+    locations: [COMPASS_EVERYWHERE],
+    roles: [],
+    looking: null,
+    applied: null,
+  });
+  assert.equal(allPlaces.includes("location="), false);
   assert.equal(params.get("location"), "United States");
   assert.equal(params.get("category"), "revops");
   assert.equal(params.get("query"), "deal desk");
@@ -323,13 +349,22 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("Career Compass"), false);
   assert.equal(screen.includes('href="/onboard/start"'), false);
   assert.match(screen, /GlobeGround/);
-  assert.match(screen, /RollingSearch/);
-  assert.match(screen, /stayOpen/);
-  assert.match(screen, /if \(stayOpen && selected\.includes\(item\.id\)\) return false/);
-  assert.match(screen, /onToggle\(item\.id\);\s*setQuery\(""\);\s*setOpen\(false\);/);
-  assert.match(screen, /maxHeight: "calc\(6 \* 2\.75rem \+ 0\.5rem\)"/);
-  assert.match(screen, /absolute inset-x-0 top-full z-30/);
-  assert.match(screen, /cp-compass-picks absolute inset-x-0 bottom-full/);
+  assert.match(screen, /OnboardMultiSelect/);
+  assert.match(screen, /placeholderMore="Add another location\.\.\."/);
+  assert.match(screen, /COMPASS_EVERYWHERE/);
+  assert.match(screen, /name="Role"/);
+  assert.match(screen, /popularOnFocus/);
+  const menu = fs.readFileSync(new URL("../components/compass/OnboardMultiSelect.tsx", import.meta.url), "utf8");
+  const menuPlace = fs.readFileSync(new URL("../components/compass/onboardMenu.ts", import.meta.url), "utf8");
+  assert.match(menu, /createPortal/);
+  assert.match(menuPlace, /ONBOARD_MENU_MAX = 276/);
+  assert.match(menu, /maxHeight: box\.maxHeight/);
+  assert.match(menu, /Escape/);
+  assert.match(menu, /setQuery\(""\)/);
+  assert.match(menu, /setOpen\(false\)/);
+  assert.match(menu, /!selected\.includes\(item\.id\)/);
+  assert.equal(menu.includes("cp-compass-picks"), false);
+  assert.equal(screen.includes("absolute inset-x-0 top-full"), false);
   assert.match(screen, /flooded with applicants/);
   assert.match(screen, /making it hard for you to actually get interviews/);
   const boardCopy = screen.slice(screen.indexOf('step.id === "board"'), screen.indexOf("matchesOnScreen"));
@@ -345,12 +380,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(crowd, /grid-cols-2/);
   assert.equal(crowd.includes("col-span-2"), false);
   assert.equal(crowd.includes("Notion"), false);
-  const search = screen.slice(screen.indexOf("function RollingSearch"), screen.indexOf("function PickedChips"));
-  assert.equal(search.includes("cp-compass-picks"), false);
-  assert.match(screen, /if \(open\) \{\s*event\.preventDefault\(\);\s*closedByPointer\.current = true;\s*setOpen\(false\);/);
-  assert.match(screen, /if \(!rootRef\.current\?\.contains\(event\.target as Node\)\) setOpen\(false\)/);
-  assert.match(screen, /cp-compass-suggest/);
-  assert.match(screen, /name="Role"[\s\S]*stayOpen/);
+  assert.match(menu, /pointerdown/);
+  assert.match(screen, /Skip or leave this empty to include every role/);
   assert.match(screen, /step\.id === "location" \? "places"/);
   assert.match(screen, /\[boardQuery, ready, step\.id\]/);
   assert.equal(screen.includes("absolute left-0 right-0 z-20"), false);
@@ -378,6 +409,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("setShown"), false);
   assert.equal(screen.includes("canRevealMore"), false);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /#211[Dd]38/);
+  assert.match(css, /\.cp-onboard-menu-list/);
+  assert.match(css, /rgba\(20, 184, 166, 0\.15\)/);
   assert.match(css, /\[data-compass-fit\] \.cp-compass-can-scroll \.cp-compass-scroll \{[\s\S]*?overflow-y: auto;/);
   assert.equal(/\.cp-compass-jobs \.cp-job-slot:nth-child\(n \+ 2\)/.test(css), false);
   assert.match(screen, /bg-\[#1D1935\]/);
@@ -416,7 +450,21 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /Let's go/);
   assert.match(screen, /Takes about 2 minutes/);
   assert.match(screen, /Thanks for being honest! 🙂/);
-  assert.match(screen, /Type a place\. Add another if you want\./);
+  assert.match(screen, /Skip or leave this empty to include every location/);
+  assert.match(screen, /Choosing Everywhere does the same/);
+  const below = placeOnboardMenu({ top: 100, bottom: 148, left: 24, width: 320 }, { height: 800, layoutHeight: 800 }, 10);
+  assert.equal(below.placement, "bottom");
+  assert.equal(below.top, 156);
+  assert.equal(below.width, 320);
+  assert.equal(below.maxHeight, 276);
+  const above = placeOnboardMenu({ top: 700, bottom: 748, left: 24, width: 320 }, { height: 800, layoutHeight: 800 }, 8);
+  assert.equal(above.placement, "top");
+  assert.equal(above.bottom, 108);
+  assert.equal(above.maxHeight, 276);
+  assert.equal(placeKindLabel("country", "United States"), "Country");
+  assert.equal(placeKindLabel("city", "New York"), "City");
+  assert.equal(placeKindLabel("region", "California"), "State");
+  assert.equal(placeKindLabel("region", "North America"), "Region");
   assert.equal(screen.includes("Skip if it does not matter."), false);
   const stage = screen.slice(screen.indexOf("function StageScreen"), screen.indexOf("function CompanyMarks"));
   assert.equal(stage.includes("Skip"), false);

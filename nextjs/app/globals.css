@@ -624,10 +624,69 @@ body:has([data-compass-fit]) nav {
   overflow: visible;
 }
 
-.cp-compass-suggest {
-  max-height: calc(6 * 2.75rem + 0.5rem);
+.cp-onboard-chip {
+  background: rgba(20, 184, 166, 0.15);
+  color: #5eead4;
+}
+
+.cp-onboard-chip:hover,
+.cp-onboard-chip:focus-within {
+  background: rgba(20, 184, 166, 0.28);
+}
+
+.cp-onboard-menu {
+  position: fixed;
+  z-index: 240;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: #211d38;
+  color-scheme: dark;
+  opacity: 0;
+  transform: translateY(var(--cp-menu-from, -6px));
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: none;
+}
+
+.cp-onboard-menu[data-open="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.cp-onboard-menu-list {
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+  list-style: none;
+  padding: 0;
+}
+
+.cp-onboard-menu-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cp-onboard-menu-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cp-onboard-menu-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-onboard-menu {
+    transition: none;
+  }
 }
 
 .cp-compass-scroll {

@@ -369,6 +369,15 @@ for (const region of REGIONS) STATIC_LABELS.set(region.label.toLowerCase(), regi
 for (const country of COUNTRIES) STATIC_LABELS.set(country.label.toLowerCase(), country.id);
 for (const city of CITIES) STATIC_LABELS.set(city.label.toLowerCase(), cityId(city.country, city.label));
 
+/** Country, state, city, or region for a menu row. A known city stays a city when it shares a state name. */
+export function placeKindLabel(kind: PlaceKind, label = ""): "Country" | "State" | "City" | "Region" {
+  if (kind === "country") return "Country";
+  if (kind === "city") return "City";
+  const key = label.trim().toLowerCase().replace(/\./g, "");
+  if (key && STATES.some((state) => state.names.some((name) => name.length > 2 && name === key))) return "State";
+  return "Region";
+}
+
 /** A chosen menu label matches a job when the job carries that place or anything inside it. */
 export function placeLabelMatches(ids: Set<string>, label: string): boolean {
   const key = label.trim().toLowerCase();
