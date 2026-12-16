@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import BrandMark from "../BrandMark";
@@ -13,8 +13,11 @@ import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { rememberApplyRole } from "../../lib/candidateApply";
+import OnboardMultiSelect from "./OnboardMultiSelect";
+import { placeKindLabel } from "../../lib/placeCatalog";
 import {
   COMPASS_APPLIED,
+  COMPASS_EVERYWHERE,
   COMPASS_FETCH_MAX,
   COMPASS_FLOW,
   COMPASS_OPEN_KEY,
@@ -27,6 +30,7 @@ import {
   COMPASS_SENIORITY,
   COMPASS_WORK,
   compassJobsHref,
+  compassSpecificLocations,
   compassRoleHref,
   compassMatchCountLine,
   compassMatchJobs,
@@ -196,133 +200,17 @@ function Choice({
   );
 }
 
-function RollingSearch({
-  name,
-  placeholder,
-  options,
-  selected,
-  onToggle,
-  stayOpen = false,
+function Actions({
+  stepId,
+  skipHref,
+  onNext,
+  onSkip,
 }: {
-  name: string;
-  placeholder: string;
-  options: { id: string; label: string; mark: string; count?: string }[];
-  selected: string[];
-  onToggle: (id: string) => void;
-  /** A chosen option leaves the list, so the next open offers what is left. */
-  stayOpen?: boolean;
+  stepId: CompassStepId;
+  skipHref?: string;
+  onNext?: () => void;
+  onSkip?: () => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const closedByPointer = useRef(false);
-  useEffect(() => {
-    const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
-  }, []);
-  const needle = query.trim().toLowerCase();
-  const matches = options.filter((item) => {
-    if (stayOpen && selected.includes(item.id)) return false;
-    return !needle || item.label.toLowerCase().includes(needle);
-  });
-  return (
-    <div ref={rootRef} className="cp-compass-search relative">
-      <input
-        aria-label={name}
-        aria-expanded={open}
-        value={query}
-        placeholder={placeholder}
-        onPointerDown={(event) => {
-          if (open) {
-            event.preventDefault();
-            closedByPointer.current = true;
-            setOpen(false);
-            return;
-          }
-          setOpen(true);
-        }}
-        onFocus={() => {
-          if (closedByPointer.current) {
-            closedByPointer.current = false;
-            return;
-          }
-          setOpen(true);
-        }}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        className="h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 text-base text-white outline-none placeholder:text-[#D6CDEA] focus:border-[#5eead4]"
-      />
-      {open ? (
-        <div className="absolute inset-x-0 top-full z-30 mt-1">
-        <ul
-          className="cp-compass-suggest overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#241E3C] py-1"
-          style={{ maxHeight: "calc(6 * 2.75rem + 0.5rem)" }}
-        >
-          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#D6CDEA]">No matches.</li> : null}
-          {matches.map((item) => {
-            const on = selected.includes(item.id);
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    onToggle(item.id);
-                    setQuery("");
-                    setOpen(false);
-                  }}
-                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm text-white ${on ? "bg-white/10" : "hover:bg-white/5"}`}
-                >
-                  <span className="w-6 text-center" aria-hidden="true">
-                    {item.mark}
-                  </span>
-                  <span className="min-w-0 flex-1">{item.label}</span>
-                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#D6CDEA]">{item.count}</span> : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function PickedChips({
-  items,
-  onToggle,
-}: {
-  items: { id: string; label: string; mark: string }[];
-  onToggle: (id: string) => void;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <ul className="cp-compass-picks absolute inset-x-0 bottom-full z-20 mb-3 flex flex-wrap justify-center gap-1.5">
-      {items.map((item) => (
-        <li key={item.id}>
-          <button
-            type="button"
-            onClick={() => onToggle(item.id)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#5eead4]/40 bg-[#0F766E]/30 px-2.5 text-sm font-medium text-white"
-          >
-            <span aria-hidden="true">{item.mark}</span>
-            {item.label}
-            <span className="text-[#D6CDEA]">×</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: string }) {
   const step = compassStep(stepId);
   const next = step ? compassNeighbor(stepId, 1) : null;
   const prev = step ? compassNeighbor(stepId, -1) : null;
@@ -335,6 +223,7 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
       {next ? (
         <Link
           href={next.path}
+          onClick={() => onNext?.()}
           className="flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
         >
           {step.next}
@@ -350,7 +239,7 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
             <span />
           )}
           {showSkip ? (
-            <Link href={skip} className="text-sm font-semibold text-white hover:text-[#5eead4]">
+            <Link href={skip} onClick={() => onSkip?.()} className="text-sm font-semibold text-white hover:text-[#5eead4]">
               Skip
             </Link>
           ) : null}
@@ -410,8 +299,8 @@ async function startMonthCheckout(jobId: string, token: string) {
 export default function CompassScreen({ step: stepId }: { step: CompassStepId }) {
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
-  const { answers, ready, save } = useCompassAnswers();
   const { profile, accessToken, loading: authLoading, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
+  const { answers, ready, save } = useCompassAnswers(accessToken);
   const [email, setEmail] = useState("");
   const [emailNote, setEmailNote] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -593,13 +482,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     patch({ work });
   };
 
-  const togglePlace = (label: string) => {
-    const locations = answers.locations.includes(label)
-      ? answers.locations.filter((item) => item !== label)
-      : [...answers.locations, label];
-    patch({ locations });
-  };
-
   const toggleRole = (id: CompassRole) => {
     if (id === "unsure") {
       patch({ roles: answers.roles.includes("unsure") ? [] : ["unsure"] });
@@ -617,6 +499,18 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const visibleJobs = jobs.slice(0, COMPASS_PREVIEW);
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
+  const selectPlace = (label: string) => {
+    if (label === COMPASS_EVERYWHERE) {
+      patch({ locations: [COMPASS_EVERYWHERE] });
+      return;
+    }
+    if (answers.locations.some((item) => item.toLowerCase() === label.toLowerCase())) return;
+    patch({ locations: [...compassSpecificLocations(answers.locations), label] });
+    if (placeOptions.length === 1) goNext();
+  };
+  const removePlace = (label: string) => {
+    patch({ locations: answers.locations.filter((item) => item !== label) });
+  };
   const workCounts = boardJobs ? compassWorkCounts(boardJobs) : null;
   const seniorityCounts = boardJobs ? compassSeniorityCounts(boardJobs) : null;
   const salaryCounts = boardJobs ? compassSalaryCounts(boardJobs) : null;
@@ -631,18 +525,14 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
-  const pickedItems =
-    step.id === "location"
-      ? answers.locations.map((label) => {
-          const place = placeOptions.find((item) => item.label === label);
-          return { id: label, label, mark: place?.kind === "city" ? "📍" : "🌐" };
-        })
-      : step.id === "role"
-        ? answers.roles.map((id) => {
-            const item = COMPASS_ROLES.find((role) => role.id === id);
-            return { id, label: item?.label || id, mark: item?.mark || "•" };
-          })
-        : [];
+  const specificPlaces = compassSpecificLocations(answers.locations);
+  const popularCities = new Set(
+    placeOptions
+      .filter((place) => place.kind === "city")
+      .sort((a, b) => (b.count || 0) - (a.count || 0))
+      .slice(0, 4)
+      .map((place) => place.label),
+  );
 
   return (
         <div className={`relative ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""} ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
@@ -730,33 +620,40 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         ) : null}
 
         {step.id === "location" ? (
-          <Question title={step.title} hint="Type a place. Add another if you want." fill>
+          <Question title={step.title} hint="Skip or leave this empty to include every location. Choosing Everywhere does the same." fill>
             {placeOptions.length === 0 ? <p className="text-sm text-[#D6CDEA]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
-            <RollingSearch
+            <OnboardMultiSelect
               name="Location"
-              placeholder="Type a place"
-              stayOpen
-              options={placeOptions.map((place) => ({
-                id: place.label,
-                label: place.label,
-                mark: place.kind === "city" ? "📍" : "🌐",
-                count: compassThinCount(place.count || 0),
-              }))}
+              placeholder="Type a location"
+              placeholderMore="Add another location..."
+              popularOnFocus
+              selectedLabel="Selected locations"
+              options={[
+                ...(specificPlaces.length === 0
+                  ? [{ id: COMPASS_EVERYWHERE, label: COMPASS_EVERYWHERE, icon: "globe" as const, popular: true }]
+                  : []),
+                ...placeOptions.map((place) => ({
+                  id: place.label,
+                  label: place.label,
+                  hint: placeKindLabel(place.kind, place.label),
+                  count: compassThinCount(place.count || 0),
+                  popular: place.kind !== "city" || popularCities.has(place.label),
+                })),
+              ]}
               selected={answers.locations}
-              onToggle={(label) => {
-                togglePlace(label);
-                if (placeOptions.length === 1) goNext();
-              }}
+              onSelect={selectPlace}
+              onRemove={removePlace}
             />
           </Question>
         ) : null}
 
         {step.id === "role" ? (
-          <Question title={step.title} hint="Type a role, or pick a starting role." fill>
-            <RollingSearch
+          <Question title={step.title} hint="Skip or leave this empty to include every role. Or pick a starting role." fill>
+            <OnboardMultiSelect
               name="Role"
               placeholder="Type a role"
-              stayOpen
+              placeholderMore="Add another role..."
+              selectedLabel="Selected roles"
               options={roleOptions.map((item) => ({
                 id: item.id,
                 label: item.label,
@@ -764,10 +661,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 count: item.id === "unsure" || !roleCounts ? "" : compassThinCount(roleCounts[item.id] || 0),
               }))}
               selected={answers.roles}
-              onToggle={(id) => {
+              onSelect={(id) => {
                 toggleRole(id as CompassRole);
                 if (roleOptions.length === 1) goNext();
               }}
+              onRemove={(id) => toggleRole(id as CompassRole)}
             />
           </Question>
         ) : null}
@@ -904,9 +802,23 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           </div>
         ) : null}
         <div className="mt-6">
-          <Actions stepId={step.id} skipHref={jobsHref} />
+          <Actions
+            stepId={step.id}
+            skipHref={jobsHref}
+            onNext={
+              step.id === "location" && specificPlaces.length === 0
+                ? () => save({ ...answers, locations: [COMPASS_EVERYWHERE] })
+                : undefined
+            }
+            onSkip={
+              step.id === "location"
+                ? () => save({ ...answers, locations: [COMPASS_EVERYWHERE] })
+                : step.id === "role"
+                  ? () => save({ ...answers, roles: [] })
+                  : undefined
+            }
+          />
         </div>
-        <PickedChips items={pickedItems} onToggle={step.id === "role" ? (id) => toggleRole(id as CompassRole) : togglePlace} />
     </div>
   );
 }

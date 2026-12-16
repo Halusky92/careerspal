@@ -93,6 +93,13 @@ export type CompassApplied = (typeof COMPASS_APPLIED)[number]["id"];
 
 export const COMPASS_NAMED_PLACES = ["North America", "United States", "Canada", "United Kingdom"] as const;
 
+/** Choosing this, skipping, or leaving location empty means every location. */
+export const COMPASS_EVERYWHERE = "Everywhere";
+
+export function compassSpecificLocations(locations: string[]): string[] {
+  return locations.filter((label) => label !== COMPASS_EVERYWHERE);
+}
+
 export type CompassAnswers = {
   work: CompassWork[];
   seniority: CompassSeniority | null;
@@ -546,7 +553,8 @@ export function jobMatchesCompassFilters(job: Job, answers: CompassAnswers): boo
     const salary = parseSalaryRange(job.salary || "");
     if (salary.max < parsed.salaryMin) return false;
   }
-  if (parsed.locations.length && !parsed.locations.some((place) => jobMatchesLocationQuery(job, place))) return false;
+  const places = compassSpecificLocations(parsed.locations);
+  if (places.length && !places.some((place) => jobMatchesLocationQuery(job, place))) return false;
   const roles = parsed.roles.filter((role) => role !== "unsure");
   if (roles.length && !parsed.roles.includes("unsure")) {
     if (!roles.some((role) => jobMatchesCompassRole(job, role))) return false;
@@ -678,7 +686,8 @@ export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
     const workMode: BoardWorkMode = remote && hybrid ? "Remote,Hybrid" : remote ? "Remote" : hybrid ? "Hybrid" : "All";
     if (workMode !== "All") filters.workMode = workMode;
   }
-  if (parsed.locations.length) filters.location = parsed.locations.join(BOARD_OR_SPLIT);
+  const places = compassSpecificLocations(parsed.locations);
+  if (places.length) filters.location = places.join(BOARD_OR_SPLIT);
   const roles = parsed.roles.filter((role) => role !== "unsure");
   if (roles.length && !parsed.roles.includes("unsure")) {
     const hubs = new Set<CategorySlug>();

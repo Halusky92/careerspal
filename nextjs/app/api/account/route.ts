@@ -29,12 +29,19 @@ export async function GET(request: Request) {
   }
   const extras = extraRes.error ? null : extraRes.data;
 
+  let compassAnswers = "";
+  const compassRes = await supabaseAdmin.from("profiles").select("compass_answers").eq("id", profile.id).maybeSingle();
+  if (!compassRes.error) {
+    compassAnswers = (compassRes.data as { compass_answers?: string | null } | null)?.compass_answers || "";
+  }
+
   const user = {
     name: profile.full_name,
     email: profile.email,
     image: profile.avatar_url,
     role: profile.role,
     isOnboarded: profile.is_onboarded,
+    compassAnswers,
     headline: (extras as { headline?: string | null } | null)?.headline || "",
     bio: (extras as { bio?: string | null } | null)?.bio || "",
     hobbies: (extras as { hobbies?: string | null } | null)?.hobbies || "",
@@ -69,6 +76,7 @@ export async function PATCH(request: Request) {
     hobbies?: string;
     visibility?: string;
     newsletterOptIn?: boolean;
+    compassAnswers?: string;
   };
 
   const nextRole =
@@ -96,6 +104,23 @@ export async function PATCH(request: Request) {
         updates.profile_share_token = crypto.randomUUID();
       }
     }
+  }
+
+  if (typeof body.compassAnswers === "string") {
+    await supabaseAdmin
+      .from("profiles")
+      .update({ compass_answers: body.compassAnswers.slice(0, 8000) })
+      .eq("id", auth.profile.id);
+    const compassOnly =
+      body.name == null &&
+      body.image == null &&
+      body.role == null &&
+      body.headline == null &&
+      body.bio == null &&
+      body.hobbies == null &&
+      body.visibility == null &&
+      typeof body.newsletterOptIn !== "boolean";
+    if (compassOnly) return NextResponse.json({ ok: true });
   }
 
   const extraSelect =

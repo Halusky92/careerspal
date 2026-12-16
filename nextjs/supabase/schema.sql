@@ -44,6 +44,7 @@ alter table public.profiles add column if not exists bio text;
 alter table public.profiles add column if not exists hobbies text;
 alter table public.profiles add column if not exists profile_visibility text not null default 'private';
 alter table public.profiles add column if not exists profile_share_token text;
+alter table public.profiles add column if not exists compass_answers text;
 
 create or replace function public.is_admin()
 returns boolean
