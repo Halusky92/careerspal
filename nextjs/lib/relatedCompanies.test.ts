@@ -96,6 +96,10 @@ test("company pages use the cream header and the shared job card", () => {
   assert.match(home, /border-\[#D5CDE3\] bg-\[#E9E5F0\]/);
   assert.match(page, /bg-\[#E9E5F0\]/);
   assert.match(page, /View roles/);
+  assert.match(page, /h-8 w-8 shrink-0/);
+  assert.match(page, /truncate text-base font-semibold/);
+  assert.doesNotMatch(page, /sm:h-16/);
+  assert.doesNotMatch(page, /sm:text-3xl/);
   assert.doesNotMatch(page, /border-\[#e4dff2\] bg-white/);
   assert.match(page, /You might also be interested/);
   assert.match(board, /lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);

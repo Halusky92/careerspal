@@ -194,35 +194,33 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:gap-4 sm:px-4">
-          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D5CDE3] bg-white sm:h-16 sm:w-16">
+        <header className="mt-2 flex items-center gap-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-2.5 py-1.5 text-[#231F33] sm:gap-2.5 sm:px-3">
+          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-[#D5CDE3] bg-white">
             <CompanyLogo
               name={companyName}
               logoUrl={company.logo}
               website={companyWebsite || undefined}
               className="h-full w-full overflow-hidden bg-white"
               imageClassName="h-full w-full object-contain bg-white"
-              fallbackClassName="text-sm"
+              fallbackClassName="text-[10px]"
             />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl">{companyName}</h1>
-              {showVerified ? (
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                  Verified
-                </span>
-              ) : null}
-            </div>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <h1 className="truncate text-base font-semibold leading-5 tracking-tight text-[#231F33]">{companyName}</h1>
+            {showVerified ? (
+              <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                Verified
+              </span>
+            ) : null}
             {(companyLocation || (employeeCount && employeeCount !== "—")) ? (
-              <p className="mt-0.5 text-sm text-[#5F5A6B]">
+              <p className="hidden min-w-0 truncate text-xs leading-4 text-[#5F5A6B] md:block">
                 {[companyLocation ? `HQ ${companyLocation}` : "", employeeCount && employeeCount !== "—" ? employeeCount : ""].filter(Boolean).join(" · ")}
               </p>
             ) : null}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <SaveCompanyButton slug={slug} name={companyName} />
-            <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-3.5 text-sm font-semibold text-white hover:bg-[#0D9488]">
+            <a href="#roles" className="inline-flex h-8 items-center justify-center rounded-lg bg-[#0F766E] px-3 text-sm font-semibold text-white hover:bg-[#0D9488]">
               View roles
             </a>
             {companyWebsite && safeHost(companyWebsite) && !/greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com/i.test(safeHost(companyWebsite)) ? (
@@ -230,7 +228,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                 href={companyWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3.5 text-sm font-medium text-[#231F33] hover:border-[#0F766E]"
+                className="inline-flex h-8 items-center justify-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3 text-sm font-medium text-[#231F33] hover:border-[#0F766E]"
               >
                 Website
               </a>

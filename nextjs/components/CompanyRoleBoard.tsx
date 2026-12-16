@@ -127,7 +127,7 @@ export default function CompanyRoleBoard({
   const selectedJob = jobs.find((job) => job.id === selectedJobId) || null;
 
   return (
-    <div className="cp-jobs-board mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
+    <div className="cp-jobs-board mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="lg:w-[250px]">
         <div className="overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-[#231F33] lg:sticky lg:top-20">
           {profile}
@@ -173,11 +173,12 @@ export default function CompanyRoleBoard({
       </aside>
       <div className="min-w-0 space-y-3">
         <section id="roles">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-white/60">Roles</div>
-          <h2 className="mt-1 text-base font-semibold text-white">{companyName} roles on the board</h2>
-          <p className="mt-1 text-sm text-white/80">{note}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h2 className="text-sm font-semibold leading-5 text-white">{companyName} roles on the board</h2>
+            <p className="text-xs leading-4 text-white/75">{note}</p>
+          </div>
           {visible.length > 0 ? (
-            <div className="cp-dark-board cp-job-stack mt-3 max-w-xl">
+            <div className="cp-dark-board cp-job-stack mt-2 max-w-xl">
               {visible.map((job) => (
                 <div key={job.id} className="cp-job-slot">
                   <PublicRoleCard
