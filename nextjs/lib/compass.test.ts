@@ -17,10 +17,11 @@ import {
   compassRoleHref,
   COMPASS_SIGNUP_HANDOFF,
   COMPASS_VALUE_NOTE,
-  compassLiveBoardLine,
+  compassBoardOpenLine,
+  compassMatchCountLine,
+  compassPersonMatchLine,
   compassOpenRoleCount,
   compassOpenRoleLine,
-  compassMatchCountLine,
   compassMatchJobs,
   compassMoreLabel,
   compassPayCount,
@@ -58,7 +59,7 @@ function job(partial: Partial<Job> & Pick<Job, "id" | "title">): Job {
   };
 }
 
-test("matches line uses the homepage header counts", () => {
+test("matches line uses the person's count and the live board counts", () => {
   const catalog = [
     job({ id: "1", title: "Ops lead", company: "Acme" }),
     job({ id: "2", title: "RevOps", company: "Beta" }),
@@ -67,17 +68,22 @@ test("matches line uses the homepage header counts", () => {
   const stats = publicBoardHeaderStats(catalog);
   assert.equal(stats.active, catalog.length);
   assert.equal(stats.companies, 2);
-  assert.equal(compassLiveBoardLine("Marek", catalog), "Marek, your matches are from 3 verified jobs and 2 companies hiring");
-  assert.equal(compassLiveBoardLine("  ", catalog), "Your matches are from 3 verified jobs and 2 companies hiring");
-  assert.equal(compassLiveBoardLine("a@b.com", catalog), "Your matches are from 3 verified jobs and 2 companies hiring");
+  assert.equal(compassPersonMatchLine("Marek", 24), "Marek, your matches are 24");
+  assert.equal(compassPersonMatchLine("Marek", 1), "Marek, your match is 1");
+  assert.equal(compassPersonMatchLine("  ", 24), "Your matches are 24");
+  assert.equal(compassPersonMatchLine("a@b.com", 3), "Your matches are 3");
+  assert.equal(compassPersonMatchLine("Marek", 24).includes("560"), false);
+  assert.equal(compassBoardOpenLine(catalog), "The whole board is open: 3 roles and 2 companies to browse.");
   assert.equal(
-    compassLiveBoardLine("Marek", [job({ id: "1", title: "Ops lead", company: "Acme" })]),
-    "Marek, your matches are from 1 verified job and 1 company hiring",
+    compassBoardOpenLine([job({ id: "1", title: "Ops lead", company: "Acme" })]),
+    "The whole board is open: 1 role and 1 company to browse.",
   );
-  assert.equal(compassLiveBoardLine("Marek", catalog).includes("560"), false);
+  assert.equal(compassBoardOpenLine(catalog).includes("560"), false);
+  assert.equal(compassBoardOpenLine(catalog).includes("319"), false);
   assert.equal(COMPASS_VALUE_NOTE, "Browse every role free after you register, or upgrade to Premium later and get to the job first.");
   const source = fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8");
   assert.equal(source.includes("560"), false);
+  assert.equal(source.includes("319"), false);
   assert.match(source, /publicBoardHeaderStats\(jobs\)/);
   assert.equal(compassOpenRoleCount(catalog), stats.active);
   assert.equal(compassOpenRoleLine(catalog), "from 3 open roles");
@@ -439,7 +445,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("View job"), false);
   assert.match(screen, /Last step, see Premium/);
   assert.match(screen, /border border-white\/55/);
-  assert.match(screen, /compassLiveBoardLine\(profile\?\.name \|\| "", boardJobs\)/);
+  assert.match(screen, /compassPersonMatchLine\(profile\?\.name \|\| "", total\)/);
+  assert.match(screen, /compassBoardOpenLine\(boardJobs\)/);
+  assert.match(screen, /function IslandMark/);
+  assert.match(screen, /item\.id === "matches"/);
+  assert.match(screen, /cp-compass-island/);
+  assert.equal(screen.includes("compassLiveBoardLine"), false);
   assert.equal(screen.includes("jobs match your search"), false);
   assert.equal(screen.includes("Browse roles for free"), false);
   assert.match(screen, /\{COMPASS_VALUE_NOTE\}/);
