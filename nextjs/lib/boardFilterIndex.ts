@@ -64,6 +64,16 @@ export function publicBoardModel(catalog: Job[], now = Date.now(), filters: Boar
   };
 }
 
+/**
+ * Guest cards for /onboard/matches.
+ * Same rows the public board matches, with the apply link kept so the three cards follow the same dedupe.
+ * The posting body stays out, the same way the jobs page stays small enough to cache.
+ */
+export function publicMatchBoard(catalog: Job[], now = Date.now()): Job[] {
+  const guest = filterAndSortBoard(listingsForViewer(catalog, "guest", now), EMPTY_BOARD_FILTERS, now);
+  return guest.map((job) => toPublicIndexJob(job, "card"));
+}
+
 /** Overlay the painted cards onto the index so the first screen keeps its preview. */
 export function paintBoardCatalog(index: Job[], painted: Job[]): Job[] {
   const paint = new Map(painted.map((job) => [job.id, job]));

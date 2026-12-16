@@ -6,6 +6,7 @@ import { placeOnboardMenu } from "../components/compass/onboardMenu";
 import { publicBoardHeaderStats } from "./boardStrip";
 import { EMPTY_BOARD_FILTERS, boardFacets, boardFiltersFromUrl } from "./boardListQuery";
 import { locationFacet } from "./locationFilter";
+import { publicMatchBoard } from "./boardFilterIndex";
 import { placeKindLabel } from "./placeCatalog";
 import {
   COMPASS_FLOW,
@@ -194,6 +195,67 @@ test("role titles stay on the option that names them", () => {
   assert.equal(jobMatchesCompassRole({ title: "Marketing Ops Lead" }, "marketing-ops"), true);
   assert.equal(jobMatchesCompassRole({ title: "Business Systems Analyst" }, "business-systems"), true);
   assert.equal(jobMatchesCompassRole({ title: "Chief of Staff" }, "chief-of-staff"), true);
+});
+
+test("the embedded matches board keeps the same roles as the catalog", () => {
+  const jobs = [
+    job({ id: "product", title: "Product Operations Manager", salary: "$90k–$120k", company: "Northwind" }),
+    job({ id: "rev", title: "Revenue Operations Manager", salary: "$100k–$130k", company: "Contoso", remotePolicy: "Hybrid", location: "Hybrid • United States" }),
+    job({ id: "low", title: "Junior Operations Analyst", salary: "$40k–$55k" }),
+    job({ id: "dup", title: "Product Operations Manager", salary: "$95k–$125k", company: "Northwind", applyUrl: "https://example.com/jobs/product" }),
+    job({
+      id: "body",
+      title: "Product Operations Lead",
+      salary: "$110k–$140k",
+      description: "A long posting body that must not change the match.",
+      preview: ["Own the weekly review"],
+      companyDescription: "Not on the card.",
+    }),
+  ];
+  const answers = parseCompassAnswers({
+    work: ["remote", "hybrid"],
+    salaryMin: 60000,
+    locations: ["North America"],
+    roles: ["product-ops", "revops"],
+  });
+  const embedded = publicMatchBoard(jobs, now);
+  assert.equal(embedded.some((item) => item.description), false);
+  assert.equal(embedded.some((item) => item.preview?.length), false);
+  assert.equal(
+    embedded.find((item) => item.id === "product")?.applyUrl,
+    "https://example.com/jobs/product",
+  );
+  assert.deepEqual(
+    compassMatchJobs(embedded, answers, now).map((item) => item.id),
+    compassMatchJobs(jobs, answers, now).map((item) => item.id),
+  );
+  const started = Date.now();
+  const wide = Array.from({ length: 560 }, (_, index) =>
+    job({
+      id: `wide-${index}`,
+      title: index % 2 === 0 ? "Product Operations Manager" : "Revenue Operations Manager",
+      company: `Company ${index % 30}`,
+      salary: "$90k–$120k",
+      applyUrl: `https://example.com/jobs/wide-${index}`,
+    }),
+  );
+  const matched = compassMatchJobs(publicMatchBoard(wide, now), answers, now);
+  const elapsed = Date.now() - started;
+  assert.equal(matched.length, 560);
+  assert.ok(elapsed < 400, `match took ${elapsed}ms`);
+});
+
+test("matches read the cached public board", () => {
+  const page = fs.readFileSync(new URL("../app/onboard/[step]/page.tsx", import.meta.url), "utf8");
+  const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  assert.match(page, /export const revalidate = 300/);
+  assert.equal(page.includes("force-dynamic"), false);
+  assert.match(page, /publicMatchBoard/);
+  assert.match(page, /step\.id !== "matches"/);
+  assert.match(screen, /spinning=\{searching\}/);
+  assert.match(screen, /initialBoard === null/);
+  assert.match(screen, /mx-auto mt-10 h-16 w-16 text-\[#5eead4\]" spinning/);
+  assert.equal(screen.includes("compassPlaceChoices"), true);
 });
 
 test("matches use salary, work mode, place, seniority, and role, and skip the 72-hour window", () => {
@@ -458,7 +520,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(menu, /pointerdown/);
   assert.match(screen, /Skip or leave this empty to include every role/);
   assert.match(screen, /step\.id === "location" \? "places"/);
-  assert.match(screen, /\[answers, boardQuery, ready, step\.id\]/);
+  assert.match(screen, /\[answers, boardQuery, ready, step\.id, initialBoard\]/);
   assert.equal(screen.includes("absolute left-0 right-0 z-20"), false);
   assert.match(screen, /function CompassHeader/);
   assert.match(screen, /<header className="cp-compass-header absolute left-0 top-0 z-40/);
