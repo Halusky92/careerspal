@@ -6,9 +6,10 @@ import { CATEGORY_HUBS, categoryAvailability } from "../../lib/categories";
 import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
 import { indexableProfessionPages, professionHeading } from "../../lib/professionPages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
-import { getBoardCatalog } from "../../lib/publicBoardCatalog";
+import { getBoardCatalog, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import CategoryMark from "../../components/CategoryMark";
 import Compass from "../../components/Compass";
+import PublicBoardHeader from "../../components/PublicBoardHeader";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
@@ -36,12 +37,13 @@ export default function CategoriesPage() {
       <section className="bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6ee7b7]">CareersPal</p>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
               <h1 className="text-3xl font-semibold tracking-tight">Categories</h1>
-              <p className="mt-2 text-sm leading-6 text-white/75">
-                The number is how many roles are on the board.
-              </p>
+              <p className="mt-2 text-sm leading-6 text-white/75">These are what the categories hold.</p>
+              <Suspense fallback={null}>
+                <CategoryBoardCounts />
+              </Suspense>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Link
@@ -95,6 +97,21 @@ export default function CategoriesPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+async function CategoryBoardCounts() {
+  const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
+  const header = ready?.header;
+  if (!header) return null;
+  return (
+    <PublicBoardHeader
+      variant="inline"
+      className="mt-4"
+      active={header.active}
+      newThisWeek={header.newThisWeek}
+      companies={header.companies}
+    />
   );
 }
 
