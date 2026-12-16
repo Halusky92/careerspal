@@ -15,6 +15,7 @@ import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
 import { placeKindLabel } from "../../lib/placeCatalog";
 import {
+  COMPASS_ANY_SENIORITY,
   COMPASS_APPLIED,
   COMPASS_BLOCKERS,
   COMPASS_EVERYWHERE,
@@ -601,6 +602,18 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "seniority" ? (
           <Question title={step.title}>
+            {ready && answers.seniority == null ? (
+              <Choice
+                mark="✦"
+                pressed={false}
+                onClick={() => {
+                  patch({ seniority: null });
+                  goNext();
+                }}
+              >
+                {COMPASS_ANY_SENIORITY}
+              </Choice>
+            ) : null}
             {seniorityOptions.map((item) => (
               <Choice
                 key={item.id}
