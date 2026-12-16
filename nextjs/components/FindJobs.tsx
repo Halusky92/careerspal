@@ -349,7 +349,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setLocationQuery(initialLocationQuery);
   }, [initialLocationQuery]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const urlQuery = params.get("query");

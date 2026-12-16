@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { alertBellTarget, collectGatewayPayments, newAlertRoles, showHeaderPremium } from "./headerBell";
+import { alertBellTarget, collectGatewayPayments, newAlertRoles, showHeaderPremium, showMobileHeaderPremium } from "./headerBell";
 
 test("Premium sits next to Post a job only for guests and accounts that are not Premium", () => {
   assert.equal(showHeaderPremium({ loading: true, signedIn: false }), false);
@@ -14,6 +14,13 @@ test("Premium sits next to Post a job only for guests and accounts that are not 
   assert.equal(showHeaderPremium({ loading: false, signedIn: true, role: "admin" }), false);
   assert.equal(
     showHeaderPremium({ loading: false, signedIn: true, subscriptionStatus: "active" }),
+    false,
+  );
+  assert.equal(showMobileHeaderPremium({ loading: false, signedIn: false }), false);
+  assert.equal(showMobileHeaderPremium({ loading: true, signedIn: true }), false);
+  assert.equal(showMobileHeaderPremium({ loading: false, signedIn: true, role: "candidate" }), true);
+  assert.equal(
+    showMobileHeaderPremium({ loading: false, signedIn: true, role: "candidate", premiumUntil: "2099-01-01T00:00:00.000Z" }),
     false,
   );
 });

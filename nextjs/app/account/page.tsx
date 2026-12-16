@@ -87,7 +87,7 @@ const initialsFrom = (name?: string, email?: string) => {
 const AccountPageInner = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { accessToken, loading: authLoading, signOut } = useSupabaseAuth();
+  const { accessToken, loading: authLoading, signOut, profile: sessionProfile } = useSupabaseAuth();
   const [user, setUser] = useState<AccountUser | null>(null);
   const [name, setName] = useState("");
   const [image, setImage] = useState("");
@@ -103,7 +103,7 @@ const AccountPageInner = () => {
   const [allJobs, setAllJobs] = useState<Job[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [detailsReady, setDetailsReady] = useState(false);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [subscriber, setSubscriber] = useState<SubscriberRow | null>(null);
   const [alertQuery, setAlertQuery] = useState<string>("all");
@@ -188,7 +188,7 @@ const AccountPageInner = () => {
       } catch {
         // keep empty
       } finally {
-        setIsLoading(false);
+        setDetailsReady(true);
       }
     };
     load();
@@ -203,10 +203,35 @@ const AccountPageInner = () => {
     [savedJobs, allJobs],
   );
 
-  const premium = seesPremium(user);
+  const sessionAccount: AccountUser | null = sessionProfile?.email
+    ? {
+        name: sessionProfile.name || "",
+        email: sessionProfile.email || "",
+        image: sessionProfile.image || "",
+        role: sessionProfile.role || "",
+        premiumUntil: sessionProfile.premiumUntil || undefined,
+        subscriptionStatus: sessionProfile.subscriptionStatus || undefined,
+      }
+    : null;
+  const account = user ?? sessionAccount;
+  const shownName = user ? name : name || sessionAccount?.name || "";
+  const shownImage = user ? image : image || sessionAccount?.image || "";
+  const premium = seesPremium(account);
 
   useEffect(() => {
-    if (isLoading) return;
+    const body = document.body;
+    body.setAttribute("data-hide-site-footer", "");
+    body.style.position = "";
+    body.style.top = "";
+    body.style.left = "";
+    body.style.right = "";
+    body.style.width = "";
+    return () => {
+      body.removeAttribute("data-hide-site-footer");
+    };
+  }, []);
+
+  useEffect(() => {
     const target =
       tab === "alerts"
         ? "job-alerts"
@@ -219,7 +244,7 @@ const AccountPageInner = () => {
               : "";
     if (!target) return;
     document.getElementById(target)?.scrollIntoView({ block: "start" });
-  }, [isLoading, tab]);
+  }, [tab]);
 
   useEffect(() => {
     if (searchParams.get("sheet") === "companies") setAlertSheet("companies");
@@ -364,7 +389,7 @@ const AccountPageInner = () => {
     setAlertBusy(true);
     setAlertMsg("");
     try {
-      const email = (user?.email || "").trim();
+      const email = (account?.email || "").trim();
       if (!email) {
         setAlertMsg("Add an email on your profile first.");
         return;
@@ -462,19 +487,16 @@ const AccountPageInner = () => {
   return (
     <div className="min-h-[calc(100vh-3.5rem)] bg-[#282241]">
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-10">
-        {isLoading ? (
-          <div className="py-16 text-center text-sm text-white/70">Loading profile…</div>
-        ) : (
           <div className="space-y-4">
             <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <div className="flex items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0">
                   <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#D5CDE3] bg-white text-lg font-semibold text-[#231F33]">
-                    {image ? (
+                    {shownImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={image} alt="" className="h-full w-full object-cover" />
+                      <img src={shownImage} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      initialsFrom(name, user?.email)
+                      initialsFrom(shownName, account?.email)
                     )}
                   </div>
                   <label htmlFor="cp-avatar-upload" className="absolute -bottom-0.5 -right-0.5 h-6 w-6 cursor-pointer rounded-full bg-[#282241] text-center text-sm leading-6 text-white" title="Upload photo">
@@ -507,15 +529,15 @@ const AccountPageInner = () => {
                     />
                   ) : (
                     <div className="mt-1 flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-[#231F33]">{name || "Your name"}</p>
+                      <p className="truncate text-sm font-medium text-[#231F33]">{shownName || "Your name"}</p>
                       <button type="button" onClick={() => setEditingName(true)} className="text-[#5F5A6B] hover:text-[#0F766E]" aria-label="Edit name">
                         ✎
                       </button>
                     </div>
                   )}
-                  {user?.email ? <p className="truncate text-sm text-[#5F5A6B]">{user.email}</p> : null}
+                  {account?.email ? <p className="truncate text-sm text-[#5F5A6B]">{account.email}</p> : null}
                   {photoMsg ? <p className="text-xs text-rose-600">{photoMsg}</p> : null}
-                  {image ? (
+                  {shownImage ? (
                     <button
                       type="button"
                       onClick={async () => {
@@ -538,10 +560,10 @@ const AccountPageInner = () => {
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Membership</p>
               <h2 className="mt-1 text-base font-semibold text-[#231F33]">{premium ? "Premium" : "Free account"}</h2>
               <p className="mt-3 text-sm leading-6 text-[#5F5A6B]">
-                {user?.role === "admin"
+                {account?.role === "admin"
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                   : premium
-                    ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${user?.subscriptionStatus ? ` Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
+                    ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${account?.subscriptionStatus ? ` Stripe status: ${account.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
                     : `A free account gets one email on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.`}
               </p>
               <div className="mt-4 rounded-xl border border-[#0D9488] bg-[#F8F7FC] px-3.5 py-3.5 shadow-[0_0_0_1px_#0F766E,0_10px_22px_rgba(15,118,110,0.2)]">
@@ -657,7 +679,7 @@ const AccountPageInner = () => {
                 </li>
                 <li className="flex items-start gap-2">
                   <BenefitMark />
-                  <span>{user?.email ? `Goes to ${user.email}.` : "Uses the email on this account."}</span>
+                  <span>{account?.email ? `Goes to ${account.email}.` : "Uses the email on this account."}</span>
                 </li>
               </ul>
               <div className="mt-4 space-y-4">
@@ -753,7 +775,7 @@ const AccountPageInner = () => {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Profile</p>
                 <h2 className="mt-1 text-base font-semibold text-[#231F33]">Settings</h2>
               </div>
-              {user?.role === "admin" ? <AdminDeskBar /> : null}
+              {account?.role === "admin" ? <AdminDeskBar /> : null}
               <div className="space-y-3">
                 <p className="text-sm font-medium text-[#231F33]">Who can see this profile</p>
                 <ProfileVisibilitySelect
@@ -877,7 +899,7 @@ const AccountPageInner = () => {
             {tab === "saved" ? (
               <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
                 <h2 className="text-base font-semibold text-[#231F33]">Saved jobs</h2>
-                {savedJobRows.length === 0 ? (
+                {!detailsReady ? null : savedJobRows.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#D5CDE3] p-8 text-center">
                     <p className="text-sm text-[#5F5A6B]">No saved roles yet.</p>
                     <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-[#0F766E]">
@@ -955,7 +977,6 @@ const AccountPageInner = () => {
               Log out
             </button>
           </div>
-        )}
       </div>
     </div>
   );
@@ -963,7 +984,7 @@ const AccountPageInner = () => {
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<div className="bg-[#282241] py-16 text-center text-sm text-white/70">Loading profile…</div>}>
+    <Suspense fallback={<div className="min-h-[calc(100dvh-3.5rem)] bg-[#282241]" />}>
       <AccountPageInner />
     </Suspense>
   );

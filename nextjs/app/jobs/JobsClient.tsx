@@ -11,7 +11,7 @@ import { paintBoardCatalog, type BoardIndexMode } from "../../lib/boardFilterInd
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
-import { jobMatchesBoardCategory } from "../../lib/categories";
+import { jobMatchesBoardCategory, normalizeBoardCategory } from "../../lib/categories";
 import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 import AlertNewRoles from "../../components/AlertNewRoles";
@@ -126,6 +126,19 @@ export default function JobsClient({
     setNewThisWeek(stats.newThisWeek);
     return true;
   }, [mergeFacets]);
+
+  useLayoutEffect(() => {
+    const category = normalizeBoardCategory(new URLSearchParams(window.location.search).get("category"));
+    if (category === "All Roles") return;
+    const filters: BoardListFilters = { ...filtersRef.current, category };
+    filtersRef.current = filters;
+    loadedKey.current = boardFilterKey(filters);
+    const catalog = catalogRef.current;
+    if (!catalog || catalog.length === 0) return;
+    const filtered = filterAndSortBoard(catalog, filters, Date.now(), descriptionIds.current);
+    setJobs(filtered);
+    setBoardTotal(filtered.length);
+  }, []);
 
   useLayoutEffect(() => {
     // The filter key is shared by every board that starts unfiltered. Keep the longer list on this path.

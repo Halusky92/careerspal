@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
 import BrandMark from "./BrandMark";
 import HeaderBell from "./HeaderBell";
-import { showHeaderPremium } from "../lib/headerBell";
+import { showHeaderPremium, showMobileHeaderPremium } from "../lib/headerBell";
 
 function NavIcon({ name }: { name: string }) {
   const props = {
@@ -214,13 +214,15 @@ const Navbar: React.FC = () => {
   }, []);
 
   const closeMobile = () => setIsMenuOpen(false);
-  const premiumLink = showHeaderPremium({
+  const premiumArgs = {
     loading: authLoading,
     signedIn: Boolean(profile?.email),
     role: profile?.role,
     premiumUntil: profile?.premiumUntil,
     subscriptionStatus: profile?.subscriptionStatus,
-  });
+  };
+  const premiumLink = showHeaderPremium(premiumArgs);
+  const mobilePremiumLink = showMobileHeaderPremium(premiumArgs);
   const adminLinks =
     profile?.role === "admin"
       ? [
@@ -378,7 +380,7 @@ const Navbar: React.FC = () => {
                   Log in
                 </Link>
               )}
-              {premiumLink ? (
+              {mobilePremiumLink ? (
                 <Link href="/upgrade" className="text-sm font-medium text-teal-100">
                   Premium
                 </Link>
@@ -452,7 +454,7 @@ const Navbar: React.FC = () => {
             </Link>
             );
           })}
-          {premiumLink ? (
+          {mobilePremiumLink ? (
             <Link href="/upgrade" onClick={closeMobile} className="flex items-center gap-3 border-b border-white/10 py-3 text-white">
               <span className="text-white/60"><NavIcon name="pricing" /></span>
               Premium

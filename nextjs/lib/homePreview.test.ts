@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { homeRoleBoardHref, homeRoleTapHref } from "./homeCardOpen";
 import { homeFilterPool, homeHubsCovered, selectHomeCards } from "./homePreview";
 import type { Job } from "../types";
 
@@ -49,6 +50,24 @@ test("the homepage stacks 5 roles when the board has them", () => {
   );
   assert.equal(selectHomeCards(many, "guest", now).length, 5);
   assert.equal(selectHomeCards(many, "paid", now).length, 5);
+});
+
+test("a homepage card keeps the selected category and sends a guest to sign in first", () => {
+  assert.equal(homeRoleBoardHref("job-1", "All Roles"), "/jobs?jobId=job-1");
+  assert.equal(homeRoleBoardHref("job-1", "operations"), "/jobs?jobId=job-1&category=operations");
+  assert.equal(homeRoleBoardHref("job-1", ""), "/jobs?jobId=job-1");
+  assert.equal(
+    homeRoleTapHref({ jobId: "job-1", category: "revops", signedIn: false }),
+    `/auth?from=${encodeURIComponent("/jobs?jobId=job-1&category=revops")}`,
+  );
+  assert.equal(
+    homeRoleTapHref({ jobId: "job-1", category: "All Roles", signedIn: false }),
+    `/auth?from=${encodeURIComponent("/jobs?jobId=job-1")}`,
+  );
+  assert.equal(homeRoleTapHref({ jobId: "job-1", category: "systems", signedIn: true }), "/jobs?jobId=job-1&category=systems");
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.match(home, /onOpen=\{\(\) => openHomeCard\(job\.id\)\}/);
+  assert.match(home, /homeRoleTapHref\(\{ jobId, category: filters\.category, signedIn: signedInNow \}\)/);
 });
 
 test("the homepage peek is five real phone cards, and a guest continues for the rest", () => {

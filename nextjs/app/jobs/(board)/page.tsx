@@ -9,9 +9,9 @@ import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from ".
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
-import { publicBoardModel } from "../../../lib/boardFilterIndex";
-import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
-import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
+import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
+import { categoryAvailability, categoryCountsForJobs, normalizeBoardCategory } from "../../../lib/categories";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filterAndSortBoard } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const revalidate = 300;
@@ -100,7 +100,7 @@ function JobsFirstScreen() {
   );
 }
 
-async function JobsBoard() {
+async function JobsBoard({ category }: { category: string }) {
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
   let headerReady = false;
@@ -119,10 +119,15 @@ async function JobsBoard() {
     headerStats = null;
   }
   const { index, cards, total, indexMode } = model;
-  const facets = boardFacets(index, EMPTY_BOARD_FILTERS);
+  const narrowed = category !== "All Roles";
+  const filters = narrowed ? { ...EMPTY_BOARD_FILTERS, category } : EMPTY_BOARD_FILTERS;
+  const narrowedJobs = narrowed ? filterAndSortBoard(index, filters) : null;
+  const visibleJobs = narrowedJobs ? narrowedJobs.slice(0, BOARD_FIRST_PAINT).map((job) => toViewerCard(job)) : cards;
+  const visibleTotal = narrowedJobs ? narrowedJobs.length : total;
+  const facets = boardFacets(index, filters);
   const strip = boardStripStats(index);
   const listCompanies = boardCompanyCount(index);
-  const initialFilterKey = boardFilterKey(EMPTY_BOARD_FILTERS);
+  const initialFilterKey = boardFilterKey(filters);
 
   return (
     <div>
@@ -132,8 +137,8 @@ async function JobsBoard() {
       <div className="pt-1">
       <noscript>
         <StaticJobsList
-          jobs={cards}
-          total={total}
+          jobs={visibleJobs}
+          total={visibleTotal}
           active={strip.active}
           companies={strip.companies}
           listCompanies={listCompanies}
@@ -143,7 +148,7 @@ async function JobsBoard() {
         />
       </noscript>
       <JobsClient
-        initialJobs={cards}
+        initialJobs={visibleJobs}
         filterIndex={index}
         indexMode={indexMode}
         initialLocked={[]}
@@ -151,12 +156,12 @@ async function JobsBoard() {
         initialCompanies={strip.companies}
         initialNewThisWeek={strip.newThisWeek}
         initialAccess="guest"
-        initialTotal={total}
+        initialTotal={visibleTotal}
         initialCategoryTotals={categoryCountsForJobs(index)}
         initialFacets={facets}
         initialQuery=""
         initialLocation=""
-        initialCategory="All Roles"
+        initialCategory={filters.category}
         initialFilterKey={initialFilterKey}
       />
       </div>
@@ -164,7 +169,14 @@ async function JobsBoard() {
   );
 }
 
-export default function JobsPage() {
+export default async function JobsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = (await searchParams) || {};
+  const raw = params.category;
+  const category = normalizeBoardCategory(typeof raw === "string" ? raw : Array.isArray(raw) ? raw.join(",") : "");
   return (
     <div>
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
@@ -174,7 +186,7 @@ export default function JobsPage() {
         }}
       />
       <Suspense fallback={<JobsFirstScreen />}>
-        <JobsBoard />
+        <JobsBoard category={category} />
       </Suspense>
     </div>
   );

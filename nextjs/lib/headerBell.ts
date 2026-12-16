@@ -144,6 +144,18 @@ export function showHeaderPremium(input: {
   );
 }
 
+/** Phone header: Premium only for a signed-in account that is not Premium yet. */
+export function showMobileHeaderPremium(input: {
+  loading: boolean;
+  signedIn: boolean;
+  role?: string | null;
+  premiumUntil?: string | null;
+  subscriptionStatus?: string | null;
+}): boolean {
+  if (!input.signedIn) return false;
+  return showHeaderPremium(input);
+}
+
 export function collectGatewayPayments(rows: PaymentSource[]): GatewayPayment[] {
   const byKey = new Map<string, GatewayPayment>();
   const scored = new Map<string, number>();

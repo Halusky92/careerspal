@@ -157,8 +157,10 @@ test("a phone card opens the job info, and back from that info returns to the li
   assert.doesNotMatch(row, /openJobPage|onPhone\(/);
   assert.match(row, /onSelect\(\)/);
   assert.match(panel, /aria-label="Back to jobs"/);
-  assert.match(panel, /pt-14/);
-  assert.match(panel, /lg:pt-0/);
+  assert.match(panel, /fixed inset-0 z-\[110\]/);
+  assert.match(panel, /h-dvh max-h-dvh/);
+  assert.equal(panel.includes("pt-14"), false);
+  assert.equal(panel.includes("visualViewport"), false);
   assert.match(panel, /lg:hidden/);
   assert.match(panel, /Full page/);
   assert.match(board, /pushState\(\{ cpJobInfo: true \}/);
