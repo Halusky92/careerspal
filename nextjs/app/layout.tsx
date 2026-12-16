@@ -14,6 +14,7 @@ import HashScroll from "../components/HashScroll";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
+import { authHandoffBootSource } from "../lib/authHandoff";
 import { shouldCollectPublicAnalytics } from "../lib/publicAnalytics";
 
 const PublicAnalytics = dynamic(() => import("../components/PublicAnalytics"));
@@ -84,6 +85,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: authHandoffBootSource() }} />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#282241] text-slate-100`}>
         <script
           type="application/ld+json"
