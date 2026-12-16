@@ -16,6 +16,8 @@ import { inferWorkMode, type WorkMode } from "./workMode";
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
 /** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
 export const COMPASS_PAY_KEY = "cp_compass_pay";
+/** Role a guest chose on matches. Registration opens this page when it finishes. */
+export const COMPASS_OPEN_KEY = "cp_compass_open";
 export const COMPASS_PREVIEW = 3;
 export const COMPASS_FETCH_MAX = 50;
 
@@ -147,8 +149,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/start",
     phase: 0,
     dotted: false,
-    title: "Let's find your role",
-    description: "Ideal role, your search, then your matches. About 2 minutes.",
+    title: "Let's find your dream job",
+    description: "Ideal role, your search, then your matches. Takes about 2 minutes.",
     next: "Continue",
     skip: false,
   },
@@ -247,8 +249,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/board",
     phase: 2,
     dotted: true,
-    title: "Other boards are crowded",
-    description: "CareersPal publishes Operations roles with the pay on the listing.",
+    title: "Other job boards are flooded with applicants",
+    description: "Other job boards are flooded with applicants, making it hard for you to actually get interviews.",
     next: "Continue",
     skip: false,
   },

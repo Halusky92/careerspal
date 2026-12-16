@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { warmPage } from "../lib/warmPage";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
@@ -100,6 +101,7 @@ export default function PremiumPlanChoices({
     pending.current = null;
     if (!accessToken) {
       setBusy(null);
+      warmPage(router, signInFrom);
       router.push(`/auth?from=${encodeURIComponent(signInFrom)}`);
       return;
     }
@@ -114,6 +116,7 @@ export default function PremiumPlanChoices({
         setBusy(interval);
         return;
       }
+      warmPage(router, signInFrom);
       router.push(`/auth?from=${encodeURIComponent(signInFrom)}`);
       return;
     }

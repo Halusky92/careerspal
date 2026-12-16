@@ -335,11 +335,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
     { label: '$120k+', value: 120000 },
   ];
 
+  const seenQuery = useRef(initialQuery);
   useEffect(() => {
+    if (seenQuery.current === initialQuery) return;
+    seenQuery.current = initialQuery;
     setQuery(initialQuery);
   }, [initialQuery]);
 
+  const seenLocation = useRef(initialLocationQuery);
   useEffect(() => {
+    if (seenLocation.current === initialLocationQuery) return;
+    seenLocation.current = initialLocationQuery;
     const moved = workModeFromPlaceLabel(initialLocationQuery);
     if (moved === "Remote" || moved === "Hybrid") setWorkMode(moved);
     if (moved) {

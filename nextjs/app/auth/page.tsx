@@ -9,6 +9,7 @@ import { hasPendingPosting, postingOwnerKey } from "../../lib/postingSession";
 import { handoffPendingApplyAfterLogin, peekPendingApply } from "../../lib/applyGate";
 import { trackJobApply } from "../../lib/trackJobEvent";
 import { syncAccessCookie } from "../../lib/sessionCookieClient";
+import { warmPage } from "../../lib/warmPage";
 
 const AuthPage = () => {
   const router = useRouter();
@@ -18,6 +19,10 @@ const AuthPage = () => {
   const fromParam = searchParams.get("from");
   const desiredRole = roleParam === "employer" || roleParam === "candidate" ? roleParam : null;
   const desiredFrom = fromParam && fromParam.startsWith("/") ? fromParam : null;
+
+  useEffect(() => {
+    if (desiredFrom) warmPage(router, desiredFrom);
+  }, [desiredFrom, router]);
 
   useEffect(() => {
     let isActive = true;

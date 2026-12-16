@@ -455,16 +455,70 @@ button.bg-teal-600:hover,
 
 @keyframes cp-globe-turn {
   from {
-    transform: rotate(-6deg);
+    transform: rotate(0deg);
   }
   to {
-    transform: rotate(12deg);
+    transform: rotate(360deg);
   }
 }
 
 .cp-globe-turn {
+  transform-box: fill-box;
   transform-origin: center;
-  animation: cp-globe-turn 2.4s ease-in-out forwards;
+  animation: cp-globe-turn 120s linear infinite;
+}
+
+.cp-onboard-globe {
+  width: 90vw;
+  height: 80vh;
+  transform: translate(-50%, -50%);
+}
+
+@media (min-width: 768px) {
+  .cp-onboard-column {
+    transform: translateY(-4vh);
+  }
+}
+
+.cp-compass-boat {
+  transition: left 400ms ease;
+}
+
+.cp-onboard-out {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.cp-onboard-in {
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.cp-onboard-scroll {
+  max-height: calc(100dvh - 12rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 0.25rem;
+}
+
+.cp-onboard-copy h1,
+.cp-onboard-copy .cp-onboard-headline {
+  font-size: 27px;
+  line-height: 1.28;
+  font-weight: 600;
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .cp-onboard-globe {
+    width: 150vw;
+    height: 92vh;
+  }
+
+  .cp-onboard-frame {
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 @keyframes cp-globe-blink {
@@ -475,23 +529,13 @@ button.bg-teal-600:hover,
   }
   76%,
   84% {
-    opacity: 1;
+    opacity: 0.4;
   }
 }
 
 .cp-globe-dot {
   opacity: 0.12;
   animation: cp-globe-blink 4.6s ease-in-out infinite;
-}
-
-.cp-stage-line {
-  transform: scaleY(0);
-  transform-origin: top center;
-  transition: transform 700ms ease;
-}
-
-.cp-stage-line.is-on {
-  transform: scaleY(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -502,17 +546,15 @@ button.bg-teal-600:hover,
 
   .cp-globe-turn,
   .cp-globe-dot,
-  .cp-stage-line {
+  .cp-compass-boat,
+  .cp-onboard-out,
+  .cp-onboard-in {
     animation: none;
     transition: none;
   }
 
   .cp-globe-dot {
     opacity: 0.45;
-  }
-
-  .cp-stage-line.is-on {
-    transform: none;
   }
 }
 
@@ -707,6 +749,12 @@ body:has([data-compass-fit]) nav {
     line-height: 1.75rem;
   }
 
+  [data-compass-fit] .cp-onboard-copy h1,
+  [data-compass-fit] .cp-onboard-copy .cp-onboard-headline {
+    font-size: 23px;
+    line-height: 1.3;
+  }
+
   [data-compass-fit] .cp-compass-matches {
     margin-top: 0.5rem;
   }
@@ -719,14 +767,6 @@ body:has([data-compass-fit]) nav {
   [data-compass-fit] .cp-compass-register + .cp-compass-account,
   [data-compass-fit] .cp-compass-matches:has(.cp-compass-register) {
     margin-top: 0.25rem;
-  }
-
-  [data-compass-fit] .cp-stage-art {
-    height: 3.25rem;
-  }
-
-  [data-compass-fit] .cp-stage-line {
-    height: 0.5rem;
   }
 }
 

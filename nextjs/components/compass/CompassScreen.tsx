@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import BrandMark from "../BrandMark";
 import Compass from "../Compass";
 import CompanyLogo from "../CompanyLogo";
@@ -14,13 +14,10 @@ import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import {
-  BOARD_PREMIUM_PRICE,
-  formatPremiumUsd,
-} from "../../lib/boardAccess";
-import {
   COMPASS_APPLIED,
   COMPASS_FETCH_MAX,
   COMPASS_FLOW,
+  COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
   COMPASS_LOOKING,
   COMPASS_PHASES,
@@ -36,7 +33,6 @@ import {
   compassMoreLabel,
   compassNeighbor,
   compassPayCount,
-  compassPayLine,
   compassPlaceChoices,
   compassRoleCounts,
   compassSalaryCounts,
@@ -59,6 +55,7 @@ import {
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard } from "./compassBoard";
+import { warmPage } from "../../lib/warmPage";
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -85,14 +82,24 @@ function CompassHeader({ extra }: { extra?: ReactNode }) {
   );
 }
 
-function LaserMark({ stepId, onDark = false }: { stepId: CompassStepId; onDark?: boolean }) {
+function PlaneMark({ className = "h-6 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="-22 -26 46 36" className={`${className} overflow-visible`} aria-hidden="true">
+      <path d="M22 3.6C11 3.6-2 7.2-20 6.8L-12 0-20-6.8C-2-7.2 11-3.6 22-3.6Z" fill="#0D9488" stroke="#083344" strokeWidth="0.9" />
+      <path d="M-3 -2 L-3 -24 L14 -2.4 Z" fill="#99f6e4" />
+    </svg>
+  );
+}
+
+function LaserMark({ stepId }: { stepId: CompassStepId; onDark?: boolean }) {
   const index = Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === stepId));
   const total = COMPASS_FLOW.length;
   const current = COMPASS_FLOW[index];
-  const pct = total <= 1 ? 0 : (index / (total - 1)) * 100;
+  const pct = total <= 1 ? 0 : (index / (total - 1)) * 84;
+  const dots = 8;
   return (
     <div
-      className="cp-compass-laser relative h-11 min-w-[7rem] flex-1"
+      className="cp-compass-laser relative flex h-11 items-center gap-3"
       role="progressbar"
       aria-valuemin={1}
       aria-valuemax={total}
@@ -100,21 +107,60 @@ function LaserMark({ stepId, onDark = false }: { stepId: CompassStepId; onDark?:
       aria-valuetext={current?.title || ""}
       aria-label={`Step ${index + 1} of ${total}`}
     >
-      <span
-        className="cp-compass-boat pointer-events-none absolute bottom-3 -translate-x-1/2"
-        style={{ left: `${pct}%` }}
-        aria-hidden="true"
-      >
-        <svg viewBox="-22 -26 46 36" className="h-6 w-8 overflow-visible">
-          <path d="M22 3.6C11 3.6-2 7.2-20 6.8L-12 0-20-6.8C-2-7.2 11-3.6 22-3.6Z" fill="#0D9488" stroke="#083344" strokeWidth="0.9" />
-          <path d="M-3 -2 L-3 -24 L14 -2.4 Z" fill="#99f6e4" />
-        </svg>
+      <Compass className="h-7 w-7 shrink-0 text-[#5eead4]" />
+      <span className="relative h-8 min-w-0 flex-1">
+        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/20" />
+        <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" aria-hidden="true">
+          {Array.from({ length: dots }, (_, dot) => (
+            <span key={dot} className={`h-1 w-1 rounded-full ${(dot / (dots - 1)) * 84 <= pct ? "bg-[#5eead4]" : "bg-white/25"}`} />
+          ))}
+        </span>
+        <span className="cp-compass-boat pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pct}%` }} aria-hidden="true">
+          <PlaneMark />
+        </span>
+        <span className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2">
+          <ChestMark />
+        </span>
       </span>
-      <span className="absolute inset-x-0 bottom-0 h-3">
-        <span className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 ${onDark ? "bg-white/25" : "bg-[#D5CDE3]"}`} />
-        <span className="cp-compass-laser-beam absolute left-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ width: `${pct}%` }} />
-        <span className="cp-compass-laser-head absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pct}%` }} />
-      </span>
+    </div>
+  );
+}
+
+function OnboardCrossfade({ path, children }: { path: string; children: ReactNode }) {
+  const [view, setView] = useState({ path, node: children });
+  const [phase, setPhase] = useState<"in" | "out">("in");
+  if (view.path !== path && phase !== "out") setPhase("out");
+  useEffect(() => {
+    if (phase !== "out") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => {
+      setView({ path, node: children });
+      setPhase("in");
+    }, reduce ? 0 : 180);
+    return () => window.clearTimeout(timer);
+  }, [phase, path, children]);
+  return <div className={phase === "out" ? "cp-onboard-out" : "cp-onboard-in"}>{phase === "out" ? view.node : children}</div>;
+}
+
+export function OnboardFrame({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || "/onboard";
+  const step = COMPASS_FLOW.find((item) => item.path === pathname) || COMPASS_FLOW[0];
+  return (
+    <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="cp-onboard-frame fixed inset-0 z-[120] overflow-hidden bg-[#1D1935] text-white">
+      <div className="cp-onboard-globe pointer-events-none absolute left-1/2 top-1/2" aria-hidden="true">
+        <GlobeGround turn />
+      </div>
+      <CompassHeader />
+      <div className="relative z-10 flex h-full flex-col px-6 pb-6 pt-[4.5rem]">
+        <div className="cp-onboard-column mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col justify-center">
+          <LaserMark stepId={step.id} onDark />
+          <div className="cp-onboard-scroll mt-8">
+            <OnboardCrossfade path={pathname}>
+              <div className="cp-onboard-copy">{children}</div>
+            </OnboardCrossfade>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -137,15 +183,15 @@ function Choice({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 text-left text-base font-medium transition-colors duration-200 ${
-        pressed ? "border-[#0F766E] bg-[#E7F6F2] text-[#231F33]" : "border-[#D5CDE3] bg-[#F8F7FC] text-[#231F33] hover:border-[#0F766E]"
+      className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 text-left text-base font-medium text-white transition-colors duration-200 ${
+        pressed ? "border-[#5eead4]/70 bg-[#0F766E]/35" : "border-white/15 bg-white/5 hover:border-[#5eead4]/50"
       }`}
     >
       <span className="w-6 shrink-0 text-center text-base leading-none" aria-hidden="true">
         {mark}
       </span>
       <span className="min-w-0 flex-1">{children}</span>
-      {count ? <span className="text-sm font-semibold tabular-nums text-[#5F5A6B]">{count}</span> : null}
+      {count ? <span className="text-sm font-semibold tabular-nums text-[#D6CDEA]">{count}</span> : null}
     </button>
   );
 }
@@ -209,15 +255,15 @@ function RollingSearch({
           setQuery(event.target.value);
           setOpen(true);
         }}
-        className="h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
+        className="h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 text-base text-white outline-none placeholder:text-[#D6CDEA] focus:border-[#5eead4]"
       />
       {open ? (
         <div className="absolute inset-x-0 top-full z-30 mt-1">
         <ul
-          className="cp-compass-suggest overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
+          className="cp-compass-suggest overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#241E3C] py-1"
           style={{ maxHeight: "calc(6 * 2.75rem + 0.5rem)" }}
         >
-          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#5F5A6B]">No matches.</li> : null}
+          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#D6CDEA]">No matches.</li> : null}
           {matches.map((item) => {
             const on = selected.includes(item.id);
             return (
@@ -231,13 +277,13 @@ function RollingSearch({
                     setQuery("");
                     setOpen(false);
                   }}
-                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#E9E5F0] text-[#231F33]" : "text-[#231F33] hover:bg-[#F1EEF7]"}`}
+                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm text-white ${on ? "bg-white/10" : "hover:bg-white/5"}`}
                 >
                   <span className="w-6 text-center" aria-hidden="true">
                     {item.mark}
                   </span>
                   <span className="min-w-0 flex-1">{item.label}</span>
-                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#5F5A6B]">{item.count}</span> : null}
+                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#D6CDEA]">{item.count}</span> : null}
                 </button>
               </li>
             );
@@ -258,17 +304,17 @@ function PickedChips({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul className="cp-compass-picks absolute inset-x-0 top-full z-20 mt-3 flex flex-wrap justify-center gap-1.5">
+    <ul className="cp-compass-picks absolute inset-x-0 bottom-full z-20 mb-3 flex flex-wrap justify-center gap-1.5">
       {items.map((item) => (
         <li key={item.id}>
           <button
             type="button"
             onClick={() => onToggle(item.id)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#6ee7b7] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33] shadow-[0_8px_20px_rgba(25,22,41,0.35)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#5eead4]/40 bg-[#0F766E]/30 px-2.5 text-sm font-medium text-white"
           >
             <span aria-hidden="true">{item.mark}</span>
             {item.label}
-            <span className="text-[#5F5A6B]">×</span>
+            <span className="text-[#D6CDEA]">×</span>
           </button>
         </li>
       ))}
@@ -282,18 +328,19 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
   const prev = step ? compassNeighbor(stepId, -1) : null;
   if (!step) return null;
   const skip = next?.path || skipHref || "";
-  const quiet = "text-sm font-medium text-[#5F5A6B] hover:text-[#231F33]";
+  const quiet = "text-sm font-medium text-white/80 hover:text-white";
+  const showSkip = stepId !== "pay" && Boolean(skip);
   return (
     <div>
       {next ? (
         <Link
           href={next.path}
-          className="flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
+          className="flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
         >
           {step.next}
         </Link>
       ) : null}
-      {prev || skip ? (
+      {prev || showSkip ? (
         <div className="mt-3 flex items-center justify-between">
           {prev ? (
             <Link href={prev.path} className={quiet}>
@@ -302,8 +349,8 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
           ) : (
             <span />
           )}
-          {skip ? (
-            <Link href={skip} className={quiet}>
+          {showSkip ? (
+            <Link href={skip} className="text-sm font-semibold text-white hover:text-[#5eead4]">
               Skip
             </Link>
           ) : null}
@@ -311,6 +358,34 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
       ) : null}
     </div>
   );
+}
+
+function readCompassOpen() {
+  if (typeof window === "undefined") return "";
+  try {
+    const href = sessionStorage.getItem(COMPASS_OPEN_KEY) || "";
+    return href.startsWith("/") ? href : "";
+  } catch {
+    return "";
+  }
+}
+
+function rememberCompassOpen(href: string) {
+  try {
+    sessionStorage.setItem(COMPASS_OPEN_KEY, href);
+  } catch {
+    // The sign-in return still carries the same path.
+  }
+}
+
+function takeCompassOpen() {
+  const href = readCompassOpen();
+  try {
+    sessionStorage.removeItem(COMPASS_OPEN_KEY);
+  } catch {
+    // ignore
+  }
+  return href;
 }
 
 async function startMonthCheckout(jobId: string, token: string) {
@@ -336,7 +411,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
   const { answers, ready, save } = useCompassAnswers();
-  const { profile, accessToken, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
+  const { profile, accessToken, loading: authLoading, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
   const [email, setEmail] = useState("");
   const [emailNote, setEmailNote] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -351,7 +426,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const [logos, setLogos] = useState<{ name: string; logo: string; website: string }[]>([]);
 
   useEffect(() => {
-    if (step.id !== "open" && step.id !== "board") return;
+    if (step.id !== "open") return;
     const controller = new AbortController();
     const load = async () => {
       try {
@@ -462,6 +537,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         } catch {
           // ignore
         }
+        warmPage(router, step.path);
         router.push(`/auth?from=${encodeURIComponent(step.path)}`);
         return;
       }
@@ -469,6 +545,35 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     },
     [accessToken, router, step.path],
   );
+
+  const openRole = (href: string) => {
+    if (accessToken) {
+      warmPage(router, href);
+      router.push(href);
+      return;
+    }
+    rememberCompassOpen(href);
+    warmPage(router, href);
+    router.push("/onboard/account");
+  };
+
+  const registerFrom = () => {
+    const href = readCompassOpen();
+    if (!href) return step.path;
+    takeCompassOpen();
+    warmPage(router, href);
+    return href;
+  };
+
+  useEffect(() => {
+    if (step.id !== "account") return;
+    const href = readCompassOpen();
+    if (!href) return;
+    warmPage(router, href);
+    if (authLoading || !accessToken) return;
+    takeCompassOpen();
+    router.push(href);
+  }, [accessToken, authLoading, router, step.id]);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -505,6 +610,10 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   };
 
   const jobsHref = compassJobsHref(answers);
+  useEffect(() => {
+    if (step.id !== "matches") return;
+    warmPage(router, jobsHref);
+  }, [jobsHref, router, step.id]);
   const visibleJobs = jobs.slice(0, COMPASS_PREVIEW);
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
@@ -518,7 +627,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const roleOptions = COMPASS_ROLES.filter((item) => item.id === "unsure" || !roleCounts || (roleCounts[item.id] || 0) > 0);
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
-  if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
+  if (step.id === "start") return <StageScreen title={step.title} />;
   if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
@@ -536,30 +645,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         : [];
 
   return (
-    <section
-      data-compass-tone="light"
-      data-hide-site-footer
-      data-compass-fit
-      className="relative bg-[#282241]"
-    >
-      <CompassHeader />
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
-        </div>
-      </div>
-      <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className="relative w-full">
-        <div className={`cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
-          <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
-            <Compass
-              className={`h-8 w-8 text-[#0F766E] ${step.id === "ready" ? "invisible" : ""}`}
-              spinning={loading}
-              oriented={!loading}
-            />
-            <LaserMark stepId={step.id} />
-          </div>
-          <div className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}>
+        <div className={`relative ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""} ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
 
         {step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
@@ -620,20 +706,32 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "pay" ? (
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-              {failed
-                ? "The board count is unavailable right now."
-                : !ready || loading || count == null
-                  ? "Roles at this pay"
-                  : compassPayLine(count, answers.salaryMin)}
+            <p className="cp-onboard-headline font-semibold leading-snug text-white">Thanks for being honest! 🙂</p>
+            <h1 className="mt-4 font-semibold leading-snug text-white">
+              {failed ? (
+                "The board count is unavailable right now."
+              ) : !ready || loading || count == null ? (
+                "Roles at this pay"
+              ) : answers.salaryMin ? (
+                <>
+                  <span className="text-[#5eead4]">{count.toLocaleString("en-US")}</span>{" "}
+                  {count === 1 ? "job pays" : "jobs pay"} ${Math.round(answers.salaryMin / 1000)}k or more.
+                </>
+              ) : (
+                <>
+                  <span className="text-[#5eead4]">{count.toLocaleString("en-US")}</span>{" "}
+                  {count === 1 ? "job is" : "jobs are"} on the board.
+                </>
+              )}
             </h1>
+            <p className="mt-3 text-base leading-6 text-[#D6CDEA]">Let’s narrow them down based on what matters to you.</p>
             {loading ? <p className="sr-only">Loading the public role count</p> : null}
           </div>
         ) : null}
 
         {step.id === "location" ? (
-          <Question title={step.title} hint="Type a place. Skip if it does not matter." fill>
-            {placeOptions.length === 0 ? <p className="text-sm text-[#5F5A6B]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
+          <Question title={step.title} hint="Type a place. Add another if you want." fill>
+            {placeOptions.length === 0 ? <p className="text-sm text-[#D6CDEA]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
             <RollingSearch
               name="Location"
               placeholder="Type a place"
@@ -679,11 +777,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             <div className="cp-compass-ready">
               <Compass className="mx-auto h-24 w-24 text-[#0F766E]" oriented />
             </div>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#231F33]">Your search is set.</h1>
-            <div className="mx-auto mt-6 w-full max-w-xs">
-              <LaserMark stepId="ready" />
-            </div>
-            <p className="mt-4 text-sm text-[#5F5A6B]">Saved on this device.</p>
+            <h1 className="mt-4 font-semibold tracking-tight text-white">Your search is set.</h1>
+            <p className="mt-4 text-sm text-[#D6CDEA]">Saved on this device.</p>
           </div>
         ) : null}
 
@@ -725,18 +820,17 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "board" ? (
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#231F33]">Other boards are crowded.</h1>
-            <p className="mt-3 text-base leading-7 text-[#5F5A6B]">
-              Every live role is on the board, with the pay on the listing. Apply is {formatPremiumUsd(BOARD_PREMIUM_PRICE)}, then you continue on the company site.
-            </p>
-            <CompanyMarks logos={logos} />
+            <h1 className="font-semibold tracking-tight text-white">
+              Other job boards are <span className="text-[#5eead4]">flooded with applicants</span>, making it hard for you to actually get interviews.
+            </h1>
+            <CrowdBoards />
           </div>
         ) : null}
 
         {matchesOnScreen ? (
           <div className="cp-compass-matches mt-8">
             {step.id === "matches" ? (
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+              <h1 className="font-semibold tracking-tight text-white">
                 {failed
                   ? "The matching roles are unavailable right now."
                   : !ready || loading || total == null
@@ -746,8 +840,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
             {step.id === "account" ? (
               <div className="cp-compass-register">
-                <h1 className="text-2xl font-semibold tracking-tight text-[#231F33]">Save this search</h1>
-                <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">An account is optional. The roles stay either way.</p>
+                <h1 className="font-semibold tracking-tight text-white">Save this search</h1>
+                <p className="mt-1 text-sm leading-5 text-[#D6CDEA]">An account is optional. The roles stay either way.</p>
               </div>
             ) : null}
             {step.id === "matches" && visibleJobs.length > 0 ? (
@@ -758,6 +852,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                       job={job}
                       layout="compass"
                       href={compassRoleHref(answers, job.id)}
+                      onOpen={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
                       onApply={() => payForRole(job.id)}
                     />
                   </div>
@@ -766,9 +861,19 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "matches" && more ? (
-              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
-                {more}
-              </Link>
+              accessToken ? (
+                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
+                  {more}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openRole(jobsHref)}
+                  className="mt-4 inline-flex bg-transparent p-0 text-sm font-semibold text-[#5eead4]"
+                >
+                  {more}
+                </button>
+              )
             ) : null}
 
             {step.id === "account" ? (
@@ -780,7 +885,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 onDraft={setEmail}
                 onGoogle={() => {
                   setSigningIn(true);
-                  void signInWithGoogle({ role: "candidate", from: step.path });
+                  void signInWithGoogle({ role: "candidate", from: registerFrom() });
                 }}
                 onEmail={async (event) => {
                   event.preventDefault();
@@ -788,7 +893,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   setSigningIn(true);
                   setEmailNote("");
                   try {
-                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: step.path });
+                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: registerFrom() });
                     setEmailNote(result.error || "Check your email for a sign-in link.");
                   } finally {
                     setSigningIn(false);
@@ -798,54 +903,29 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
           </div>
         ) : null}
-
-          </div>
-        <div className="shrink-0 border-t border-[#D5CDE3] pt-4">
-        <Actions stepId={step.id} skipHref={jobsHref} />
-        </div>
+        <div className="mt-6">
+          <Actions stepId={step.id} skipHref={jobsHref} />
         </div>
         <PickedChips items={pickedItems} onToggle={step.id === "role" ? (id) => toggleRole(id as CompassRole) : togglePlace} />
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }
 
 function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
   const back = compassNeighbor("premium", -1);
   return (
-    <section
-      data-hide-site-footer
-      data-compass-fit
-      data-compass-tone="dark"
-      className="fixed inset-0 z-[120] flex flex-col bg-[#282241] text-white"
-    >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
-        </div>
+    <div>
+      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" />
+      <PremiumFacts className="mt-10" />
+      <div className="mt-8 flex items-center justify-between">
+        <Link href={back?.path || "/onboard/account"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">
+          Back
+        </Link>
+        <Link href={jobsHref} className="text-sm font-semibold text-[#5eead4]">
+          See the matching public roles
+        </Link>
       </div>
-      <div className="relative h-14 shrink-0">
-        <CompassHeader />
-      </div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-10">
-          <div className="mx-auto w-full max-w-xs">
-            <LaserMark stepId="premium" onDark />
-          </div>
-          <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" className="mt-8" />
-          <PremiumFacts className="mt-12" />
-          <div className="mt-8 flex items-center justify-between">
-            <Link href={back?.path || "/onboard/account"} className="text-sm font-medium text-white/70">
-              Back
-            </Link>
-            <Link href={jobsHref} className="text-sm font-semibold text-[#6ee7b7]">
-              See the matching public roles
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -883,162 +963,219 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
     };
   }, [router]);
   return (
-    <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-hidden bg-[#282241] text-white">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround turn />
-        </div>
+    <div className="text-center">
+      <Compass className="mx-auto h-16 w-16 text-[#5eead4]" spinning />
+      <p className="mt-6 text-[27px] font-semibold leading-snug text-white">A short search for your next Operations role.</p>
+      <div className="mx-auto mt-6 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Preparing your search">
+        <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
       </div>
-      <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <CompassHeader />
-        <Compass className="h-16 w-16 text-[#5eead4]" spinning />
-        <p className="mt-6 max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-          A short search for your next Operations role.
-        </p>
-        <div className="mt-8 w-full max-w-xs">
-          <LaserMark stepId="open" onDark />
-        </div>
-        <div
-          className="mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"
-          role="progressbar"
-          aria-label="Preparing your search"
-        >
-          <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
-        </div>
-        <CompanyMarks logos={logos} />
-        <p className="sr-only">The search is getting ready.</p>
-      </div>
+      <CompanyMarks logos={logos} />
+      <p className="sr-only">The search is getting ready.</p>
     </div>
   );
 }
 
-function IdealRolePicture() {
+const START_FRAMES = [
+  { states: ["todo", "todo", "todo"], line: 0 },
+  { states: ["active", "todo", "todo"], line: 0 },
+  { states: ["lit", "active", "todo"], line: 0.5 },
+  { states: ["lit", "lit", "active"], line: 1 },
+  { states: ["lit", "lit", "lit"], line: 1 },
+] as const;
+
+type StartMark = (typeof START_FRAMES)[number]["states"][number];
+
+const START_TONE: Record<StartMark, string> = {
+  todo: "border border-white/20 bg-white/5 text-white/70",
+  lit: "border-2 border-[#5eead4]/50 bg-[#0F766E] text-white",
+  active: "z-20 scale-110 border-2 border-[#5eead4] bg-[#0F766E] text-white",
+};
+
+const START_LABEL: Record<StartMark, string> = {
+  todo: "text-[#D6CDEA]",
+  lit: "text-white",
+  active: "text-white",
+};
+
+function ClockMark() {
   return (
-    <svg viewBox="0 0 280 92" className="cp-stage-art h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="1" y="1" width="278" height="90" rx="16" fill="#F8F7FC" />
-      <circle cx="48" cy="40" r="14" fill="#282241" />
-      <path d="M28 78c2-16 12-24 20-24s18 8 20 24" fill="#3c3264" />
-      <circle cx="132" cy="46" r="26" fill="none" stroke="#282241" strokeWidth="3" />
-      <circle cx="132" cy="46" r="16" fill="none" stroke="#3c3264" strokeWidth="3" />
-      <circle cx="132" cy="46" r="6" fill="#6ee7b7" />
-      <path d="M150 64l28 16" stroke="#282241" strokeWidth="3" strokeLinecap="round" />
-      <rect x="186" y="22" width="74" height="48" rx="10" fill="#F1EEF7" />
-      <rect x="196" y="32" width="40" height="5" rx="2.5" fill="#282241" />
-      <rect x="196" y="42" width="54" height="4" rx="2" fill="#D5CDE3" />
-      <path d="M196 58l6 6 12-12" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
     </svg>
   );
 }
 
-function SearchPicture() {
+function StarMark() {
   return (
-    <svg viewBox="0 0 280 92" className="cp-stage-art h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="1" y="1" width="278" height="90" rx="16" fill="#F8F7FC" />
-      <circle cx="58" cy="40" r="22" fill="none" stroke="#282241" strokeWidth="4" />
-      <circle cx="58" cy="40" r="12" fill="#e7f8f2" />
-      <path d="M74 56l18 16" stroke="#0f766e" strokeWidth="5" strokeLinecap="round" />
-      <rect x="112" y="18" width="146" height="16" rx="8" fill="#F1EEF7" />
-      <circle cx="124" cy="26" r="3.5" fill="#D5CDE3" />
-      <rect x="134" y="23" width="64" height="6" rx="3" fill="#282241" />
-      <rect x="112" y="38" width="146" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
-      <circle cx="124" cy="46" r="3.5" fill="#0f766e" />
-      <rect x="134" y="43" width="80" height="6" rx="3" fill="#282241" />
-      <rect x="112" y="58" width="146" height="16" rx="8" fill="#F1EEF7" />
-      <circle cx="124" cy="66" r="3.5" fill="#D5CDE3" />
-      <rect x="134" y="63" width="52" height="6" rx="3" fill="#282241" />
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
     </svg>
   );
 }
 
-function MatchesPicture() {
+function SearchMark() {
   return (
-    <svg viewBox="0 0 280 92" className="cp-stage-art h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="46" y="8" width="188" height="22" rx="8" fill="#3c3264" />
-      <rect x="58" y="16" width="64" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
-      <rect x="18" y="24" width="244" height="58" rx="14" fill="#F8F7FC" />
-      <rect x="32" y="36" width="22" height="22" rx="6" fill="#282241" />
-      <path d="M38 47l4 4 8-9" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="62" y="36" width="128" height="7" rx="3.5" fill="#282241" />
-      <rect x="62" y="48" width="84" height="5" rx="2.5" fill="#D5CDE3" />
-      <rect x="62" y="60" width="52" height="12" rx="6" fill="#6ee7b7" />
-      <circle cx="232" cy="42" r="14" fill="#0f766e" />
-      <path d="M225 42l5 5 10-11" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5L20 20" />
     </svg>
   );
 }
 
-const STAGE_PICTURES = [IdealRolePicture, SearchPicture, MatchesPicture] as const;
+function TargetMark() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="13" r="8" />
+      <circle cx="11" cy="13" r="4" />
+      <path d="M11 13l6-6" />
+      <path d="M17 7V4l3-2v3h3l-2 3z" />
+    </svg>
+  );
+}
 
-function StageScreen({ title, note }: { title: string; note: string }) {
-  const [lit, setLit] = useState(-1);
+function ChestMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
+      <path d="M6 14.5h20V26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V14.5z" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.4" />
+      <path d="M5 14.5C5 9 9.2 6 16 6s11 3 11 8.5" fill="#FFE38A" stroke="#8A5A12" strokeWidth="1.4" />
+      <path d="M16 14.5V28" stroke="#8A5A12" strokeWidth="1.3" />
+      <rect x="13.2" y="18" width="5.6" height="4.2" rx="1" fill="#8A5A12" />
+      <circle cx="16" cy="19.4" r="0.7" fill="#FFE38A" />
+    </svg>
+  );
+}
+
+const PHASE_MARKS = [StarMark, SearchMark, TargetMark] as const;
+
+function StartPhases({ states, line }: { states: readonly StartMark[]; line: number }) {
+  const width = line * (100 - (100 / 6) * 2);
+  return (
+    <div className="relative">
+      <span className="absolute top-8 h-0.5 bg-white/15" style={{ left: `${100 / 6}%`, right: `${100 / 6}%` }} aria-hidden="true" />
+      <span
+        className="absolute top-8 h-0.5 bg-[#5eead4] transition-all duration-500 ease-out"
+        style={{ left: `${100 / 6}%`, width: `${width}%` }}
+        aria-hidden="true"
+      />
+      <ol className="grid grid-cols-3" aria-label="Stages">
+      {COMPASS_PHASES.map((item, index) => {
+        const mark = states[index] || "todo";
+        const Icon = PHASE_MARKS[index];
+        return (
+          <li key={item.id} data-start-phase={item.id} className="relative flex flex-col items-center gap-3">
+            <span className={`relative z-10 flex h-16 w-16 items-center justify-center rounded-full transition-all duration-300 ease-out ${START_TONE[mark]}`}>
+              <Icon />
+            </span>
+            <span className={`text-center text-sm font-medium leading-tight transition-colors duration-300 ${START_LABEL[mark]}`}>{item.label}</span>
+        </li>
+      );
+      })}
+      </ol>
+    </div>
+  );
+}
+
+function StageScreen({ title }: { title: string }) {
+  const [frame, setFrame] = useState(0);
   useHoldScroll();
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-      setLit(2);
-      return;
+      const jump = window.setTimeout(() => setFrame(START_FRAMES.length - 1), 0);
+      return () => window.clearTimeout(jump);
     }
-    const timers = [0, 1, 2].map((index) => window.setTimeout(() => setLit(index), 400 + index * 1000));
+    const icons = window.setInterval(() => {
+      setFrame((current) => {
+        if (current + 1 >= START_FRAMES.length) {
+          window.clearInterval(icons);
+          return current;
+        }
+        return current + 1;
+      });
+    }, 700);
     return () => {
-      timers.forEach((id) => window.clearTimeout(id));
+      window.clearInterval(icons);
     };
   }, []);
   const back = compassNeighbor("start", -1);
   const next = compassNeighbor("start", 1);
+  const shown = START_FRAMES[frame] || START_FRAMES[0];
   return (
-    <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-hidden bg-[#241e3b] text-white">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
-        </div>
+    <div className="text-center">
+      <h1 className="font-semibold text-white">{title}</h1>
+      <div className="mt-3 flex justify-center">
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-[#5eead4]/35 bg-[#0F766E]/25 px-4 py-1.5 text-sm font-semibold text-[#5eead4]">
+          <ClockMark />
+          Takes about 2 minutes
+        </p>
       </div>
-      <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <CompassHeader
-          extra={
-            <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/70">
-              Back
-            </Link>
-          }
-        />
-        <h1 className="max-w-md text-center text-2xl font-semibold tracking-tight">{title}</h1>
-        <div className="mt-4 w-full max-w-xs">
-          <LaserMark stepId="start" onDark />
-        </div>
-        <ol className="mt-8 w-full max-w-xs" aria-label="Stages">
-          {COMPASS_PHASES.map((item, index) => {
-            const Picture = STAGE_PICTURES[index];
-            const shown = lit >= index;
-            return (
-              <li key={item.id}>
-                {index > 0 ? (
-                  <div className="flex justify-center py-1" aria-hidden="true">
-                    <span className={`cp-stage-line block h-7 w-0.5 rounded-full bg-[#6ee7b7] ${shown ? "is-on" : ""}`} />
-                  </div>
-                ) : null}
-                <figure data-stage-picture={item.id} className={`transition-opacity duration-500 ${shown ? "opacity-100" : "opacity-0"}`}>
-                  <Picture />
-                  <figcaption className="mt-2 text-center text-sm font-medium text-white">{item.label}</figcaption>
-                </figure>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-6 max-w-sm text-center text-sm text-white/75">{note}</p>
-        {lit >= 2 ? (
-          <Link
-            href={next?.path || "/onboard/work"}
-            className="mt-6 inline-flex h-12 items-center rounded-xl bg-teal-600 px-8 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Continue
-          </Link>
-        ) : (
-          <p className="sr-only">Ideal role, your search, your matches.</p>
-        )}
-        <Link href={next?.path || "/onboard/work"} className="mt-4 text-sm font-medium text-white/80">
-          Skip
+      <div className="mt-8">
+        <StartPhases states={shown.states} line={shown.line} />
+      </div>
+      <Link
+        href={next?.path || "/onboard/work"}
+        className="mt-8 flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
+      >
+        {"Let's go"}
+      </Link>
+      <div className="mt-3 flex">
+        <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/80 hover:text-white">
+          Back
         </Link>
       </div>
     </div>
+  );
+}
+
+function CrowdBoards() {
+  const boards = [
+    { name: "LinkedIn", mark: <LinkedInMark /> },
+    { name: "Indeed", mark: <IndeedMark /> },
+    { name: "Notion", mark: <NotionMark /> },
+  ];
+  return (
+    <ul className="mx-auto mt-6 grid w-full grid-cols-2 gap-4 px-1 pt-3" aria-label="Other job boards">
+      {boards.map((board, index) => (
+        <li key={board.name} className={index === 2 ? "col-span-2 flex justify-center" : ""}>
+          <div
+            className={`relative flex min-h-[9.5rem] flex-col items-center justify-center rounded-2xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-4 py-5 ${index === 2 ? "w-[calc(50%-0.5rem)]" : "w-full"}`}
+          >
+            <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FF6E6E] bg-[#1D1935] text-xl leading-none text-[#FF6E6E]" aria-hidden="true">
+              ×
+            </span>
+            {board.mark}
+            <p className="mt-3 text-center text-sm font-semibold text-white">{board.name}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LinkedInMark() {
+  return (
+    <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#0077B5] text-lg font-bold leading-none text-white" aria-label="LinkedIn">
+      in
+    </span>
+  );
+}
+
+function IndeedMark() {
+  return (
+    <span className="text-[1.65rem] font-semibold leading-none tracking-tight text-[#2B65F8]" aria-label="Indeed">
+      indeed
+    </span>
+  );
+}
+
+function NotionMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="h-10 w-10" aria-label="Notion">
+      <rect x="2" y="2" width="28" height="28" rx="6" fill="#fff" stroke="#231F33" strokeWidth="1.6" />
+      <path d="M11 8.5h7.2L12.4 24H9.8L11 8.5z" fill="#231F33" />
+      <path d="M16.2 8.5H22l-1.1 15.5h-2.6L16.2 8.5z" fill="#231F33" />
+    </svg>
   );
 }
 
@@ -1065,8 +1202,8 @@ function CompanyMarks({ logos }: { logos: { name: string; logo: string; website:
 function Question({ title, hint, children, fill = false }: { title: string; hint?: string; children: ReactNode; fill?: boolean }) {
   return (
     <div className={fill ? "cp-compass-question flex min-h-0 flex-1 flex-col" : ""}>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h1>
-      {hint ? <p className="mt-2 shrink-0 text-sm text-slate-500">{hint}</p> : null}
+      <h1 className="font-semibold tracking-tight text-white">{title}</h1>
+      {hint ? <p className="mt-2 shrink-0 text-sm text-[#D6CDEA]">{hint}</p> : null}
       <div className={fill ? "mt-3 flex min-h-0 flex-1 flex-col" : "mt-5 space-y-2"}>{children}</div>
     </div>
   );
@@ -1090,15 +1227,15 @@ function AccountBox({
   onEmail: (event: FormEvent) => void;
 }) {
   if (email) {
-    return <p className="cp-compass-account mt-3 text-sm text-[#231F33]">Signed in as {email}.</p>;
+    return <p className="cp-compass-account mt-3 text-sm text-white">Signed in as {email}.</p>;
   }
   return (
-    <div className="cp-compass-account mt-3 rounded-2xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3">
+    <div className="cp-compass-account mt-3 rounded-2xl border border-white/15 bg-white/5 px-3 py-3">
       <button
         type="button"
         onClick={onGoogle}
         disabled={busy}
-        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-[#D5CDE3] bg-white text-sm font-medium text-[#231F33] hover:border-[#0F766E] disabled:opacity-60"
+        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 text-sm font-medium text-white hover:border-[#5eead4] disabled:opacity-60"
       >
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
@@ -1110,14 +1247,14 @@ function AccountBox({
       </button>
       <div className="relative my-2.5">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#D5CDE3]" />
+          <div className="w-full border-t border-white/15" />
         </div>
         <div className="relative flex justify-center">
-          <span className="bg-[#F8F7FC] px-2 text-xs text-[#5F5A6B]">or</span>
+          <span className="bg-[#1D1935] px-2 text-xs text-[#D6CDEA]">or</span>
         </div>
       </div>
       <form onSubmit={onEmail} className="space-y-2">
-        <label className="block text-sm font-medium text-[#231F33]" htmlFor="compass-email">
+        <label className="block text-sm font-medium text-white" htmlFor="compass-email">
           Email
         </label>
         <input
@@ -1128,7 +1265,7 @@ function AccountBox({
           placeholder="you@example.com"
           value={draft}
           onChange={(event) => onDraft(event.target.value)}
-          className="h-10 w-full rounded-xl border border-[#D5CDE3] bg-white px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
+          className="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white outline-none placeholder:text-[#D6CDEA] focus:border-[#5eead4]"
         />
         <button
           type="submit"
@@ -1138,7 +1275,7 @@ function AccountBox({
           Email me a sign-in link
         </button>
       </form>
-      {note ? <p className="mt-2 text-sm text-[#0F766E]">{note}</p> : null}
+      {note ? <p className="mt-2 text-sm text-[#5eead4]">{note}</p> : null}
     </div>
   );
 }
