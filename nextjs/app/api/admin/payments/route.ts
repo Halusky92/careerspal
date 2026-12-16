@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { relationMissing } from "../../../../lib/companyAccessDb";
-import { collectGatewayPayments, GATEWAY_PAYMENT_ACTIONS, type PaymentSource } from "../../../../lib/headerBell";
+import { collectGatewayPayments, GATEWAY_PAYMENT_ACTIONS, normalizeSeenIds, type PaymentSource } from "../../../../lib/headerBell";
+import { accountBellStore, loadBellSeen, saveBellSeen } from "../../../../lib/bellSeen";
 
 type ProfileRow = { id: string; full_name?: string | null; email?: string | null };
 type JobRow = { id: string; title?: string | null; created_by?: string | null };
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
   }
+
+  const seenPromise = loadBellSeen(accountBellStore(auth.profile.id)).catch(() => [] as string[]);
 
   const logsQuery = await supabaseAdmin
     .from("audit_logs")
@@ -92,5 +95,30 @@ export async function GET(request: Request) {
     });
   }
 
-  return NextResponse.json({ payments: collectGatewayPayments(sources) });
+  const seenIds = await seenPromise;
+  return NextResponse.json({ payments: collectGatewayPayments(sources), seenIds });
+}
+
+/** Opening the bell marks the listed ids seen for this admin. It does not remove a payment. */
+export async function POST(request: Request) {
+  const auth = await getSupabaseProfile(request);
+  if (auth?.profile?.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!supabaseAdmin) {
+    return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
+  }
+
+  let body: unknown = {};
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+  const incoming = normalizeSeenIds((body as { ids?: unknown })?.ids);
+  const saved = await saveBellSeen(accountBellStore(auth.profile.id), incoming);
+  if (saved.error) {
+    return NextResponse.json({ error: "Seen alerts could not be saved." }, { status: 500 });
+  }
+  return NextResponse.json({ seenIds: saved.seenIds });
 }
