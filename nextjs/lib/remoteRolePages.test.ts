@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
 import {
@@ -163,6 +164,33 @@ test("fewer than three public roles is not indexable and stays out of the sitema
     role({ id: "b", title: "BizOps Lead" }),
   ];
   assert.deepEqual(indexableRemoteRolePages(thinBusinessOps, now), []);
+});
+
+test("remote role pages use the jobs board, with search and filters", () => {
+  const screen = fs.readFileSync(new URL("../components/RemoteRoleScreen.tsx", import.meta.url), "utf8");
+  const profession = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
+  assert.match(screen, /<RemoteRoleBoard jobs=\{jobs\} path=\{page\.path\} \/>/);
+  assert.match(screen, /hideCategory/);
+  assert.match(screen, /freezeCatalog/);
+  assert.match(screen, /boardPath=\{path\}/);
+  assert.match(screen, /publicBoardModel/);
+  assert.match(screen, /JobsClient/);
+  assert.equal(screen.includes("PublicRoleCard"), false);
+  assert.equal(screen.includes("cp-job-stack"), false);
+  assert.match(profession, /<ProfessionBoard jobs=\{entry\.jobs\} path=\{page\.path\} \/>/);
+  const pages = [
+    "remote-revops-jobs",
+    "remote-operations-jobs",
+    "remote-automation-jobs",
+    "remote-product-operations-jobs",
+    "remote-business-operations-jobs",
+    "remote-systems-jobs",
+    "remote-chief-of-staff-jobs",
+  ];
+  for (const page of pages) {
+    const source = fs.readFileSync(new URL(`../app/${page}/page.tsx`, import.meta.url), "utf8");
+    assert.match(source, /RemoteRoleScreen/);
+  }
 });
 
 test("salary is shown only when the listing has it", () => {

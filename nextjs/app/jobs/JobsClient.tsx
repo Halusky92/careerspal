@@ -126,15 +126,16 @@ export default function JobsClient({
   }, [mergeFacets]);
 
   useLayoutEffect(() => {
-    const cached = peekBoardCache(initialAccess, loadedKey.current);
+    // The filter key is shared by every board that starts unfiltered. Keep the longer list on this path.
+    const cached = peekBoardCache(initialAccess, `${boardPath}\n${loadedKey.current}`);
     if (!cached || cached.jobs.length <= jobs.length) return;
     setJobs(cached.jobs);
     if (typeof cached.total === "number") setBoardTotal(cached.total);
-  }, [initialAccess, jobs.length]);
+  }, [initialAccess, jobs.length, boardPath]);
 
   useEffect(() => {
-    rememberBoardCache({ access: boardAccess, key: loadedKey.current, jobs, total: boardTotal });
-  }, [boardAccess, jobs, boardTotal]);
+    rememberBoardCache({ access: boardAccess, key: `${boardPath}\n${loadedKey.current}`, jobs, total: boardTotal });
+  }, [boardAccess, jobs, boardTotal, boardPath]);
 
   useEffect(() => {
     const loadSaved = async () => {
