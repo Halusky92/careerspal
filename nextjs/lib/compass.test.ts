@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
+import { EMPTY_BOARD_FILTERS, boardFiltersFromUrl } from "./boardListQuery";
 import {
   COMPASS_FLOW,
   COMPASS_WORK,
@@ -254,6 +255,15 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(many.get("category"), "revops");
   assert.equal(many.get("query"), "deal desk || sales op");
   assert.equal(many.get("salaryMin"), "80000");
+  const painted = boardFiltersFromUrl(EMPTY_BOARD_FILTERS, many.toString());
+  assert.equal(painted?.workMode, "Remote,Hybrid");
+  assert.equal(painted?.location, "United States || Canada");
+  assert.equal(painted?.category, "revops");
+  assert.equal(painted?.query, "deal desk || sales op");
+  assert.equal(painted?.salaryMin, 80000);
+  assert.equal(painted?.seniority, "senior");
+  assert.equal(boardFiltersFromUrl(EMPTY_BOARD_FILTERS, ""), null);
+  assert.equal(boardFiltersFromUrl({ ...EMPTY_BOARD_FILTERS, category: "operations" }, "workMode=Remote", "operations")?.category, "operations");
 });
 
 test("location choices are the named places and cities already on the board", () => {
@@ -352,6 +362,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /from: registerFrom\(\)/);
   assert.match(screen, /const href = readCompassOpen\(\);\s*if \(!href\) return step\.path;/);
   assert.match(screen, /step\.id === "matches" && more/);
+  assert.match(screen, /if \(step\.id !== "matches"\) return;\s*warmPage\(router, jobsHref\);/);
+  assert.match(screen, /accessToken \? \([\s\S]*href=\{jobsHref\}[\s\S]*onClick=\{\(\) => openRole\(jobsHref\)\}/);
+  assert.match(screen, /if \(accessToken\) \{\s*warmPage\(router, href\);\s*router\.push\(href\);/);
   assert.equal(screen.includes("setShown"), false);
   assert.equal(screen.includes("canRevealMore"), false);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
