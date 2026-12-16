@@ -228,6 +228,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const again = sales.slice(sales.indexOf("export function FindRoleAgain"), sales.indexOf("export function HomeFaq"));
   assert.match(again, /text-2xl font-semibold tracking-tight text-white sm:text-3xl/);
   assert.match(again, /cp-teal-halo mt-6 inline-flex h-14/);
+  assert.match(again, /href="\/onboard"/);
+  assert.match(again, /Find your dream job/);
+  assert.equal(again.includes("Find my next role"), false);
   const who = home.slice(home.indexOf('aria-label="Who CareersPal is for"'), home.indexOf("<HomeFaq />"));
   assert.match(who, /cp-teal-halo/);
   assert.match(who, /text-center/);
@@ -245,8 +248,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const facts = sales.slice(sales.indexOf("const REQUIREMENTS"), sales.indexOf("function SearchMark"));
   const table = sales.slice(sales.indexOf("export function FactsTable"), sales.indexOf("export function FindRoleAgain"));
   assert.match(facts, /Strict Operations filter/);
-  assert.match(facts, /The pay is on the roles\. About every role on the board shows the pay the employer included\./);
-  assert.match(facts, /A role is reviewed before it is published\./);
+  assert.match(facts, /Every role on the board includes the pay the employer published\./);
+  assert.match(facts, /Every role is checked through a strict filter before it goes on the board\./);
   assert.match(facts, /Premium gets instant alerts, until the membership ends\. A free account gets one email every Tuesday\./);
   assert.equal(facts.includes("100 positions"), false);
   assert.equal(facts.includes("100%"), false);
@@ -289,6 +292,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /grid grid-cols-2 gap-2/);
   assert.equal(sales.includes("flex-wrap gap-2"), false);
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="FAQ"/);
+  const faq = sales.slice(sales.indexOf("export function HomeFaq"), sales.indexOf("export function StartCompass"));
+  assert.equal(faq.includes("Find my next role"), false);
+  assert.equal(faq.includes("Find your dream job"), false);
   assert.match(sales, /bg-\[#302943\] px-4 pb-4 pt-16 text-center" aria-label="Start the compass"/);
   assert.match(sales, /bg-\[#302943\] px-4 pb-16" aria-label="Jobs on the board"/);
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="Companies hiring on the board"/);

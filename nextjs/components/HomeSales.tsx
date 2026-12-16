@@ -61,12 +61,12 @@ const REQUIREMENTS = [
   },
   {
     title: "Published pay",
-    detail: "The pay is on the roles. About every role on the board shows the pay the employer included.",
+    detail: "Every role on the board includes the pay the employer published.",
     mark: "💵",
   },
   {
     title: "Each role checked",
-    detail: "A role is reviewed before it is published.",
+    detail: "Every role is checked through a strict filter before it goes on the board.",
     mark: "🔎",
   },
   {
@@ -295,14 +295,14 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <section className="bg-[#282241] px-4 pb-16 pt-8 text-center" aria-label="Find my next role">
+    <section className="bg-[#282241] px-4 pb-16 pt-8 text-center" aria-label="Find your dream job">
       <p className="mx-auto max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl">Click through and fill the compass.</p>
       <Link
         href="/onboard"
         className="cp-teal-halo mt-6 inline-flex h-14 items-center gap-2.5 rounded-2xl bg-teal-600 px-8 text-base font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
         <Compass className="h-6 w-6" />
-        Find my next role
+        Find your dream job
       </Link>
     </section>
   );
@@ -318,15 +318,6 @@ export function HomeFaq() {
             <p className="pb-5 pr-8 text-sm leading-6 text-white/90">{item.a}</p>
           </details>
         ))}
-        <div className="pt-10 text-center">
-          <Link
-            href="/onboard"
-            className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
-          >
-            <Compass className="h-5 w-5" />
-            Find my next role
-          </Link>
-        </div>
       </div>
     </section>
   );
