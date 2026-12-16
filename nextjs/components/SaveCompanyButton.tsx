@@ -9,29 +9,40 @@ import {
   companyFollowAllowed,
   companySaveIntent,
   isCompanySlug,
+  nextSavedCompanies,
   normalizeCompanySlug,
   PENDING_COMPANY_SAVE_KEY,
   readLocalSavedCompanies,
+  savedCompaniesFromAccount,
   writeLocalSavedCompanies,
+  type LocalSavedCompany,
+  type SavedCompanySource,
 } from "../lib/savedCompanies";
 
-let slugs: string[] = [];
+let rows: LocalSavedCompany[] = [];
+let ready = false;
+let source: SavedCompanySource | "unknown" = "unknown";
 let readyToken: string | null = null;
 let inflight: string | null = null;
 let generation = 0;
 const listeners = new Set<() => void>();
+const EMPTY_SNAPSHOT = '{"companies":[],"ready":false,"source":"unknown"}';
+let snapshotCache = EMPTY_SNAPSHOT;
 
 function emit() {
   listeners.forEach((listener) => listener());
 }
 
-function setSlugs(next: string[]) {
-  slugs = next;
+function publish(next: LocalSavedCompany[], nextReady = ready, nextSource: SavedCompanySource | "unknown" = source) {
+  rows = next;
+  ready = nextReady;
+  source = nextSource;
+  snapshotCache = JSON.stringify({ companies: rows, ready, source });
   emit();
 }
 
 function snapshot() {
-  return slugs.join("\n");
+  return snapshotCache;
 }
 
 function subscribe(listener: () => void) {
@@ -71,10 +82,8 @@ function viewerIsPremium(profile: { role?: string | null; premiumUntil?: string 
   return (status === "active" || status === "trialing") && !profile?.premiumUntil;
 }
 
-function rememberLocal(slug: string, name: string | undefined, on: boolean) {
-  const current = readLocalSavedCompanies().filter((row) => row.slug !== slug);
-  if (on) current.unshift({ slug, name: (name || "").trim() });
-  writeLocalSavedCompanies(current);
+function keptOnDevice(body: { stored?: boolean; storage?: string; error?: string }) {
+  return body.stored === false || body.storage === "missing" || /saved_companies|schema cache|does not exist/i.test(body.error || "");
 }
 
 /** Keep hearts in sync when the account page stops a follow. */
@@ -82,21 +91,21 @@ export function noteCompanySaved(slug: string, on: boolean) {
   const normalized = normalizeCompanySlug(slug);
   if (!isCompanySlug(normalized)) return;
   generation += 1;
-  setSlugs(on ? Array.from(new Set([...slugs, normalized])) : slugs.filter((item) => item !== normalized));
+  publish(nextSavedCompanies(rows, normalized, "", on));
 }
 
 export function useSavedCompanies() {
   const { accessToken, loading, profile } = useSupabaseAuth();
   const router = useRouter();
-  const raw = useSyncExternalStore(subscribe, snapshot, () => "");
-  const saved = raw ? raw.split("\n").filter(Boolean) : [];
+  const raw = useSyncExternalStore(subscribe, snapshot, () => EMPTY_SNAPSHOT);
+  const view = JSON.parse(raw) as { companies: LocalSavedCompany[]; ready: boolean; source: SavedCompanySource | "unknown" };
 
   useEffect(() => {
     if (loading) return;
     if (!accessToken) {
       readyToken = null;
       inflight = null;
-      if (slugs.length) setSlugs([]);
+      publish([], true, "unknown");
       return;
     }
     if (readyToken === accessToken || inflight === accessToken) return;
@@ -106,23 +115,15 @@ export function useSavedCompanies() {
     let cancel = false;
     void (async () => {
       const res = await authFetch("/api/saved-companies", { cache: "no-store" }, token);
-      let list: string[] = [];
-      let fromDevice = false;
+      let resolved = { companies: [] as LocalSavedCompany[], source: "account" as SavedCompanySource };
       if (res.ok) {
         const body = (await res.json()) as { savedCompanies?: { slug?: string; name?: string }[]; storage?: string };
-        if (body.storage === "missing") {
-          fromDevice = true;
-          list = readLocalSavedCompanies().map((row) => row.slug);
-        } else {
-          list = (body.savedCompanies || [])
-            .map((row) => normalizeCompanySlug(row.slug || ""))
-            .filter(isCompanySlug);
-        }
+        resolved = savedCompaniesFromAccount(body);
       }
       const pending = normalizeCompanySlug(readPending());
       if (isCompanySlug(pending)) {
         clearPending();
-        if (!list.includes(pending)) {
+        if (!resolved.companies.some((row) => row.slug === pending)) {
           const post = await authFetch(
             "/api/saved-companies",
             {
@@ -132,22 +133,56 @@ export function useSavedCompanies() {
             },
             token,
           );
-          const postBody = (await post.json().catch(() => ({}))) as { stored?: boolean; storage?: string; upgrade?: boolean };
+          const postBody = (await post.json().catch(() => ({}))) as { stored?: boolean; storage?: string; upgrade?: boolean; error?: string };
           if (post.ok) {
-            list = [...list, pending];
-            if (postBody.stored === false || postBody.storage === "missing") {
-              rememberLocal(pending, pending, true);
-            }
+            const onDevice = keptOnDevice(postBody);
+            const base = onDevice ? readLocalSavedCompanies() : resolved.companies;
+            resolved = {
+              source: onDevice ? "device" : "account",
+              companies: nextSavedCompanies(base, pending, "", true),
+            };
+            if (onDevice) writeLocalSavedCompanies(resolved.companies);
           } else if (post.status === 403 || postBody.upgrade) {
             router.push("/upgrade");
           }
         }
       }
+      if (resolved.source === "account") {
+        const extras = readLocalSavedCompanies().filter((row) => !resolved.companies.some((item) => item.slug === row.slug));
+        for (const row of extras) {
+          if (cancel || genAtStart !== generation) return;
+          const post = await authFetch(
+            "/api/saved-companies",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ slug: row.slug }),
+            },
+            token,
+          );
+          const postBody = (await post.json().catch(() => ({}))) as { stored?: boolean; storage?: string; upgrade?: boolean; error?: string };
+          if (post.ok && !keptOnDevice(postBody)) {
+            resolved = { source: "account", companies: nextSavedCompanies(resolved.companies, row.slug, row.name, true) };
+            continue;
+          }
+          if (keptOnDevice(postBody)) {
+            resolved = savedCompaniesFromAccount({ storage: "missing" });
+          }
+          break;
+        }
+      }
       if (cancel || genAtStart !== generation) return;
       inflight = null;
       readyToken = token;
-      if (res.ok && !fromDevice) writeLocalSavedCompanies([]);
-      setSlugs(list);
+      if (res.ok && resolved.source === "account") {
+        const onAccount = new Set(resolved.companies.map((row) => row.slug));
+        const leftover = readLocalSavedCompanies().filter((row) => !onAccount.has(row.slug));
+        writeLocalSavedCompanies(leftover);
+        if (leftover.length) {
+          resolved = { source: "account", companies: [...leftover, ...resolved.companies] };
+        }
+      }
+      publish(resolved.companies, true, resolved.source);
     })();
     return () => {
       cancel = true;
@@ -159,7 +194,7 @@ export function useSavedCompanies() {
     if (loading) return;
     const returnTo = typeof window === "undefined" ? "/companies" : `${window.location.pathname}${window.location.search}`;
     const normalized = normalizeCompanySlug(slug);
-    const alreadySaved = saved.includes(normalized);
+    const alreadySaved = rows.some((row) => row.slug === normalized);
     const intent = companySaveIntent({
       signedIn: Boolean(accessToken),
       slug,
@@ -174,15 +209,18 @@ export function useSavedCompanies() {
     if (intent.kind !== "persist" || !accessToken) return;
     if (
       intent.method === "POST" &&
-      !companyFollowAllowed({ premium: viewerIsPremium(profile), savedCount: saved.length, alreadySaved })
+      !companyFollowAllowed({ premium: viewerIsPremium(profile), savedCount: rows.length, alreadySaved })
     ) {
       router.push("/upgrade");
       return;
     }
     generation += 1;
-    const previous = saved;
-    const next = intent.method === "DELETE" ? previous.filter((item) => item !== intent.slug) : [...previous, intent.slug];
-    setSlugs(next);
+    const previous = rows;
+    const previousSource = source;
+    const next = nextSavedCompanies(previous, intent.slug, name, intent.method === "POST");
+    const writingDevice = previousSource !== "account";
+    if (writingDevice) writeLocalSavedCompanies(next);
+    publish(next, true, writingDevice ? "device" : previousSource);
     void authFetch(
       "/api/saved-companies",
       {
@@ -193,20 +231,34 @@ export function useSavedCompanies() {
       accessToken,
     ).then(async (res) => {
       const body = (await res.json().catch(() => ({}))) as { error?: string; stored?: boolean; storage?: string; upgrade?: boolean };
-      const keptOnDevice = body.stored === false || body.storage === "missing" || /saved_companies|schema cache|does not exist/i.test(body.error || "");
-      if (res.ok || keptOnDevice) {
-        if (keptOnDevice) rememberLocal(intent.slug, name, intent.method === "POST");
-        else if (intent.method === "DELETE") rememberLocal(intent.slug, name, false);
+      if (res.ok || keptOnDevice(body)) {
+        if (keptOnDevice(body)) {
+          writeLocalSavedCompanies(next);
+          publish(next, true, "device");
+          return;
+        }
+        writeLocalSavedCompanies(readLocalSavedCompanies().filter((row) => row.slug !== intent.slug));
+        publish(next, true, "account");
         return;
       }
-      setSlugs(previous);
+      publish(previous, true, previousSource);
+      if (writingDevice) writeLocalSavedCompanies(previous);
       if (res.status === 403 || body.upgrade) router.push("/upgrade");
     });
   };
 
+  const remove = (slug: string, name?: string) => {
+    if (!rows.some((row) => row.slug === normalizeCompanySlug(slug))) return;
+    toggle(slug, name);
+  };
+
   return {
-    isSaved: (slug: string) => saved.includes(normalizeCompanySlug(slug)),
+    companies: view.companies,
+    ready: view.ready,
+    source: view.source,
+    isSaved: (slug: string) => view.companies.some((row) => row.slug === normalizeCompanySlug(slug)),
     toggle,
+    remove,
   };
 }
 

@@ -18,7 +18,7 @@ import AdminDeskBar from "../../components/AdminDeskBar";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { noteCompanySaved } from "../../components/SaveCompanyButton";
-import { readLocalSavedCompanies, writeLocalSavedCompanies } from "../../lib/savedCompanies";
+import { readLocalSavedCompanies, savedCompaniesFromAccount, writeLocalSavedCompanies } from "../../lib/savedCompanies";
 import { RESUME_MAX_BYTES, resumeMimeFromName } from "../../lib/accountFile";
 const accountButton =
   "bg-[#0F766E] text-white transition-colors duration-200 hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60";
@@ -183,15 +183,7 @@ const AccountPageInner = () => {
             savedCompanies?: { slug?: string; name?: string }[];
             storage?: string;
           };
-          if (companiesData.storage === "missing") {
-            setFollowed(readLocalSavedCompanies());
-          } else {
-            setFollowed(
-              (companiesData.savedCompanies || [])
-                .map((row) => ({ slug: (row.slug || "").trim(), name: (row.name || "").trim() }))
-                .filter((row) => row.slug),
-            );
-          }
+          setFollowed(savedCompaniesFromAccount(companiesData).companies);
         }
       } catch {
         // keep empty

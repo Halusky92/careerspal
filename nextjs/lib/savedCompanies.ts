@@ -1,9 +1,12 @@
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
+
 export const PENDING_COMPANY_SAVE_KEY = "cp_pending_save_company";
 export const LOCAL_SAVED_COMPANIES_KEY = "cp_saved_companies_local";
 /** A free account follows 1 to 3 companies. The next one opens Premium. */
 export const FREE_SAVED_COMPANIES = 3;
 
 export type LocalSavedCompany = { slug: string; name: string };
+export type SavedCompanySource = "account" | "device";
 
 export function companyFollowAllowed(input: { premium: boolean; savedCount: number; alreadySaved: boolean }): boolean {
   if (input.alreadySaved || input.premium) return true;
@@ -41,6 +44,42 @@ export function writeLocalSavedCompanies(rows: LocalSavedCompany[]) {
   } catch {
     // Storage can be blocked. The heart still stays filled for this view.
   }
+}
+
+/** The heart and the alerts list share this read. A missing table uses the device set the heart writes. */
+export function savedCompaniesFromAccount(
+  body: { savedCompanies?: { slug?: string; name?: string }[]; storage?: string } | null | undefined,
+  readDevice: () => LocalSavedCompany[] = readLocalSavedCompanies,
+): { companies: LocalSavedCompany[]; source: SavedCompanySource } {
+  if (!body || body.storage === "missing") {
+    return { companies: readDevice(), source: "device" };
+  }
+  const companies: LocalSavedCompany[] = [];
+  const seen = new Set<string>();
+  for (const row of body.savedCompanies || []) {
+    const slug = normalizeCompanySlug(String(row?.slug || ""));
+    if (!isCompanySlug(slug) || seen.has(slug)) continue;
+    seen.add(slug);
+    companies.push({ slug, name: String(row?.name || "").trim() });
+  }
+  return { companies, source: "account" };
+}
+
+export function nextSavedCompanies(rows: LocalSavedCompany[], slug: string, name: string | undefined, on: boolean): LocalSavedCompany[] {
+  const normalized = normalizeCompanySlug(slug);
+  if (!isCompanySlug(normalized)) return rows;
+  const previous = rows.find((row) => row.slug === normalized);
+  const rest = rows.filter((row) => row.slug !== normalized);
+  if (!on) return rest;
+  return [{ slug: normalized, name: (name || "").trim() || previous?.name || "" }, ...rest];
+}
+
+/** The line that matches this account. Premium does not lead with the upgrade prices. */
+export function companyAlertAccountLine(premium: boolean): string {
+  if (premium) {
+    return "This account follows with no cap and sends an instant alert when one of these companies adds a role. Those alerts stop when the membership ends.";
+  }
+  return `A free account follows 1 to 3 companies and gets one email a week, on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year, follows with no cap, and sends an instant alert when one of these companies adds a role. Those alerts stop when the membership ends.`;
 }
 
 export function normalizeCompanySlug(value: string): string {
