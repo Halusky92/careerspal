@@ -58,7 +58,7 @@ test("each compass step has its own URL", () => {
     ["remote", "hybrid"],
   );
   assert.equal(COMPASS_FLOW.find((step) => step.id === "work")?.description.includes("office"), false);
-  assert.equal(COMPASS_FLOW.find((step) => step.id === "start")?.title, "Let's find your role");
+  assert.equal(COMPASS_FLOW.find((step) => step.id === "start")?.title, "Let's find your dream job");
   assert.equal(COMPASS_FLOW.find((step) => step.id === "location")?.skip, true);
   assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, true);
   assert.deepEqual(
@@ -317,8 +317,8 @@ test("compass copy does not invent a hidden-job market", () => {
   const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
   assert.match(nav, /aria-label="CareersPal home"/);
   assert.match(screen, /GlobeGround turn/);
-  assert.match(screen, /cp-stage-line/);
-  assert.match(screen, /data-stage-picture/);
+  assert.match(screen, /data-start-phase/);
+  assert.match(screen, /data-start-phase/);
   assert.match(screen, /router\.push\(next\?\.path \|\| "\/onboard\/start"\)/);
   assert.equal(screen.includes("Career Compass"), false);
   assert.equal(screen.includes('href="/onboard/start"'), false);
@@ -330,11 +330,16 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /maxHeight: "calc\(6 \* 2\.75rem \+ 0\.5rem\)"/);
   assert.match(screen, /absolute inset-x-0 top-full z-30/);
   assert.match(screen, /cp-compass-picks absolute inset-x-0 bottom-full/);
-  assert.match(screen, /Every role is free to browse on the board\./);
-  assert.match(screen, /Apply is for Premium\. It takes you straight to the application\./);
+  assert.match(screen, /flooded with applicants/);
+  assert.match(screen, /making it hard for you to actually get interviews/);
   const boardCopy = screen.slice(screen.indexOf('step.id === "board"'), screen.indexOf("matchesOnScreen"));
   assert.equal(boardCopy.includes("11.99"), false);
   assert.equal(boardCopy.includes("formatPremiumUsd"), false);
+  assert.equal(boardCopy.includes("CompanyMarks"), false);
+  assert.equal(boardCopy.includes("CompanyLogo"), false);
+  assert.match(screen, /aria-label="LinkedIn"/);
+  assert.match(screen, /aria-label="Indeed"/);
+  assert.match(screen, /aria-label="Notion"/);
   const search = screen.slice(screen.indexOf("function RollingSearch"), screen.indexOf("function PickedChips"));
   assert.equal(search.includes("cp-compass-picks"), false);
   assert.match(screen, /if \(open\) \{\s*event\.preventDefault\(\);\s*closedByPointer\.current = true;\s*setOpen\(false\);/);
@@ -347,9 +352,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /function CompassHeader/);
   assert.match(screen, /<header className="cp-compass-header absolute left-0 top-0 z-40/);
   const flow = screen.slice(screen.indexOf('if (step.id === "open")'), screen.indexOf("function useHoldScroll"));
-  const panel = flow.slice(flow.indexOf("cp-compass-panel"));
-  assert.equal(panel.includes("HomeBrand"), false);
-  assert.match(flow.slice(0, flow.indexOf("cp-compass-panel")), /<CompassHeader \/>/);
+  assert.equal(flow.includes("HomeBrand"), false);
+  assert.equal(flow.includes("cp-compass-panel"), false);
+  assert.match(screen, /function OnboardFrame[\s\S]*<CompassHeader \/>/);
   assert.equal(/Under 3 years/.test(fs.readFileSync(new URL("../lib/compass.ts", import.meta.url), "utf8")), false);
   assert.match(screen, /data-hide-site-footer/);
   assert.match(screen, /data-compass-fit/);
@@ -370,7 +375,8 @@ test("compass copy does not invent a hidden-job market", () => {
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\[data-compass-fit\] \.cp-compass-can-scroll \.cp-compass-scroll \{[\s\S]*?overflow-y: auto;/);
   assert.equal(/\.cp-compass-jobs \.cp-job-slot:nth-child\(n \+ 2\)/.test(css), false);
-  assert.match(screen, /max-h-full flex-col overflow-hidden/);
+  assert.match(screen, /bg-\[#1D1935\]/);
+  assert.match(screen, /cp-onboard-copy/);
   assert.match(screen, /cp-compass-laser/);
   assert.match(screen, /cp-compass-boat/);
   assert.match(screen, /M22 3\.6C11 3\.6-2 7\.2-20 6\.8L-12 0-20-6\.8C-2-7\.2 11-3\.6 22-3\.6Z/);
@@ -380,7 +386,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes('signInFrom="/onboard/premium"'), false);
   assert.match(screen, /interval: "month"/);
   assert.match(screen, />\s*Skip\s*</);
-  const opening = screen.slice(screen.indexOf("function OpeningScreen"), screen.indexOf("function IdealRolePicture"));
+  const opening = screen.slice(screen.indexOf("function OpeningScreen"), screen.indexOf("function StageScreen"));
   assert.equal(opening.includes("Skip"), false);
   assert.match(opening, /void loadCompassBoard\(\)/);
   assert.match(opening, /go\(\)/);
@@ -401,7 +407,16 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /Continue with Google/);
   assert.equal(screen.includes("bg-slate-900"), false);
   assert.match(screen, /cp-open-fill/);
-  assert.match(screen, /400 \+ index \* 1000/);
+  assert.match(screen, /, 700\);/);
+  assert.match(screen, /Let's go/);
+  assert.match(screen, /Takes about 2 minutes/);
+  assert.match(screen, /Thanks for being honest! 🙂/);
+  assert.match(screen, /Type a place\. Add another if you want\./);
+  assert.equal(screen.includes("Skip if it does not matter."), false);
+  const stage = screen.slice(screen.indexOf("function StageScreen"), screen.indexOf("function CompanyMarks"));
+  assert.equal(stage.includes("Skip"), false);
+  assert.match(stage, /Let's go/);
+  assert.match(screen, /stepId !== "pay"/);
   assert.match(screen, /A short search for your next Operations role/);
   assert.match(screen, /title=\{step\.title\}/);
   assert.equal(screen.includes("Three parts."), false);
