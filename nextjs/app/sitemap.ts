@@ -6,7 +6,7 @@ import { indexableProfessionPages } from "../lib/professionPages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isEarlyAccessListing } from "../lib/listingWindow";
-import { isFreshSourcePosting, publicJobPostingLd } from "../lib/jobPostingLd";
+import { isFreshSourcePosting } from "../lib/jobPostingLd";
 import { COMPASS_FLOW } from "../lib/compass";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
 
@@ -60,10 +60,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}${path}`,
   }));
 
-  const live = (await getBoardCatalog().catch(() => [])).filter((job) => !isEarlyAccessListing(job));
-  const offeredToGoogle = live.filter((job) =>
-    publicJobPostingLd(job, `${baseUrl}/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`),
-  );
+  const catalog = await getBoardCatalog().catch(() => []);
+  const live = catalog.filter((job) => !isEarlyAccessListing(job));
+  // Cards omit the description and apply URL, so the posting decision is stored when the index is built.
+  // A role is listed as soon as it is on the board. Google reads this sitemap. Nobody submits each URL.
+  const offeredToGoogle = catalog.filter((job) => job.offersGoogleJobPosting);
 
   for (const job of offeredToGoogle) {
     const lastModified = lastmodForJob(job);

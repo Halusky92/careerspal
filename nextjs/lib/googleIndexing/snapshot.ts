@@ -22,6 +22,7 @@ export type IndexJobRow = {
   apply_url?: string | null;
   status?: string | null;
   content_hash?: string | null;
+  origin?: string | null;
   companies?: { name?: string | null } | { name?: string | null }[] | null;
 };
 
@@ -43,6 +44,7 @@ export function toIndexSnapshot(row: IndexJobRow): IndexJobSnapshot {
     created_at: row.created_at,
     location: row.location,
     remotePolicy: row.remote_policy,
+    origin: row.origin,
     description: row.description,
     category: row.category,
     type: row.type,

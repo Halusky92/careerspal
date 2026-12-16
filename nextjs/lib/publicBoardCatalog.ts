@@ -4,7 +4,9 @@ import type { Job } from "../types";
 import type { BoardTier } from "./boardAccess";
 import { coordinateBoardBuild } from "./boardIndexCoordinator";
 import { addJobToCompany, type BoardCompany, type HiringEmployer } from "./companyBoard";
-import { createCompanySlug } from "./jobs";
+import { createCompanySlug, createJobSlug } from "./jobs";
+import { publicJobPostingLd } from "./jobPostingLd";
+import { getCanonicalSiteUrl } from "./alerts/siteUrl";
 import {
   countSnapshotFresh,
   homeBoardFigures,
@@ -73,6 +75,9 @@ export async function loadBoardIndex(sb: AdminSb): Promise<Job[]> {
     const mapped = mapSupabaseJob({ ...row, description: descriptions.get(row.id) || "" });
     if (!isOnNicheJob(mapped)) continue;
     const card = toBoardCard(mapped);
+    card.offersGoogleJobPosting = Boolean(
+      publicJobPostingLd(mapped, `${getCanonicalSiteUrl()}/jobs/${createJobSlug({ id: mapped.id, title: mapped.title || "role" })}`),
+    );
     card.updatedAt = row.updated_at || undefined;
     card.companyLocation = company?.location || undefined;
     card.companyId = card.companyId || row.company_id || undefined;
@@ -382,10 +387,13 @@ export async function getBoardCatalog() {
     const age = now - meta.builtAt;
     const fresh = meta.builtAt > 0 && age < 300_000 && covers;
     const coalesced = meta.builtAt > 0 && age < 15_000 && !covers;
-    if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt) return localCards.cards;
+    const knowsPosting = (cards: Job[]) =>
+      cards.length === 0 || cards.some((job) => Object.prototype.hasOwnProperty.call(job, "offersGoogleJobPosting"));
+    if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt && knowsPosting(localCards.cards)) return localCards.cards;
     if (fresh || coalesced) {
       const full = await readSnapshot(sb, true);
       const cards = full === "off" ? [] : full.payload || [];
+      if (!knowsPosting(cards)) return buildSharedIndex(sb, source);
       localCards = { builtAt: meta.builtAt, loadedAt: Date.now(), cards };
       rememberBoardCounts(cards, meta.builtAt, meta.sourceUpdatedAt);
       return cards;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { toIndexSnapshot } from "./snapshot";
-import { HOURLY_EARLY_ACCESS_AUTOMATION, descriptionIdsForRun, leftEarlyAccessWindow, type IndexDigest, type SlimIndexRow } from "./select";
+import { HOURLY_EARLY_ACCESS_AUTOMATION, descriptionIdsForRun, digestIsCurrent, leftEarlyAccessWindow, type IndexDigest, type SlimIndexRow } from "./select";
 
 const now = Date.parse("2026-11-26T20:00:00.000Z");
 
@@ -78,6 +78,30 @@ test("description reads follow the newest published role", () => {
     row({ id: "same", published_at: "2026-11-01T00:00:00.000Z" }),
   ], new Map(), now, 10);
   assert.deepEqual(ids, ["newer", "older", "same"]);
+});
+
+test("a live sourced role marked noindex is read again", () => {
+  const old = row({
+    origin: "greenhouse",
+    timestamp: Date.parse("2025-05-03T00:00:00.000Z"),
+    published_at: "2025-05-03T00:00:00.000Z",
+    created_at: "2025-05-03T00:00:00.000Z",
+  });
+  const digest: IndexDigest = {
+    jobId: old.id,
+    updatedAt: old.updated_at || "",
+    contentHash: old.content_hash || "",
+    descriptionSha: "abc",
+    visibility: "noindex",
+    early: false,
+  };
+  assert.equal(digestIsCurrent(old, digest, now), false);
+  const posted = toIndexSnapshot({
+    ...old,
+    description: "Own RevOps systems and reporting.",
+  });
+  assert.equal(posted.visibility, "job_posting");
+  assert.equal(posted.publishedAt, old.published_at);
 });
 
 test("a role without a real JobPosting is not indexed", () => {

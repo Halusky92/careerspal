@@ -281,6 +281,55 @@ export function placeIdsFromText(raw: string): Set<string> {
   return parsePlaceText(raw).ids;
 }
 
+const AMBIGUOUS_COUNTRY_NAME = new Set([
+  "us",
+  "uk",
+  "u.s",
+  "u.s.a",
+  "america",
+  // These aliases sit inside other place names (New South Wales, New England, Holland).
+  "wales",
+  "england",
+  "scotland",
+  "britain",
+  "great britain",
+  "holland",
+]);
+
+/**
+ * Country ids named in a location line.
+ * A country inside a longer phrase still counts. "North America" does not become the United States.
+ */
+export function countryIdsNamedIn(raw: string): string[] {
+  const ids = new Set<string>();
+  const collect = (text: string) => {
+    for (const id of parsePlaceText(text).ids) {
+      if (COUNTRY_BY_ID.has(id)) ids.add(id);
+    }
+  };
+  const text = (raw || "").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  collect(text);
+  const lower = text.toLowerCase();
+  for (const country of COUNTRIES) {
+    for (const name of country.names) {
+      if (name.length < 4 || AMBIGUOUS_COUNTRY_NAME.has(name)) continue;
+      if (word(lower, name)) ids.add(country.id);
+    }
+  }
+  for (const state of STATES) {
+    for (const name of state.names) {
+      if (name.length < 4) continue;
+      if (word(lower, name)) ids.add(state.country);
+    }
+  }
+  for (const segment of text.split(/[-/|,;]+/)) {
+    const bit = segment.replace(/[()]/g, " ").trim();
+    if (bit.length >= 2 && bit.length <= 40) collect(bit);
+  }
+  return [...ids];
+}
+
 export function locationOptionsFromIds(present: Set<string>): CatalogPlace[] {
   const options: CatalogPlace[] = [];
   const usedLabels = new Set<string>();
