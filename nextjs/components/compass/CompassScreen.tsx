@@ -8,6 +8,7 @@ import Compass from "../Compass";
 import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
 import HomePreviewCard from "../HomePreviewCard";
+import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
@@ -159,8 +160,8 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "matches" || step.id === "premium" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
-        <div className="cp-onboard-column w-full">
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "premium" ? "max-w-3xl" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+        <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
           <LaserMark stepId={step.id} onDark />
           <div className="cp-onboard-scroll mt-8">
             <OnboardCrossfade path={pathname}>
@@ -562,10 +563,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} />;
-  if (step.id === "premium") {
-    const category = answers.roles.map((id) => COMPASS_ROLES.find((item) => item.id === id)?.label).find(Boolean) || "Operations";
-    return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} name={(profile?.name || "").trim()} category={category} />;
-  }
+  if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
   const specificPlaces = compassSpecificLocations(answers.locations);
@@ -954,60 +952,28 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   );
 }
 
-function PremiumOffer({ stepPath, jobsHref, name, category }: { stepPath: string; jobsHref: string; name: string; category: string }) {
+function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
   const back = compassNeighbor("premium", -1);
   useEffect(() => {
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
   }, []);
   return (
-    <div className="cp-premium-pass">
-      <h1 className="font-semibold tracking-tight text-white">Apply directly and get instant alerts</h1>
-      <p className="mt-2 text-sm leading-6 text-[#D6CDEA]">Open employer application pages and get an email when a new role matches your search.</p>
-      <BoardingPass name={name} category={category} />
-      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="pass" />
-      <Link
-        href={jobsHref}
-        onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
-        className="mt-3 flex min-h-12 items-center justify-center text-sm font-semibold text-[#5eead4]"
-      >
-        Continue with Free
-      </Link>
-      <div className="mt-8 space-y-2">
-        <Faq title="What stays free?">Browsing the public board is free. Employer application links require Premium.</Faq>
-        <Faq title="What does Apply open?">Premium opens the employer application page for a role that is still active.</Faq>
-        <Faq title="When do alerts send?">Premium can email you when a new public role matches the search you saved.</Faq>
-        <Faq title="How do I cancel?">Cancel anytime. Access continues until the period you already paid for ends.</Faq>
-      </div>
-      <div className="mt-8 flex items-center justify-between">
+    <div>
+      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" />
+      <PremiumFacts className="mt-10" />
+      <div className="mt-8 flex items-center justify-between gap-4">
         <Link href={back?.path || "/onboard/matches"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">
           Back
         </Link>
+        <Link
+          href={jobsHref}
+          onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
+          className="text-sm font-semibold text-[#5eead4]"
+        >
+          See the matching public roles
+        </Link>
       </div>
     </div>
-  );
-}
-
-function BoardingPass({ name, category }: { name: string; category: string }) {
-  return (
-    <div className="mx-auto my-5 flex max-w-[440px] overflow-hidden rounded-2xl bg-[#E9E6F1] text-[#191629]">
-      <div className="min-w-0 flex-1 px-4 py-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#5F5A6B]">CareersPal</p>
-        <p className="mt-2 truncate text-lg font-semibold">{name || "Your search"}</p>
-        <p className="truncate text-sm">{category}</p>
-      </div>
-      <div className="flex w-16 items-center justify-center border-l border-dashed border-[#191629]/20">
-        <PlaneMark className="h-6 w-8" />
-      </div>
-    </div>
-  );
-}
-
-function Faq({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <details className="rounded-xl border border-white/15 bg-white/5 px-4 py-3">
-      <summary className="cursor-pointer text-sm font-semibold text-white">{title}</summary>
-      <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">{children}</p>
-    </details>
   );
 }
 
