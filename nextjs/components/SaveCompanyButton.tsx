@@ -5,9 +5,16 @@ import { useRouter } from "next/navigation";
 import SaveRoleButton from "./SaveRoleButton";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
-import { companySaveIntent, isCompanySlug, normalizeCompanySlug, PENDING_COMPANY_SAVE_KEY } from "../lib/savedCompanies";
+import {
+  companySaveIntent,
+  FREE_COMPANY_SAVE_LIMIT,
+  isCompanySlug,
+  normalizeCompanySlug,
+  PENDING_COMPANY_SAVE_KEY,
+} from "../lib/savedCompanies";
 
 let slugs: string[] = [];
+let paidKnown: boolean | null = null;
 let readyToken: string | null = null;
 let inflight: string | null = null;
 const listeners = new Set<() => void>();
@@ -19,6 +26,13 @@ function emit() {
 function setSlugs(next: string[]) {
   slugs = next;
   emit();
+}
+
+export function rememberSavedCompany(slug: string, saved: boolean) {
+  const normalized = normalizeCompanySlug(slug);
+  if (!isCompanySlug(normalized)) return;
+  const without = slugs.filter((item) => item !== normalized);
+  setSlugs(saved ? [...without, normalized] : without);
 }
 
 function snapshot() {
@@ -65,6 +79,7 @@ export function useSavedCompanies() {
     if (!accessToken) {
       readyToken = null;
       inflight = null;
+      paidKnown = null;
       if (slugs.length) setSlugs([]);
       return;
     }
@@ -76,25 +91,35 @@ export function useSavedCompanies() {
       const res = await authFetch("/api/saved-companies", { cache: "no-store" }, token);
       let list: string[] = [];
       if (res.ok) {
-        const body = (await res.json()) as { savedCompanies?: { slug?: string }[] };
+        const body = (await res.json()) as { savedCompanies?: { slug?: string }[]; paid?: boolean };
         list = (body.savedCompanies || [])
           .map((row) => normalizeCompanySlug(row.slug || ""))
           .filter(isCompanySlug);
+        paidKnown = typeof body.paid === "boolean" ? body.paid : null;
       }
       const pending = normalizeCompanySlug(readPending());
       if (isCompanySlug(pending)) {
         clearPending();
         if (!list.includes(pending)) {
-          const post = await authFetch(
-            "/api/saved-companies",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ slug: pending }),
-            },
-            token,
-          );
-          if (post.ok) list = [...list, pending];
+          const addingPastFreeCap = paidKnown === false && list.length >= FREE_COMPANY_SAVE_LIMIT;
+          if (addingPastFreeCap) {
+            if (!cancel) router.push("/upgrade");
+          } else {
+            const post = await authFetch(
+              "/api/saved-companies",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ slug: pending }),
+              },
+              token,
+            );
+            if (post.ok) list = [...list, pending];
+            else if (post.status === 403) {
+              const denied = (await post.json().catch(() => null)) as { code?: string } | null;
+              if (denied?.code === "company_limit" && !cancel) router.push("/upgrade");
+            }
+          }
         }
       }
       if (cancel) return;
@@ -105,7 +130,7 @@ export function useSavedCompanies() {
     return () => {
       cancel = true;
     };
-  }, [accessToken, loading]);
+  }, [accessToken, loading, router]);
 
   const toggle = (slug: string) => {
     if (loading) return;
@@ -115,9 +140,15 @@ export function useSavedCompanies() {
       slug,
       saved: saved.includes(normalizeCompanySlug(slug)),
       returnTo,
+      paid: paidKnown === null ? undefined : paidKnown,
+      savedCount: saved.length,
     });
     if (intent.kind === "sign-in") {
       writePending(intent.pendingSlug);
+      router.push(intent.href);
+      return;
+    }
+    if (intent.kind === "upgrade") {
       router.push(intent.href);
       return;
     }
@@ -133,8 +164,12 @@ export function useSavedCompanies() {
         body: JSON.stringify({ slug: intent.slug }),
       },
       accessToken,
-    ).then((res) => {
-      if (!res.ok) setSlugs(previous);
+    ).then(async (res) => {
+      if (res.ok) return;
+      setSlugs(previous);
+      if (res.status !== 403) return;
+      const body = (await res.json().catch(() => null)) as { code?: string } | null;
+      if (body?.code === "company_limit") router.push("/upgrade");
     });
   };
 

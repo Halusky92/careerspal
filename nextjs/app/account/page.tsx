@@ -16,6 +16,8 @@ import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, alertPrefsLabel, p
 import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import { companyFollowPitch } from "../../lib/savedCompanies";
+import { rememberSavedCompany } from "../../components/SaveCompanyButton";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 const accountButton =
   "bg-[#0F766E] text-white transition-colors duration-200 hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60";
@@ -97,6 +99,8 @@ const AccountPageInner = () => {
   const [photoMsg, setPhotoMsg] = useState("");
   const [files, setFiles] = useState<UserFile[]>([]);
   const [savedJobs, setSavedJobs] = useState<string[]>([]);
+  const [followedCompanies, setFollowedCompanies] = useState<{ slug: string; name: string }[]>([]);
+  const [followedError, setFollowedError] = useState(false);
   const [allJobs, setAllJobs] = useState<Job[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -145,6 +149,19 @@ const AccountPageInner = () => {
         const filesRes = await authFetch("/api/files", {}, accessToken);
         const filesData = (await filesRes.json()) as { files?: UserFile[] };
         setFiles(filesData.files || []);
+        const companiesRes = await authFetch("/api/saved-companies", { cache: "no-store" }, accessToken);
+        if (companiesRes.ok) {
+          const companiesData = (await companiesRes.json()) as { savedCompanies?: { slug?: string; name?: string }[] };
+          setFollowedCompanies(
+            (companiesData.savedCompanies || [])
+              .map((row) => ({ slug: (row.slug || "").trim(), name: (row.name || "").trim() }))
+              .filter((row) => row.slug),
+          );
+          setFollowedError(false);
+        } else {
+          setFollowedCompanies([]);
+          setFollowedError(true);
+        }
         const savedRes = await authFetch("/api/saved-jobs", {}, accessToken);
         const savedData = (await savedRes.json()) as { savedJobs?: { jobId: string }[] };
         setSavedJobs(savedData.savedJobs?.map((item) => item.jobId) || []);
@@ -294,6 +311,21 @@ const AccountPageInner = () => {
       setEditingName(false);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleUnfollowCompany = async (slug: string) => {
+    const previous = followedCompanies;
+    setFollowedCompanies((current) => current.filter((company) => company.slug !== slug));
+    rememberSavedCompany(slug, false);
+    const response = await authFetch(
+      "/api/saved-companies",
+      { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) },
+      accessToken,
+    );
+    if (!response.ok) {
+      setFollowedCompanies(previous);
+      rememberSavedCompany(slug, true);
     }
   };
 
@@ -487,6 +519,39 @@ const AccountPageInner = () => {
                   {premium ? "Premium" : "Free"}
                 </span>
               </div>
+            </section>
+
+            <section id="followed-companies" className="scroll-mt-20 space-y-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Companies</p>
+              <h2 className="text-base font-semibold text-[#231F33]">Followed companies</h2>
+              <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
+                {companyFollowPitch(formatPremiumUsd(BOARD_PREMIUM_PRICE), formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE))}
+              </p>
+              {followedError ? (
+                <p className="text-sm text-[#5F5A6B]">Could not load followed companies.</p>
+              ) : followedCompanies.length === 0 ? (
+                <p className="text-sm text-[#5F5A6B]">None yet.</p>
+              ) : (
+                <div className="divide-y divide-[#D5CDE3]">
+                  {followedCompanies.map((company) => (
+                    <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
+                      <Link href={`/companies/${company.slug}`} className="min-w-0 truncate text-sm font-medium text-[#231F33] hover:text-[#0F766E]">
+                        {company.name || company.slug}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void handleUnfollowCompany(company.slug)}
+                        className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Link href="/companies" className="inline-flex text-sm font-medium text-[#0F766E]">
+                Save a company
+              </Link>
             </section>
 
             <section id="membership" className="scroll-mt-20 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">

@@ -10,6 +10,8 @@ import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import PublicSubscriberNoteClient from "../../components/PublicSubscriberNoteClient";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import { companyFollowPitch, FREE_COMPANY_SAVE_LIMIT } from "../../lib/savedCompanies";
+import { rememberSavedCompany } from "../../components/SaveCompanyButton";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
@@ -47,6 +49,8 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   const [sheet, setSheet] = useState<"jobs" | "companies">("jobs");
   const [savedCompanies, setSavedCompanies] = useState<{ slug: string; name: string }[]>([]);
   const [companiesLoaded, setCompaniesLoaded] = useState(false);
+  const [companiesError, setCompaniesError] = useState(false);
+  const [companyPlan, setCompanyPlan] = useState<"unknown" | "free" | "paid">("unknown");
 
   useLayoutEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -60,20 +64,29 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     if (loading) return;
     if (!accessToken) {
       setSavedCompanies([]);
+      setCompanyPlan("unknown");
+      setCompaniesError(false);
       setCompaniesLoaded(true);
       return;
     }
     let cancel = false;
     void authFetch("/api/saved-companies", { cache: "no-store" }, accessToken)
       .then(async (response) => {
-        if (!response.ok || cancel) return;
-        const body = (await response.json()) as { savedCompanies?: { slug?: string; name?: string }[] };
+        if (cancel) return;
+        if (!response.ok) {
+          setCompaniesError(true);
+          setCompaniesLoaded(true);
+          return;
+        }
+        const body = (await response.json()) as { savedCompanies?: { slug?: string; name?: string }[]; paid?: boolean };
         if (cancel) return;
         setSavedCompanies(
           (body.savedCompanies || [])
             .map((row) => ({ slug: (row.slug || "").trim(), name: (row.name || "").trim() }))
             .filter((row) => row.slug),
         );
+        setCompanyPlan(body.paid === true ? "paid" : body.paid === false ? "free" : "unknown");
+        setCompaniesError(false);
         setCompaniesLoaded(true);
       })
       .catch(() => {
@@ -88,12 +101,16 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     if (!accessToken) return;
     const previous = savedCompanies;
     setSavedCompanies((current) => current.filter((company) => company.slug !== slug));
+    rememberSavedCompany(slug, false);
     const response = await authFetch(
       "/api/saved-companies",
       { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) },
       accessToken,
     );
-    if (!response.ok) setSavedCompanies(previous);
+    if (!response.ok) {
+      setSavedCompanies(previous);
+      rememberSavedCompany(slug, true);
+    }
   };
 
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
@@ -202,6 +219,9 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
       {sheet === "companies" ? (
         <div className="space-y-6">
+          <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
+            {companyFollowPitch(formatPremiumUsd(BOARD_PREMIUM_PRICE), formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE))}
+          </p>
           <label className="block">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
             {hasSession ? (
@@ -216,6 +236,8 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
               <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
             ) : !companiesLoaded ? (
               <p className="text-sm text-[#5F5A6B]">Loading…</p>
+            ) : companiesError ? (
+              <p className="text-sm text-[#5F5A6B]">Could not load followed companies.</p>
             ) : savedCompanies.length === 0 ? (
               <p className="text-sm text-[#231F33]">None saved yet.</p>
             ) : (
@@ -234,7 +256,9 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           <div>
             {hasSession ? (
               <Link
-                href="/companies"
+                href={
+                  companyPlan === "free" && savedCompanies.length >= FREE_COMPANY_SAVE_LIMIT ? "/upgrade" : "/companies"
+                }
                 className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E]"
               >
                 Save a company
@@ -247,9 +271,6 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
                 Create an account
               </Link>
             )}
-            <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">
-              A free account gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends an instant alert when one of these companies adds a role. Those emails stop when the membership ends.
-            </p>
             <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
             <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />
             <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>

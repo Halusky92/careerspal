@@ -9,7 +9,7 @@ import { getPublicSiteUrl } from "./siteUrl";
 import { getResendFrom } from "../resendFrom";
 import { ownerAdminEmails } from "../adminAccess";
 import { jobsForDigest } from "./digestJobs";
-import { jobsForCompanyWatch, watchesForUser, type SavedCompanyRow } from "./companyAlert";
+import { jobsForCompanyWatch, watchesForPlan, type SavedCompanyRow } from "./companyAlert";
 import { resolveBoardTier } from "../boardAccess";
 import { isEarlyAccessListing, listedAtMs } from "../listingWindow";
 
@@ -166,9 +166,17 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   const recipients: string[] = [];
   const handledWatchUsers = new Set<string>();
 
-  const stampCompanyWatch = async (userId: string) => {
-    if (dryRun || !watchesForUser(savedCompanyRows, userId, now.getTime()).length) return;
-    await db.from("saved_companies").update({ last_notified_at: now.toISOString() }).eq("user_id", userId);
+  const stampCompanyWatch = async (userId: string, paid: boolean) => {
+    const watches = watchesForPlan(savedCompanyRows, userId, now.getTime(), paid);
+    if (dryRun || !watches.length) return;
+    await db
+      .from("saved_companies")
+      .update({ last_notified_at: now.toISOString() })
+      .eq("user_id", userId)
+      .in(
+        "company_slug",
+        watches.map((watch) => watch.slug),
+      );
   };
 
   const sendMatch = async (toEmail: string, bundle: JobRow[], companyOnly: boolean) => {
@@ -185,8 +193,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
           noted.length,
           companyOnly
             ? daily
-              ? "Premium match from a company you saved. It stops when Premium ends."
-              : "Tuesday note for a company you saved, after the role is on the public board."
+              ? "Premium follows companies with no cap and gets that news instantly. Instant stops when the membership ends."
+              : "Tuesday note for a company you saved. A free account follows 1 to 3 companies in this one Tuesday email."
             : daily
               ? "Premium match from a saved search. It stops when Premium ends."
               : "Tuesday note, after the role is on the public board.",
@@ -195,8 +203,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
         unsubscribeUrl: `${baseUrl}/account?tab=alerts`,
         footerNote: companyOnly
           ? daily
-            ? "Premium alert. Sent when a company you saved adds a role. It stops when Premium ends. Manage it in your account."
-            : "Once a week, on Tuesday, after a role from a company you saved is on the public board. Change or stop this in your account."
+            ? "Premium follows companies with no cap. Sent when one of them adds a role. Instant stops when the membership ends. Manage it in your account."
+            : "Once a week, on Tuesday, for up to 3 companies on a free account. Instant company news is Premium, and it stops when the membership ends."
           : daily
             ? "Premium alert. Sent when a saved search matches. It stops when Premium ends. Manage it in your account."
             : "Once a week, on Tuesday, after a role is on the public board. Change or stop this in your account.",
@@ -224,7 +232,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     const searchMatched = pool.filter((job) => arrivedSince(job, since) && jobMatchesSavedSearch(job, search));
     const companyMatched = jobsForCompanyWatch(
       pool.map(companyJob),
-      watchesForUser(savedCompanyRows, alert.user_id, now.getTime()),
+      watchesForPlan(savedCompanyRows, alert.user_id, now.getTime(), paid),
     ).map((item) => item.job);
     const matched = [...searchMatched];
     for (const job of companyMatched) {
@@ -235,14 +243,14 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     if (bundle.length === 0) {
       if (!dryRun) {
         await supabaseAdmin.from("alerts").update({ last_run_at: now.toISOString() }).eq("id", alert.id);
-        await stampCompanyWatch(alert.user_id);
+        await stampCompanyWatch(alert.user_id, paid);
       }
       continue;
     }
     if (!dryRun) {
       await sendMatch(toEmail, bundle, searchMatched.length === 0);
       await supabaseAdmin.from("alerts").update({ last_run_at: now.toISOString() }).eq("id", alert.id);
-      await stampCompanyWatch(alert.user_id);
+      await stampCompanyWatch(alert.user_id, paid);
     } else {
       recipients.push(toEmail);
     }
@@ -259,17 +267,17 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     const pool = paid ? published : publicPublished;
     const companyMatched = jobsForCompanyWatch(
       pool.map(companyJob),
-      watchesForUser(savedCompanyRows, userId, now.getTime()),
+      watchesForPlan(savedCompanyRows, userId, now.getTime(), paid),
     ).map((item) => item.job);
     const bundle = jobsForDigest(companyMatched, [], trial);
     matchedTotal += companyMatched.length;
     if (bundle.length === 0) {
-      if (!dryRun) await stampCompanyWatch(userId);
+      if (!dryRun) await stampCompanyWatch(userId, paid);
       continue;
     }
     if (!dryRun) {
       await sendMatch(toEmail, bundle, true);
-      await stampCompanyWatch(userId);
+      await stampCompanyWatch(userId, paid);
     } else {
       recipients.push(toEmail);
     }

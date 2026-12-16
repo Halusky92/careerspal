@@ -1,4 +1,5 @@
-import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { companyFollowPitch } from "../lib/savedCompanies";
 
 type FactIcon = "board" | "link" | "mail" | "reply";
 
@@ -40,7 +41,7 @@ export default function PremiumFacts({ className = "" }: { className?: string })
     {
       icon: "mail",
       title: "Instant email alerts",
-      text: "Premium sends instant email alerts from saved filters and saved companies. Those alerts stop when the membership ends.",
+      text: `Premium sends instant email alerts from saved filters. ${companyFollowPitch(monthly, formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE))} Those alerts stop when the membership ends.`,
     },
     { icon: "board", title: "The board stays open", text: "Every live role stays on the board. The board is open to everyone." },
     { icon: "reply", title: "More interviews, faster", text: "Most members hear back within the first week." },
