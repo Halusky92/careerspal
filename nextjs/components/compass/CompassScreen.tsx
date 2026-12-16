@@ -634,13 +634,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
   const specificPlaces = compassSpecificLocations(answers.locations);
-  const popularCities = new Set(
-    placeOptions
-      .filter((place) => place.kind === "city")
-      .sort((a, b) => (b.count || 0) - (a.count || 0))
-      .slice(0, 4)
-      .map((place) => place.label),
-  );
 
   return (
         <div className={`relative ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""} ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
@@ -757,7 +750,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   label: place.label,
                   hint: placeKindLabel(place.kind, place.label),
                   count: compassThinCount(place.count || 0),
-                  popular: place.kind !== "city" || popularCities.has(place.label),
+                  popular: true,
                 })),
               ]}
               selected={answers.locations}

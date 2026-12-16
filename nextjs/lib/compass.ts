@@ -20,7 +20,7 @@ import { isOnNicheJob } from "./nicheScope";
 import { COMPASS_AUTH_LANDING } from "./authHandoff";
 import { publicBoardHeaderStats } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
-import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
+import { locationFacet } from "./locationFilter";
 import type { PlaceKind } from "./placeCatalog";
 import { inferWorkMode } from "./workMode";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
@@ -120,8 +120,6 @@ export const COMPASS_BLOCKERS = [
 ] as const;
 
 export type CompassBlocker = (typeof COMPASS_BLOCKERS)[number]["id"];
-
-export const COMPASS_NAMED_PLACES = ["North America", "United States", "Canada", "United Kingdom"] as const;
 
 /** Choosing this, skipping, or leaving location empty means every location. */
 export const COMPASS_EVERYWHERE = "Everywhere";
@@ -697,25 +695,27 @@ export function compassPayCount(jobs: Job[], salaryMin: number | null, now = Dat
 
 export type CompassPlace = { label: string; kind: PlaceKind };
 
-/** Named regions and countries, plus cities the board already lists. Other countries stay off this step. */
+/** Keep the Jobs location-filter order. Duplicate labels collapse to the first row. */
 export function compassPlaces(options: CompassPlace[]): CompassPlace[] {
-  const byLabel = new Map(options.map((item) => [item.label.toLowerCase(), item]));
-  const named = COMPASS_NAMED_PLACES.map((label) => byLabel.get(label.toLowerCase())).filter((item): item is CompassPlace => Boolean(item));
-  const cities = options.filter((item) => item.kind === "city");
   const seen = new Set<string>();
   const out: CompassPlace[] = [];
-  for (const item of [...named, ...cities]) {
+  for (const item of options) {
     const key = item.label.toLowerCase();
-    if (seen.has(key)) continue;
+    if (!key || seen.has(key)) continue;
     seen.add(key);
     out.push({ label: item.label, kind: item.kind });
   }
   return out;
 }
 
+/** Guest jobs that feed the Jobs location menu when no other filter is set. */
+function jobsForLocationMenu(jobs: Job[], now: number): Job[] {
+  return listingsForViewer(jobs, "guest", now).filter((job) => jobMatchesBoardListFilters(job, EMPTY_BOARD_FILTERS, now));
+}
+
+/** Same labels and order as the Jobs location filter. */
 export function compassPlacesFromJobs(jobs: Job[], now = Date.now()): CompassPlace[] {
-  const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
-  return compassPlaces(locationFilterOptions(visible));
+  return compassPlaces(locationFacet(jobsForLocationMenu(jobs, now)).options);
 }
 
 /** A choice with only a few live roles shows its count. Empty choices are not offered. */
@@ -766,11 +766,11 @@ export function compassRoleCounts(jobs: Job[], now = Date.now()): Partial<Record
 }
 
 export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<CompassPlace & { count: number }> {
-  const visible = guestNicheJobs(jobs, now);
-  return compassPlacesFromJobs(jobs, now)
+  const facet = locationFacet(jobsForLocationMenu(jobs, now));
+  return compassPlaces(facet.options)
     .map((place) => ({
       ...place,
-      count: visible.filter((job) => jobMatchesLocationQuery(job, place.label)).length,
+      count: facet.counts[place.label] || 0,
     }))
     .filter((place) => place.count > 0);
 }
@@ -822,13 +822,4 @@ export function compassRoleHref(answers: CompassAnswers, jobId: string): string 
   if (!id) return href;
   const joiner = href.includes("?") ? "&" : "?";
   return `${href}${joiner}jobId=${encodeURIComponent(id)}`;
-}
-
-export function fallbackCompassPlaces(): CompassPlace[] {
-  return [
-    { label: "North America", kind: "region" },
-    { label: "United States", kind: "country" },
-    { label: "Canada", kind: "country" },
-    { label: "United Kingdom", kind: "country" },
-  ];
 }

@@ -4,7 +4,8 @@ import test from "node:test";
 import type { Job } from "../types";
 import { placeOnboardMenu } from "../components/compass/onboardMenu";
 import { publicBoardHeaderStats } from "./boardStrip";
-import { EMPTY_BOARD_FILTERS, boardFiltersFromUrl } from "./boardListQuery";
+import { EMPTY_BOARD_FILTERS, boardFacets, boardFiltersFromUrl } from "./boardListQuery";
+import { locationFacet } from "./locationFilter";
 import { placeKindLabel } from "./placeCatalog";
 import {
   COMPASS_FLOW,
@@ -34,8 +35,8 @@ import {
   COMPASS_EVERYWHERE,
   compassPlaces,
   compassPlacesFromJobs,
+  compassPlaceChoices,
   compassSpecificLocations,
-  fallbackCompassPlaces,
   jobMatchesCompassRole,
   parseCompassAnswers,
   serializeCompassAnswers,
@@ -344,27 +345,47 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(boardFiltersFromUrl({ ...EMPTY_BOARD_FILTERS, category: "operations" }, "workMode=Remote", "operations")?.category, "operations");
 });
 
-test("location choices are the named places and cities already on the board", () => {
-  const places = compassPlaces([
-    { label: "North America", kind: "region" },
-    { label: "United States", kind: "country" },
-    { label: "Canada", kind: "country" },
-    { label: "Germany", kind: "country" },
-    { label: "Austin", kind: "city" },
-    { label: "London", kind: "city" },
-  ]);
-  assert.deepEqual(places.map((item) => item.label), ["North America", "United States", "Canada", "Austin", "London"]);
-  const fromJobs = compassPlacesFromJobs(
-    [
-      job({ id: "us", title: "Operations Manager", location: "Remote • United States" }),
-      job({ id: "city", title: "Operations Manager", location: "Austin, United States", remotePolicy: "" }),
-    ],
-    now,
+test("onboard places match the jobs location filter, in the same order", () => {
+  const options = [
+    { label: "North America", kind: "region" as const },
+    { label: "United States", kind: "country" as const },
+    { label: "Canada", kind: "country" as const },
+    { label: "Germany", kind: "country" as const },
+    { label: "Austin", kind: "city" as const },
+    { label: "London", kind: "city" as const },
+    { label: "germany", kind: "country" as const },
+  ];
+  assert.deepEqual(
+    compassPlaces(options).map((item) => item.label),
+    ["North America", "United States", "Canada", "Germany", "Austin", "London"],
   );
-  assert.equal(fromJobs.some((item) => item.label === "United States"), true);
-  assert.equal(fromJobs.some((item) => item.label === "Austin"), true);
-  assert.equal(fromJobs.some((item) => item.label === "Germany"), false);
-  assert.deepEqual(fallbackCompassPlaces().map((item) => item.label), ["North America", "United States", "Canada", "United Kingdom"]);
+  const jobs = [
+    job({ id: "us", title: "Operations Manager", location: "Remote • United States" }),
+    job({ id: "city", title: "Operations Manager", location: "Austin, United States", remotePolicy: "" }),
+    job({ id: "de", title: "Operations Manager", location: "Berlin, Germany" }),
+    job({ id: "ie", title: "Operations Manager", location: "Dublin, Ireland" }),
+    job({ id: "fr", title: "Operations Manager", location: "Paris, France" }),
+    job({ id: "es", title: "Operations Manager", location: "Madrid, Spain" }),
+    job({ id: "se", title: "Operations Manager", location: "Stockholm, Sweden" }),
+    job({ id: "pl", title: "Operations Manager", location: "Warsaw, Poland" }),
+    job({ id: "in", title: "Operations Manager", location: "Bengaluru, India" }),
+    job({ id: "sg", title: "Operations Manager", location: "Singapore" }),
+    job({ id: "au", title: "Operations Manager", location: "Sydney, Australia" }),
+    job({ id: "nz", title: "Operations Manager", location: "Auckland, New Zealand" }),
+  ];
+  const menu = locationFacet(jobs);
+  const labels = menu.options.map((item) => item.label);
+  assert.deepEqual(compassPlacesFromJobs(jobs, now).map((item) => item.label), labels);
+  assert.deepEqual(boardFacets(jobs, EMPTY_BOARD_FILTERS, now).locations, labels);
+  for (const label of ["Europe", "Ireland", "Germany", "France", "Spain", "Sweden", "Poland", "Asia", "India", "Singapore", "Oceania", "Australia", "New Zealand"]) {
+    assert.equal(labels.includes(label), true, label);
+  }
+  const choices = compassPlaceChoices(jobs, now);
+  assert.deepEqual(
+    choices.map((item) => item.label),
+    labels,
+  );
+  assert.equal(choices.find((item) => item.label === "Germany")?.count, menu.counts.Germany);
 });
 
 test("compass copy does not invent a hidden-job market", () => {
@@ -406,6 +427,11 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /COMPASS_EVERYWHERE/);
   assert.match(screen, /name="Role"/);
   assert.match(screen, /popularOnFocus/);
+  const locationPicker = screen.slice(screen.indexOf('name="Location"'), screen.indexOf('name="Role"'));
+  assert.match(locationPicker, /COMPASS_EVERYWHERE/);
+  assert.match(locationPicker, /popular: true/);
+  assert.equal(locationPicker.includes("popularCities"), false);
+  assert.equal(locationPicker.includes('kind !== "city"'), false);
   const menu = fs.readFileSync(new URL("../components/compass/OnboardMultiSelect.tsx", import.meta.url), "utf8");
   const menuPlace = fs.readFileSync(new URL("../components/compass/onboardMenu.ts", import.meta.url), "utf8");
   assert.match(menu, /createPortal/);
