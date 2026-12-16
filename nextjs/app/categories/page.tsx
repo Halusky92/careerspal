@@ -6,7 +6,7 @@ import { CATEGORY_HUBS, categoryAvailability } from "../../lib/categories";
 import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
 import { indexableProfessionPages, professionHeading } from "../../lib/professionPages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
-import { getBoardCatalog, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import CategoryMark from "../../components/CategoryMark";
 import Compass from "../../components/Compass";
 import PublicBoardHeader from "../../components/PublicBoardHeader";
@@ -131,6 +131,7 @@ function HubGrid({
           <HoverLink
             key={hub.slug}
             href={`/categories/${hub.slug}`}
+            prefetch
             className="group rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] transition-colors hover:border-[#0D9488] hover:bg-[#F1EEF7]"
           >
             <div className="flex items-center gap-3">
@@ -158,7 +159,7 @@ function HubGrid({
 }
 
 async function CategoryBoard() {
-  const jobs = await getBoardCatalog().catch(() => []);
+  const jobs = await loadCachedBoardCatalog().catch(() => []);
   const counts = categoryAvailability(jobs, "guest");
   const open = counts.open;
   const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
@@ -178,6 +179,7 @@ async function CategoryBoard() {
               <li key={entry.page.path}>
                 <HoverLink
                   href={entry.page.path}
+                  prefetch
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
                 >
                   <span className="text-sm font-semibold text-[#231F33]">{entry.page.h1}</span>
@@ -199,6 +201,7 @@ async function CategoryBoard() {
               <li key={entry.page.path}>
                 <HoverLink
                   href={entry.page.path}
+                  prefetch
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
                 >
                   <span className="text-sm font-semibold text-[#231F33]">{professionHeading(entry.page)}</span>

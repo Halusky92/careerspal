@@ -14,6 +14,25 @@ export const HEADER_PREFETCH_HREFS = [
   "/pricing",
 ] as const;
 
+/** Category hubs and profession pages. Warmed with the header so a click does not wait on a shell. */
+export const BOARD_PREFETCH_HREFS = [
+  "/categories/operations",
+  "/categories/systems",
+  "/categories/automation",
+  "/categories/revops",
+  "/categories/product-ops",
+  "/categories/chief-of-staff",
+  "/remote-jobs/revenue-operations",
+  "/remote-jobs/sales-operations",
+  "/remote-jobs/marketing-operations",
+  "/remote-jobs/deal-desk",
+  "/remote-jobs/strategy-and-operations",
+  "/remote-jobs/partner-operations",
+  "/remote-jobs/business-systems",
+  "/remote-jobs/customer-operations",
+  "/remote-jobs/gtm-operations",
+] as const;
+
 const warmed = new Set<string>();
 
 /** Load the full next page now, so a click does not stop on a shell. */

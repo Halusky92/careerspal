@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  CATEGORY_SLUGS,
   boardCategoryLabel,
   boardCategorySlugs,
   categoryAvailability,
@@ -12,6 +13,7 @@ import {
   publicCategoryLabel,
   resolveCategoryHub,
 } from "./categories";
+import { PROFESSION_PAGES } from "./professionPages";
 
 test("Strategy & Operations is Operations even if the DB says Systems Design", () => {
   const job = { title: "Startup Products Strategy & Operations, Insights", category: "Systems Design" };
@@ -116,4 +118,32 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.equal(hub.includes("Work type"), false);
   assert.equal(hub.includes("viewerTier"), false);
   assert.match(hub, /export const revalidate = 300/);
+});
+
+test("category and profession routes are prerendered from one board and prefetched", () => {
+  const hub = readFileSync(new URL("../app/categories/[slug]/page.tsx", import.meta.url), "utf8");
+  const index = readFileSync(new URL("../app/categories/page.tsx", import.meta.url), "utf8");
+  const professions = readFileSync(new URL("../app/remote-jobs/[slug]/page.tsx", import.meta.url), "utf8");
+  const warm = readFileSync(new URL("./warmPage.ts", import.meta.url), "utf8");
+  const nav = readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  const footer = readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
+  assert.match(hub, /export function generateStaticParams/);
+  assert.match(hub, /CATEGORY_SLUGS\.map/);
+  assert.match(hub, /loadCachedBoardCatalog/);
+  assert.match(hub, /min-h-\[100dvh\]/);
+  assert.equal(hub.includes("force-dynamic"), false);
+  assert.equal(hub.includes("searchParams"), false);
+  assert.match(index, /loadCachedBoardCatalog/);
+  assert.match(index, /prefetch/);
+  assert.match(professions, /export function generateStaticParams/);
+  assert.match(professions, /PROFESSION_PAGES\.map/);
+  assert.match(professions, /export const revalidate = 300/);
+  assert.match(professions, /dynamicParams = false/);
+  assert.match(hub, /dynamicParams = false/);
+  assert.equal(professions.includes("force-dynamic"), false);
+  assert.match(nav, /BOARD_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\)/);
+  assert.match(footer, /href=\{`\/categories\/\$\{hub\.slug\}`\} prefetch/);
+  assert.match(footer, /href=\{entry\.path\} prefetch/);
+  for (const slug of CATEGORY_SLUGS) assert.match(warm, new RegExp(`"/categories/${slug}"`));
+  for (const page of PROFESSION_PAGES) assert.match(warm, new RegExp(`"${page.path}"`));
 });
