@@ -32,7 +32,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.deepEqual(titles, ["Apply is open", "Instant email alerts", "The board stays open", "More interviews, faster"]);
   assert.equal(facts.includes("More than one saved search"), false);
   assert.equal(/refund/i.test(facts), false);
-  assert.match(page, /Apply is \$\{monthly\}/);
+  assert.match(page, /Upgrade for \$\{monthly\} and open all/);
   assert.match(page, /instant matches from saved filters/);
   assert.match(page, /when the membership ends/);
   assert.equal(page.includes("More than one saved search"), false);
@@ -47,6 +47,9 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(/refund/i.test(offer), false);
   assert.match(choices, /amount: BOARD_PREMIUM_PRICE/);
   assert.match(choices, /amount: BOARD_PREMIUM_YEARLY_PRICE/);
+  assert.match(offer, /Upgrade for \$\{formatPremiumUsd\(pickedPlan\.amount\)\} and open all/);
+  assert.equal(offer.includes("Continue ·"), false);
+  assert.match(choices, /Upgrade for \$\{formatPremiumUsd\(plan\.amount\)\} and open all/);
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   const title = css.slice(css.indexOf(".cp-premium-title {"), css.indexOf(".cp-price-name"));
   assert.match(title, /color:\s*#fff/);
