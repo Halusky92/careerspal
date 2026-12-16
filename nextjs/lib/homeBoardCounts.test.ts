@@ -344,10 +344,13 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /What is Premium\?/);
   const premiumAt = sales.indexOf('q: "What is Premium?"');
   const premium = sales.slice(premiumAt, sales.indexOf("] as const;", premiumAt));
-  assert.match(premium, /a: `Every Apply is open once Premium is paid\./);
-  assert.match(premium, /formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} a month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} a year/);
+  assert.match(premium, /Apply stays open/);
+  assert.match(premium, /An upgrade opens the company application/);
+  assert.match(premium, /Premium costs \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} \/ month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} \/ year/);
   assert.match(premium, /A free account gets one email on Tuesday/);
   assert.match(premium, /Instant alerts are Premium, and they stop when the membership ends/);
+  assert.equal(/paid/i.test(premium), false);
+  assert.equal(/with Premium/.test(premium), false);
   assert.match(premium, /Every live role stays on the board/);
   assert.equal(/hidden/i.test(premium), false);
   assert.equal(/minutes ago/i.test(sales), false);
@@ -373,7 +376,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const premiumFacts = fs.readFileSync(new URL("../components/PremiumFacts.tsx", import.meta.url), "utf8");
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /Every live role is on the board/);
-  assert.match(premiumFacts, /Most members hear back within the first week/);
+  assert.match(premiumFacts, /Apply stays open/);
+  assert.match(premiumFacts, /An upgrade opens the company application/);
+  assert.equal(premiumFacts.includes("Most members hear back"), false);
+  assert.equal(/paid/i.test(premiumFacts), false);
   assert.equal(premiumFacts.includes("one email on Tuesday"), false);
   assert.match(upgrade, /One email on Tuesday/);
   assert.match(upgrade, /instant matches from saved filters/);
@@ -397,7 +403,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const account = fs.readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   assert.equal(account.includes("24 hour early access"), false);
-  assert.match(account, /Instant alerts, until the membership ends/);
+  assert.match(account, /Instant alerts until the membership ends/);
   assert.equal(account.includes("72 hour early access"), false);
 
   const strip = fs.readFileSync(new URL("../components/BoardStatsStrip.tsx", import.meta.url), "utf8");

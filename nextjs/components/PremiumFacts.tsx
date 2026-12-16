@@ -1,6 +1,6 @@
-import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 
-type FactIcon = "board" | "link" | "mail" | "reply";
+type FactIcon = "board" | "link";
 
 function Mark({ name }: { name: FactIcon }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -13,37 +13,21 @@ function Mark({ name }: { name: FactIcon }) {
         </>
       ) : null}
       {name === "link" ? <path d="M10 13a5 5 0 007.1.1l1.4-1.5a5 5 0 00-7.1-7.1L10 6M14 11a5 5 0 00-7.1-.1L5.5 12.4a5 5 0 007.1 7.1L14 18" {...common} /> : null}
-      {name === "mail" ? (
-        <>
-          <rect x="3" y="5" width="18" height="14" rx="2" {...common} />
-          <path d="M4 7l8 6 8-6" {...common} />
-        </>
-      ) : null}
-      {name === "reply" ? (
-        <>
-          <path d="M5 6h14v9H8l-3 3V6z" {...common} />
-          <path d="M8 10h8M8 13h5" {...common} />
-        </>
-      ) : null}
     </svg>
   );
 }
 
 export default function PremiumFacts({ className = "" }: { className?: string }) {
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const facts: { icon: FactIcon; title: string; text: string }[] = [
+  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
+  const facts: { icon: FactIcon; title: string; text: string; price?: string }[] = [
     {
       icon: "link",
-      title: "Apply is open",
-      text: `Every Apply is open once Premium is paid. It is ${monthly}. You continue on the company site.`,
-    },
-    {
-      icon: "mail",
-      title: "Instant email alerts",
-      text: "Premium sends instant email alerts from saved filters and saved companies. Those alerts stop when the membership ends.",
+      title: "Apply stays open",
+      text: "Apply stays open. An upgrade opens the company application. You continue on the company site.",
+      price: `Premium costs ${monthly} / month or ${yearly} / year.`,
     },
     { icon: "board", title: "The board stays open", text: "Every live role stays on the board. The board is open to everyone." },
-    { icon: "reply", title: "More interviews, faster", text: "Most members hear back within the first week." },
   ];
 
   return (
@@ -57,6 +41,7 @@ export default function PremiumFacts({ className = "" }: { className?: string })
             </div>
             <p className="text-sm font-semibold text-white">{item.title}</p>
             <p className="mt-1 text-sm leading-5 text-white/75">{item.text}</p>
+            {item.price ? <p className="mt-2 text-sm leading-5 text-white">{item.price}</p> : null}
           </li>
         ))}
       </ul>

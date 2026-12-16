@@ -157,7 +157,9 @@ export type CompassStepId =
   | "account"
   | "name"
   | "matches"
-  | "premium";
+  | "benefits"
+  | "premium"
+  | "welcome";
 
 export type CompassStep = {
   id: CompassStepId;
@@ -334,12 +336,32 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     skip: false,
   },
   {
+    id: "benefits",
+    path: "/onboard/benefits",
+    phase: 2,
+    dotted: true,
+    title: "Ready to apply",
+    description: "Browse every role for free. With an upgrade, you can apply directly and get alerts when new roles match your search.",
+    next: "Continue",
+    skip: false,
+  },
+  {
     id: "premium",
     path: "/onboard/premium",
     phase: 2,
     dotted: true,
     title: "Apply directly and get instant alerts",
     description: "Open employer application pages and get an email when a new role matches your search. Premium is $11.99 a month or $74.99 a year.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "welcome",
+    path: "/onboard/welcome",
+    phase: 2,
+    dotted: true,
+    title: "Welcome aboard",
+    description: "Premium is active. Your matches stay on the board with the filters you saved.",
     next: "Continue",
     skip: false,
   },
@@ -612,14 +634,31 @@ function compassName(name: string): string {
   return who;
 }
 
+/** Given name for a greeting. An email address is never used as a name. */
+export function compassGivenName(name: string): string {
+  return compassName(name).split(/\s+/)[0] || "";
+}
+
+export function compassApplyHeadline(name: string): string {
+  const who = compassGivenName(name);
+  if (!who) return "Ready to apply?";
+  return `Ready to apply, ${who}?`;
+}
+
+export function compassWelcomeHeadline(name: string): string {
+  const who = compassGivenName(name);
+  if (!who) return "Congratulations!";
+  return `Congratulations, ${who}!`;
+}
+
 /** The person's filtered matches. This is not the live board total. */
 export function compassPersonMatchLine(name: string, count: number): string {
   const found = Math.max(0, Math.floor(count));
   const shown = found.toLocaleString("en-US");
-  const core = found === 1 ? `your match is ${shown}` : `your matches are ${shown}`;
-  const who = compassName(name);
-  if (!who) return `${core.charAt(0).toUpperCase()}${core.slice(1)}`;
-  return `${who}, ${core}`;
+  const matches = found === 1 ? "1 match" : `${shown} matches`;
+  const who = compassGivenName(name);
+  if (!who) return `We found ${matches}`;
+  return `${who}, we found ${matches}`;
 }
 
 /** The whole public board, using the same live counts as the homepage header. */

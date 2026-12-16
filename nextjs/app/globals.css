@@ -566,6 +566,10 @@ button.bg-teal-600:hover,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  button.cp-welcome-replay {
+    display: none !important;
+  }
+
   .cp-open-fill {
     animation: none;
     width: 100%;

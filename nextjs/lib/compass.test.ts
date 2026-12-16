@@ -20,7 +20,10 @@ import {
   COMPASS_VALUE_NOTE,
   compassBoardOpenLine,
   compassMatchCountLine,
+  compassApplyHeadline,
+  compassGivenName,
   compassPersonMatchLine,
+  compassWelcomeHeadline,
   compassOpenRoleCount,
   compassOpenRoleLine,
   compassMatchJobs,
@@ -69,10 +72,17 @@ test("matches line uses the person's count and the live board counts", () => {
   const stats = publicBoardHeaderStats(catalog);
   assert.equal(stats.active, catalog.length);
   assert.equal(stats.companies, 2);
-  assert.equal(compassPersonMatchLine("Marek", 24), "Marek, your matches are 24");
-  assert.equal(compassPersonMatchLine("Marek", 1), "Marek, your match is 1");
-  assert.equal(compassPersonMatchLine("  ", 24), "Your matches are 24");
-  assert.equal(compassPersonMatchLine("a@b.com", 3), "Your matches are 3");
+  assert.equal(compassPersonMatchLine("Marek", 24), "Marek, we found 24 matches");
+  assert.equal(compassPersonMatchLine("Marek", 1), "Marek, we found 1 match");
+  assert.equal(compassPersonMatchLine("  ", 24), "We found 24 matches");
+  assert.equal(compassPersonMatchLine("a@b.com", 3), "We found 3 matches");
+  assert.equal(compassPersonMatchLine("Marek Halusky", 222), "Marek, we found 222 matches");
+  assert.equal(compassApplyHeadline("Marek Halusky"), "Ready to apply, Marek?");
+  assert.equal(compassApplyHeadline(""), "Ready to apply?");
+  assert.equal(compassApplyHeadline("a@b.com"), "Ready to apply?");
+  assert.equal(compassWelcomeHeadline("Marek"), "Congratulations, Marek!");
+  assert.equal(compassWelcomeHeadline("Marek@careerspal.com"), "Congratulations!");
+  assert.equal(compassGivenName("A".repeat(80)), "A".repeat(80));
   assert.equal(compassPersonMatchLine("Marek", 24).includes("560"), false);
   assert.equal(compassBoardOpenLine(catalog), "The whole board is open: 3 roles and 2 companies to browse.");
   assert.equal(
@@ -107,7 +117,7 @@ test("each compass step has its own URL", () => {
   assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, false);
   assert.deepEqual(
     COMPASS_FLOW.map((step) => step.id),
-    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "account", "name", "matches", "premium"],
+    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "account", "name", "matches", "benefits", "premium", "welcome"],
   );
 });
 
@@ -437,13 +447,13 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(COMPASS_MATCH_CARDS, 3);
   assert.match(screen, /setJobs\(matched\.slice\(0, COMPASS_MATCH_CARDS\)\)/);
   assert.match(screen, /const visibleJobs = jobs;/);
-  const moreBlock = screen.slice(screen.indexOf('step.id === "matches" && more'), screen.indexOf("Last step, see Premium"));
+  const moreBlock = screen.slice(screen.indexOf('step.id === "matches" && more'), screen.indexOf("Last steps"));
   assert.match(moreBlock, /href=\{jobsHref\}/);
   assert.equal(moreBlock.includes("openRole"), false);
   const matchesTail = screen.slice(screen.indexOf("visibleJobs.map"), screen.indexOf("function PremiumOffer"));
   const cardsAt = matchesTail.indexOf("visibleJobs.map");
   const moreAt = matchesTail.indexOf("{more}");
-  const premiumAt = matchesTail.indexOf("Last step, see Premium");
+  const premiumAt = matchesTail.indexOf("Last steps");
   const browseAt = matchesTail.indexOf("Browse matches");
   assert.ok(cardsAt >= 0 && moreAt > cardsAt && premiumAt > moreAt && browseAt > premiumAt);
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
@@ -455,7 +465,21 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /sessionStorage\.removeItem\(COMPASS_OPEN_KEY\)/);
   assert.match(screen, /router\.replace\(COMPASS_SIGNUP_HANDOFF\)/);
   assert.equal(screen.includes("View job"), false);
-  assert.match(screen, /Last step, see Premium/);
+  assert.match(screen, /Last steps/);
+  assert.equal(screen.includes("Last step, see Premium"), false);
+  assert.match(screen, /href="\/onboard\/benefits"/);
+  assert.match(screen, /See Premium plans/);
+  assert.match(screen, /Keep browsing for free/);
+  assert.match(screen, /Ready to apply,/);
+  assert.match(screen, /With an upgrade, you can apply directly/);
+  assert.match(screen, /Apply on the company's site/);
+  assert.match(screen, /Get instant email alerts/);
+  assert.match(screen, /View my matches/);
+  assert.match(screen, /Confirming your payment/);
+  assert.match(screen, /stepId === "benefits"\) return 84/);
+  assert.match(screen, /stepId === "premium"\) return 92/);
+  assert.match(screen, /stepId === "welcome"\) return 100/);
+  assert.match(screen, /cancelTo="\/onboard\/premium"/);
   assert.match(screen, /border border-white\/55/);
   assert.match(screen, /compassPersonMatchLine\(profile\?\.name \|\| "", total\)/);
   assert.match(screen, /compassBoardOpenLine\(boardJobs\)/);

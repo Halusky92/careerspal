@@ -28,6 +28,7 @@ export default function PremiumPlanChoices({
   className = "",
   checkoutOpen,
   signInFrom = "/upgrade",
+  cancelTo = "/upgrade",
 }: {
   from: string;
   layout?: "cards" | "priced" | "inline" | "offer" | "pass";
@@ -38,6 +39,8 @@ export default function PremiumPlanChoices({
   checkoutOpen?: boolean;
   /** Where email and Google sign-in return. The upgrade page stays the default. */
   signInFrom?: string;
+  /** Stripe cancel returns here. Only the Premium plan pages are accepted. */
+  cancelTo?: string;
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
@@ -77,7 +80,7 @@ export default function PremiumPlanChoices({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ purpose: "board_access", interval, returnJobId: rememberedApplyRole() }),
+          body: JSON.stringify({ purpose: "board_access", interval, returnJobId: rememberedApplyRole(), cancelTo }),
         },
         token,
       );
@@ -94,7 +97,7 @@ export default function PremiumPlanChoices({
       setError("Checkout is not available.");
       setBusy(null);
     }
-  }, []);
+  }, [cancelTo]);
 
   useEffect(() => {
     if (loading) return;
