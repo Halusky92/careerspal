@@ -239,8 +239,12 @@ async function readCountsMeta(sb: AdminSb): Promise<{ builtAt: number; sourceUpd
 /**
  * Homepage active-job and company totals.
  * A fresh `counts` snapshot is one small read. The full catalog is loaded only to fill a missing snapshot.
+ * `fillCatalog: false` never opens that catalog. The first screen uses the stored snapshot as it is.
  */
-export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
+export async function loadHomeBoardSnapshot(
+  tier: BoardTier,
+  options?: { fillCatalog?: boolean },
+): Promise<{
   active: number;
   companies: number;
   premium: number;
@@ -249,6 +253,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   header: BoardStripStats | null;
   locationMenu: StoredLocationMenu | null;
 }> {
+  const fillCatalog = options?.fillCatalog !== false;
   const now = Date.now();
   const empty = {
     active: 0,
@@ -259,11 +264,14 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
     header: null as BoardStripStats | null,
     locationMenu: null,
   };
-  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
+  const show = (snap: HomeCountSnapshot) =>
+    fillCatalog ? projectReady(snap, tier, now) : projectHomeBoard(snap, tier, now);
+  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return show(countMemory.snap);
   if (!supabaseAdmin) return empty;
   const sb = supabaseAdmin;
   let source: string | null = null;
   let builtAtKey = "0";
+  let stale: HomeCountSnapshot | null = null;
   if (leaseMode !== "off") {
     try {
       const [latest, meta] = await Promise.all([latestJobUpdate(sb), readCountsMeta(sb)]);
@@ -271,6 +279,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
       if (meta !== "off") {
         builtAtKey = String(meta.builtAt || 0);
         const stored = meta.snap;
+        if (stored) stale = stored;
         if (
           stored &&
           countSnapshotFresh({
@@ -281,7 +290,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
           })
         ) {
           countMemory = { loadedAt: now, snap: stored };
-          return projectReady(stored, tier, now);
+          return show(stored);
         }
         if (
           countMemory &&
@@ -292,12 +301,17 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
             now,
           })
         ) {
-          return projectReady(countMemory.snap, tier, now);
+          return show(countMemory.snap);
         }
       }
     } catch (error) {
       if (!missingLease(error as { code?: string; message?: string })) throw error;
     }
+  }
+  if (!fillCatalog) {
+    if (stale) return projectHomeBoard(stale, tier, now);
+    if (countMemory) return projectHomeBoard(countMemory.snap, tier, now);
+    return empty;
   }
   const filled = parseHomeCountSnapshot(await fillHomeCountSnapshot(builtAtKey, source || ""));
   if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
@@ -306,6 +320,13 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   void writeBoardCounts(sb, filled);
   return projectReady(filled, tier, now);
 }
+
+/** Counts for the first homepage response. A miss reads the stored snapshot and does not open the job catalog. */
+export const loadCachedHomeBoard = unstable_cache(
+  async () => loadHomeBoardSnapshot("guest", { fillCatalog: false }),
+  ["home-board-shell-v1"],
+  { revalidate: 60 },
+);
 
 async function buildSharedIndex(sb: AdminSb, source: string | null) {
   const owner = randomUUID();
