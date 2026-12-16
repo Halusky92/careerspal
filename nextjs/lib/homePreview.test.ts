@@ -68,8 +68,9 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(actions, /showGuestNextRole\(authLoading, hasAccount\)/);
   assert.match(home, /rememberedAccount \|\| signedIn \|\| Boolean\(user \|\| accessToken \|\| profile\?\.email\)/);
   assert.match(actions, /href="\/onboard"/);
-  assert.match(actions, /Find my next role/);
-  assert.ok(actions.indexOf("Find my next role") < actions.indexOf("Browse all jobs"));
+  assert.match(actions, /Find your dream job/);
+  assert.ok(actions.indexOf("Find your dream job") < actions.indexOf("Browse all jobs"));
+  assert.equal(actions.includes("Find my next role"), false);
   assert.match(actions, /href="\/jobs"/);
   assert.equal(actions.includes('signedIn ? "/jobs"'), false);
   assert.equal(home.includes("showMatches"), false);
