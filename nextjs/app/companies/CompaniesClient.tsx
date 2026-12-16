@@ -260,32 +260,29 @@ const CompaniesClient = ({ companies }: Props) => {
 
   return (
     <>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search companies…"
-            className={fieldClass}
-          />
-          <button
-            type="button"
-            onClick={() => setIsFilterOpen(true)}
-            className="h-10 rounded-xl bg-[#191629] px-4 text-sm font-medium text-white lg:hidden"
-          >
-            Filters
-          </button>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-4">
+        <div className="mt-2 grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
           <aside className="hidden lg:block">
             <Filters />
           </aside>
 
-          <div>
+          <div className="min-w-0 max-w-xl">
             <AlertNewRoles kind="companies" />
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-white">Companies</h2>
-              <div className="flex items-center gap-2">
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search companies…"
+                className="h-9 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488] sm:w-52"
+              />
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(true)}
+                className="h-9 rounded-xl bg-[#191629] px-3 text-sm font-medium text-white lg:hidden"
+              >
+                Filters
+              </button>
+              <div className="ml-auto flex items-center gap-2">
                 <label className="sr-only" htmlFor="company-sort">Sort</label>
                 <select
                   id="company-sort"
@@ -310,13 +307,13 @@ const CompaniesClient = ({ companies }: Props) => {
                 </button>
               </div>
             </div>
-            <p className="mb-3 text-xs text-white/70">
+            <p className="mt-1 text-xs text-white/70">
               {filtered.length} shown
               {hub !== "all" ? ` · ${getCategoryHub(hub)?.label}` : ""}
               {locationQuery.trim() ? ` · ${locationQuery}` : ""}
             </p>
             {filtered.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] p-8 text-center">
+              <div className="mt-1.5 rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] p-8 text-center">
                 <p className="font-semibold text-[#231F33]">No companies match</p>
                 <p className="mt-1 text-sm text-[#5F5A6B]">Clear filters to see everyone currently hiring.</p>
                 <button type="button" onClick={clear} className="mt-4 h-9 rounded-lg bg-[#0D9488] px-4 text-sm font-medium text-white hover:bg-[#0F766E]">
@@ -324,7 +321,7 @@ const CompaniesClient = ({ companies }: Props) => {
                 </button>
               </div>
             ) : (
-              <div className="cp-dark-board cp-job-stack max-w-xl">
+              <div className="cp-dark-board cp-job-stack mt-1.5 max-w-xl">
                 {filtered.map((c) => {
                   const roleLine = `${c.liveRoles} open ${c.liveRoles === 1 ? "role" : "roles"}`;
                   return (

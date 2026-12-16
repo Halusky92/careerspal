@@ -169,7 +169,9 @@ test("fewer than three public roles is not indexable and stays out of the sitema
 test("remote role pages use the jobs board, with search and filters", () => {
   const screen = fs.readFileSync(new URL("../components/RemoteRoleScreen.tsx", import.meta.url), "utf8");
   const profession = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
-  assert.match(screen, /<RemoteRoleBoard jobs=\{jobs\} path=\{page\.path\} \/>/);
+  assert.match(screen, /<RemoteRoleBoard jobs=\{jobs\} path=\{page\.path\} boardIntro=\{boardIntro\} \/>/);
+  assert.match(screen, /Open on the board/);
+  assert.equal(screen.includes("sm:justify-between"), false);
   assert.match(screen, /hideCategory/);
   assert.match(screen, /freezeCatalog/);
   assert.match(screen, /boardPath=\{path\}/);
@@ -177,7 +179,13 @@ test("remote role pages use the jobs board, with search and filters", () => {
   assert.match(screen, /JobsClient/);
   assert.equal(screen.includes("PublicRoleCard"), false);
   assert.equal(screen.includes("cp-job-stack"), false);
-  assert.match(profession, /<ProfessionBoard jobs=\{entry\.jobs\} path=\{page\.path\} \/>/);
+  assert.match(profession, /<ProfessionBoard jobs=\{entry\.jobs\} path=\{page\.path\} boardIntro=\{boardIntro\} \/>/);
+  assert.match(profession, /All remote \$\{hub\.label\}/);
+  assert.equal(profession.includes("sm:justify-between"), false);
+  const jobsBoard = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(jobsBoard, /boardIntro\.actionLabel/);
+  assert.match(jobsBoard, /Saved \(\$\{savedCount\}\)/);
+  assert.equal(jobsBoard.includes("canUseSaved"), false);
   const pages = [
     "remote-revops-jobs",
     "remote-operations-jobs",
