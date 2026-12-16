@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import FindJobs from "../../components/FindJobs";
+import FindJobs, { type BoardListIntro } from "../../components/FindJobs";
 import { Job, UserSession } from "../../types";
 import type { LockedBoardPreview } from "../../lib/boardAccess";
 import { useSupabaseAuth } from "../../components/Providers";
@@ -54,6 +54,7 @@ export default function JobsClient({
   hideCategory = false,
   freezeCatalog = false,
   boardPath = "/jobs",
+  boardIntro = null,
 }: {
   initialJobs: Job[];
   filterIndex: Job[];
@@ -62,6 +63,7 @@ export default function JobsClient({
   hideCategory?: boolean;
   freezeCatalog?: boolean;
   boardPath?: string;
+  boardIntro?: BoardListIntro | null;
   initialLocked?: LockedBoardPreview[];
   initialPremiumEarly?: Record<string, number> | null;
   initialCompanies?: number;
@@ -406,6 +408,7 @@ export default function JobsClient({
         lockedCategory={lockedCategory}
         hideCategory={hideCategory}
         boardPath={boardPath}
+        boardIntro={boardIntro}
         catalogSettled={catalogSettled}
       />
     </JobsFacetsSinkProvider>

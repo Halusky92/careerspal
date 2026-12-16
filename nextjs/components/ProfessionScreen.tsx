@@ -19,6 +19,7 @@ import {
 } from "../lib/professionPages";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
 import JobsClient from "../app/jobs/JobsClient";
+import type { BoardListIntro } from "./FindJobs";
 import { publicBoardModel } from "../lib/boardFilterIndex";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
 
@@ -53,7 +54,7 @@ export async function professionMetadata(slug: string): Promise<Metadata> {
   };
 }
 
-function ProfessionBoard({ jobs, path }: { jobs: Job[]; path: string }) {
+function ProfessionBoard({ jobs, path, boardIntro }: { jobs: Job[]; path: string; boardIntro: BoardListIntro }) {
   const model = publicBoardModel(jobs);
   const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
   return (
@@ -75,19 +76,19 @@ function ProfessionBoard({ jobs, path }: { jobs: Job[]; path: string }) {
       hideCategory
       freezeCatalog
       boardPath={path}
+      boardIntro={boardIntro}
     />
   );
 }
 
-function SalaryLine({ jobs }: { jobs: Job[] }) {
+function salaryDetail(jobs: Job[]): { count: number; text: string } | null {
   const stat = professionSalaryStat(jobs);
   if (!stat) return null;
   const span = stat.low === stat.high ? "" : ` The stored yearly ranges span ${money(stat.low)} to ${money(stat.high)}.`;
-  return (
-    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80" data-profession-salary={stat.count}>
-      Median midpoint from {stat.count} of these listings with a USD yearly range: {money(stat.median)} a year.{span} USD only. Not a market-wide survey.
-    </p>
-  );
+  return {
+    count: stat.count,
+    text: `Median midpoint from ${stat.count} of these listings with a USD yearly range: ${money(stat.median)} a year.${span} USD only. Not a market-wide survey.`,
+  };
 }
 
 export default async function ProfessionScreen({ slug }: { slug: string }) {
@@ -105,6 +106,19 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
   const canonical = `${baseUrl}${page.path}`;
   const offered = professionJobsForGoogle(entry.jobs);
   const countLabel = `${entry.count} remote ${entry.count === 1 ? "role" : "roles"}`;
+  const salary = salaryDetail(entry.jobs);
+  const boardIntro: BoardListIntro = {
+    title: heading,
+    intro: `Public remote ${page.label} roles on CareersPal.`,
+    detail: salary?.text ?? null,
+    salaryCount: salary?.count ?? null,
+    countLabel,
+    count: entry.count,
+    countAttribute: "data-profession-count",
+    actionHref: `/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`,
+    actionLabel: hub ? `All remote ${hub.label}` : "Open on the board",
+    actionTone: "solid",
+  };
   const itemList =
     offered.length > 0
       ? {
@@ -137,34 +151,9 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
           }),
         }}
       />
-      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
-        <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-white/75 hover:text-white">
-          <span aria-hidden="true">←</span> Categories
-        </Link>
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-semibold tracking-tight text-white">{heading}</h1>
-            <p className="mt-2 text-sm leading-6 text-white/80">
-              Public remote {page.label} roles on CareersPal.
-            </p>
-            <p className="mt-2 text-sm font-medium text-white" data-profession-count={entry.count}>
-              {countLabel}
-            </p>
-            <SalaryLine jobs={entry.jobs} />
-          </div>
-          <Link
-            href={`/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`}
-            className="inline-flex h-10 shrink-0 items-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white hover:bg-[#0D9488]"
-          >
-            {hub ? `All remote ${hub.label}` : "Open on the board"}
-          </Link>
-        </div>
-
-        <div className="mt-4">
-          <ProfessionBoard jobs={entry.jobs} path={page.path} />
-        </div>
-
-        <nav className="mt-6" aria-label="Related professions">
+      <ProfessionBoard jobs={entry.jobs} path={page.path} boardIntro={boardIntro} />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <nav className="mt-2" aria-label="Related professions">
           <h2 className="text-sm font-semibold text-white">Related</h2>
           <ul className="mt-2 flex flex-col gap-1.5 text-sm text-white/80">
             {hub ? (

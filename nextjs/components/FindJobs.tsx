@@ -54,6 +54,19 @@ function boardWorkMatches(job: Job, mode: BoardWorkMode) {
   return current === mode;
 }
 
+export type BoardListIntro = {
+  title: string;
+  intro: string;
+  detail?: string | null;
+  salaryCount?: number | null;
+  countLabel: string;
+  count: number;
+  countAttribute: "data-remote-role-count" | "data-profession-count";
+  actionHref: string;
+  actionLabel: string;
+  actionTone: "light" | "solid";
+};
+
 interface FindJobsProps {
   jobs: Job[];
   onSelectJob?: (job: Job) => void;
@@ -62,6 +75,7 @@ interface FindJobsProps {
   initialLocationQuery?: string;
   initialCategory?: string;
   user?: UserSession | null;
+  boardIntro?: BoardListIntro | null;
   boardAccess?: "guest" | "registered" | "paid";
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
@@ -177,6 +191,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   initialLocationQuery = '',
   initialCategory = 'All Roles',
   user,
+  boardIntro = null,
   boardAccess,
   boardTotal,
   lockedJobs = [],
@@ -952,8 +967,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     savedIds,
     panelReady,
   ]);
-  const canUseSaved = user?.role !== "employer";
-
   const filteredAndSorted = useMemo(() => {
     if (serverFiltered) return jobs;
     let result = jobs.filter(j => {
@@ -1681,6 +1694,43 @@ const FindJobs: React.FC<FindJobsProps> = ({
           />
         </aside>
         <div className="min-w-0 max-w-xl">
+          {boardIntro ? (
+            <div className="mb-2">
+              <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-white/75 hover:text-white">
+                <span aria-hidden="true">←</span> Categories
+              </Link>
+              <h1 className="mt-2 text-xl font-semibold tracking-tight text-white">{boardIntro.title}</h1>
+              <p className="mt-1 text-sm leading-5 text-white/80">{boardIntro.intro}</p>
+              {boardIntro.detail ? (
+                <p
+                  className="mt-1 text-sm leading-5 text-white/80"
+                  {...(typeof boardIntro.salaryCount === "number" ? { "data-profession-salary": boardIntro.salaryCount } : {})}
+                >
+                  {boardIntro.detail}
+                </p>
+              ) : null}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p
+                  className="text-sm font-medium text-white"
+                  {...(boardIntro.countAttribute === "data-profession-count"
+                    ? { "data-profession-count": boardIntro.count }
+                    : { "data-remote-role-count": boardIntro.count })}
+                >
+                  {boardIntro.countLabel}
+                </p>
+                <Link
+                  href={boardIntro.actionHref}
+                  className={
+                    boardIntro.actionTone === "solid"
+                      ? "inline-flex h-9 shrink-0 items-center rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]"
+                      : "inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:border-slate-300"
+                  }
+                >
+                  {boardIntro.actionLabel}
+                </Link>
+              </div>
+            </div>
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-white">Jobs</h2>
             <div className="flex items-center gap-2">
@@ -1695,17 +1745,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <option value="newest">Newest</option>
                 <option value="salary">Highest salary</option>
               </select>
-              {canUseSaved ? (
-                <button
-                  type="button"
-                  onClick={() => setShowSavedOnly((prev) => !prev)}
-                  disabled={savedCount === 0}
-                  aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
-                >
-                  {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => setShowSavedOnly((prev) => !prev)}
+                disabled={savedCount === 0}
+                aria-pressed={showSavedOnly}
+                className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
+              </button>
             </div>
           </div>
           {activeSummary ? <p className="mt-1 truncate text-xs text-white/70 lg:hidden">{activeSummary}</p> : null}
