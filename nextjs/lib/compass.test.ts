@@ -3,6 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
 import { placeOnboardMenu } from "../components/compass/onboardMenu";
+import { publicBoardHeaderStats } from "./boardStrip";
 import { EMPTY_BOARD_FILTERS, boardFiltersFromUrl } from "./boardListQuery";
 import { placeKindLabel } from "./placeCatalog";
 import {
@@ -14,6 +15,9 @@ import {
   compassRoleForCategory,
   compassJobsHref,
   compassRoleHref,
+  COMPASS_SIGNUP_HANDOFF,
+  COMPASS_VALUE_NOTE,
+  compassLiveBoardLine,
   compassMatchCountLine,
   compassMatchJobs,
   compassMoreLabel,
@@ -51,6 +55,29 @@ function job(partial: Partial<Job> & Pick<Job, "id" | "title">): Job {
     ...partial,
   };
 }
+
+test("matches line uses the homepage header counts", () => {
+  const catalog = [
+    job({ id: "1", title: "Ops lead", company: "Acme" }),
+    job({ id: "2", title: "RevOps", company: "Beta" }),
+    job({ id: "3", title: "Systems", company: "Acme" }),
+  ];
+  const stats = publicBoardHeaderStats(catalog);
+  assert.equal(stats.active, catalog.length);
+  assert.equal(stats.companies, 2);
+  assert.equal(compassLiveBoardLine("Marek", catalog), "Marek, your matches are from 3 verified jobs and 2 companies hiring");
+  assert.equal(compassLiveBoardLine("  ", catalog), "Your matches are from 3 verified jobs and 2 companies hiring");
+  assert.equal(compassLiveBoardLine("a@b.com", catalog), "Your matches are from 3 verified jobs and 2 companies hiring");
+  assert.equal(
+    compassLiveBoardLine("Marek", [job({ id: "1", title: "Ops lead", company: "Acme" })]),
+    "Marek, your matches are from 1 verified job and 1 company hiring",
+  );
+  assert.equal(compassLiveBoardLine("Marek", catalog).includes("560"), false);
+  assert.equal(COMPASS_VALUE_NOTE, "Browse every role free after you register, or upgrade to Premium later and get to the job first.");
+  const source = fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8");
+  assert.equal(source.includes("560"), false);
+  assert.match(source, /publicBoardHeaderStats\(jobs\)/);
+});
 
 test("each compass step has its own URL", () => {
   const paths = COMPASS_FLOW.map((step) => step.path);
@@ -399,9 +426,19 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
   assert.match(screen, /href=\{compassRoleHref\(answers, job\.id\)\}/);
   assert.match(screen, /onOpen=\{accessToken \? undefined : \(\) => openRole\(compassRoleHref\(answers, job\.id\)\)\}/);
-  assert.match(screen, /rememberCompassOpen\(href\);\s*warmPage\(router, href\);\s*router\.push\("\/onboard\/account"\)/);
+  assert.match(screen, /rememberSignupHandoff\(\);\s*warmPage\(router, COMPASS_SIGNUP_HANDOFF\);\s*router\.push\("\/onboard\/account"\)/);
   assert.match(screen, /from: registerFrom\(\)/);
-  assert.match(screen, /const href = readCompassOpen\(\);\s*if \(!href\) return step\.path;/);
+  assert.match(screen, /return COMPASS_SIGNUP_HANDOFF;/);
+  assert.match(screen, /sessionStorage\.removeItem\(COMPASS_OPEN_KEY\)/);
+  assert.match(screen, /router\.replace\(COMPASS_SIGNUP_HANDOFF\)/);
+  assert.equal(screen.includes("View job"), false);
+  assert.match(screen, /Last step, see Premium/);
+  assert.match(screen, /border border-white\/55/);
+  assert.match(screen, /compassLiveBoardLine\(profile\?\.name \|\| "", boardJobs\)/);
+  assert.equal(screen.includes("jobs match your search"), false);
+  assert.equal(screen.includes("Browse roles for free"), false);
+  assert.match(screen, /\{COMPASS_VALUE_NOTE\}/);
+  assert.match(screen, /Find my matches/);
   assert.match(screen, /step\.id === "matches" && more/);
   assert.match(screen, /if \(step\.id !== "matches"\) return;\s*warmPage\(router, jobsHref\);/);
   assert.match(screen, /accessToken \? \([\s\S]*href=\{jobsHref\}[\s\S]*onClick=\{\(\) => openRole\(jobsHref\)\}/);
@@ -428,7 +465,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /cp-compass-boat/);
   assert.match(screen, /M22 3\.6C11 3\.6-2 7\.2-20 6\.8L-12 0-20-6\.8C-2-7\.2 11-3\.6 22-3\.6Z/);
   assert.match(screen, /className="cp-compass-boat[\s\S]*style=\{\{ left: `\$\{pct\}%` \}\}/);
-  assert.match(screen, /return step\.path/);
+  assert.equal(screen.includes('return "/jobs"'), false);
+  assert.equal(COMPASS_SIGNUP_HANDOFF, "/onboard/matches");
   assert.equal(screen.includes('from: "/onboard/premium"'), false);
   assert.equal(screen.includes('signInFrom="/onboard/premium"'), false);
   assert.match(screen, /interval: "month"/);

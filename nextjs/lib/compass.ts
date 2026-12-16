@@ -17,6 +17,7 @@ import {
 import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
+import { publicBoardHeaderStats } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
 import type { PlaceKind } from "./placeCatalog";
@@ -25,8 +26,12 @@ import { inferWorkMode } from "./workMode";
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
 /** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
 export const COMPASS_PAY_KEY = "cp_compass_pay";
-/** Role a guest chose on matches. Registration opens this page when it finishes. */
+/** Older visits stored a job URL here. Registration clears it and opens matches. */
 export const COMPASS_OPEN_KEY = "cp_compass_open";
+/** Google and email confirmation return here. The public board is a separate path. */
+export const COMPASS_SIGNUP_HANDOFF = "/onboard/matches";
+export const COMPASS_VALUE_NOTE =
+  "Browse every role free after you register, or upgrade to Premium later and get to the job first.";
 export const COMPASS_PREVIEW = 5;
 export const COMPASS_FETCH_MAX = 50;
 
@@ -292,7 +297,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Preview your Ops search",
-    description: "Browse roles for free. Employer application links require Premium.",
+    description: COMPASS_VALUE_NOTE,
     next: "Continue",
     skip: false,
   },
@@ -589,13 +594,18 @@ export function compassValueHeadline(blockers: CompassBlocker[]): string {
   return "Preview your Ops search";
 }
 
-export function compassMatchHeadline(count: number, name: string): string {
-  const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
-  const noun = safe === 1 ? "job matches" : "jobs match";
-  const listed = safe.toLocaleString("en-US");
+/**
+ * The matches line uses the homepage header counts: every live role, and the
+ * companies hiring on that same catalog. It does not use the filtered match total.
+ */
+export function compassLiveBoardLine(name: string, jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
+  const stats = publicBoardHeaderStats(jobs);
+  const jobsLabel = stats.active === 1 ? "1 verified job" : `${stats.active.toLocaleString("en-US")} verified jobs`;
+  const companiesLabel = stats.companies === 1 ? "1 company hiring" : `${stats.companies.toLocaleString("en-US")} companies hiring`;
+  const line = `Your matches are from ${jobsLabel} and ${companiesLabel}`;
   const who = name.trim();
-  if (!who) return `${listed} ${noun} your search`;
-  return `${who}, ${listed} ${noun} your search`;
+  if (!who || who.includes("@")) return line;
+  return `${who}, ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
 }
 
 export function jobMatchesCompassFilters(job: Job, answers: CompassAnswers): boolean {
