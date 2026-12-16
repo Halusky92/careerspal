@@ -5,7 +5,7 @@ import { trackFunnel } from "./funnelTrack";
 import { trackJobApply } from "./trackJobEvent";
 
 export const APPLY_ROLE_KEY = "cp_apply_role";
-export const PREMIUM_APPLY_NOTE = "Premium required · $11.99/month";
+export const PREMIUM_APPLY_NOTE = "With an upgrade, Apply opens.";
 
 export function rememberApplyRole(jobId: string) {
   if (typeof window === "undefined" || !jobId) return;

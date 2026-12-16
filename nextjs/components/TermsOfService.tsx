@@ -33,7 +33,7 @@ const TermsOfService: React.FC = () => {
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li>The live board is open without an account. Job pages stay public.</li>
             <li>A free account can save one search. The email goes out once a week, on Tuesday, after a role is public, and uses category, salary floor, and tools stored on the role. No email without an account.</li>
-            <li>Apply on the employer’s own link. Job pages stay public.</li>
+            <li>Apply on the employer’s own link. With an upgrade, Apply opens. Job pages stay public.</li>
             <li>Keep your account information accurate.</li>
             <li>We do not run a talent pool or send your profile to employers.</li>
           </ul>
@@ -49,7 +49,7 @@ const TermsOfService: React.FC = () => {
         <section>
           <h2 className="text-base font-semibold text-slate-900">5. Candidate Premium</h2>
           <p className="mt-2">
-            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). The company application opens, and instant alerts from saved filters go out, until the membership ends. You can save more than one search. A published role is on the public board. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
+            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). Instant alerts from saved filters go out until the membership ends. You can save more than one search. A published role is on the public board. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
             until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends
             Premium immediately.
           </p>

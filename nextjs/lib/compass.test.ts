@@ -79,9 +79,9 @@ test("matches line uses the person's count and the live board counts", () => {
   assert.equal(compassPersonMatchLine("  ", 24), "We found 24 matches");
   assert.equal(compassPersonMatchLine("a@b.com", 3), "We found 3 matches");
   assert.equal(compassPersonMatchLine("Marek Halusky", 222), "Marek, we found 222 matches");
-  assert.equal(compassApplyHeadline("Marek Halusky"), "Ready to apply, Marek?");
-  assert.equal(compassApplyHeadline(""), "Ready to apply?");
-  assert.equal(compassApplyHeadline("a@b.com"), "Ready to apply?");
+  assert.equal(compassApplyHeadline("Marek Halusky"), "Your membership, Marek");
+  assert.equal(compassApplyHeadline(""), "Your membership");
+  assert.equal(compassApplyHeadline("a@b.com"), "Your membership");
   assert.equal(compassWelcomeHeadline("Marek"), "Congratulations, Marek!");
   assert.equal(compassWelcomeHeadline("Marek@careerspal.com"), "Congratulations!");
   assert.equal(compassGivenName("A".repeat(80)), "A".repeat(80));
@@ -93,7 +93,7 @@ test("matches line uses the person's count and the live board counts", () => {
   );
   assert.equal(compassBoardOpenLine(catalog).includes("560"), false);
   assert.equal(compassBoardOpenLine(catalog).includes("319"), false);
-  assert.equal(COMPASS_VALUE_NOTE, "Browse every role free after you register, or upgrade to Premium later and get to the job first.");
+  assert.equal(COMPASS_VALUE_NOTE, "Every live role is on the board. A free account saves one search.");
   const source = fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8");
   assert.equal(source.includes("560"), false);
   assert.equal(source.includes("319"), false);
@@ -563,9 +563,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /href="\/onboard\/benefits"/);
   assert.match(screen, /See Premium plans/);
   assert.match(screen, /Keep browsing for free/);
-  assert.match(screen, /Ready to apply,/);
-  assert.match(screen, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
-  assert.match(screen, /The board itself stays open/);
+  assert.match(screen, /Your membership,/);
+  assert.match(screen, /Apply is on the company site/);
+  assert.match(screen, /With an upgrade, Apply opens/);
+  assert.match(screen, /Every live role is on the board/);
   assert.equal(screen.includes("With an upgrade, you can apply directly"), false);
   assert.equal(screen.includes("Apply directly and get instant alerts"), false);
   assert.match(screen, /Apply on the company's site/);

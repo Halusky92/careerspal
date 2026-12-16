@@ -1120,7 +1120,7 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
   const router = useRouter();
   const who = compassGivenName(name);
   const cards = [
-    { icon: "link" as const, title: "Apply on the company's site", text: "Go straight from a job listing to the application." },
+    { icon: "link" as const, title: "Apply on the company's site", text: "With an upgrade, Apply opens." },
     { icon: "bell" as const, title: "Get instant email alerts", text: "Follow saved searches and companies you care about." },
   ];
   useEffect(() => {
@@ -1133,14 +1133,14 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
       <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
         {who ? (
           <>
-            Ready to apply, <span className="text-[#5eead4]">{who}?</span>
+            Your membership, <span className="text-[#5eead4]">{who}</span>
           </>
         ) : (
-          "Ready to apply?"
+          "Your membership"
         )}
       </h1>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
-        Browse every role for free. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.
+        Every live role is on the board. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.
       </p>
       <ul className="mt-5 grid gap-2.5 text-left">
         {cards.map((card) => (
@@ -1307,7 +1307,7 @@ function WelcomeStep({
       </h1>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">Thank you for supporting our work at CareersPal. We&apos;re glad you&apos;re here.</p>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
-        The company application is open, and instant alerts from your saved filters are on, until the membership ends. The board itself stays open.
+        Instant alerts from your saved filters are on until the membership ends. The board itself stays open. Apply is on the company site.
       </p>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">We hope you find the right role soon. Good luck with your search!</p>
       <Link href={matchesHref} className={`${LIT_BUTTON} mt-4`}>

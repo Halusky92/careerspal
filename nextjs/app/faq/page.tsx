@@ -19,7 +19,7 @@ const ITEMS = [
   },
   {
     q: "How do I apply?",
-    a: "On the company’s own link. CareersPal does not take the application and does not send your profile to employers.",
+    a: "On the company’s own link. With an upgrade, Apply opens. CareersPal does not take the application and does not send your profile to employers.",
   },
   {
     q: "When do job alerts go out?",
@@ -27,7 +27,7 @@ const ITEMS = [
   },
   {
     q: "What does Premium add?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open. Canceling keeps Premium until the end of the paid period.`,
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. The board itself stays open. Canceling keeps Premium until the end of the paid period.`,
   },
   {
     q: "What does an employer pay?",

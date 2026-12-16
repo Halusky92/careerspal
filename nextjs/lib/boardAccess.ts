@@ -211,7 +211,7 @@ export function premiumYearlySavePercent(monthly = BOARD_PREMIUM_PRICE, yearly =
 
 export type BoardTier = "guest" | "registered" | "paid";
 
-/** Live roles stay public. Premium opens the company application and sends instant alerts from saved filters. */
+/** Live roles stay public. Premium sends instant alerts from saved filters. Apply stays on the company site. */
 export function boardCap(_tier: BoardTier): number | null {
   return null;
 }
@@ -381,7 +381,7 @@ export function boardHiddenNote(
 
 export function boardHiddenSentences(note: BoardHiddenNote): { free?: string; premium: string } {
   const premium =
-    "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.";
+    "Instant alerts from saved filters go out until the membership ends. Every live role stays on the board.";
   if (note.tier === "guest") {
     return {
       free: "A free account gets one email on Tuesday.",

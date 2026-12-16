@@ -25,7 +25,7 @@ const AboutUs: React.FC = () => {
           <h2 className="text-lg font-semibold text-white">What you can do here</h2>
           <ul className="mt-3 space-y-2.5 text-[15px] text-white/85 leading-relaxed">
             <li>Search the live board and filter by category, salary, region, work mode, and tools.</li>
-            <li>Open a role and apply on the employer’s own page. A public role does not need an account.</li>
+            <li>Open a role without an account. Apply is on the company site. With an upgrade, Apply opens.</li>
             <li>Read the pay when the posting states it. Ranges are not filled in when the employer left them out.</li>
             <li>
               See pay on the board as the midpoint of the USD listings in each category. It is what is on this board, not a market survey.
@@ -42,7 +42,7 @@ const AboutUs: React.FC = () => {
             <li>An account is required. A free account gets one email a week, on Tuesday, after a role is public.</li>
             <li>That email uses the one search the account saves.</li>
             <li>
-              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.
+              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. The board itself stays open.
             </li>
           </ul>
           <PremiumPlanChoices from="about" layout="priced" className="mt-4 max-w-md" />

@@ -1910,9 +1910,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
               <div className="space-y-3">
                 {lockedShown.map((job) => {
                   const href = boardAccess === "guest" ? `/auth?from=${encodeURIComponent(boardPath || "/jobs")}` : "/upgrade";
-                  const label = boardAccess === "guest"
-                    ? "Create a free account to unlock more jobs"
-                    : "Upgrade to Premium to unlock all jobs";
+                  const label = boardAccess === "guest" ? "Create a free account" : "See Premium";
                   return (
                     <div key={job.id} className="relative overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#E9E5F0]">
                       <div className="pointer-events-none select-none px-4 py-4 opacity-60 blur-[1.5px]" aria-hidden="true">
@@ -1932,11 +1930,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         className="absolute inset-0 flex items-center justify-center bg-white/50"
                       >
                         <span className="inline-flex items-center gap-2 rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3 py-2 text-sm font-medium text-[#231F33] shadow-sm">
-                          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                            <rect x="5" y="11" width="14" height="9" rx="2" strokeWidth="2" />
-                            <path strokeLinecap="round" strokeWidth="2" d="M8 11V8a4 4 0 018 0v3" />
-                          </svg>
-                          Locked
+                          {label}
                         </span>
                       </Link>
                     </div>
@@ -1946,7 +1940,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <p className="text-sm font-medium text-[#231F33]">
                     {boardAccess === "guest"
                       ? "A free account gets one email on Tuesday."
-                      : "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open."}
+                      : "Instant alerts from saved filters go out until the membership ends. Every live role stays on the board."}
                   </p>
                   <p className="mt-1 text-sm text-[#5F5A6B]">
                     {boardAccess === "guest"
@@ -1971,7 +1965,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <p className="text-sm text-[#5F5A6B] leading-relaxed">
                   {boardAccess === "guest"
                     ? "A free account gets one email on Tuesday. Premium sends instant matches from saved filters, and those stop when the membership ends."
-                    : "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open."}
+                    : "Instant alerts from saved filters go out until the membership ends. Every live role stays on the board."}
                 </p>
                 {boardAccess === "guest" ? (
                   <Link
