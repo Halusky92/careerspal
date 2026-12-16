@@ -37,7 +37,8 @@ import {
   compassJobsHref,
   compassSpecificLocations,
   compassRoleHref,
-  compassLiveBoardLine,
+  compassBoardOpenLine,
+  compassPersonMatchLine,
   compassOpenRoleLine,
   compassMatchJobs,
   compassMoreLabel,
@@ -103,15 +104,21 @@ function PlaneMark({ className = "h-6 w-8" }: { className?: string }) {
   );
 }
 
+function trackPct(index: number, total: number) {
+  if (total <= 1) return 0;
+  return (index / (total - 1)) * 84;
+}
+
 function LaserMark({ stepId }: { stepId: CompassStepId; onDark?: boolean }) {
   const index = Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === stepId));
   const total = COMPASS_FLOW.length;
   const current = COMPASS_FLOW[index];
-  const pct = total <= 1 ? 0 : (index / (total - 1)) * 84;
+  const pct = trackPct(index, total);
+  const islandPct = trackPct(Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === "matches")), total);
   const dots = 8;
   return (
     <div
-      className="cp-compass-laser relative flex h-11 items-center gap-3"
+      className="cp-compass-laser relative flex h-14 items-end gap-3 overflow-visible pb-1"
       role="progressbar"
       aria-valuemin={1}
       aria-valuemax={total}
@@ -119,22 +126,38 @@ function LaserMark({ stepId }: { stepId: CompassStepId; onDark?: boolean }) {
       aria-valuetext={current?.title || ""}
       aria-label={`Step ${index + 1} of ${total}`}
     >
-      <Compass className="h-7 w-7 shrink-0 text-[#5eead4]" />
-      <span className="relative h-8 min-w-0 flex-1">
+      <Compass className="mb-0.5 h-7 w-7 shrink-0 text-[#5eead4]" />
+      <span className="relative h-8 min-w-0 flex-1 overflow-visible">
         <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/20" />
         <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" aria-hidden="true">
           {Array.from({ length: dots }, (_, dot) => (
             <span key={dot} className={`h-1 w-1 rounded-full ${(dot / (dots - 1)) * 84 <= pct ? "bg-[#5eead4]" : "bg-white/25"}`} />
           ))}
         </span>
-        <span className="cp-compass-boat pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pct}%` }} aria-hidden="true">
-          <PlaneMark />
+        <span className="cp-compass-island pointer-events-none absolute top-1/2 z-[1]" style={{ left: `${islandPct}%` }} aria-hidden="true">
+          <IslandMark />
         </span>
-        <span className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2">
+        <span className="cp-compass-boat pointer-events-none absolute top-1/2 z-[2] -translate-x-1/2 -translate-y-[95%]" style={{ left: `${pct}%` }} aria-hidden="true">
+          <PlaneMark className="h-7 w-9" />
+        </span>
+        <span className="absolute right-0 top-1/2 z-[3] -translate-y-1/2 translate-x-1/2">
           <ChestMark />
         </span>
       </span>
     </div>
+  );
+}
+
+function IslandMark() {
+  return (
+    <svg viewBox="0 0 36 42" className="h-10 w-9 overflow-visible" aria-hidden="true">
+      <ellipse cx="18" cy="36" rx="15" ry="4.5" fill="#0F766E" />
+      <ellipse cx="18" cy="35" rx="11" ry="3" fill="#F6C445" />
+      <path d="M18 34.2V18" stroke="#8A5A12" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M18 19.5c-7-2-12 2-14 7 6-1.5 10-1.2 14-3.2z" fill="#34D399" />
+      <path d="M18 18.5c7-3 13 1 16 6-6-1-11-1.2-16-3.4z" fill="#6EE7B7" />
+      <path d="M18 17.5c-3-8 3-12 6-14-2 6-3.5 9.5-6 14z" fill="#5eead4" />
+    </svg>
   );
 }
 
@@ -445,7 +468,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   useEffect(() => {
     if (authLoading) return;
-    if (step.id === "matches" && !accessToken) router.replace("/onboard/account");
+    const grant = typeof window !== "undefined" && /access_token=|refresh_token=|code=|token_hash=/.test(`${window.location.search}${window.location.hash}`);
+    if (step.id === "matches" && !accessToken) {
+      if (!grant) router.replace("/onboard/account");
+      return;
+    }
     if (step.id === "name" && !accessToken) router.replace("/onboard/account");
     if (step.id === "name" && accessToken && (profile?.name || "").trim()) router.replace("/onboard/matches");
     if (step.id === "account" && accessToken) {
@@ -788,17 +815,22 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           <div className="cp-compass-matches mt-8">
             {step.id === "matches" ? (
               <div>
-                <h1 className="font-semibold tracking-tight text-white">
-                  {failed
-                    ? "The matching roles are unavailable right now."
-                    : !ready || loading || total == null
-                      ? "Matching roles"
-                      : total === 0
-                        ? "No exact matches yet"
-                        : boardJobs
-                          ? compassLiveBoardLine(profile?.name || "", boardJobs)
-                          : "Matching roles"}
-                </h1>
+                {failed ? (
+                  <h1 className="font-semibold tracking-tight text-white">The matching roles are unavailable right now.</h1>
+                ) : !ready || loading || total == null ? (
+                  <h1 className="font-semibold tracking-tight text-white">Matching roles</h1>
+                ) : total === 0 ? (
+                  <h1 className="font-semibold tracking-tight text-white">No exact matches yet</h1>
+                ) : (
+                  <>
+                    <h1 className="cp-matches-headline font-semibold tracking-tight text-white">
+                      {compassPersonMatchLine(profile?.name || "", total)}
+                    </h1>
+                    {boardJobs ? (
+                      <p className="cp-matches-board mt-1 text-sm leading-5 text-[#D6CDEA]">{compassBoardOpenLine(boardJobs)}</p>
+                    ) : null}
+                  </>
+                )}
                 <FilterChips answers={answers} />
                 <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="mt-3 inline-flex text-sm font-semibold text-[#5eead4]">
                   Edit filters

@@ -17,6 +17,7 @@ import {
 import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
+import { COMPASS_AUTH_LANDING } from "./authHandoff";
 import { publicBoardHeaderStats } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
@@ -29,7 +30,7 @@ export const COMPASS_PAY_KEY = "cp_compass_pay";
 /** Older visits stored a job URL here. Registration clears it and opens matches. */
 export const COMPASS_OPEN_KEY = "cp_compass_open";
 /** Google and email confirmation return here. The public board is a separate path. */
-export const COMPASS_SIGNUP_HANDOFF = "/onboard/matches";
+export const COMPASS_SIGNUP_HANDOFF = COMPASS_AUTH_LANDING;
 export const COMPASS_VALUE_NOTE =
   "Browse every role free after you register, or upgrade to Premium later and get to the job first.";
 export const COMPASS_PREVIEW = 5;
@@ -594,10 +595,6 @@ export function compassValueHeadline(blockers: CompassBlocker[]): string {
   return "Preview your Ops search";
 }
 
-/**
- * The matches line uses the homepage header counts: every live role, and the
- * companies hiring on that same catalog. It does not use the filtered match total.
- */
 /** Live open roles. Same active total as the homepage header. */
 export function compassOpenRoleCount(jobs: Parameters<typeof publicBoardHeaderStats>[0]): number {
   return publicBoardHeaderStats(jobs).active;
@@ -608,14 +605,28 @@ export function compassOpenRoleLine(jobs: Parameters<typeof publicBoardHeaderSta
   return open === 1 ? "from 1 open role" : `from ${open.toLocaleString("en-US")} open roles`;
 }
 
-export function compassLiveBoardLine(name: string, jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
-  const stats = publicBoardHeaderStats(jobs);
-  const jobsLabel = stats.active === 1 ? "1 verified job" : `${stats.active.toLocaleString("en-US")} verified jobs`;
-  const companiesLabel = stats.companies === 1 ? "1 company hiring" : `${stats.companies.toLocaleString("en-US")} companies hiring`;
-  const line = `Your matches are from ${jobsLabel} and ${companiesLabel}`;
+function compassName(name: string): string {
   const who = name.trim();
-  if (!who || who.includes("@")) return line;
-  return `${who}, ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+  if (!who || who.includes("@")) return "";
+  return who;
+}
+
+/** The person's filtered matches. This is not the live board total. */
+export function compassPersonMatchLine(name: string, count: number): string {
+  const found = Math.max(0, Math.floor(count));
+  const shown = found.toLocaleString("en-US");
+  const core = found === 1 ? `your match is ${shown}` : `your matches are ${shown}`;
+  const who = compassName(name);
+  if (!who) return `${core.charAt(0).toUpperCase()}${core.slice(1)}`;
+  return `${who}, ${core}`;
+}
+
+/** The whole public board, using the same live counts as the homepage header. */
+export function compassBoardOpenLine(jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
+  const stats = publicBoardHeaderStats(jobs);
+  const roles = stats.active === 1 ? "1 role" : `${stats.active.toLocaleString("en-US")} roles`;
+  const companies = stats.companies === 1 ? "1 company" : `${stats.companies.toLocaleString("en-US")} companies`;
+  return `The whole board is open: ${roles} and ${companies} to browse.`;
 }
 
 export function jobMatchesCompassFilters(job: Job, answers: CompassAnswers): boolean {
