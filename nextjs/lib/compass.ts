@@ -64,7 +64,7 @@ export const COMPASS_SENIORITY = EXPERIENCE_LEVELS.map((id) => ({
 
 export type CompassSeniority = (typeof COMPASS_SENIORITY)[number]["id"];
 
-/** Shown only while no level is selected. Choosing it, or Skip, leaves every level in the search. */
+/** First seniority row while no level is selected. Choosing it, or Skip, leaves every level in the search. A selected level hides this row until that level is cleared. */
 export const COMPASS_ANY_SENIORITY = "Doesn't matter";
 
 export const COMPASS_ROLES = [

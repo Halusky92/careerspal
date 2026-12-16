@@ -530,7 +530,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(placeKindLabel("region", "North America"), "Region");
   assert.equal(screen.includes("Skip if it does not matter."), false);
   assert.equal(COMPASS_ANY_SENIORITY, "Doesn't matter");
-  assert.match(screen, /ready && answers\.seniority == null[\s\S]*?\{COMPASS_ANY_SENIORITY\}/);
+  const seniorityStep = screen.slice(screen.indexOf('step.id === "seniority"'), screen.indexOf('step.id === "salary"'));
+  assert.match(seniorityStep, /answers\.seniority == null[\s\S]*?\{COMPASS_ANY_SENIORITY\}/);
+  assert.equal(seniorityStep.includes("ready &&"), false);
   assert.match(screen, /patch\(\{ seniority: null \}\);\s*goNext\(\)/);
   const stage = screen.slice(screen.indexOf("function StageScreen"), screen.indexOf("function CompanyMarks"));
   assert.equal(stage.includes("Skip"), false);

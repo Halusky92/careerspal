@@ -593,7 +593,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "seniority" ? (
           <Question title={step.title}>
-            {ready && answers.seniority == null ? (
+            {answers.seniority == null ? (
               <Choice
                 mark="✦"
                 pressed={false}
