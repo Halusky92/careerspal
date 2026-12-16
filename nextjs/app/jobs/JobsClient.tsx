@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import FindJobs, { type BoardListIntro } from "../../components/FindJobs";
 import { Job, UserSession } from "../../types";
@@ -416,7 +416,9 @@ export default function JobsClient({
 
   return (
     <JobsFacetsSinkProvider sink={mergeFacets}>
-      <AlertNewRoles kind="jobs" />
+      <Suspense fallback={null}>
+        <AlertNewRoles kind="jobs" />
+      </Suspense>
       <FindJobs
         jobs={jobs}
         initialQuery={initialQuery}
