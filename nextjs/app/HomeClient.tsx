@@ -10,7 +10,7 @@ import { isOnNicheJob } from "../lib/nicheScope";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import { isPriorityListing } from "../lib/listingWindow";
 import { HOME_STACK_COUNT } from "../lib/homePreview";
-import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, type HomeSync } from "../lib/homeBoardSync";
+import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, readStoredAccount, showGuestNextRole, type HomeSync } from "../lib/homeBoardSync";
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
@@ -99,7 +99,8 @@ export default function HomeClient({
 }) {
   const router = useRouter();
   const boardMotion = useHomeBoardMotion();
-  const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
+  const { accessToken, loading: authLoading, profile, user } = useSupabaseAuth();
+  const [rememberedAccount] = useState(readStoredAccount);
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
   const [jobsLoading, setJobsLoading] = useState(false);
   const [liveTotal, setLiveTotal] = useState<number | null>(
@@ -295,12 +296,7 @@ export default function HomeClient({
   };
 
   const signedIn = tier !== "guest";
-  const nextRoleWait = useRef(false);
-  useEffect(() => {
-    if (!nextRoleWait.current || authLoading) return;
-    nextRoleWait.current = false;
-    router.push(signedIn ? "/jobs" : "/onboard");
-  }, [authLoading, router, signedIn]);
+  const hasAccount = rememberedAccount || signedIn || Boolean(user || accessToken || profile?.email);
   const openJobs = shownJobs.slice(0, HOME_STACK_COUNT);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
@@ -483,18 +479,15 @@ export default function HomeClient({
           </div>
         ) : null}
         <div className="mt-6 flex flex-col items-center gap-3 text-center">
-          <Link
-            href={signedIn ? "/jobs" : "/onboard"}
-            onClick={(event) => {
-              if (!authLoading) return;
-              event.preventDefault();
-              nextRoleWait.current = true;
-            }}
-            className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
-          >
-            <Compass className="h-5 w-5" />
-            Find my next role
-          </Link>
+          {showGuestNextRole(authLoading, hasAccount) ? (
+            <Link
+              href="/onboard"
+              className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+            >
+              <Compass className="h-5 w-5" />
+              Find my next role
+            </Link>
+          ) : null}
           <Link
             href="/jobs"
             className="inline-flex h-12 items-center rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"

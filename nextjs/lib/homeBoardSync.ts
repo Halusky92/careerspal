@@ -20,6 +20,27 @@ export function homeViewerTier(accessToken: string | null | undefined, profile: 
   });
 }
 
+/** A Supabase session in this browser. The homepage must not wait on the auth request to hide Compass. */
+export function readStoredAccount(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i) || "";
+      if (!key.startsWith("sb-") || !key.endsWith("-auth-token")) continue;
+      const raw = window.localStorage.getItem(key) || "";
+      if (raw.includes("access_token")) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+/** Compass under the cards is for a settled guest. Any account, including Premium, keeps Browse all jobs. */
+export function showGuestNextRole(authLoading: boolean, hasAccount: boolean) {
+  return !authLoading && !hasAccount;
+}
+
 /** The homepage shows every live role. The Tuesday email still waits out the 72-hour mark. */
 export function jobsForHomeViewer<T>(jobs: T[], _tier: BoardTier, _now = Date.now()): T[] {
   return jobs;
