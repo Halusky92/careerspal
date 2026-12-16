@@ -55,13 +55,6 @@ function boardWorkMatches(job: Job, mode: BoardWorkMode) {
 }
 
 export type BoardListIntro = {
-  title: string;
-  intro: string;
-  detail?: string | null;
-  salaryCount?: number | null;
-  countLabel: string;
-  count: number;
-  countAttribute: "data-remote-role-count" | "data-profession-count";
   actionHref: string;
   actionLabel: string;
   actionTone: "light" | "solid";
@@ -1694,30 +1687,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
           />
         </aside>
         <div className="min-w-0 max-w-xl">
-          {boardIntro ? (
-            <div className="mb-2">
-              <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-white/75 hover:text-white">
-                <span aria-hidden="true">←</span> Categories
-              </Link>
-              <h1 className="mt-2 text-xl font-semibold tracking-tight text-white">{boardIntro.title}</h1>
-              <p className="mt-1 text-sm leading-5 text-white/80">{boardIntro.intro}</p>
-              {boardIntro.detail ? (
-                <p
-                  className="mt-1 text-sm leading-5 text-white/80"
-                  {...(typeof boardIntro.salaryCount === "number" ? { "data-profession-salary": boardIntro.salaryCount } : {})}
-                >
-                  {boardIntro.detail}
-                </p>
-              ) : null}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <p
-                  className="text-sm font-medium text-white"
-                  {...(boardIntro.countAttribute === "data-profession-count"
-                    ? { "data-profession-count": boardIntro.count }
-                    : { "data-remote-role-count": boardIntro.count })}
-                >
-                  {boardIntro.countLabel}
-                </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {boardIntro ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold text-white">Jobs</h2>
                 <Link
                   href={boardIntro.actionHref}
                   className={
@@ -1729,10 +1702,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   {boardIntro.actionLabel}
                 </Link>
               </div>
-            </div>
-          ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-white">Jobs</h2>
+            ) : (
+              <h2 className="text-lg font-semibold text-white">Jobs</h2>
+            )}
             <div className="flex items-center gap-2">
               <label className="sr-only" htmlFor="board-sort">Sort</label>
               <select
