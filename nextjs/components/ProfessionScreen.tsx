@@ -18,8 +18,10 @@ import {
   professionSalaryStat,
 } from "../lib/professionPages";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
+import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
+import FamilyBoardHeader from "./FamilyBoardHeader";
 import { publicBoardModel } from "../lib/boardFilterIndex";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
 
@@ -54,7 +56,19 @@ export async function professionMetadata(slug: string): Promise<Metadata> {
   };
 }
 
-function ProfessionBoard({ jobs, path, boardIntro }: { jobs: Job[]; path: string; boardIntro: BoardListIntro }) {
+function ProfessionBoard({
+  jobs,
+  path,
+  boardIntro,
+  companies,
+  newThisWeek,
+}: {
+  jobs: Job[];
+  path: string;
+  boardIntro: BoardListIntro;
+  companies: number;
+  newThisWeek: number;
+}) {
   const model = publicBoardModel(jobs);
   const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
   return (
@@ -63,8 +77,8 @@ function ProfessionBoard({ jobs, path, boardIntro }: { jobs: Job[]; path: string
       filterIndex={model.index}
       indexMode={model.indexMode}
       initialLocked={[]}
-      initialCompanies={0}
-      initialNewThisWeek={0}
+      initialCompanies={companies}
+      initialNewThisWeek={newThisWeek}
       initialAccess="guest"
       initialTotal={model.total}
       initialCategoryTotals={categoryCountsForJobs(model.index)}
@@ -105,16 +119,12 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
   const offered = professionJobsForGoogle(entry.jobs);
-  const countLabel = `${entry.count} remote ${entry.count === 1 ? "role" : "roles"}`;
+  const model = publicBoardModel(entry.jobs);
+  const strip = boardStripStats(model.index);
+  const openCount = model.total;
+  const countNote = `${openCount} ${openCount === 1 ? "role" : "roles"} you can open.`;
   const salary = salaryDetail(entry.jobs);
   const boardIntro: BoardListIntro = {
-    title: heading,
-    intro: `Public remote ${page.label} roles on CareersPal.`,
-    detail: salary?.text ?? null,
-    salaryCount: salary?.count ?? null,
-    countLabel,
-    count: entry.count,
-    countAttribute: "data-profession-count",
     actionHref: `/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`,
     actionLabel: hub ? `All remote ${hub.label}` : "Open on the board",
     actionTone: "solid",
@@ -151,7 +161,27 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
           }),
         }}
       />
-      <ProfessionBoard jobs={entry.jobs} path={page.path} boardIntro={boardIntro} />
+      <FamilyBoardHeader
+        title={heading}
+        line={`Public remote ${page.label} roles on CareersPal. ${countNote}`}
+        detail={salary?.text ?? null}
+        count={openCount}
+        countAttribute="data-profession-count"
+        salaryCount={salary?.count ?? null}
+        alertsHref={hub ? `/alerts?category=${encodeURIComponent(hub.slug)}` : "/alerts"}
+        active={strip.active}
+        newThisWeek={strip.newThisWeek}
+        companies={strip.companies}
+      />
+      <div className="pt-1">
+        <ProfessionBoard
+          jobs={entry.jobs}
+          path={page.path}
+          boardIntro={boardIntro}
+          companies={strip.companies}
+          newThisWeek={strip.newThisWeek}
+        />
+      </div>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <nav className="mt-2" aria-label="Related professions">
           <h2 className="text-sm font-semibold text-white">Related</h2>

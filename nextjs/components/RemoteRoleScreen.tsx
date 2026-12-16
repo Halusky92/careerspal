@@ -17,8 +17,10 @@ import {
   remoteRolePageByPath,
   remoteRolePageIsIndexable,
 } from "../lib/remoteRolePages";
+import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
+import FamilyBoardHeader from "./FamilyBoardHeader";
 
 export async function remoteRoleMetadata(path: string): Promise<Metadata> {
   const page = remoteRolePageByPath(path);
@@ -44,7 +46,19 @@ const loadCatalog = cache(async (): Promise<Job[]> => {
   }
 });
 
-function RemoteRoleBoard({ jobs, path, boardIntro }: { jobs: Job[]; path: string; boardIntro: BoardListIntro }) {
+function RemoteRoleBoard({
+  jobs,
+  path,
+  boardIntro,
+  companies,
+  newThisWeek,
+}: {
+  jobs: Job[];
+  path: string;
+  boardIntro: BoardListIntro;
+  companies: number;
+  newThisWeek: number;
+}) {
   const model = publicBoardModel(jobs);
   const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
   return (
@@ -53,8 +67,8 @@ function RemoteRoleBoard({ jobs, path, boardIntro }: { jobs: Job[]; path: string
       filterIndex={model.index}
       indexMode={model.indexMode}
       initialLocked={[]}
-      initialCompanies={0}
-      initialNewThisWeek={0}
+      initialCompanies={companies}
+      initialNewThisWeek={newThisWeek}
       initialAccess="guest"
       initialTotal={model.total}
       initialCategoryTotals={categoryCountsForJobs(model.index)}
@@ -80,13 +94,11 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
   const others = indexableRemoteRolePages(catalog).filter((entry) => entry.page.path !== page.path);
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
-  const countLabel = `${jobs.length} remote ${jobs.length === 1 ? "role" : "roles"}`;
+  const model = publicBoardModel(jobs);
+  const strip = boardStripStats(model.index);
+  const openCount = model.total;
+  const countNote = `${openCount} ${openCount === 1 ? "role" : "roles"} you can open.`;
   const boardIntro: BoardListIntro = {
-    title: page.h1,
-    intro: page.intro,
-    countLabel,
-    count: jobs.length,
-    countAttribute: "data-remote-role-count",
     actionHref: `/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`,
     actionLabel: page.boardLabel || "Open on the board",
     actionTone: "light",
@@ -117,7 +129,25 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
           }),
         }}
       />
-      <RemoteRoleBoard jobs={jobs} path={page.path} boardIntro={boardIntro} />
+      <FamilyBoardHeader
+        title={page.h1}
+        line={`${page.intro} ${countNote}`}
+        count={openCount}
+        countAttribute="data-remote-role-count"
+        alertsHref={`/alerts?category=${encodeURIComponent(page.hub)}`}
+        active={strip.active}
+        newThisWeek={strip.newThisWeek}
+        companies={strip.companies}
+      />
+      <div className="pt-1">
+        <RemoteRoleBoard
+          jobs={jobs}
+          path={page.path}
+          boardIntro={boardIntro}
+          companies={strip.companies}
+          newThisWeek={strip.newThisWeek}
+        />
+      </div>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <nav className="mt-2 rounded-2xl border border-slate-200 bg-white px-4 py-4" aria-label="Related boards">
           <h2 className="text-sm font-semibold text-slate-900">Related</h2>
