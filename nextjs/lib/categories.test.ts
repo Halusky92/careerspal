@@ -83,6 +83,20 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.match(index, /Browse jobs/);
   assert.match(index, /href="\/onboard"/);
   assert.match(index, /Compass/);
+  assert.match(index, /These are what the categories hold\./);
+  assert.equal(index.includes("The number is how many roles are on the board."), false);
+  assert.match(index, /loadHomeBoardSnapshot\("guest"\)/);
+  assert.match(index, /active=\{header\.active\}/);
+  assert.match(index, /newThisWeek=\{header\.newThisWeek\}/);
+  assert.match(index, /companies=\{header\.companies\}/);
+  assert.match(index, /variant="inline"/);
+  const hold = index.indexOf("These are what the categories hold.");
+  const counts = index.indexOf("<CategoryBoardCounts");
+  const grid = index.indexOf("{CATEGORY_HUBS.map");
+  assert.ok(hold > 0 && counts > hold && grid > counts);
+  const loading = readFileSync(new URL("../app/categories/loading.tsx", import.meta.url), "utf8");
+  assert.match(loading, /These are what the categories hold\./);
+  assert.equal(loading.includes("The number is how many roles are on the board."), false);
   assert.equal(index.includes("after each search"), false);
   assert.equal(index.includes("72"), false);
   assert.equal(index.includes('tone="inverse"'), false);
@@ -93,7 +107,6 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.equal(/before everyone else/i.test(index), false);
   const browse = index.indexOf("Browse jobs");
   const compass = index.indexOf('href="/onboard"');
-  const grid = index.indexOf("{CATEGORY_HUBS.map");
   const remote = index.indexOf("Remote roles");
   assert.ok(browse > 0 && compass > browse && grid > compass && remote > grid);
   assert.match(hub, /JobsClient/);
