@@ -25,6 +25,8 @@ import {
   COMPASS_FLOW,
   COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
+  COMPASS_SIGNUP_HANDOFF,
+  COMPASS_VALUE_NOTE,
   COMPASS_LOOKING,
   COMPASS_PHASES,
   COMPASS_PREVIEW,
@@ -35,7 +37,8 @@ import {
   compassJobsHref,
   compassSpecificLocations,
   compassRoleHref,
-  compassMatchHeadline,
+  compassLiveBoardLine,
+  compassOpenRoleLine,
   compassMatchJobs,
   compassMoreLabel,
   compassNeighbor,
@@ -256,32 +259,23 @@ function Actions({
   );
 }
 
-function readCompassOpen() {
-  if (typeof window === "undefined") return "";
-  try {
-    const href = sessionStorage.getItem(COMPASS_OPEN_KEY) || "";
-    return href.startsWith("/") ? href : "";
-  } catch {
-    return "";
-  }
-}
-
-function rememberCompassOpen(href: string) {
-  try {
-    sessionStorage.setItem(COMPASS_OPEN_KEY, href);
-  } catch {
-    // The sign-in return still carries the same path.
-  }
-}
-
-function takeCompassOpen() {
-  const href = readCompassOpen();
+function clearCompassOpen() {
   try {
     sessionStorage.removeItem(COMPASS_OPEN_KEY);
   } catch {
-    // ignore
+    // A leftover job URL must not survive into the sign-in return.
   }
-  return href;
+}
+
+/** Registration returns to matches. A stored job URL would paint /jobs first. */
+function rememberSignupHandoff() {
+  clearCompassOpen();
+  try {
+    sessionStorage.setItem("cp_auth_from", COMPASS_SIGNUP_HANDOFF);
+    localStorage.setItem("cp_auth_from", COMPASS_SIGNUP_HANDOFF);
+  } catch {
+    // The sign-in return still carries the same path.
+  }
 }
 
 async function startMonthCheckout(jobId: string, token: string) {
@@ -430,36 +424,34 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       router.push(href);
       return;
     }
-    rememberCompassOpen(href);
-    warmPage(router, href);
+    rememberSignupHandoff();
+    warmPage(router, COMPASS_SIGNUP_HANDOFF);
     router.push("/onboard/account");
   };
 
   const registerFrom = () => {
-    const href = readCompassOpen();
-    if (!href) return step.path;
-    takeCompassOpen();
-    warmPage(router, href);
-    return href;
+    rememberSignupHandoff();
+    warmPage(router, COMPASS_SIGNUP_HANDOFF);
+    return COMPASS_SIGNUP_HANDOFF;
   };
 
+  const signInHref = `/auth?role=candidate&from=${encodeURIComponent(COMPASS_SIGNUP_HANDOFF)}`;
   useEffect(() => {
     if (step.id !== "account") return;
-    const href = readCompassOpen();
-    if (!href) return;
-    warmPage(router, href);
-    if (authLoading || !accessToken) return;
-    takeCompassOpen();
-    router.push(href);
-  }, [accessToken, authLoading, router, step.id]);
+    rememberSignupHandoff();
+    warmPage(router, COMPASS_SIGNUP_HANDOFF);
+    warmPage(router, signInHref);
+  }, [router, signInHref, step.id]);
 
   useEffect(() => {
     if (authLoading) return;
     if (step.id === "matches" && !accessToken) router.replace("/onboard/account");
     if (step.id === "name" && !accessToken) router.replace("/onboard/account");
     if (step.id === "name" && accessToken && (profile?.name || "").trim()) router.replace("/onboard/matches");
-    if (step.id === "account" && accessToken && !readCompassOpen()) {
-      router.replace((profile?.name || "").trim() ? "/onboard/matches" : "/onboard/name");
+    if (step.id === "account" && accessToken) {
+      rememberSignupHandoff();
+      warmPage(router, COMPASS_SIGNUP_HANDOFF);
+      router.replace(COMPASS_SIGNUP_HANDOFF);
     }
   }, [accessToken, authLoading, profile?.name, router, step.id]);
 
@@ -803,7 +795,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                       ? "Matching roles"
                       : total === 0
                         ? "No exact matches yet"
-                        : compassMatchHeadline(total, profile?.name || "")}
+                        : boardJobs
+                          ? compassLiveBoardLine(profile?.name || "", boardJobs)
+                          : "Matching roles"}
                 </h1>
                 <FilterChips answers={answers} />
                 <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="mt-3 inline-flex text-sm font-semibold text-[#5eead4]">
@@ -827,8 +821,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                         ? "We found 1 job for you"
                         : `We found ${total.toLocaleString("en-US")} jobs for you`}
                 </h1>
+                {!failed && total != null && boardJobs ? (
+                  <p className="mt-1 text-sm leading-5 text-[#D6CDEA]">{compassOpenRoleLine(boardJobs)}</p>
+                ) : null}
                 <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Create a free account to see your personal feed and save your search.</p>
-                <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Browsing is free. Apply links require Premium.</p>
+                <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Browsing is free.</p>
               </div>
             ) : null}
             {step.id === "matches" && visibleJobs.length > 0 ? (
@@ -842,9 +839,6 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                       onOpen={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
                       onApply={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
                     />
-                    <Link href={compassRoleHref(answers, job.id)} className="mt-1 inline-flex min-h-12 items-center text-sm font-semibold text-[#0F766E]">
-                      View job
-                    </Link>
                   </div>
                 ))}
               </div>
@@ -891,18 +885,31 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   }
                 }}
               />
-              <Link href={jobsHref} className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-[#5eead4]">
-                Browse public jobs
+              <Link
+                href={signInHref}
+                onClick={() => {
+                  rememberSignupHandoff();
+                  warmPage(router, COMPASS_SIGNUP_HANDOFF);
+                }}
+                className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-[#5eead4]"
+              >
+                Already have an account? Sign in
               </Link>
               </>
             ) : null}
             {step.id === "matches" && total != null && total > 0 ? (
               <div className="mt-6 flex flex-col gap-3">
-                <Link href={jobsHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white">
-                  Browse matches
+                <Link
+                  href="/onboard/premium"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
+                >
+                  Last step, see Premium
                 </Link>
-                <Link href="/onboard/premium" className="inline-flex min-h-12 items-center justify-center text-sm font-semibold text-[#5eead4]">
-                  Explore Premium
+                <Link
+                  href={jobsHref}
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
+                >
+                  Browse matches
                 </Link>
               </div>
             ) : null}
@@ -1010,7 +1017,7 @@ function ValueStep({
   return (
     <div>
       <h1 className="font-semibold tracking-tight text-white">{headline}</h1>
-      <p className="mt-3 text-sm leading-6 text-[#D6CDEA]">Browse roles for free. Employer application links require Premium.</p>
+      <p className="mt-3 text-sm leading-6 text-[#D6CDEA]">{COMPASS_VALUE_NOTE}</p>
       {job && fact ? (
         <article className="mt-5 rounded-xl bg-[#E9E6F1] px-4 py-4 text-[#231F33]">
           <p className="text-sm text-[#5F5A6B]">{job.company}</p>
@@ -1321,30 +1328,29 @@ function AccountBox({
     return <p className="cp-compass-account mt-3 text-sm text-white">Signed in as {email}.</p>;
   }
   return (
-    <div className="cp-compass-account mt-3 rounded-2xl border border-white/15 bg-white/5 px-3 py-3">
-      <button
-        type="button"
-        onClick={onGoogle}
-        disabled={busy}
-        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 text-sm font-medium text-white hover:border-[#5eead4] disabled:opacity-60"
-      >
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
-          <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
-          <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
-          <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
-        </svg>
-        {busy ? "Connecting…" : "Continue with Google"}
-      </button>
-      <div className="relative my-2.5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-white/15" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-[#1D1935] px-2 text-xs text-[#D6CDEA]">or</span>
-        </div>
+    <div className="cp-compass-account mt-3 overflow-hidden rounded-2xl border border-white/15 bg-white/5 py-3">
+      <div className="px-3">
+        <button
+          type="button"
+          onClick={onGoogle}
+          disabled={busy}
+          className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 text-sm font-medium text-white hover:border-[#5eead4] disabled:opacity-60"
+        >
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
+            <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
+            <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
+          </svg>
+          {busy ? "Connecting…" : "Continue with Google"}
+        </button>
       </div>
-      <form onSubmit={onEmail} className="space-y-2">
+      <div className="my-3 flex items-center">
+        <span className="h-px flex-1 bg-[#5eead4]" />
+        <span className="px-3 text-sm font-semibold text-[#5eead4]">or</span>
+        <span className="h-px flex-1 bg-[#5eead4]" />
+      </div>
+      <form onSubmit={onEmail} className="space-y-2 px-3">
         <label className="block text-sm font-medium text-white" htmlFor="compass-email">
           Email
         </label>
@@ -1366,7 +1372,7 @@ function AccountBox({
           Email me a sign-in link
         </button>
       </form>
-      {note ? <p className="mt-2 text-sm text-[#5eead4]">{note}</p> : null}
+      {note ? <p className="mt-2 px-3 text-sm text-[#5eead4]">{note}</p> : null}
     </div>
   );
 }

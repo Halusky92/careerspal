@@ -104,6 +104,7 @@ const AuthPage = () => {
     };
   }, [router, accessToken, loading, profile, refreshProfile, desiredRole, desiredFrom, user?.id]);
 
+  const handingOff = Boolean(desiredFrom && accessToken && profile?.email);
   const stage = "relative flex min-h-[calc(100dvh-4.5rem)] items-center justify-center px-4 py-16";
 
   return (
@@ -113,7 +114,7 @@ const AuthPage = () => {
         <div className="absolute inset-0 bg-[#191629]/60" />
       </div>
       <div className="relative z-10 w-full">
-        {loading ? <p className="text-center text-sm text-white/80">Checking session…</p> : <Auth />}
+        {loading || handingOff ? <p className="text-center text-sm text-white/80">Checking session…</p> : <Auth />}
       </div>
     </div>
   );
