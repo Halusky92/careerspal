@@ -1124,7 +1124,9 @@ function WelcomeStep({
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    return () => window.dispatchEvent(new Event("cp-welcome-clear"));
+    return () => {
+      window.dispatchEvent(new Event("cp-welcome-clear"));
+    };
   }, []);
 
   useEffect(() => {
