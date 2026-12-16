@@ -248,7 +248,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
               </Link>
             )}
             <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">
-              A free account gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends an instant alert when one of these companies adds a role. Those emails stop when the membership ends.
+              A free account follows 1 to 3 companies and gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year, follows with no cap, and sends an instant alert when one of these companies adds a role. Those emails stop when the membership ends.
             </p>
             <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
             <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />

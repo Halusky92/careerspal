@@ -18,7 +18,7 @@ export default function CandidateDashboardPage() {
       router.replace("/dashboard/admin");
       return;
     }
-    if (profile.role === "employer") {
+    if (profile.hasPostedJob || profile.role === "employer") {
       router.replace("/dashboard/employer");
       return;
     }

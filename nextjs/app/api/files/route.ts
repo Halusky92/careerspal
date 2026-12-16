@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prepareAccountFileUrl } from "../../../lib/accountFile";
+import { prepareAccountFileUrl, RESUME_MAX_BYTES, resumePayloadBytes } from "../../../lib/accountFile";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
 
@@ -49,6 +49,9 @@ export async function POST(request: Request) {
   }
   const prepared = prepareAccountFileUrl(body.url, body.mimeType);
   if ("error" in prepared) return NextResponse.json({ error: prepared.error }, { status: 400 });
+  if (body.size > RESUME_MAX_BYTES || resumePayloadBytes(prepared.url) > RESUME_MAX_BYTES) {
+    return NextResponse.json({ error: "Résumé must be 5 MB or smaller." }, { status: 400 });
+  }
 
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
@@ -57,7 +60,7 @@ export async function POST(request: Request) {
   const profileId = auth.profile.id;
   if (!profileId) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from("files")
     .insert({
       user_id: profileId,
@@ -68,15 +71,17 @@ export async function POST(request: Request) {
     })
     .select("id,name,size,mime_type,url,created_at")
     .single();
-  const file = data
-    ? {
-        id: data.id,
-        name: data.name,
-        size: data.size,
-        mimeType: data.mime_type,
-        url: data.url,
-        createdAt: data.created_at,
-      }
-    : null;
+  if (error || !data) {
+    return NextResponse.json({ error: "Could not save the résumé." }, { status: 500 });
+  }
+  await supabaseAdmin.from("files").delete().eq("user_id", profileId).neq("id", data.id);
+  const file = {
+    id: data.id,
+    name: data.name,
+    size: data.size,
+    mimeType: data.mime_type,
+    url: data.url,
+    createdAt: data.created_at,
+  };
   return NextResponse.json({ file }, { status: 201 });
 }

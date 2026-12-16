@@ -23,6 +23,7 @@ type Profile = {
   createdAt?: string | null;
   premiumUntil?: string | null;
   subscriptionStatus?: string | null;
+  hasPostedJob?: boolean;
 };
 
 type AuthRole = "candidate" | "employer";

@@ -14,6 +14,7 @@ import { hostnameDomain, normalizeCompanyKey, workEmailDomain } from "./workEmai
 import { isBoilerplateDescription } from "./companyBoard";
 import { canEditCompanyProfile, canPostForCompany, employerMayManageJob, legacyEmployerMayPost } from "./companyAccess";
 import { loadMembership, matchExistingCompany, membershipTableReady } from "./companyAccessDb";
+import { hasPostedEmployerJob } from "./postedJob";
 
 export const EMPLOYER_JOB_SELECT =
   "id,title,description,location,remote_policy,type,salary,posted_at_text,timestamp,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,views,matches,stripe_payment_status,stripe_session_id,origin,company_id,created_by,companies(name,slug,logo_url,website,description)";
@@ -105,7 +106,10 @@ export async function requireEmployer(request: Request) {
   }
   const role = auth.profile.role;
   if (role !== "employer" && role !== "admin") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    const posted = auth.profile.id ? await hasPostedEmployerJob(auth.profile.id) : false;
+    if (!posted) {
+      return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    }
   }
   if (!supabaseAdmin) {
     return { error: NextResponse.json({ error: "Supabase not configured." }, { status: 500 }) };

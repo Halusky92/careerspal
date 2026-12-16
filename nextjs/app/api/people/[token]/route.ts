@@ -23,13 +23,23 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  if (visibility === "employers") {
-    const auth = await getSupabaseProfile(request);
-    const isOwner = auth?.profile?.id === data.id;
-    const isEmployer = auth?.profile?.role === "employer" || auth?.profile?.role === "admin";
-    if (!isOwner && !isEmployer) {
-      return NextResponse.json({ error: "Not found." }, { status: 404 });
-    }
+  const auth = await getSupabaseProfile(request);
+  const isOwner = auth?.profile?.id === data.id;
+  const isEmployer = auth?.profile?.role === "employer" || auth?.profile?.role === "admin";
+  if (visibility === "employers" && !isOwner && !isEmployer) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
+
+  let resumeName = "";
+  if (isOwner || isEmployer) {
+    const file = await supabaseAdmin
+      .from("files")
+      .select("name")
+      .eq("user_id", data.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    resumeName = file.data?.name || "";
   }
 
   return NextResponse.json({
@@ -40,6 +50,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
       bio: data.bio || "",
       hobbies: data.hobbies || "",
       visibility,
+      resumeName,
     },
   });
 }

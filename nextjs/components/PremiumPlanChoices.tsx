@@ -209,7 +209,7 @@ export default function PremiumPlanChoices({
           return (
             <Item
               key={plan.interval}
-              className={layout === "cards" ? "cp-price-card flex h-full flex-col rounded-lg border px-6 py-6 text-left" : ""}
+              className={layout === "cards" ? "cp-price-card cp-premium-year flex h-full flex-col rounded-lg border px-6 py-6 text-left" : ""}
             >
               {layout === "cards" ? (
                 <>

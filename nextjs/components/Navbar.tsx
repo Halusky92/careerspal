@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
 import BrandMark from "./BrandMark";
+import HeaderBell from "./HeaderBell";
+import { showHeaderPremium } from "../lib/headerBell";
 
 function NavIcon({ name }: { name: string }) {
   const props = {
@@ -188,7 +190,7 @@ const Navbar: React.FC = () => {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const pathname = usePathname();
   const [menuPath, setMenuPath] = useState(pathname);
-  const { profile, signOut } = useSupabaseAuth();
+  const { profile, signOut, loading: authLoading } = useSupabaseAuth();
   const accountRef = useRef<HTMLDivElement>(null);
 
   if (menuPath !== pathname) {
@@ -212,6 +214,13 @@ const Navbar: React.FC = () => {
   }, []);
 
   const closeMobile = () => setIsMenuOpen(false);
+  const premiumLink = showHeaderPremium({
+    loading: authLoading,
+    signedIn: Boolean(profile?.email),
+    role: profile?.role,
+    premiumUntil: profile?.premiumUntil,
+    subscriptionStatus: profile?.subscriptionStatus,
+  });
   const adminLinks =
     profile?.role === "admin"
       ? [
@@ -293,6 +302,11 @@ const Navbar: React.FC = () => {
               >
                 Post a job
               </Link>
+              {premiumLink ? (
+                <Link href="/upgrade" className="inline-flex h-9 items-center rounded-md bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]">
+                  Premium
+                </Link>
+              ) : null}
               {!profile?.email ? (
                 <Link href={`/auth?from=${encodeURIComponent(pathname || "/")}`} prefetch={false} className="inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-teal-100 hover:bg-white/10 hover:text-white">
                   Log in
@@ -336,6 +350,12 @@ const Navbar: React.FC = () => {
                           <span className="text-[#5F5A6B]"><NavIcon name="profile" /></span>
                           Profile
                         </Link>
+                        {profile.hasPostedJob && profile.role !== "admin" ? (
+                          <Link href="/dashboard/employer" role="menuitem" onClick={() => setIsAccountOpen(false)} className="flex items-center gap-3 px-4 py-2 text-[#231F33] transition-colors duration-200 hover:bg-[#F1EEF7]">
+                            <span className="text-[#5F5A6B]"><NavIcon name="listings" /></span>
+                            My listings
+                          </Link>
+                        ) : null}
                         <button type="button" role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-3 px-4 py-2 text-left font-medium text-[#0F766E] transition-colors duration-200 hover:bg-[#F1EEF7]">
                           <NavIcon name="sign-out" />
                           Sign out
@@ -345,6 +365,7 @@ const Navbar: React.FC = () => {
                   )}
                 </div>
               )}
+              <HeaderBell />
             </div>
 
             <div className="col-start-3 flex items-center justify-end gap-2 md:hidden">
@@ -357,6 +378,11 @@ const Navbar: React.FC = () => {
                   Log in
                 </Link>
               )}
+              {premiumLink ? (
+                <Link href="/upgrade" className="text-sm font-medium text-teal-100">
+                  Premium
+                </Link>
+              ) : null}
               {profile?.email && (
                 <Link
                   href="/account"
@@ -371,6 +397,7 @@ const Navbar: React.FC = () => {
                   )}
                 </Link>
               )}
+              <HeaderBell />
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white"
@@ -425,6 +452,12 @@ const Navbar: React.FC = () => {
             </Link>
             );
           })}
+          {premiumLink ? (
+            <Link href="/upgrade" onClick={closeMobile} className="flex items-center gap-3 border-b border-white/10 py-3 text-white">
+              <span className="text-white/60"><NavIcon name="pricing" /></span>
+              Premium
+            </Link>
+          ) : null}
           {profile?.email && (
             <>
               {adminLinks.length > 0 ? (
@@ -442,6 +475,12 @@ const Navbar: React.FC = () => {
                 <span className="text-white/60"><NavIcon name="profile" /></span>
                 Profile
               </Link>
+              {profile.hasPostedJob && profile.role !== "admin" ? (
+                <Link href="/dashboard/employer" onClick={closeMobile} className="flex items-center gap-3 border-b border-white/10 py-3 text-white">
+                  <span className="text-white/60"><NavIcon name="listings" /></span>
+                  My listings
+                </Link>
+              ) : null}
             </>
           )}
         </div>

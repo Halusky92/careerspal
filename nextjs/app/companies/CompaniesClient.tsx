@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import HoverLink from "../../components/HoverLink";
 import CompanyLogo from "../../components/CompanyLogo";
-import SaveCompanyButton from "../../components/SaveCompanyButton";
+import SaveCompanyButton, { useSavedCompanies } from "../../components/SaveCompanyButton";
 import WorkModeMark from "../../components/WorkModeMark";
 import { CATEGORY_HUBS, getCategoryHub, type CategorySlug } from "../../lib/categories";
 import {
@@ -12,6 +12,7 @@ import {
   publicCompanyHost,
 } from "../../lib/companyBoard";
 import { locationFilterOptions } from "../../lib/locationFilter";
+import AlertNewRoles from "../../components/AlertNewRoles";
 
 type Props = { companies: BoardCompany[] };
 
@@ -21,7 +22,9 @@ const CompaniesClient = ({ companies }: Props) => {
   const [hub, setHub] = useState<"all" | CategorySlug>("all");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<"roles" | "name" | "high" | "low">("roles");
+  const [sortBy, setSortBy] = useState<"roles" | "favorites" | "name" | "high" | "low">("roles");
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const savedCompanies = useSavedCompanies();
   const [open, setOpen] = useState<null | "location" | "category">(null);
   const [locationPick, setLocationPick] = useState("");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -45,9 +48,17 @@ const CompaniesClient = ({ companies }: Props) => {
   const hasVerified = companies.some((c) => c.verified);
   const hasRemote = companies.some((c) => c.remote);
 
+  const savedKey = companies
+    .filter((company) => savedCompanies.isSaved(company.slug))
+    .map((company) => company.slug)
+    .join("\n");
+  const savedCount = savedKey ? savedKey.split("\n").length : 0;
+
   const filtered = useMemo(() => {
+    const saved = new Set(savedKey ? savedKey.split("\n") : []);
     const q = query.trim().toLowerCase();
     const next = companies.filter((c) => {
+      if (showSavedOnly && !saved.has(c.slug)) return false;
       if (q && !c.name.toLowerCase().includes(q) && !publicCompanyHost(c.website).includes(q)) return false;
       if (locationQuery.trim() && !companyMatchesLocation(c, locationQuery)) return false;
       if (hub !== "all" && !c.hubs.includes(hub)) return false;
@@ -56,6 +67,11 @@ const CompaniesClient = ({ companies }: Props) => {
       return true;
     });
     next.sort((a, b) => {
+      if (sortBy === "favorites") {
+        const as = saved.has(a.slug) ? 0 : 1;
+        const bs = saved.has(b.slug) ? 0 : 1;
+        return as - bs || b.liveRoles - a.liveRoles || a.name.localeCompare(b.name);
+      }
       if (sortBy === "name") return a.name.localeCompare(b.name);
       if (sortBy === "high" || sortBy === "low") {
         const av = sortBy === "high" ? a.salaryHigh : a.salaryLow;
@@ -68,7 +84,7 @@ const CompaniesClient = ({ companies }: Props) => {
       return b.liveRoles - a.liveRoles || a.name.localeCompare(b.name);
     });
     return next;
-  }, [companies, query, locationQuery, hub, remoteOnly, verifiedOnly, sortBy]);
+  }, [companies, query, locationQuery, hub, remoteOnly, verifiedOnly, sortBy, showSavedOnly, savedKey]);
 
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
@@ -244,23 +260,13 @@ const CompaniesClient = ({ companies }: Props) => {
 
   return (
     <>
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search companies…"
             className={fieldClass}
           />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "roles" | "name" | "high" | "low")}
-            className={fieldClass}
-          >
-            <option value="roles">Most roles</option>
-            <option value="high">Highest salary</option>
-            <option value="low">Lowest salary</option>
-            <option value="name">A–Z</option>
-          </select>
           <button
             type="button"
             onClick={() => setIsFilterOpen(true)}
@@ -276,6 +282,34 @@ const CompaniesClient = ({ companies }: Props) => {
           </aside>
 
           <div>
+            <AlertNewRoles kind="companies" />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-white">Companies</h2>
+              <div className="flex items-center gap-2">
+                <label className="sr-only" htmlFor="company-sort">Sort</label>
+                <select
+                  id="company-sort"
+                  value={sortBy}
+                  onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
+                  className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
+                >
+                  <option value="roles">Most roles</option>
+                  <option value="favorites">Favorites</option>
+                  <option value="high">Highest salary</option>
+                  <option value="low">Lowest salary</option>
+                  <option value="name">A–Z</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowSavedOnly((prev) => !prev)}
+                  disabled={savedCount === 0}
+                  aria-pressed={showSavedOnly}
+                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+                >
+                  {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
+                </button>
+              </div>
+            </div>
             <p className="mb-3 text-xs text-white/70">
               {filtered.length} shown
               {hub !== "all" ? ` · ${getCategoryHub(hub)?.label}` : ""}
@@ -297,7 +331,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     <div key={c.id} className="cp-job-slot">
                       <div className="cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:px-4 sm:py-4">
                         <HoverLink href={`/companies/${c.slug}`} className="absolute inset-0 z-0 rounded-xl" aria-label={c.name} />
-                        <SaveCompanyButton slug={c.slug} className="absolute right-3 top-3 z-20" />
+                        <SaveCompanyButton slug={c.slug} name={c.name} className="absolute right-3 top-3 z-20" />
                         <div className="pointer-events-none relative z-10 flex items-start gap-2.5">
                           <div className="relative h-9 w-9 shrink-0">
                             <div className="h-9 w-9 overflow-hidden rounded-xl border border-slate-200 bg-white">

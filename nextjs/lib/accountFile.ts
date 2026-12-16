@@ -1,4 +1,5 @@
 export const MAX_ACCOUNT_FILE_URL_CHARS = 12 * 1024 * 1024;
+export const RESUME_MAX_BYTES = 5 * 1024 * 1024;
 
 const PDF_MIME = "application/pdf";
 const DOC_MIME = "application/msword";
@@ -9,6 +10,24 @@ const CONTENT_PREFIX: Record<string, string> = {
   [DOC_MIME]: "0M8R4KGx",
   [DOCX_MIME]: "UEsDB",
 };
+
+export function resumeMimeFromName(name: string, type: string): string | null {
+  const lower = name.trim().toLowerCase();
+  const mime = type.trim().toLowerCase();
+  if (mime === PDF_MIME || lower.endsWith(".pdf")) return PDF_MIME;
+  if (mime === DOCX_MIME || lower.endsWith(".docx")) return DOCX_MIME;
+  if (mime === DOC_MIME || lower.endsWith(".doc")) return DOC_MIME;
+  return null;
+}
+
+/** Decoded size of a base64 data URL. Non-data URLs are treated as over the cap. */
+export function resumePayloadBytes(dataUrl: string): number {
+  const comma = dataUrl.indexOf(",");
+  if (comma < 0) return Number.POSITIVE_INFINITY;
+  const payload = dataUrl.slice(comma + 1).replace(/=+$/, "");
+  if (!payload) return 0;
+  return Math.floor((payload.length * 3) / 4);
+}
 
 /** Accept the CV data URL the account page uploads, or say why it was rejected. */
 export function prepareAccountFileUrl(

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { supabaseAdmin } from "./lib/supabaseAdmin";
+import { hasPostedEmployerJob } from "./lib/postedJob";
 
 const adminPaths = ["/dashboard/admin"];
 // Note: /post-a-job and /checkout are intentionally public.
@@ -87,10 +88,14 @@ export async function middleware(_request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (matchesPath(pathname, employerPaths) && role !== "employer" && role !== "admin") {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/account";
-    return NextResponse.redirect(redirectUrl);
+  if (matchesPath(pathname, employerPaths) && role !== "admin") {
+    const posted = await hasPostedEmployerJob(user.id);
+    if (!posted) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/account";
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    }
   }
 
   if (matchesPath(pathname, candidatePaths) && role === "employer") {

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { hobbyChips } from "../../../lib/publicPerson";
 import PersonAvatar from "../../../components/PersonAvatar";
+import { useSupabaseAuth } from "../../../components/Providers";
+import { authFetch } from "../../../lib/authFetch";
 
 type Person = {
   name: string;
@@ -12,19 +14,22 @@ type Person = {
   headline: string;
   bio: string;
   hobbies: string;
+  resumeName?: string;
 };
 
 export default function PublicProfilePage() {
   const params = useParams<{ token: string }>();
   const token = params?.token || "";
+  const { accessToken, loading } = useSupabaseAuth();
   const [person, setPerson] = useState<Person | null>(null);
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
+    if (loading) return;
     const load = async () => {
       if (!token) return;
       try {
-        const response = await fetch(`/api/people/${encodeURIComponent(token)}`);
+        const response = await authFetch(`/api/people/${encodeURIComponent(token)}`, {}, accessToken);
         if (!response.ok) {
           setMissing(true);
           return;
@@ -37,7 +42,20 @@ export default function PublicProfilePage() {
       }
     };
     load();
-  }, [token]);
+  }, [token, accessToken, loading]);
+
+  const downloadResume = async () => {
+    if (!token || !person?.resumeName) return;
+    const response = await authFetch(`/api/people/${encodeURIComponent(token)}/resume`, {}, accessToken);
+    if (!response.ok) return;
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = person.resumeName;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (missing) {
     return (
@@ -95,6 +113,15 @@ export default function PublicProfilePage() {
                   >
                     Browse jobs
                   </Link>
+                  {person.resumeName ? (
+                    <button
+                      type="button"
+                      onClick={() => void downloadResume()}
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
+                    >
+                      Download résumé
+                    </button>
+                  ) : null}
                 </div>
               </div>
               <div className="px-4 py-3 flex flex-wrap gap-1.5">
