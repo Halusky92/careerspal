@@ -23,6 +23,7 @@ import { listingsForViewer } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
 import type { PlaceKind } from "./placeCatalog";
 import { inferWorkMode } from "./workMode";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
 
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
 /** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
@@ -341,7 +342,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Ready to apply",
-    description: "Browse every role for free. With an upgrade, you can apply directly and get alerts when new roles match your search.",
+    description: `Browse every role for free. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Then the whole board and the functions you need are available. Apply stays the company link.`,
     next: "Continue",
     skip: false,
   },
@@ -350,8 +351,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/premium",
     phase: 2,
     dotted: true,
-    title: "Apply directly and get instant alerts",
-    description: "Open employer application pages and get an email when a new role matches your search. Premium is $11.99 a month or $74.99 a year.",
+    title: "Premium",
+    description: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Then the whole board and the functions you need are available. Apply stays the company link.`,
     next: "Continue",
     skip: false,
   },

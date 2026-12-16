@@ -23,9 +23,9 @@ export default function PremiumFacts({ className = "" }: { className?: string })
   const facts: { icon: FactIcon; title: string; text: string; price?: string }[] = [
     {
       icon: "link",
-      title: "Apply stays open",
-      text: "Apply stays open. An upgrade opens the company application. You continue on the company site.",
-      price: `Premium costs ${monthly} / month or ${yearly} / year.`,
+      title: "Your membership",
+      text: "The whole board and the functions you need are available. Apply stays the company link.",
+      price: `You buy Premium for ${monthly} a month or ${yearly} a year.`,
     },
     { icon: "board", title: "The board stays open", text: "Every live role stays on the board. The board is open to everyone." },
   ];

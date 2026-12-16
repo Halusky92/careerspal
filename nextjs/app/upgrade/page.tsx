@@ -63,7 +63,10 @@ export default function UpgradePage() {
           <div className="mt-6 divide-y divide-white/15 border-y border-white/15">
             {[
               { q: "Is the board open without Premium?", a: "Yes. Every live role is on the board." },
-              { q: "What does Premium cost?", a: `Premium costs ${monthly} / month or ${yearly} / year.` },
+              {
+                q: "What does Premium cost?",
+                a: `You buy Premium for ${monthly} a month or ${yearly} a year. Then the whole board and the functions you need are available. Apply stays the company link.`,
+              },
               { q: "What does a free account get?", a: "One email on Tuesday, and one saved search." },
               {
                 q: "What does Premium add?",

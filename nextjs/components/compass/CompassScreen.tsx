@@ -13,7 +13,7 @@ import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
-import { resolveBoardTier } from "../../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, resolveBoardTier } from "../../lib/boardAccess";
 import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
@@ -1076,7 +1076,7 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
         )}
       </h1>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
-        Browse every role for free. With an upgrade, you can apply directly and get alerts when new roles match your search.
+        Browse every role for free. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Then the whole board and the functions you need are available. Apply stays the company link.
       </p>
       <ul className="mt-5 grid gap-2.5 text-left">
         {cards.map((card) => (
