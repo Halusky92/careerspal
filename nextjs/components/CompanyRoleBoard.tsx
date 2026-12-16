@@ -5,11 +5,39 @@ import Link from "next/link";
 import FilterMenu from "./FilterMenu";
 import JobDetailPanel from "./JobDetailPanel";
 import PublicRoleCard, { useSavedJobs } from "./PublicRoleCard";
+import { parseSalaryRange } from "../lib/boardListQuery";
 import { jobMatchesLocationQuery, locationFacet } from "../lib/locationFilter";
 import { displayJobTitle } from "../lib/displayTitle";
 import { publicCategoryLabel } from "../lib/categories";
+import { relevanceLead } from "../lib/listingWindow";
+import { spreadCompanies } from "../lib/companySpread";
 import { shownWorkMode } from "../lib/workMode";
 import type { Job } from "../types";
+
+type RoleSort = "relevant" | "newest" | "salary";
+
+/** Same order as the jobs board: most relevant, newest, then highest salary. */
+function sortCompanyRoles(jobs: Job[], sortBy: RoleSort, query: string): Job[] {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const ranked = jobs.slice();
+  ranked.sort((a, b) => {
+    if (sortBy === "salary") return parseSalaryRange(b.salary || "").max - parseSalaryRange(a.salary || "").max;
+    if (sortBy === "relevant") {
+      const lead = relevanceLead(a, b);
+      if (lead != null) return lead;
+      const score = (job: Job) => {
+        const base = job.matchScore ?? 0;
+        if (tokens.length === 0) return base;
+        const hay = `${displayJobTitle(job.title)} ${job.company} ${(job.tags || []).join(" ")} ${(job.tools || []).join(" ")}`.toLowerCase();
+        return base + tokens.reduce((acc, token) => (hay.includes(token) ? acc + 10 : acc), 0);
+      };
+      const scored = score(b) - score(a);
+      if (scored !== 0) return scored;
+    }
+    return (b.timestamp ?? 0) - (a.timestamp ?? 0);
+  });
+  return sortBy === "relevant" ? spreadCompanies(ranked) : ranked;
+}
 
 const WORKS = ["Remote", "Hybrid"] as const;
 function roleWork(job: Job) {
@@ -40,6 +68,8 @@ export default function CompanyRoleBoard({
   const [place, setPlace] = useState(initialPlace);
   const [category, setCategory] = useState(initialCategory);
   const [work, setWork] = useState(initialWork);
+  const [sortBy, setSortBy] = useState<RoleSort>("relevant");
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const saved = useSavedJobs();
@@ -53,7 +83,12 @@ export default function CompanyRoleBoard({
     return true;
   };
 
-  const visible = jobs.filter((job) => matches(job, null));
+  const savedCount = jobs.filter((job) => saved.isSaved(job.id)).length;
+  const visible = sortCompanyRoles(
+    jobs.filter((job) => matches(job, null) && (!showSavedOnly || saved.isSaved(job.id))),
+    sortBy,
+    query,
+  );
 
   const categories = Array.from(new Set(jobs.map((job) => publicCategoryLabel(job) || "").filter(Boolean)))
     .map((label) => ({
@@ -73,18 +108,18 @@ export default function CompanyRoleBoard({
     .map((option) => ({ label: option.label, count: placeFacet.counts[option.label] || 0, depth: option.depth }))
     .filter((row) => row.count > 0 || row.label === place);
 
-  const filtersOn = Boolean(needle || place || category || work);
+  const filtersOn = Boolean(needle || place || category || work || showSavedOnly);
   const note = jobs.length === 0
     ? "No roles live on the board right now."
-    : filtersOn
-      ? `${visible.length} of ${jobs.length} live ${jobs.length === 1 ? "role matches" : "roles match"}.`
-      : "Live roles from this company.";
+    : `${visible.length} of ${jobs.length} live ${jobs.length === 1 ? "role matches" : "roles match"}.`;
 
   const reset = () => {
     setQuery("");
     setPlace("");
     setCategory("");
     setWork("");
+    setSortBy("relevant");
+    setShowSavedOnly(false);
   };
 
   const closeJobInfo = () => {
@@ -172,13 +207,35 @@ export default function CompanyRoleBoard({
         </div>
       </aside>
       <div className="min-w-0 space-y-3">
-        <section id="roles">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h2 className="text-sm font-semibold leading-5 text-white">{companyName} roles on the board</h2>
-            <p className="text-xs leading-4 text-white/75">{note}</p>
+        <section id="roles" className="max-w-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-white">{companyName} roles</h2>
+            <div className="flex items-center gap-2">
+              <label className="sr-only" htmlFor="board-sort">Sort</label>
+              <select
+                id="board-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as RoleSort)}
+                className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
+              >
+                <option value="relevant">Most relevant</option>
+                <option value="newest">Newest</option>
+                <option value="salary">Highest salary</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowSavedOnly((prev) => !prev)}
+                disabled={savedCount === 0}
+                aria-pressed={showSavedOnly}
+                className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
+              </button>
+            </div>
           </div>
+          {filtersOn ? <p className="mt-1 text-xs text-white/70">{note}</p> : null}
           {visible.length > 0 ? (
-            <div className="cp-dark-board cp-job-stack mt-2 max-w-xl">
+            <div className="cp-dark-board cp-job-stack mt-1.5">
               {visible.map((job) => (
                 <div key={job.id} className="cp-job-slot">
                   <PublicRoleCard
@@ -192,7 +249,11 @@ export default function CompanyRoleBoard({
           ) : (
             <div className="mt-4 rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] p-4 text-center">
               <p className="text-sm text-[#5F5A6B]">
-                {filtersOn ? "No roles match these filters." : "Browse the job board for other live roles."}
+                {showSavedOnly
+                  ? "No saved roles yet."
+                  : filtersOn
+                    ? "No roles match these filters."
+                    : "No roles live on the board right now."}
               </p>
               <Link
                 href="/jobs"
