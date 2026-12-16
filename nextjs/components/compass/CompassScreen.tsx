@@ -499,6 +499,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   const openRole = (href: string) => {
     if (accessToken) {
+      warmPage(router, href);
       router.push(href);
       return;
     }
@@ -560,6 +561,10 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   };
 
   const jobsHref = compassJobsHref(answers);
+  useEffect(() => {
+    if (step.id !== "matches") return;
+    warmPage(router, jobsHref);
+  }, [jobsHref, router, step.id]);
   const visibleJobs = jobs.slice(0, COMPASS_PREVIEW);
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
@@ -824,9 +829,19 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "matches" && more ? (
-              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
-                {more}
-              </Link>
+              accessToken ? (
+                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
+                  {more}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openRole(jobsHref)}
+                  className="mt-4 inline-flex bg-transparent p-0 text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]"
+                >
+                  {more}
+                </button>
+              )
             ) : null}
 
             {step.id === "account" ? (

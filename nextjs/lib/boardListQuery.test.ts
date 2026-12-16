@@ -10,6 +10,7 @@ import {
   EMPTY_BOARD_FILTERS,
   boardFacets,
   filterAndSortBoard,
+  boardFiltersFromUrl,
   filtersFromSearchParams,
   pageBoard,
   publicBoardCacheControl,
@@ -230,6 +231,11 @@ test("posted date keeps roles inside the chosen window", () => {
   assert.deepEqual(filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, posted: "3" }, now).map((job) => job.id), ["today", "recent"]);
   assert.deepEqual(filtersFromSearchParams(new URLSearchParams("posted=7")).posted, "7");
   assert.equal(filtersFromSearchParams(new URLSearchParams("posted=month")).posted, "any");
+  const kept = boardFiltersFromUrl({ ...EMPTY_BOARD_FILTERS, category: "operations" }, "?salaryMin=80000&location=United+States", "operations");
+  assert.equal(kept?.category, "operations");
+  assert.equal(kept?.salaryMin, 80000);
+  assert.equal(kept?.location, "United States");
+  assert.equal(boardFiltersFromUrl(EMPTY_BOARD_FILTERS, "?jobId=role-1"), null);
 });
 
 test("several categories match a job in any of them", () => {

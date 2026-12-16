@@ -98,6 +98,50 @@ export function jobMatchesBoardPlaces(
   return parts.some((part) => jobMatchesLocationQuery(job, part));
 }
 
+const URL_FILTER_KEYS = [
+  "query",
+  "q",
+  "location",
+  "category",
+  "workMode",
+  "type",
+  "sort",
+  "salaryMin",
+  "salaryMax",
+  "tools",
+  "tz",
+  "seniority",
+  "posted",
+  "verified",
+  "saved",
+] as const;
+
+/** Overlay the address onto the board the page already rendered. Missing params stay as they were. */
+export function boardFiltersFromUrl(base: BoardListFilters, search: string, lockedCategory = ""): BoardListFilters | null {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (!URL_FILTER_KEYS.some((key) => (params.get(key) || "").trim())) return null;
+  const fromUrl = filtersFromSearchParams(params);
+  const next: BoardListFilters = { ...base, tools: [...base.tools], savedIds: [...base.savedIds] };
+  if ((params.get("query") || params.get("q") || "").trim()) next.query = fromUrl.query;
+  if ((params.get("location") || "").trim()) next.location = fromUrl.location;
+  if ((params.get("workMode") || "").trim() || ((params.get("location") || "").trim() && fromUrl.workMode !== "All")) {
+    next.workMode = fromUrl.workMode;
+  }
+  if (lockedCategory) next.category = lockedCategory;
+  else if ((params.get("category") || "").trim()) next.category = fromUrl.category;
+  if ((params.get("type") || "").trim()) next.type = fromUrl.type;
+  if ((params.get("sort") || "").trim()) next.sort = fromUrl.sort;
+  if ((params.get("salaryMin") || "").trim()) next.salaryMin = fromUrl.salaryMin;
+  if ((params.get("salaryMax") || "").trim()) next.salaryMax = fromUrl.salaryMax;
+  if ((params.get("tools") || "").trim()) next.tools = fromUrl.tools;
+  if ((params.get("tz") || "").trim()) next.tz = fromUrl.tz;
+  if ((params.get("seniority") || "").trim()) next.seniority = fromUrl.seniority;
+  if ((params.get("posted") || "").trim()) next.posted = fromUrl.posted;
+  if (params.has("verified")) next.verified = fromUrl.verified;
+  if (params.has("saved")) next.saved = fromUrl.saved;
+  return next;
+}
+
 export function filtersFromSearchParams(
   params: Record<string, string | string[] | undefined> | URLSearchParams,
 ): BoardListFilters {

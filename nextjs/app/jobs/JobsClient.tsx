@@ -10,8 +10,8 @@ import { authFetch } from "../../lib/authFetch";
 import { paintBoardCatalog, type BoardIndexMode } from "../../lib/boardFilterIndex";
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
-import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
-import { jobMatchesBoardCategory, normalizeBoardCategory } from "../../lib/categories";
+import { boardFacets, boardFilterKey, boardFiltersFromUrl, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
+import { jobMatchesBoardCategory } from "../../lib/categories";
 import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 import AlertNewRoles from "../../components/AlertNewRoles";
@@ -128,17 +128,21 @@ export default function JobsClient({
   }, [mergeFacets]);
 
   useLayoutEffect(() => {
-    const category = normalizeBoardCategory(new URLSearchParams(window.location.search).get("category"));
-    if (category === "All Roles") return;
-    const filters: BoardListFilters = { ...filtersRef.current, category };
-    filtersRef.current = filters;
-    loadedKey.current = boardFilterKey(filters);
+    const next = boardFiltersFromUrl(filtersRef.current, window.location.search, lockedCategory);
+    if (!next) return;
+    const key = boardFilterKey(next);
+    if (key === loadedKey.current) return;
+    filtersRef.current = next;
+    loadedKey.current = key;
     const catalog = catalogRef.current;
     if (!catalog || catalog.length === 0) return;
-    const filtered = filterAndSortBoard(catalog, filters, Date.now(), descriptionIds.current);
+    const filtered = filterAndSortBoard(catalog, next, Date.now(), descriptionIds.current);
     setJobs(filtered);
     setBoardTotal(filtered.length);
-  }, []);
+    const nextFacets = boardFacets(catalog, next);
+    setFacets(nextFacets);
+    setCategoryTotals(nextFacets.categories);
+  }, [lockedCategory]);
 
   useLayoutEffect(() => {
     // The filter key is shared by every board that starts unfiltered. Keep the longer list on this path.
@@ -360,7 +364,13 @@ export default function JobsClient({
     const withSaved = { ...filters, savedIds: filters.saved ? savedJobIds : [] };
     const key = boardFilterKey(withSaved);
     filtersRef.current = withSaved;
-    if (key === loadedKey.current) return;
+    if (key === loadedKey.current) {
+      // The address was already painted. A role phrase still needs description matches.
+      if (withSaved.query.trim().length >= 2 && descriptionIds.current.size === 0) {
+        void loadDescriptionMatches(withSaved, ++requestSeq.current);
+      }
+      return;
+    }
     loadedKey.current = key;
     if (!withSaved.query.trim()) descriptionIds.current = new Set();
     applyCatalog(withSaved);
