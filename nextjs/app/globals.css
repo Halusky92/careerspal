@@ -602,12 +602,8 @@ body:has([data-compass-fit]) nav {
   line-height: 1.02;
   font-weight: 800;
   letter-spacing: -0.035em;
-  background-image: linear-gradient(180deg, #ffffff 6%, #d9fff6 34%, #5eead4 62%, #0f766e 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 12px rgba(94, 234, 212, 0.7)) drop-shadow(0 0 32px rgba(13, 148, 136, 0.55));
+  color: #fff;
+  text-shadow: 0 0 1px rgba(94, 234, 212, 0.45);
 }
 
 .cp-price-name {

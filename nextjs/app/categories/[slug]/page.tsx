@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import JobsClient from "../../jobs/JobsClient";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
@@ -38,11 +39,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export const revalidate = 300;
 
-export default async function CategoryPage({ params }: PageProps) {
-  const { slug } = await params;
-  const hub = getCategoryHub(slug);
-  if (!hub) notFound();
+function CategoryShell({ label, intro }: { label: string; intro: string }) {
+  return (
+    <div>
+      <section className="border-b border-white/10 bg-[#282241] text-white">
+        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{label}</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-indigo-100/80">{intro}</p>
+        </div>
+      </section>
+    </div>
+  );
+}
 
+async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCategoryHub>> }) {
   let categoryJobs: Job[] = [];
   try {
     categoryJobs = (await getBoardCatalog()).filter((job) => jobMatchesHub(job, hub));
@@ -108,5 +118,16 @@ export default async function CategoryPage({ params }: PageProps) {
         />
       </div>
     </div>
+  );
+}
+
+export default async function CategoryPage({ params }: PageProps) {
+  const { slug } = await params;
+  const hub = getCategoryHub(slug);
+  if (!hub) notFound();
+  return (
+    <Suspense fallback={<CategoryShell label={hub.label} intro={hub.intro} />}>
+      <CategoryBoard hub={hub} />
+    </Suspense>
   );
 }

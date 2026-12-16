@@ -204,9 +204,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         <div className="space-y-6">
           <label className="block">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
-            {loading ? (
-              <p className="mt-2 text-sm text-[#5F5A6B]">Loading…</p>
-            ) : hasSession ? (
+            {hasSession ? (
               <p className="mt-2 text-sm text-[#231F33]">{profile?.email}</p>
             ) : (
               <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>
@@ -267,9 +265,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
       >
         <label className="block">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
-          {loading ? (
-            <p className="mt-2 text-sm text-[#5F5A6B]">Loading…</p>
-          ) : hasSession ? (
+          {hasSession ? (
             <p className="mt-2 text-sm text-[#231F33]">{profile?.email}</p>
           ) : (
             <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>

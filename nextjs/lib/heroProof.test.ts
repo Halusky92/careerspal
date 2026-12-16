@@ -28,7 +28,8 @@ test("the hero logos are a fixed set and do not follow a later employer list", (
   assert.deepEqual(first.map((face) => face.slug), ["acme", "coco"]);
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /heroFacesThatLoad\(employers\)/);
+  assert.match(page, /heroFaces\(employers\)/);
+  assert.equal(page.includes("heroFacesThatLoad"), false);
   assert.match(hero, /lockedHeroFaces === null && faces\.length > 0\) lockedHeroFaces = faces/);
   assert.match(hero, /source\.filter\(\(face\) => !broken\.includes\(face\.slug\)\)/);
   assert.match(hero, /onError=\{\(\) => drop\(face\.slug\)\}/);
