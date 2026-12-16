@@ -1,30 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import EmployerDashboard from "../../../components/EmployerDashboard";
 import { useSupabaseAuth } from "../../../components/Providers";
 
 const EmployerDashboardPage = () => {
   const router = useRouter();
-  const { profile, loading: authLoading } = useSupabaseAuth();
+  const { profile, loading: authLoading, refreshProfile } = useSupabaseAuth();
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      if (authLoading) return;
-      if (!profile?.email) {
-        router.replace("/auth");
-        return;
-      }
-      if (profile.role !== "employer" && profile.role !== "admin") {
-        router.replace("/dashboard/candidate");
-      }
-    } catch {
+    if (authLoading) return;
+    if (!profile?.email) {
       router.replace("/auth");
+      return;
     }
-  }, [authLoading, profile, router]);
+    let cancel = false;
+    void refreshProfile().finally(() => {
+      if (!cancel) setReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [authLoading, profile?.email, refreshProfile, router]);
 
-  if (authLoading || !profile?.email || (profile.role !== "employer" && profile.role !== "admin")) {
+  useEffect(() => {
+    if (!ready || authLoading || !profile?.email) return;
+    if (profile.role === "admin" || profile.hasPostedJob) return;
+    router.replace("/account");
+  }, [authLoading, profile, ready, router]);
+
+  if (!ready || authLoading || !profile?.email || (profile.role !== "admin" && !profile.hasPostedJob)) {
     return <div className="py-16 text-center text-sm text-slate-500">Opening your dashboard…</div>;
   }
 

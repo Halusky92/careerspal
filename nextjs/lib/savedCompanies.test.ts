@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { companySaveIntent, isCompanySlug } from "./savedCompanies";
+import { companyFollowAllowed, companySaveIntent, isCompanySlug } from "./savedCompanies";
 
 test("a guest heart sends the person to sign in and keeps the company", () => {
   const intent = companySaveIntent({
@@ -15,6 +15,14 @@ test("a guest heart sends the person to sign in and keeps the company", () => {
     href: "/auth?from=%2Fcompanies%3Fhub%3Drevops",
     pendingSlug: "acme-ops",
   });
+});
+
+test("a free account follows 1 to 3 companies and the next one is Premium", () => {
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 0, alreadySaved: false }), true);
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 2, alreadySaved: false }), true);
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 3, alreadySaved: false }), false);
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 3, alreadySaved: true }), true);
+  assert.equal(companyFollowAllowed({ premium: true, savedCount: 12, alreadySaved: false }), true);
 });
 
 test("a signed-in heart saves and unsaves without sending mail", () => {
@@ -52,6 +60,18 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(client, /Save alert/);
   assert.match(client, /Locations/);
   assert.equal(client.includes("free instant"), false);
+  assert.match(client, /1 to 3 companies/);
+});
+
+test("a failed company table keeps the heart and a free account does not get instant mail", () => {
+  const route = readFileSync(new URL("../app/api/saved-companies/route.ts", import.meta.url), "utf8");
+  const button = readFileSync(new URL("../components/SaveCompanyButton.tsx", import.meta.url), "utf8");
+  assert.match(route, /FREE_SAVED_COMPANIES/);
+  assert.match(route, /stored: false/);
+  assert.match(route, /upgrade: true/);
+  assert.match(button, /stored === false/);
+  assert.match(button, /router\.push\("\/upgrade"\)/);
+  assert.equal(route.includes("sendDigest"), false);
 });
 
 test("company cards and the company page show the heart", () => {

@@ -14,6 +14,7 @@ import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filterAndSortBoard, t
 import { jobMatchesBoardCategory } from "../../lib/categories";
 import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
+import AlertNewRoles from "../../components/AlertNewRoles";
 
 const STORAGE_KEY = "cp_saved_jobs";
 const PENDING_SAVE_KEY = "cp_pending_save_job";
@@ -378,6 +379,7 @@ export default function JobsClient({
 
   return (
     <JobsFacetsSinkProvider sink={mergeFacets}>
+      <AlertNewRoles kind="jobs" />
       <FindJobs
         jobs={jobs}
         initialQuery={initialQuery}

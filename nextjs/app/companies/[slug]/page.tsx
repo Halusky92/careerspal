@@ -221,7 +221,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <SaveCompanyButton slug={slug} />
+            <SaveCompanyButton slug={slug} name={companyName} />
             <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-3.5 text-sm font-semibold text-white hover:bg-[#0D9488]">
               View roles
             </a>
@@ -329,7 +329,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                         {roles ? <div className="mt-0.5 text-[12px] text-[#5F5A6B]">{roles}</div> : null}
                       </div>
                     </Link>
-                    <SaveCompanyButton slug={item.slug} className="shrink-0" />
+                    <SaveCompanyButton slug={item.slug} name={item.name} className="shrink-0" />
                   </li>
                 );
               })}

@@ -17,6 +17,7 @@ import { countCompanyPackUsage } from "../lib/listingPlan";
 import AdminDeskPulse from "./AdminDeskPulse";
 import OwnerWeekLine from "./OwnerWeekLine";
 import AdminCompanyAccess from "./AdminCompanyAccess";
+import AdminPricingTab from "./AdminPricingTab";
 import type { SiteDayTraffic } from "../lib/siteTraffic";
 
 type AnalyticsPeriod = {
@@ -49,7 +50,7 @@ interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-type AdminTab = "review" | "jobs" | "people" | "sourcing" | "access" | "more";
+type AdminTab = "review" | "jobs" | "people" | "sourcing" | "access" | "pricing" | "more";
 
 const getLocalJson = <T,>(key: string, fallback: T): T => {
   if (typeof window === "undefined") return fallback;
@@ -303,7 +304,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       setTab("more");
       return;
     }
-    if (next === "review" || next === "jobs" || next === "sourcing") {
+    if (next === "review" || next === "jobs" || next === "sourcing" || next === "access" || next === "pricing") {
       setTab(next);
     }
   }, [searchParams]);
@@ -699,6 +700,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     { id: "people", label: "Inbox" },
     { id: "sourcing", label: "Pipeline" },
     { id: "access", label: "Access" },
+    { id: "pricing", label: "Pricing" },
     { id: "more", label: "Traffic" },
   ];
 
@@ -1054,6 +1056,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       )}
 
       {tab === "people" && <AdminPeopleTab jobs={jobs} />}
+
+      {tab === "pricing" && <AdminPricingTab />}
 
       {tab === "access" && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">

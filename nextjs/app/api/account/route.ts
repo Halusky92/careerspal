@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
+import { hasPostedEmployerJob } from "../../../lib/postedJob";
 
 const ALLOWED_ROLES = new Set(["candidate", "employer"]);
 
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
     subscriptionStatus: (extras as { stripe_subscription_status?: string | null } | null)?.stripe_subscription_status || "",
     hasStripeCustomer: Boolean((extras as { stripe_customer_id?: string | null } | null)?.stripe_customer_id),
     premiumUntil: (extras as { board_premium_until?: string | null } | null)?.board_premium_until || "",
+    hasPostedJob: await hasPostedEmployerJob(profile.id),
     createdAt: null,
   };
 
