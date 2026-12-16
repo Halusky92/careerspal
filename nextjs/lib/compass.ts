@@ -598,6 +598,16 @@ export function compassValueHeadline(blockers: CompassBlocker[]): string {
  * The matches line uses the homepage header counts: every live role, and the
  * companies hiring on that same catalog. It does not use the filtered match total.
  */
+/** Live open roles. Same active total as the homepage header. */
+export function compassOpenRoleCount(jobs: Parameters<typeof publicBoardHeaderStats>[0]): number {
+  return publicBoardHeaderStats(jobs).active;
+}
+
+export function compassOpenRoleLine(jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
+  const open = compassOpenRoleCount(jobs);
+  return open === 1 ? "from 1 open role" : `from ${open.toLocaleString("en-US")} open roles`;
+}
+
 export function compassLiveBoardLine(name: string, jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
   const stats = publicBoardHeaderStats(jobs);
   const jobsLabel = stats.active === 1 ? "1 verified job" : `${stats.active.toLocaleString("en-US")} verified jobs`;

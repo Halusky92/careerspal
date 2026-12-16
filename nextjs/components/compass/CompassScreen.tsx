@@ -38,6 +38,7 @@ import {
   compassSpecificLocations,
   compassRoleHref,
   compassLiveBoardLine,
+  compassOpenRoleLine,
   compassMatchJobs,
   compassMoreLabel,
   compassNeighbor,
@@ -434,11 +435,13 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     return COMPASS_SIGNUP_HANDOFF;
   };
 
+  const signInHref = `/auth?role=candidate&from=${encodeURIComponent(COMPASS_SIGNUP_HANDOFF)}`;
   useEffect(() => {
     if (step.id !== "account") return;
     rememberSignupHandoff();
     warmPage(router, COMPASS_SIGNUP_HANDOFF);
-  }, [router, step.id]);
+    warmPage(router, signInHref);
+  }, [router, signInHref, step.id]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -818,8 +821,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                         ? "We found 1 job for you"
                         : `We found ${total.toLocaleString("en-US")} jobs for you`}
                 </h1>
+                {!failed && total != null && boardJobs ? (
+                  <p className="mt-1 text-sm leading-5 text-[#D6CDEA]">{compassOpenRoleLine(boardJobs)}</p>
+                ) : null}
                 <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Create a free account to see your personal feed and save your search.</p>
-                <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Browsing is free. Apply links require Premium.</p>
+                <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Browsing is free.</p>
               </div>
             ) : null}
             {step.id === "matches" && visibleJobs.length > 0 ? (
@@ -879,8 +885,15 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   }
                 }}
               />
-              <Link href={jobsHref} className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-[#5eead4]">
-                Browse public jobs
+              <Link
+                href={signInHref}
+                onClick={() => {
+                  rememberSignupHandoff();
+                  warmPage(router, COMPASS_SIGNUP_HANDOFF);
+                }}
+                className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-[#5eead4]"
+              >
+                Already have an account? Sign in
               </Link>
               </>
             ) : null}
@@ -1315,30 +1328,29 @@ function AccountBox({
     return <p className="cp-compass-account mt-3 text-sm text-white">Signed in as {email}.</p>;
   }
   return (
-    <div className="cp-compass-account mt-3 rounded-2xl border border-white/15 bg-white/5 px-3 py-3">
-      <button
-        type="button"
-        onClick={onGoogle}
-        disabled={busy}
-        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 text-sm font-medium text-white hover:border-[#5eead4] disabled:opacity-60"
-      >
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
-          <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
-          <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
-          <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
-        </svg>
-        {busy ? "Connecting…" : "Continue with Google"}
-      </button>
-      <div className="relative my-2.5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-white/15" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-[#1D1935] px-2 text-xs text-[#D6CDEA]">or</span>
-        </div>
+    <div className="cp-compass-account mt-3 overflow-hidden rounded-2xl border border-white/15 bg-white/5 py-3">
+      <div className="px-3">
+        <button
+          type="button"
+          onClick={onGoogle}
+          disabled={busy}
+          className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 text-sm font-medium text-white hover:border-[#5eead4] disabled:opacity-60"
+        >
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
+            <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
+            <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
+          </svg>
+          {busy ? "Connecting…" : "Continue with Google"}
+        </button>
       </div>
-      <form onSubmit={onEmail} className="space-y-2">
+      <div className="my-3 flex items-center">
+        <span className="h-px flex-1 bg-[#5eead4]" />
+        <span className="px-3 text-sm font-semibold text-[#5eead4]">or</span>
+        <span className="h-px flex-1 bg-[#5eead4]" />
+      </div>
+      <form onSubmit={onEmail} className="space-y-2 px-3">
         <label className="block text-sm font-medium text-white" htmlFor="compass-email">
           Email
         </label>
@@ -1360,7 +1372,7 @@ function AccountBox({
           Email me a sign-in link
         </button>
       </form>
-      {note ? <p className="mt-2 text-sm text-[#5eead4]">{note}</p> : null}
+      {note ? <p className="mt-2 px-3 text-sm text-[#5eead4]">{note}</p> : null}
     </div>
   );
 }

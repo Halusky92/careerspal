@@ -18,6 +18,8 @@ import {
   COMPASS_SIGNUP_HANDOFF,
   COMPASS_VALUE_NOTE,
   compassLiveBoardLine,
+  compassOpenRoleCount,
+  compassOpenRoleLine,
   compassMatchCountLine,
   compassMatchJobs,
   compassMoreLabel,
@@ -77,6 +79,9 @@ test("matches line uses the homepage header counts", () => {
   const source = fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8");
   assert.equal(source.includes("560"), false);
   assert.match(source, /publicBoardHeaderStats\(jobs\)/);
+  assert.equal(compassOpenRoleCount(catalog), stats.active);
+  assert.equal(compassOpenRoleLine(catalog), "from 3 open roles");
+  assert.equal(compassOpenRoleLine(catalog).includes("560"), false);
 });
 
 test("each compass step has its own URL", () => {
@@ -439,6 +444,14 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("Browse roles for free"), false);
   assert.match(screen, /\{COMPASS_VALUE_NOTE\}/);
   assert.match(screen, /Find my matches/);
+  assert.match(screen, /compassOpenRoleLine\(boardJobs\)/);
+  assert.match(screen, /We found \$\{total\.toLocaleString\("en-US"\)\} jobs for you/);
+  assert.equal(screen.includes("Apply links require Premium"), false);
+  assert.equal(screen.includes("Browse public jobs"), false);
+  assert.match(screen, /Already have an account\? Sign in/);
+  assert.match(screen, /href=\{signInHref\}/);
+  assert.match(screen, /text-sm font-semibold text-\[#5eead4\]">or</);
+  assert.equal(screen.includes('bg-[#1D1935] px-2 text-xs text-[#D6CDEA]">or'), false);
   assert.match(screen, /step\.id === "matches" && more/);
   assert.match(screen, /if \(step\.id !== "matches"\) return;\s*warmPage\(router, jobsHref\);/);
   assert.match(screen, /accessToken \? \([\s\S]*href=\{jobsHref\}[\s\S]*onClick=\{\(\) => openRole\(jobsHref\)\}/);

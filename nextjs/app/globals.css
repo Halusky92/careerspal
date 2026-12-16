@@ -839,7 +839,6 @@ body:has([data-compass-fit]) nav {
 
   [data-compass-fit] .cp-compass-account {
     margin-top: 0.5rem;
-    padding: 0.55rem 0.65rem;
   }
 
   [data-compass-fit] .cp-compass-register + .cp-compass-account,
