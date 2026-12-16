@@ -21,7 +21,6 @@ import {
   COMPASS_APPLIED,
   COMPASS_BLOCKERS,
   COMPASS_EVERYWHERE,
-  COMPASS_FETCH_MAX,
   COMPASS_FLOW,
   COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
@@ -29,7 +28,6 @@ import {
   COMPASS_VALUE_NOTE,
   COMPASS_LOOKING,
   COMPASS_PHASES,
-  COMPASS_PREVIEW,
   COMPASS_ROLES,
   COMPASS_SALARY_BANDS,
   COMPASS_SENIORITY,
@@ -407,7 +405,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       else {
         const matched = compassMatchJobs(catalog, answers);
         setTotal(matched.length);
-        setJobs(matched.slice(0, COMPASS_FETCH_MAX));
+        setJobs(matched);
       }
       setLoading(false);
       setFailed(false);
@@ -515,7 +513,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         return;
       }
       const matched = compassMatchJobs(result.jobs, answers);
-      setJobs(matched.slice(0, COMPASS_FETCH_MAX));
+      setJobs(matched);
       setTotal(matched.length);
       trackFunnelOnce("results_viewed", { count: String(matched.length), zero: matched.length === 0 ? "1" : "0" });
       if (matched.length === 0) {
@@ -558,7 +556,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     if (step.id !== "matches") return;
     warmPage(router, jobsHref);
   }, [jobsHref, router, step.id]);
-  const visibleJobs = jobs.slice(0, COMPASS_PREVIEW);
+  const visibleJobs = jobs;
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
   const selectPlace = (label: string) => {

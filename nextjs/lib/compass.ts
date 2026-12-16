@@ -33,7 +33,6 @@ export const COMPASS_OPEN_KEY = "cp_compass_open";
 export const COMPASS_SIGNUP_HANDOFF = COMPASS_AUTH_LANDING;
 export const COMPASS_VALUE_NOTE =
   "Browse every role free after you register, or upgrade to Premium later and get to the job first.";
-export const COMPASS_PREVIEW = 5;
 export const COMPASS_FETCH_MAX = 50;
 
 export const COMPASS_SALARY_BANDS = [60000, 80000, 100000, 120000] as const;
