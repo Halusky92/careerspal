@@ -1132,15 +1132,12 @@ function CrowdBoards() {
   const boards = [
     { name: "LinkedIn", mark: <LinkedInMark /> },
     { name: "Indeed", mark: <IndeedMark /> },
-    { name: "Notion", mark: <NotionMark /> },
   ];
   return (
     <ul className="mx-auto mt-6 grid w-full grid-cols-2 gap-4 px-1 pt-3" aria-label="Other job boards">
-      {boards.map((board, index) => (
-        <li key={board.name} className={index === 2 ? "col-span-2 flex justify-center" : ""}>
-          <div
-            className={`relative flex min-h-[9.5rem] flex-col items-center justify-center rounded-2xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-4 py-5 ${index === 2 ? "w-[calc(50%-0.5rem)]" : "w-full"}`}
-          >
+      {boards.map((board) => (
+        <li key={board.name}>
+          <div className="relative flex min-h-[9.5rem] w-full flex-col items-center justify-center rounded-2xl border border-[#0F766E]/25 bg-[#0F766E]/10 px-4 py-5">
             <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FF6E6E] bg-[#1D1935] text-xl leading-none text-[#FF6E6E]" aria-hidden="true">
               ×
             </span>
@@ -1166,16 +1163,6 @@ function IndeedMark() {
     <span className="text-[1.65rem] font-semibold leading-none tracking-tight text-[#2B65F8]" aria-label="Indeed">
       indeed
     </span>
-  );
-}
-
-function NotionMark() {
-  return (
-    <svg viewBox="0 0 32 32" className="h-10 w-10" aria-label="Notion">
-      <rect x="2" y="2" width="28" height="28" rx="6" fill="#fff" stroke="#231F33" strokeWidth="1.6" />
-      <path d="M11 8.5h7.2L12.4 24H9.8L11 8.5z" fill="#231F33" />
-      <path d="M16.2 8.5H22l-1.1 15.5h-2.6L16.2 8.5z" fill="#231F33" />
-    </svg>
   );
 }
 

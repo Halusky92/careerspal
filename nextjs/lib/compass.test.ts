@@ -339,7 +339,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(boardCopy.includes("CompanyLogo"), false);
   assert.match(screen, /aria-label="LinkedIn"/);
   assert.match(screen, /aria-label="Indeed"/);
-  assert.match(screen, /aria-label="Notion"/);
+  assert.equal(screen.includes('aria-label="Notion"'), false);
+  assert.equal(screen.includes("NotionMark"), false);
+  const crowd = screen.slice(screen.indexOf("function CrowdBoards"), screen.indexOf("function LinkedInMark"));
+  assert.match(crowd, /grid-cols-2/);
+  assert.equal(crowd.includes("col-span-2"), false);
+  assert.equal(crowd.includes("Notion"), false);
   const search = screen.slice(screen.indexOf("function RollingSearch"), screen.indexOf("function PickedChips"));
   assert.equal(search.includes("cp-compass-picks"), false);
   assert.match(screen, /if \(open\) \{\s*event\.preventDefault\(\);\s*closedByPointer\.current = true;\s*setOpen\(false\);/);
