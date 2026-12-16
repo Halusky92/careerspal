@@ -5,7 +5,7 @@ import { isLiveBoardJob } from "./liveBoard";
 import { applyUrlLooksUsable } from "./jobs/applyLinkHealth";
 import type { Job } from "../types";
 import { displayJobTitle } from "./displayTitle";
-import { parsePlaceText } from "./placeCatalog";
+import { countryIdsNamedIn, parsePlaceText } from "./placeCatalog";
 
 const PERIOD_UNIT: Record<SalaryPeriod, string> = {
   year: "YEAR",
@@ -77,11 +77,62 @@ function derivedCountryCodes(text: string): string[] {
   return [...codes];
 }
 
-/** One ISO country for a street address. A city or state counts. Two countries are not guessed. */
-function addressCountryFor(text: string): string | undefined {
-  const codes = new Set<string>([...countriesInLocation(text), ...derivedCountryCodes(text)]);
-  if (codes.size !== 1) return undefined;
-  return [...codes][0];
+/** Places the catalog does not list, named outright in the location line. */
+const EXTRA_COUNTRY: Array<[RegExp, string]> = [
+  [/\bbrazil\b/i, "BR"],
+  [/\bcolombia\b/i, "CO"],
+  [/\bphilippines\b/i, "PH"],
+  [/\bbuenos aires\b/i, "AR"],
+  [/\bbelgrade\b/i, "RS"],
+  [/\bzagreb\b/i, "HR"],
+  [/\bjakarta\b/i, "ID"],
+];
+
+function uniqueCodes(codes: string[]) {
+  const found: string[] = [];
+  for (const code of codes) {
+    if (code && !found.includes(code)) found.push(code);
+  }
+  return found;
+}
+
+/** ISO countries in one location phrase. Each phrase is read on its own so a repeated name is not glued into one token. */
+function isoFromText(text?: string | null): string[] {
+  const value = (text || "").trim();
+  if (!value) return [];
+  const fromCatalog = countryIdsNamedIn(value)
+    .map((id) => PLACE_ISO[id])
+    .filter((code): code is string => Boolean(code));
+  const extra = EXTRA_COUNTRY.filter(([pattern]) => pattern.test(value)).map(([, code]) => code);
+  return uniqueCodes([...countriesInLocation(value), ...fromCatalog, ...derivedCountryCodes(value), ...extra]);
+}
+
+/** One ISO country for a street address. A city or a state counts. Two countries are not guessed. */
+function addressCountryFor(parts: string[]): string | undefined {
+  const codes = uniqueCodes(parts.flatMap((part) => isoFromText(part)));
+  if (codes.length !== 1) return undefined;
+  return codes[0];
+}
+
+/** Several offices in one location line. Each place keeps its own country. */
+function placesForSegments(text: string) {
+  const parts = text.split(";").map((part) => part.trim()).filter((part) => part.length > 1);
+  if (parts.length < 2) return null;
+  const places = [];
+  for (const part of parts) {
+    const code = addressCountryFor([part]);
+    if (!code) return null;
+    const city = parsePlaceText(part).cities[0]?.label;
+    places.push({
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        ...(city ? { addressLocality: city } : {}),
+        addressCountry: code,
+      },
+    });
+  }
+  return places;
 }
 
 function countriesInLocation(text?: string | null): string[] {
@@ -234,11 +285,47 @@ const COUNTRY_ONLY = new Set([
 ]);
 
 /** Google's JobPosting examples use these country names, not ISO codes. */
+const APPLICANT_COUNTRY_NAME: Record<string, string> = {
+  US: "USA",
+  CA: "Canada",
+  GB: "United Kingdom",
+  IE: "Ireland",
+  DE: "Germany",
+  FR: "France",
+  NL: "Netherlands",
+  ES: "Spain",
+  IT: "Italy",
+  SE: "Sweden",
+  NO: "Norway",
+  DK: "Denmark",
+  FI: "Finland",
+  PL: "Poland",
+  PT: "Portugal",
+  BE: "Belgium",
+  AT: "Austria",
+  CH: "Switzerland",
+  CZ: "Czech Republic",
+  RO: "Romania",
+  IN: "India",
+  SG: "Singapore",
+  JP: "Japan",
+  CN: "China",
+  HK: "Hong Kong",
+  KR: "South Korea",
+  TW: "Taiwan",
+  AU: "Australia",
+  NZ: "New Zealand",
+  BR: "Brazil",
+  CO: "Colombia",
+  PH: "Philippines",
+  AR: "Argentina",
+  RS: "Serbia",
+  HR: "Croatia",
+  ID: "Indonesia",
+};
+
 function applicantCountryName(code: string) {
-  if (code === "US") return "USA";
-  if (code === "CA") return "Canada";
-  if (code === "GB") return "United Kingdom";
-  return code;
+  return APPLICANT_COUNTRY_NAME[code] || code;
 }
 
 function isCountryOnlyLabel(value: string) {
@@ -311,10 +398,18 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
   const place = geographyLabel(job);
   const specificPlace = place && !isCountryOnlyLabel(place) ? place : "";
   const remote = workMode === "Remote" || /^remote\b/i.test(loc);
-  const countries = applicantCountries(job);
-  const country = addressCountryFor(`${loc} ${job.remotePolicy || ""} ${specificPlace}`);
+  const described = applicantCountries(job);
+  const placeCodes = uniqueCodes([
+    ...isoFromText(loc),
+    ...isoFromText(job.remotePolicy),
+    ...isoFromText(specificPlace),
+  ]);
+  const applicantCodes = placeCodes.length || described.length ? uniqueCodes([...described, ...placeCodes]) : isoFromText(job.title);
+  const country = addressCountryFor([loc, job.remotePolicy || "", specificPlace]) || (placeCodes.length === 0 && described.length === 1 ? described[0] : undefined);
+  const hasCity = (text: string) => parsePlaceText(text).cities.length > 0;
   const placeFor = (locality?: string) => {
     if (!country) return null;
+    if (remote && locality && !hasCity(locality)) return null;
     return {
       "@type": "Place",
       address: {
@@ -353,13 +448,12 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
 
   if (baseSalary) ld.baseSalary = baseSalary;
 
-  if (remote) {
+  if (remote && applicantCodes.length) {
     ld.jobLocationType = "TELECOMMUTE";
-    if (countries.length === 1) {
-      ld.applicantLocationRequirements = { "@type": "Country", name: applicantCountryName(countries[0]) };
-    } else if (countries.length > 1) {
-      ld.applicantLocationRequirements = countries.map((name) => ({ "@type": "Country", name: applicantCountryName(name) }));
-    }
+    ld.applicantLocationRequirements =
+      applicantCodes.length === 1
+        ? { "@type": "Country", name: applicantCountryName(applicantCodes[0]) }
+        : applicantCodes.map((code) => ({ "@type": "Country", name: applicantCountryName(code) }));
   }
   if (workMode === "Hybrid" && specificPlace) {
     const parts = specificPlace.split(/\s+or\s+/i).map((part) => part.trim()).filter((part) => part.length > 1);
@@ -377,6 +471,10 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
     if (place) ld.jobLocation = place;
   }
 
+  if (!ld.jobLocation && !ld.applicantLocationRequirements) {
+    const places = placesForSegments(loc);
+    if (places) ld.jobLocation = places;
+  }
   if (remote && !ld.applicantLocationRequirements) delete ld.jobLocationType;
   if (!ld.jobLocation && !ld.applicantLocationRequirements) return null;
 

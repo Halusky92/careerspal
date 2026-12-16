@@ -197,6 +197,7 @@ export async function prepareIndexing(input: { now: Date; descriptionCap: number
           published_at: row.published_at,
           createdAt: row.created_at,
           created_at: row.created_at,
+          origin: row.origin,
         }, nowMs),
         checked_at: input.now.toISOString(),
       });

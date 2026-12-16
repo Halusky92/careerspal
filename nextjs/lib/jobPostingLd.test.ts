@@ -305,16 +305,80 @@ test("a stored floor plus a dollar range in the posting still needs a confirmed 
   assert.equal(value.maxValue, 270000);
 });
 
+test("a remote role names the applicant country and keeps addressCountry on a real city", () => {
+  const germany = buildJobPostingLd(
+    job({ location: "Germany (Remote)", remotePolicy: "Remote", salary: "€78k–€94k a year" }),
+    "https://www.careerspal.com/jobs/germany",
+  );
+  assert.equal(germany?.jobLocationType, "TELECOMMUTE");
+  assert.equal((germany?.applicantLocationRequirements as { name: string }).name, "Germany");
+  assert.equal(germany?.jobLocation, undefined);
+
+  const within = buildJobPostingLd(
+    job({ location: "Remote (within Germany)", remotePolicy: "Remote" }),
+    "https://www.careerspal.com/jobs/within-germany",
+  );
+  assert.equal((within?.applicantLocationRequirements as { name: string }).name, "Germany");
+
+  const titled = buildJobPostingLd(
+    job({ title: "Marketing Operations Manager - US Remote", location: "Remote", remotePolicy: "Remote" }),
+    "https://www.careerspal.com/jobs/us-remote-title",
+  );
+  assert.equal((titled?.applicantLocationRequirements as { name: string }).name, "USA");
+  assert.equal(titled?.jobLocation, undefined);
+
+  const city = buildJobPostingLd(
+    job({ location: "New York", remotePolicy: "Remote" }),
+    "https://www.careerspal.com/jobs/nyc-remote",
+  );
+  assert.equal(city?.jobLocationType, "TELECOMMUTE");
+  assert.equal((city?.applicantLocationRequirements as { name: string }).name, "USA");
+  const address = (city?.jobLocation as { address: { addressLocality: string; addressCountry: string } }).address;
+  assert.equal(address.addressLocality, "New York");
+  assert.equal(address.addressCountry, "US");
+
+  const office = buildJobPostingLd(
+    job({ location: "US-CA-Menlo Park", remotePolicy: "Hybrid" }),
+    "https://www.careerspal.com/jobs/menlo",
+  );
+  assert.equal((office?.jobLocation as { address: { addressCountry: string } }).address.addressCountry, "US");
+  assert.equal(office?.jobLocationType, undefined);
+
+  const belgrade = buildJobPostingLd(
+    job({ location: "Belgrade", remotePolicy: "Remote" }),
+    "https://www.careerspal.com/jobs/belgrade",
+  );
+  assert.equal((belgrade?.applicantLocationRequirements as { name: string }).name, "Serbia");
+
+  const offices = buildJobPostingLd(
+    job({
+      location:
+        "Atlanta, GA - Hybrid; Denver, CO - Hybrid; New York, NY - Hybrid; San Francisco, CA - Hybrid; Scottsdale, AZ - Hybrid; Toronto, Ontario - Remote",
+      remotePolicy: "Hybrid",
+    }),
+    "https://www.careerspal.com/jobs/offices",
+  );
+  const officePlaces = offices?.jobLocation as Array<{ address: { addressLocality: string; addressCountry: string } }>;
+  assert.deepEqual(
+    officePlaces.map((place) => place.address.addressCountry),
+    ["US", "US", "US", "US", "US", "CA"],
+  );
+  assert.equal(officePlaces[0].address.addressLocality, "Atlanta");
+  assert.equal(officePlaces[5].address.addressLocality, "Toronto");
+});
+
 test("a sourced role past the source-date window is not offered to Google", () => {
   const now = Date.parse("2026-12-12T12:00:00+01:00");
+  const posted = Date.parse("2025-05-03T00:00:00.000Z");
   const old = job({
     origin: "greenhouse",
-    timestamp: Date.parse("2025-05-03T00:00:00.000Z"),
+    timestamp: posted,
     publishedAt: "2025-05-03T00:00:00.000Z",
   });
   assert.equal(isFreshSourcePosting(old, now), false);
   const offered = publicJobPostingLd(old, "https://www.careerspal.com/jobs/old", now);
   assert.equal(offered?.["@type"], "JobPosting");
+  assert.equal(offered?.datePosted, new Date(posted).toISOString());
   assert.ok(Date.parse(String(offered?.validThrough)) > now);
 
   const freshAt = now - 5 * 24 * 60 * 60 * 1000;
