@@ -24,6 +24,7 @@ import { chargeForStoredJob, resolveEmployerStripeKey } from "../../../../lib/em
 import { stripeScopeMetadata } from "../../../../lib/stripeWebhookInbox";
 import { checkoutAllowedForCompany } from "../../../../lib/companyAccess";
 import { loadMembership, membershipTableReady } from "../../../../lib/companyAccessDb";
+import { premiumCheckoutBranding } from "../../../../lib/premiumCheckoutBranding";
 
 type StripeJobRow = {
   id: string;
@@ -141,6 +142,7 @@ export async function POST(request: Request) {
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         payment_method_types: ["card"],
+        branding_settings: premiumCheckoutBranding(),
         line_items: [
           catalogPriceId
             ? { price: catalogPriceId, quantity: 1 }
