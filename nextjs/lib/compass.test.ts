@@ -433,7 +433,16 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /data-hide-site-footer/);
   assert.match(screen, /data-compass-fit/);
   assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account"/);
-  assert.match(screen, /jobs\.slice\(0, COMPASS_PREVIEW\)/);
+  assert.equal(screen.includes("COMPASS_PREVIEW"), false);
+  assert.equal(screen.includes("jobs.slice(0, COMPASS_FETCH_MAX)"), false);
+  assert.match(screen, /setJobs\(matched\)/);
+  assert.match(screen, /const visibleJobs = jobs;/);
+  const matchesTail = screen.slice(screen.indexOf("visibleJobs.map"), screen.indexOf("function PremiumOffer"));
+  const cardsAt = matchesTail.indexOf("visibleJobs.map");
+  const moreAt = matchesTail.indexOf("{more}");
+  const premiumAt = matchesTail.indexOf("Last step, see Premium");
+  const browseAt = matchesTail.indexOf("Browse matches");
+  assert.ok(cardsAt >= 0 && moreAt > cardsAt && premiumAt > moreAt && browseAt > premiumAt);
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
   assert.match(screen, /href=\{compassRoleHref\(answers, job\.id\)\}/);
   assert.match(screen, /onOpen=\{accessToken \? undefined : \(\) => openRole\(compassRoleHref\(answers, job\.id\)\)\}/);
