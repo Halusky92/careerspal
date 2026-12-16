@@ -14,13 +14,10 @@ import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import {
-  BOARD_PREMIUM_PRICE,
-  formatPremiumUsd,
-} from "../../lib/boardAccess";
-import {
   COMPASS_APPLIED,
   COMPASS_FETCH_MAX,
   COMPASS_FLOW,
+  COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
   COMPASS_LOOKING,
   COMPASS_PHASES,
@@ -59,6 +56,7 @@ import {
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard } from "./compassBoard";
+import { warmPage } from "../../lib/warmPage";
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -258,7 +256,7 @@ function PickedChips({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul className="cp-compass-picks absolute inset-x-0 top-full z-20 mt-3 flex flex-wrap justify-center gap-1.5">
+    <ul className="cp-compass-picks absolute inset-x-0 bottom-full z-20 mb-3 flex flex-wrap justify-center gap-1.5">
       {items.map((item) => (
         <li key={item.id}>
           <button
@@ -313,6 +311,34 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
   );
 }
 
+function readCompassOpen() {
+  if (typeof window === "undefined") return "";
+  try {
+    const href = sessionStorage.getItem(COMPASS_OPEN_KEY) || "";
+    return href.startsWith("/") ? href : "";
+  } catch {
+    return "";
+  }
+}
+
+function rememberCompassOpen(href: string) {
+  try {
+    sessionStorage.setItem(COMPASS_OPEN_KEY, href);
+  } catch {
+    // The sign-in return still carries the same path.
+  }
+}
+
+function takeCompassOpen() {
+  const href = readCompassOpen();
+  try {
+    sessionStorage.removeItem(COMPASS_OPEN_KEY);
+  } catch {
+    // ignore
+  }
+  return href;
+}
+
 async function startMonthCheckout(jobId: string, token: string) {
   rememberApplyRole(jobId);
   try {
@@ -336,7 +362,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
   const { answers, ready, save } = useCompassAnswers();
-  const { profile, accessToken, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
+  const { profile, accessToken, loading: authLoading, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
   const [email, setEmail] = useState("");
   const [emailNote, setEmailNote] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -462,6 +488,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         } catch {
           // ignore
         }
+        warmPage(router, step.path);
         router.push(`/auth?from=${encodeURIComponent(step.path)}`);
         return;
       }
@@ -469,6 +496,34 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     },
     [accessToken, router, step.path],
   );
+
+  const openRole = (href: string) => {
+    if (accessToken) {
+      router.push(href);
+      return;
+    }
+    rememberCompassOpen(href);
+    warmPage(router, href);
+    router.push("/onboard/account");
+  };
+
+  const registerFrom = () => {
+    const href = readCompassOpen();
+    if (!href) return step.path;
+    takeCompassOpen();
+    warmPage(router, href);
+    return href;
+  };
+
+  useEffect(() => {
+    if (step.id !== "account") return;
+    const href = readCompassOpen();
+    if (!href) return;
+    warmPage(router, href);
+    if (authLoading || !accessToken) return;
+    takeCompassOpen();
+    router.push(href);
+  }, [accessToken, authLoading, router, step.id]);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -727,7 +782,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-[#231F33]">Other boards are crowded.</h1>
             <p className="mt-3 text-base leading-7 text-[#5F5A6B]">
-              Every live role is on the board, with the pay on the listing. Apply is {formatPremiumUsd(BOARD_PREMIUM_PRICE)}, then you continue on the company site.
+              Every role is free to browse on the board.
+              <br />
+              Apply is for Premium. It takes you straight to the application.
             </p>
             <CompanyMarks logos={logos} />
           </div>
@@ -758,6 +815,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                       job={job}
                       layout="compass"
                       href={compassRoleHref(answers, job.id)}
+                      onOpen={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
                       onApply={() => payForRole(job.id)}
                     />
                   </div>
@@ -780,7 +838,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 onDraft={setEmail}
                 onGoogle={() => {
                   setSigningIn(true);
-                  void signInWithGoogle({ role: "candidate", from: step.path });
+                  void signInWithGoogle({ role: "candidate", from: registerFrom() });
                 }}
                 onEmail={async (event) => {
                   event.preventDefault();
@@ -788,7 +846,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   setSigningIn(true);
                   setEmailNote("");
                   try {
-                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: step.path });
+                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: registerFrom() });
                     setEmailNote(result.error || "Check your email for a sign-in link.");
                   } finally {
                     setSigningIn(false);
