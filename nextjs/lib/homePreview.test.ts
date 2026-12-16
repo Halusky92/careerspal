@@ -102,6 +102,14 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(page, /const preview = cards/);
   assert.match(page, /initialJobs=\{preview\}/);
   assert.equal(page.includes('tier === "guest" ? [] : cards'), false);
+  assert.equal(page.includes("HomeFallback"), false);
+  assert.equal(page.includes("h-14 rounded-xl bg-slate-100"), false);
+  const shell = page.slice(page.indexOf("async function HomeCards"), page.indexOf("export default function HomePage"));
+  assert.match(shell, /loadHomeCards\("public"\)/);
+  assert.match(shell, /loadCachedHomeBoard\(\)/);
+  assert.match(shell, /<Suspense fallback=\{null\}>\s*<HomeDirectory \/>/);
+  assert.equal(shell.includes("getBoardCatalog"), false);
+  assert.equal(shell.includes("<Suspense fallback={<HomeHero"), false);
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.equal(hero.includes('href="/jobs"'), false);
@@ -173,8 +181,14 @@ test("category chips keep a stack of Systems roles and the other hubs", () => {
   }
   for (const card of peek) assert.equal(pool.some((job) => job.id === card.id), true);
   const src = fs.readFileSync(new URL("./homePreview.ts", import.meta.url), "utf8");
+  const board = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(src, /homeHubsCovered\(pool\)/);
   assert.match(src, /home-cards-v5/);
+  assert.match(board, /home-board-shell-v1/);
+  assert.match(board, /fillCatalog: false/);
+  const shellLoad = board.slice(board.indexOf("fillCatalog = options?.fillCatalog"), board.indexOf("export const loadCachedHomeBoard"));
+  assert.match(shellLoad, /if \(!fillCatalog\)/);
+  assert.ok(shellLoad.indexOf("if (!fillCatalog)") < shellLoad.indexOf("fillHomeCountSnapshot"));
   assert.equal(src.includes("picked.length >= HOME_STACK_COUNT || batch.length"), false);
 });
 
