@@ -469,6 +469,16 @@ button.bg-teal-600:hover,
 }
 
 .cp-onboard-globe {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.cp-onboard-globe-spin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 90vw;
   height: 80vh;
   transform: translate(-50%, -50%);
@@ -495,9 +505,9 @@ button.bg-teal-600:hover,
 }
 
 .cp-onboard-scroll {
-  max-height: calc(100dvh - 12rem);
-  overflow-x: hidden;
-  overflow-y: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
   padding-bottom: 0.25rem;
 }
 
@@ -510,7 +520,7 @@ button.bg-teal-600:hover,
 }
 
 @media (max-width: 767px) {
-  .cp-onboard-globe {
+  .cp-onboard-globe-spin {
     width: 150vw;
     height: 92vh;
   }
@@ -567,7 +577,7 @@ button.bg-teal-600:hover,
 }
 
 body:has([data-compass-fit]) {
-  overflow: hidden;
+  overflow: auto;
 }
 
 body:has([data-compass-fit]) nav {
@@ -575,9 +585,10 @@ body:has([data-compass-fit]) nav {
 }
 
 [data-compass-fit] {
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 [data-compass-fit] .cp-compass-stage {

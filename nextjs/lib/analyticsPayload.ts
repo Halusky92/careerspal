@@ -17,8 +17,12 @@ function cleanPath(value: unknown, fallback: string): string {
 function cleanExtra(value: unknown): Record<string, string> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const extra: Record<string, string> = {};
-  for (const key of ["from", "purpose"] as const) {
+  for (const key of ["from", "purpose", "count", "zero"] as const) {
     const raw = (value as Record<string, unknown>)[key];
+    if (key === "count" || key === "zero") {
+      if (typeof raw === "string" && /^\d{1,6}$/.test(raw)) extra[key] = raw;
+      continue;
+    }
     if (typeof raw === "string" && /^[a-z0-9_]{1,40}$/.test(raw)) extra[key] = raw;
   }
   return Object.keys(extra).length ? extra : null;

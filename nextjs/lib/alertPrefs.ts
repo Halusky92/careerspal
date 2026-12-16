@@ -1,7 +1,7 @@
 import { formatAlertQueryLabel, parseAlertQuery, serializeAlertQuery, jobMatchesAlertQuery } from "./categories";
+import { salaryMeetsMinimum } from "./boardListQuery";
 import { jobMatchesLocationQuery } from "./locationFilter";
 import { POSTING_TOOLS } from "./postingTools";
-import { parseSalaryFromText } from "./sourcing/normalization/salary";
 
 export const ALERT_REGIONS = [
   { id: "anywhere", label: "Anywhere" },
@@ -28,6 +28,8 @@ export type AlertPrefs = {
   region: AlertRegion;
   workMode: AlertWorkMode;
   tools: string[];
+  /** Missing means the older ceiling check. floor is the onboarding minimum. */
+  salaryMode?: "floor" | "reaches";
   token: string;
   lastSentAt?: string | null;
   /** Explicit false = pending double opt-in. Missing on older rows is treated as confirmed. */
@@ -51,6 +53,7 @@ export type SavedSearch = {
   region: AlertRegion;
   workMode: AlertWorkMode;
   tools: string[];
+  salaryMode?: "floor" | "reaches";
 };
 
 const isRegion = (value: string): value is AlertRegion => ALERT_REGIONS.some((item) => item.id === value);
@@ -98,9 +101,11 @@ export function parseAlertPrefs(raw?: string | null, existingToken?: string): Al
       const categories = serializeAlertQuery(parseAlertQuery(parsed.categories || parsed.q || "all"));
       const minSalary = readMinSalary(parsed.minSalary);
       const place = readPlaceAndMode(parsed.region, (parsed as { workMode?: unknown }).workMode);
+      const modeRaw = (parsed as { salaryMode?: unknown }).salaryMode;
       return {
         categories,
         minSalary,
+        salaryMode: modeRaw === "floor" || modeRaw === "reaches" ? modeRaw : undefined,
         region: place.region,
         workMode: place.workMode,
         tools: normalizeAlertTools((parsed as { tools?: unknown }).tools),
@@ -132,6 +137,7 @@ export function serializeAlertPrefs(prefs: AlertPrefs): string {
   return JSON.stringify({
     categories: serializeAlertQuery(parseAlertQuery(prefs.categories)),
     minSalary: prefs.minSalary && prefs.minSalary > 0 ? prefs.minSalary : null,
+    salaryMode: prefs.salaryMode === "floor" ? "floor" : undefined,
     region: isRegion(prefs.region) ? prefs.region : "anywhere",
     workMode: isWorkMode(prefs.workMode) ? prefs.workMode : "any",
     tools: normalizeAlertTools(prefs.tools),
@@ -139,17 +145,6 @@ export function serializeAlertPrefs(prefs: AlertPrefs): string {
     lastSentAt: prefs.lastSentAt || null,
     confirmed: prefs.confirmed !== false,
   });
-}
-
-function annualSalaryCeiling(salaryText?: string | null): number | null {
-  const parsed = parseSalaryFromText(salaryText || "");
-  if (parsed.salary_currency && parsed.salary_currency !== "USD") return null;
-  const amount = parsed.salary_amount_max ?? parsed.salary_amount_min;
-  if (amount == null || !Number.isFinite(amount)) return null;
-  if (parsed.salary_period === "hour") return amount * 2080;
-  if (parsed.salary_period === "day") return amount * 260;
-  if (parsed.salary_period === "month") return amount * 12;
-  return amount;
 }
 
 function placeBlob(job: AlertJob) {
@@ -210,8 +205,8 @@ export function jobMatchesAlertPrefs(job: AlertJob, prefs: AlertPrefs): boolean 
   if (!jobMatchesRegion(job, prefs.region)) return false;
   if (!jobMatchesWorkMode(job, prefs.workMode || "any")) return false;
   if (prefs.minSalary && prefs.minSalary > 0) {
-    const ceiling = annualSalaryCeiling(job.salary);
-    if (ceiling == null || ceiling < prefs.minSalary) return false;
+    const mode = prefs.salaryMode === "floor" ? "floor" : "reaches";
+    if (!salaryMeetsMinimum(job.salary || "", prefs.minSalary, mode)) return false;
   }
   if (!jobHasStoredTools(job, prefs.tools || [])) return false;
   return true;
@@ -225,6 +220,7 @@ export function parseSavedSearch(raw?: string | null): SavedSearch {
     region: prefs.region,
     workMode: prefs.workMode,
     tools: prefs.tools || [],
+    salaryMode: prefs.salaryMode,
   };
 }
 

@@ -59,7 +59,7 @@ test("each title lands in one experience level", () => {
     ["Sr. Analyst, Product Operations", "senior"],
     ["Sr Marketing Ops Analyst", "senior"],
     ["Business Operations, Senior Associate", "senior"],
-    ["Revenue Operations Associate", "junior"],
+    ["Revenue Operations Associate", "unknown"],
     ["Marketing Operations Apprentice", "junior"],
     ["Junior Revenue Operations Analyst", "junior"],
     ["Revenue Operations Analyst", "mid"],
@@ -80,6 +80,9 @@ test("each title lands in one experience level", () => {
   assert.equal(EXPERIENCE_LABEL.mid, "Mid");
   assert.equal((EXPERIENCE_LEVELS as readonly string[]).includes("vp"), false);
   assert.equal((EXPERIENCE_LEVELS as readonly string[]).includes("cxo"), false);
+  assert.equal(experienceLevelOf({ title: "Senior Director, GTM Strategy & Operations", tags: ["junior"], seniority: "junior" }), "director");
+  assert.equal(inferExperienceLevel("Pricing Operations Lead"), "lead");
+  assert.equal(inferExperienceLevel("RevOps Deal Desk Analyst"), "mid");
 });
 
 test("selecting a level lists only that level", () => {

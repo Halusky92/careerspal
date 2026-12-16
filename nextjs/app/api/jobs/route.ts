@@ -12,7 +12,7 @@ import { boardCap, lockedBoardPreviews, PAID_JOBS_PAGE_MAX } from "../../../lib/
 import { boardStripStats } from "../../../lib/boardStrip";
 import { categoryCountsForJobs } from "../../../lib/categories";
 import {
-  filterAndSortBoard,
+  matchPublicBoard,
   filtersFromSearchParams,
   pageBoard,
   boardFacets,
@@ -21,6 +21,7 @@ import {
   SAVED_FILTER_MAX,
 } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { logMatchTrace } from "../../../lib/matchTrace";
 
 const isValidApplyUrl = (value: string) => {
   if (value === "#" || value.startsWith("/")) return true;
@@ -80,7 +81,8 @@ export const GET = async (request: Request) => {
     }
     if (planType) pool = pool.filter((job) => (job.planType || "") === planType);
     const applied = { ...filters, savedIds };
-    const filtered = filterAndSortBoard(pool, applied);
+    const filtered = matchPublicBoard(pool, applied);
+    logMatchTrace(pool, applied);
     const page = pageBoard(filtered, skip, limit);
     const personalized = filters.saved || savedIds.length > 0;
     return NextResponse.json(

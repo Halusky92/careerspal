@@ -13,6 +13,8 @@ import {
   formatPremiumUsd,
   type PremiumInterval,
 } from "../lib/boardAccess";
+const YEARLY_SAVE = Math.round(100 * (1 - BOARD_PREMIUM_YEARLY_PRICE / (12 * BOARD_PREMIUM_PRICE)));
+
 const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
   { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed each month." },
   { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
@@ -28,7 +30,7 @@ export default function PremiumPlanChoices({
   signInFrom = "/upgrade",
 }: {
   from: string;
-  layout?: "cards" | "priced" | "inline" | "offer";
+  layout?: "cards" | "priced" | "inline" | "offer" | "pass";
   tone?: "default" | "inverse";
   columns?: 1 | 2;
   className?: string;
@@ -40,7 +42,7 @@ export default function PremiumPlanChoices({
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
-  const [picked, setPicked] = useState<PremiumInterval>("year");
+  const [picked, setPicked] = useState<PremiumInterval>(layout === "pass" ? "month" : "year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
   const pending = useRef<PremiumInterval | null>(null);
@@ -127,6 +129,49 @@ export default function PremiumPlanChoices({
   const grid = columns === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
   const inline = layout === "inline";
   const pickedPlan = PLANS.find((plan) => plan.interval === picked) || PLANS[1];
+
+  if (layout === "pass") {
+    return (
+      <div className={className}>
+        <div role="radiogroup" aria-label="Premium plan" className="mx-auto flex max-w-[440px] flex-col gap-3">
+          {PLANS.map((plan) => {
+            const selected = picked === plan.interval;
+            return (
+              <button
+                key={plan.interval}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                data-premium-plan={plan.interval}
+                onClick={() => setPicked(plan.interval)}
+                className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-left ${selected ? "border-[#5EEAD4] bg-white/10" : "border-white/15 bg-white/5"}`}
+              >
+                <span>
+                  <span className="block text-sm font-semibold text-white">{plan.label}</span>
+                  <span className="block text-sm text-[#D6CDEA]">
+                    {formatPremiumUsd(plan.amount)} / {plan.cadence}
+                  </span>
+                </span>
+                {plan.interval === "year" ? <span className="text-xs font-semibold text-[#5EEAD4]">Save {YEARLY_SAVE}%</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-busy={busy === picked}
+          onClick={() => void startCheckout(picked)}
+          className="mx-auto mt-4 flex h-12 w-full max-w-[440px] items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy === picked ? "Redirecting…" : `Continue · ${formatPremiumUsd(pickedPlan.amount)} / ${pickedPlan.cadence}`}
+        </button>
+        <p className="mt-2 text-center text-sm text-white/80">{picked === "year" ? "Renews yearly. Cancel anytime." : "Renews monthly. Cancel anytime."}</p>
+        {open === false ? <p className="mt-3 text-center text-sm text-white/70">Premium checkout is not open.</p> : null}
+        {error ? <p className="mt-3 text-center text-sm text-rose-200">{error}</p> : null}
+      </div>
+    );
+  }
 
   if (layout === "offer") {
     return (
