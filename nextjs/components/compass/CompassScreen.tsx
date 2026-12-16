@@ -8,10 +8,13 @@ import Compass from "../Compass";
 import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
 import HomePreviewCard from "../HomePreviewCard";
+import WelcomeFireworks from "./WelcomeFireworks";
 import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
+import { resolveBoardTier } from "../../lib/boardAccess";
+import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
@@ -37,6 +40,7 @@ import {
   compassSpecificLocations,
   compassRoleHref,
   compassBoardOpenLine,
+  compassGivenName,
   compassPersonMatchLine,
   compassOpenRoleLine,
   compassMatchJobs,
@@ -108,11 +112,18 @@ function trackPct(index: number, total: number) {
   return (index / (total - 1)) * 84;
 }
 
-function LaserMark({ stepId }: { stepId: CompassStepId; onDark?: boolean }) {
+function boatPct(stepId: CompassStepId, index: number, total: number) {
+  if (stepId === "benefits") return 84;
+  if (stepId === "premium") return 92;
+  if (stepId === "welcome") return 100;
+  return trackPct(index, total);
+}
+
+function LaserMark({ stepId, chestOpen = false }: { stepId: CompassStepId; chestOpen?: boolean }) {
   const index = Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === stepId));
   const total = COMPASS_FLOW.length;
   const current = COMPASS_FLOW[index];
-  const pct = trackPct(index, total);
+  const pct = boatPct(stepId, index, total);
   const islandPct = trackPct(Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === "matches")), total);
   const dots = 8;
   return (
@@ -140,7 +151,7 @@ function LaserMark({ stepId }: { stepId: CompassStepId; onDark?: boolean }) {
           <PlaneMark className="h-7 w-9" />
         </span>
         <span className="absolute right-0 top-1/2 z-[3] -translate-y-1/2 translate-x-1/2">
-          <ChestMark />
+          <ChestMark open={chestOpen} />
         </span>
       </span>
     </div>
@@ -179,6 +190,20 @@ function OnboardCrossfade({ path, children }: { path: string; children: ReactNod
 export function OnboardFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/onboard";
   const step = COMPASS_FLOW.find((item) => item.path === pathname) || COMPASS_FLOW[0];
+  const [welcomeReady, setWelcomeReady] = useState(false);
+  useEffect(() => {
+    const onReady = () => {
+      if (window.location.pathname === "/onboard/welcome") setWelcomeReady(true);
+    };
+    const onClear = () => setWelcomeReady(false);
+    window.addEventListener("cp-welcome-ready", onReady);
+    window.addEventListener("cp-welcome-clear", onClear);
+    return () => {
+      window.removeEventListener("cp-welcome-ready", onReady);
+      window.removeEventListener("cp-welcome-clear", onClear);
+    };
+  }, []);
+  const pitch = step.id === "benefits" || step.id === "welcome";
   return (
     <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="cp-onboard-frame relative z-[120] min-h-[100dvh] overflow-visible bg-[#1D1935] text-white">
       <div className="cp-onboard-globe" aria-hidden="true">
@@ -187,9 +212,12 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "premium" ? "max-w-3xl" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
-          <LaserMark stepId={step.id} onDark />
+          <div className="relative overflow-visible">
+            {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
+            <LaserMark stepId={step.id} chestOpen={welcomeReady} />
+          </div>
           <div className="cp-onboard-scroll mt-8">
             <OnboardCrossfade path={pathname}>
               <div className="cp-onboard-copy">{children}</div>
@@ -308,7 +336,7 @@ async function startMonthCheckout(jobId: string, token: string) {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose: "board_access", interval: "month", returnJobId: jobId }),
+          body: JSON.stringify({ purpose: "board_access", interval: "month", returnJobId: jobId, cancelTo: "/onboard/premium" }),
       },
       token,
     );
@@ -556,7 +584,14 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   useEffect(() => {
     if (step.id !== "matches") return;
     warmPage(router, jobsHref);
+    warmPage(router, "/onboard/benefits");
   }, [jobsHref, router, step.id]);
+  useEffect(() => {
+    if (authLoading) return;
+    if (step.id !== "benefits" && step.id !== "premium") return;
+    if (resolveBoardTier({ signedIn: Boolean(accessToken), role: profile?.role, premiumUntil: profile?.premiumUntil }) !== "paid") return;
+    router.replace(jobsHref);
+  }, [accessToken, authLoading, jobsHref, profile?.premiumUntil, profile?.role, router, step.id]);
   const visibleJobs = jobs;
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
@@ -583,6 +618,18 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} />;
+  if (step.id === "benefits") return <BenefitsStep name={profile?.name || ""} jobsHref={jobsHref} />;
+  if (step.id === "welcome") {
+    return (
+      <WelcomeStep
+        name={profile?.name || ""}
+        jobsHref={jobsHref}
+        roleHref={(jobId) => compassRoleHref(answers, jobId)}
+        accessToken={accessToken}
+        authLoading={authLoading}
+      />
+    );
+  }
   if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
@@ -921,10 +968,10 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             {step.id === "matches" && total != null && total > 0 ? (
               <div className="mt-6 flex flex-col gap-3">
                 <Link
-                  href="/onboard/premium"
+                  href="/onboard/benefits"
                   className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
                 >
-                  Last step, see Premium
+                  Last steps
                 </Link>
                 <Link
                   href={jobsHref}
@@ -994,6 +1041,219 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   );
 }
 
+const LIT_BUTTON =
+  "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5eead4]";
+
+function BenefitMark({ name }: { name: "link" | "bell" }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      {name === "link" ? <path d="M14 4H4V20H20V11M10 14L21 3M14 3H21V10" /> : <path d="M3 17H21Q18 14 18 9A6 6 0 0 0 6 9Q6 14 3 17M10 20Q12 23 14 20" />}
+    </svg>
+  );
+}
+
+function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
+  const router = useRouter();
+  const who = compassGivenName(name);
+  const cards = [
+    { icon: "link" as const, title: "Apply on the company's site", text: "Go straight from a job listing to the application." },
+    { icon: "bell" as const, title: "Get instant email alerts", text: "Follow saved searches and companies you care about." },
+  ];
+  useEffect(() => {
+    warmPage(router, "/onboard/premium");
+    warmPage(router, jobsHref);
+  }, [jobsHref, router]);
+  return (
+    <div className="text-center">
+      <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">CAREERSPAL PREMIUM</p>
+      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
+        {who ? (
+          <>
+            Ready to apply, <span className="text-[#5eead4]">{who}?</span>
+          </>
+        ) : (
+          "Ready to apply?"
+        )}
+      </h1>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
+        Browse every role for free. With an upgrade, you can apply directly and get alerts when new roles match your search.
+      </p>
+      <ul className="mt-5 grid gap-2.5 text-left">
+        {cards.map((card) => (
+          <li key={card.title} className="flex items-center gap-4 rounded-[14px] border border-[#46415f] bg-gradient-to-br from-[#322e4d] to-[#25223f] px-4 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#19464f] text-[#6bebd8]">
+              <BenefitMark name={card.icon} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-white">{card.title}</span>
+              <span className="mt-0.5 block text-sm leading-5 text-[#cbc9de]">{card.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-4`}>
+        See Premium plans →
+      </Link>
+      <Link
+        href={jobsHref}
+        onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
+        className="inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]"
+      >
+        Keep browsing for free
+      </Link>
+    </div>
+  );
+}
+
+function WelcomeStep({
+  name,
+  jobsHref,
+  roleHref,
+  accessToken,
+  authLoading,
+}: {
+  name: string;
+  jobsHref: string;
+  roleHref: (jobId: string) => string;
+  accessToken: string | null;
+  authLoading: boolean;
+}) {
+  const router = useRouter();
+  const [phase, setPhase] = useState<"confirming" | "ready" | "delayed" | "foreign">("confirming");
+  const [returnJobId, setReturnJobId] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    return () => window.dispatchEvent(new Event("cp-welcome-clear"));
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const next = welcomeUrlWithoutSecrets(window.location.href);
+    if (`${window.location.pathname}${window.location.search}` !== next || window.location.hash) {
+      window.history.replaceState(null, "", next);
+    }
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id") || "";
+    const grant = /access_token=|refresh_token=|code=|token_hash=/.test(`${window.location.search}${window.location.hash}`);
+    if (!accessToken) {
+      if (grant) return;
+      const from = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/auth?role=candidate&from=${encodeURIComponent(from)}`);
+      return;
+    }
+    if (!sessionId.startsWith("cs_")) {
+      router.replace("/onboard/premium");
+      return;
+    }
+    let cancelled = false;
+    let timer = 0;
+    let tries = 0;
+    const tick = async () => {
+      try {
+        const response = await authFetch(`/api/stripe/welcome?session_id=${encodeURIComponent(sessionId)}`, {}, accessToken);
+        const data = (await response.json()) as { state?: string; returnJobId?: string };
+        if (cancelled) return;
+        if (response.status === 401 || data.state === "signed_out") {
+          const from = `${window.location.pathname}${window.location.search}`;
+          router.replace(`/auth?role=candidate&from=${encodeURIComponent(from)}`);
+          return;
+        }
+        if (data.state === "ready") {
+          setReturnJobId(typeof data.returnJobId === "string" ? data.returnJobId : "");
+          setPhase("ready");
+          window.dispatchEvent(new Event("cp-welcome-ready"));
+          return;
+        }
+        if (data.state === "foreign") {
+          setPhase("foreign");
+          return;
+        }
+        if (data.state === "unpaid" || data.state === "missing") {
+          router.replace("/onboard/premium");
+          return;
+        }
+        tries += 1;
+        if (tries >= WELCOME_CONFIRM_TRIES) {
+          setPhase("delayed");
+          return;
+        }
+        timer = window.setTimeout(() => void tick(), WELCOME_CONFIRM_WAIT_MS);
+      } catch {
+        if (cancelled) return;
+        tries += 1;
+        if (tries >= WELCOME_CONFIRM_TRIES) setPhase("delayed");
+        else timer = window.setTimeout(() => void tick(), WELCOME_CONFIRM_WAIT_MS);
+      }
+    };
+    void tick();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [accessToken, attempt, authLoading, router]);
+
+  const matchesHref = returnJobId ? roleHref(returnJobId) : jobsHref;
+  if (phase === "foreign") {
+    return (
+      <div className="text-center">
+        <h1 className="font-semibold tracking-tight text-white">This payment is on a different account.</h1>
+        <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-6`}>
+          Back to Premium plans
+        </Link>
+      </div>
+    );
+  }
+  if (phase !== "ready") {
+    return (
+      <div className="text-center" aria-live="polite">
+        <h1 className="font-semibold tracking-tight text-white">{phase === "delayed" ? "We could not confirm this payment yet." : "Confirming your payment…"}</h1>
+        {phase === "delayed" ? (
+          <div className="mt-6">
+            <button type="button" onClick={() => { setPhase("confirming"); setAttempt((value) => value + 1); }} className={LIT_BUTTON}>
+              Retry
+            </button>
+            <a href="mailto:support@careerspal.com" className="mt-3 inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]">
+              Contact support
+            </a>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <div className="text-center">
+      <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">✓ &nbsp; PREMIUM ACTIVE</p>
+      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
+        {compassGivenName(name) ? (
+          <>
+            Congratulations, <span className="text-[#5eead4]">{compassGivenName(name)}!</span>
+          </>
+        ) : (
+          "Congratulations!"
+        )}
+        <br />
+        <span className="text-[#5eead4]">Welcome aboard.</span>
+      </h1>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">Thank you for supporting our work at CareersPal. We&apos;re glad you&apos;re here.</p>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
+        You now have full access to the job board and all Premium features, including direct application links and instant email alerts.
+      </p>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">We hope you find the right role soon. Good luck with your search!</p>
+      <Link href={matchesHref} className={`${LIT_BUTTON} mt-4`}>
+        View my matches →
+      </Link>
+      <button type="button" onClick={() => window.dispatchEvent(new Event("cp-welcome-replay"))} className="cp-welcome-replay inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4] motion-reduce:hidden">
+        Replay celebration
+      </button>
+    </div>
+  );
+}
+
 function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
   const back = compassNeighbor("premium", -1);
   useEffect(() => {
@@ -1001,7 +1261,7 @@ function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: stri
   }, []);
   return (
     <div>
-      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" />
+      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium" />
       <PremiumFacts className="mt-10" />
       <div className="mt-8 flex items-center justify-between gap-4">
         <Link href={back?.path || "/onboard/matches"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">
@@ -1204,14 +1464,31 @@ function TargetMark() {
   );
 }
 
-function ChestMark() {
+function ChestMark({ open = false }: { open?: boolean }) {
+  if (!open) {
+    return (
+      <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
+        <path d="M6 14.5h20V26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V14.5z" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.4" />
+        <path d="M5 14.5C5 9 9.2 6 16 6s11 3 11 8.5" fill="#FFE38A" stroke="#8A5A12" strokeWidth="1.4" />
+        <path d="M16 14.5V28" stroke="#8A5A12" strokeWidth="1.3" />
+        <rect x="13.2" y="18" width="5.6" height="4.2" rx="1" fill="#8A5A12" />
+        <circle cx="16" cy="19.4" r="0.7" fill="#FFE38A" />
+      </svg>
+    );
+  }
   return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
-      <path d="M6 14.5h20V26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V14.5z" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.4" />
-      <path d="M5 14.5C5 9 9.2 6 16 6s11 3 11 8.5" fill="#FFE38A" stroke="#8A5A12" strokeWidth="1.4" />
-      <path d="M16 14.5V28" stroke="#8A5A12" strokeWidth="1.3" />
-      <rect x="13.2" y="18" width="5.6" height="4.2" rx="1" fill="#8A5A12" />
-      <circle cx="16" cy="19.4" r="0.7" fill="#FFE38A" />
+    <svg viewBox="0 0 40 44" className="h-10 w-10 overflow-visible" aria-hidden="true">
+      <ellipse cx="20" cy="18" rx="16" ry="12" fill="#F6C445" opacity="0.35" />
+      <circle cx="10" cy="12" r="3.2" fill="#FFE38A" stroke="#8A5A12" strokeWidth="0.7" />
+      <circle cx="18" cy="8" r="3.4" fill="#F6C445" stroke="#8A5A12" strokeWidth="0.7" />
+      <circle cx="27" cy="13" r="2.8" fill="#FFE38A" stroke="#8A5A12" strokeWidth="0.7" />
+      <circle cx="22" cy="15" r="2.4" fill="#FFF6AD" stroke="#8A5A12" strokeWidth="0.6" />
+      <g transform="rotate(-32 20 18)">
+        <path d="M8 18C8 12 12.4 9 20 9s12 3 12 9" fill="#FFE38A" stroke="#8A5A12" strokeWidth="1.4" />
+      </g>
+      <path d="M8 20h24v12a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V20z" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.4" />
+      <path d="M20 20v14" stroke="#8A5A12" strokeWidth="1.3" />
+      <rect x="17" y="24" width="6" height="4.4" rx="1" fill="#8A5A12" />
     </svg>
   );
 }
