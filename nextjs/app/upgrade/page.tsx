@@ -11,7 +11,7 @@ import {
 
 export const revalidate = 300;
 
-const FACES = ["/upgrade-faces/man.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man-pink.jpg"];
+const FACES = ["/upgrade-faces/woman-glasses.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man.jpg"];
 
 function Face({ src }: { src: string }) {
   return <img src={src} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#282241]" />;
