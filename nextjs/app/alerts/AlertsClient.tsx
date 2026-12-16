@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSupabaseAuth } from "../../components/Providers";
+import { useSavedCompanies } from "../../components/SaveCompanyButton";
 import { authFetch } from "../../lib/authFetch";
 import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import { ALERT_MIN_SALARIES, ALERT_REGIONS, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import PublicSubscriberNoteClient from "../../components/PublicSubscriberNoteClient";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, tierForPublicList } from "../../lib/boardAccess";
+import { companyAlertAccountLine } from "../../lib/savedCompanies";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
@@ -35,6 +37,7 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
 
 export default function AlertsClient({ initialCategory = null }: AlertsClientProps) {
   const { profile, accessToken, loading } = useSupabaseAuth();
+  const saved = useSavedCompanies();
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
   const [minSalary, setMinSalary] = useState(0);
   const [region, setRegion] = useState<AlertRegion>("anywhere");
@@ -45,8 +48,6 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
   const [sheet, setSheet] = useState<"jobs" | "companies">("jobs");
-  const [savedCompanies, setSavedCompanies] = useState<{ slug: string; name: string }[]>([]);
-  const [companiesLoaded, setCompaniesLoaded] = useState(false);
 
   useLayoutEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -56,49 +57,17 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     if (raw) setSelected(parseAlertQuery(raw));
   }, [initialCategory]);
 
-  useEffect(() => {
-    if (loading) return;
-    if (!accessToken) {
-      setSavedCompanies([]);
-      setCompaniesLoaded(true);
-      return;
-    }
-    let cancel = false;
-    void authFetch("/api/saved-companies", { cache: "no-store" }, accessToken)
-      .then(async (response) => {
-        if (!response.ok || cancel) return;
-        const body = (await response.json()) as { savedCompanies?: { slug?: string; name?: string }[] };
-        if (cancel) return;
-        setSavedCompanies(
-          (body.savedCompanies || [])
-            .map((row) => ({ slug: (row.slug || "").trim(), name: (row.name || "").trim() }))
-            .filter((row) => row.slug),
-        );
-        setCompaniesLoaded(true);
-      })
-      .catch(() => {
-        if (!cancel) setCompaniesLoaded(true);
-      });
-    return () => {
-      cancel = true;
-    };
-  }, [accessToken, loading]);
-
-  const unsaveCompany = async (slug: string) => {
-    if (!accessToken) return;
-    const previous = savedCompanies;
-    setSavedCompanies((current) => current.filter((company) => company.slug !== slug));
-    const response = await authFetch(
-      "/api/saved-companies",
-      { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) },
-      accessToken,
-    );
-    if (!response.ok) setSavedCompanies(previous);
-  };
-
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
   const hasSession = Boolean(profile?.email);
+  const premium =
+    tierForPublicList({
+      signedIn: Boolean(accessToken),
+      role: profile?.role,
+      premiumUntil: profile?.premiumUntil,
+      subscriptionStatus: profile?.subscriptionStatus,
+    }) === "paid";
+  const savedCompanies = saved.companies;
   const allOn = selected.includes("all") || selected.length >= CATEGORY_HUBS.length;
   const salaryIndex = Math.max(0, ALERT_MIN_SALARIES.indexOf(minSalary as (typeof ALERT_MIN_SALARIES)[number]));
 
@@ -211,22 +180,32 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             )}
           </label>
           <Section title="Saved companies">
-            <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">The heart on a company card saves it. New roles from these companies use this alert.</p>
+            <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
+              These alerts follow this account. The heart on a company card saves it. Remove a company to stop its alerts.
+            </p>
             {!hasSession ? (
               <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
-            ) : !companiesLoaded ? (
+            ) : !saved.ready ? (
               <p className="text-sm text-[#5F5A6B]">Loading…</p>
             ) : savedCompanies.length === 0 ? (
               <p className="text-sm text-[#231F33]">None saved yet.</p>
             ) : (
-              <div className="grid grid-cols-1">
+              <div className="divide-y divide-[#D5CDE3]">
                 {savedCompanies.map((company) => (
-                  <Check
-                    key={company.slug}
-                    checked
-                    onChange={() => void unsaveCompany(company.slug)}
-                    label={company.name || company.slug}
-                  />
+                  <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm text-[#231F33]">{company.name || company.slug}</p>
+                      <p className="text-xs text-[#5F5A6B]">Following</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => saved.remove(company.slug, company.name)}
+                      aria-label={`Remove ${company.name || company.slug}. This stops its alerts.`}
+                      className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -247,10 +226,10 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
                 Create an account
               </Link>
             )}
-            <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">
-              A free account follows 1 to 3 companies and gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year, follows with no cap, and sends an instant alert when one of these companies adds a role. Those emails stop when the membership ends.
-            </p>
-            <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
+            {!loading ? (
+              <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">{companyAlertAccountLine(premium)}</p>
+            ) : null}
+            {!loading && !premium ? <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" /> : null}
             <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />
             <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
           </div>
