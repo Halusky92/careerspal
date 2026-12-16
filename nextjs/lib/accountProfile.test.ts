@@ -39,7 +39,7 @@ test("company sort matches the jobs controls and membership cards use the yearly
   assert.match(companies, /h-9 rounded-md border border-white\/20 bg-\[#191629\]/);
   assert.match(navbar, /profile\.hasPostedJob && profile\.role !== "admin"/);
   assert.match(navbar, /My listings/);
-  assert.match(cards, /layout === "cards" \? "cp-price-card cp-premium-year/);
+  assert.match(cards, /yearly \? "cp-premium-year" : "cp-premium-month"/);
 });
 
 test("a public profile offers the résumé download and does not publish the file URL", () => {
