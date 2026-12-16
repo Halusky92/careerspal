@@ -11,7 +11,7 @@ import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
-import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filtersFromSearchParams, matchPublicBoard, type BoardListFilters } from "../../../lib/boardListQuery";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, matchPublicBoard } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const revalidate = 300;
@@ -87,7 +87,7 @@ function StaticJobsList({
 
 function JobsFirstScreen() {
   return (
-    <section className="cp-jobs-board cp-dark-board bg-[#282241] py-4">
+    <section className="cp-jobs-board cp-dark-board min-h-[100dvh] bg-[#282241] py-4">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-white/70">Jobs</div>
@@ -100,7 +100,9 @@ function JobsFirstScreen() {
   );
 }
 
-async function JobsBoard({ filters }: { filters: BoardListFilters }) {
+async function JobsBoard() {
+  // One cached board for every query. The browser applies jobId and filters.
+  const filters = EMPTY_BOARD_FILTERS;
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
   let headerReady = false;
@@ -168,13 +170,7 @@ async function JobsBoard({ filters }: { filters: BoardListFilters }) {
   );
 }
 
-export default async function JobsPage({
-  searchParams,
-}: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = (await searchParams) || {};
-  const filters = filtersFromSearchParams(params);
+export default function JobsPage() {
   return (
     <div>
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
@@ -184,7 +180,7 @@ export default async function JobsPage({
         }}
       />
       <Suspense fallback={<JobsFirstScreen />}>
-        <JobsBoard filters={filters} />
+        <JobsBoard />
       </Suspense>
     </div>
   );

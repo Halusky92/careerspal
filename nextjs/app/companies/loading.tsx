@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function CompaniesLoading() {
   return (
-    <div className="bg-[#282241] pb-6">
+    <div className="min-h-[100dvh] bg-[#282241] pb-6">
       <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
         <h1 className="text-xl font-semibold tracking-tight text-white">Companies with live roles</h1>
         <div className="mt-2 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-4">

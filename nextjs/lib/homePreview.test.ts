@@ -146,6 +146,21 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(filters, /Show my matches/);
 });
 
+test("homepage cards and the header prefetch the full board before a click", () => {
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  const warm = fs.readFileSync(new URL("./warmPage.ts", import.meta.url), "utf8");
+  const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
+  assert.match(home, /warmPages\(router, \["\/jobs", \.\.\.ids\.map\(\(id\) => homeRoleBoardHref\(id, filters\.category\)\)\]\)/);
+  assert.match(nav, /warmPages\(\s*router,\s*HEADER_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\),\s*\)/);
+  for (const href of ["/alerts", "/salary-insights", "/jobs", "/categories", "/companies", "/pricing"]) {
+    assert.match(warm, new RegExp(`"${href.replace("/", "\\/")}"`));
+  }
+  assert.match(warm, /PrefetchKind\.FULL/);
+  assert.match(footer, /prefetch=\{prefetch\}/);
+  assert.equal(footer.includes("prefetch || undefined"), false);
+});
+
 test("category chips keep a stack of Systems roles and the other hubs", () => {
   const recent = Array.from({ length: 8 }, (_, index) =>
     role({

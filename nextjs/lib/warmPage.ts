@@ -4,8 +4,26 @@ type Prefetcher = {
   prefetch: (href: string, options?: { kind: PrefetchKind }) => void;
 };
 
-/** Load the full next page now, so a registration handoff does not stop on a shell. */
+/** Header links warmed as soon as the bar mounts, including the ones hidden on a phone. */
+export const HEADER_PREFETCH_HREFS = [
+  "/alerts",
+  "/salary-insights",
+  "/jobs",
+  "/categories",
+  "/companies",
+  "/pricing",
+] as const;
+
+const warmed = new Set<string>();
+
+/** Load the full next page now, so a click does not stop on a shell. */
 export function warmPage(router: Prefetcher, href: string) {
   if (!href.startsWith("/")) return;
+  if (warmed.has(href)) return;
+  warmed.add(href);
   router.prefetch(href, { kind: PrefetchKind.FULL });
+}
+
+export function warmPages(router: Prefetcher, hrefs: readonly string[]) {
+  for (const href of hrefs) warmPage(router, href);
 }

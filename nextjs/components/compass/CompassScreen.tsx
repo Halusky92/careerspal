@@ -12,6 +12,7 @@ import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
+import { rememberApplyRole } from "../../lib/candidateApply";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
 import { placeKindLabel } from "../../lib/placeCatalog";

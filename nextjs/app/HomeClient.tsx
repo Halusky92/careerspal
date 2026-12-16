@@ -19,7 +19,8 @@ import { HomeBoardFilterProvider } from "../components/HomeCategoryChip";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSearch";
-import { homeRoleTapHref } from "../lib/homeCardOpen";
+import { homeRoleBoardHref, homeRoleTapHref } from "../lib/homeCardOpen";
+import { warmPages } from "../lib/warmPage";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
@@ -299,6 +300,11 @@ export default function HomeClient({
   const signedIn = tier !== "guest";
   const hasAccount = rememberedAccount || signedIn || Boolean(user || accessToken || profile?.email);
   const openJobs = shownJobs.slice(0, HOME_STACK_COUNT);
+  const warmIds = openJobs.map((job) => job.id).join("\n");
+  useEffect(() => {
+    const ids = warmIds ? warmIds.split("\n") : [];
+    warmPages(router, ["/jobs", ...ids.map((id) => homeRoleBoardHref(id, filters.category))]);
+  }, [router, warmIds, filters.category]);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
   const resultsLoading = jobsLoading;

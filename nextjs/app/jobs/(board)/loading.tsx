@@ -1,6 +1,6 @@
 export default function JobsLoading() {
   return (
-    <section className="cp-jobs-board cp-dark-board bg-[#282241] py-4">
+    <section className="cp-jobs-board cp-dark-board min-h-[100dvh] bg-[#282241] py-4">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-white/70">Jobs</div>
