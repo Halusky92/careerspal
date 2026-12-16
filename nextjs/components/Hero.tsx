@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import Compass from "./Compass";
 import HeroAtlas from "./HeroAtlas";
 import PublicBoardHeader from "./PublicBoardHeader";
 import { useHomeBoardMotion } from "./HomeBoardMotion";
 import { useSupabaseAuth } from "./Providers";
-import { heroCompanyLine, type HeroFace } from "../lib/heroProof";
+import { HERO_COMPANY_FACES } from "../lib/heroCompanies";
+import { heroCompanyLine } from "../lib/heroProof";
 
 type BoardHeader = {
   active: number;
@@ -15,29 +16,17 @@ type BoardHeader = {
   companies: number;
 } | null;
 
-let lockedHeroFaces: HeroFace[] | null = null;
-
-function HeroFaces({ faces }: { faces: HeroFace[] }) {
-  if (lockedHeroFaces === null && faces.length > 0) lockedHeroFaces = faces;
-  const [broken, setBroken] = useState<string[]>([]);
-  const source = lockedHeroFaces ?? faces;
-  const shown = source.filter((face) => !broken.includes(face.slug));
-  if (shown.length === 0) return null;
-  const drop = (slug: string) => {
-    if (lockedHeroFaces) lockedHeroFaces = lockedHeroFaces.filter((face) => face.slug !== slug);
-    setBroken((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
-  };
-
+function HeroFaces() {
   return (
     <ul className="flex items-center" aria-label="Companies hiring on the board">
-      {shown.map((face, index) => (
+      {HERO_COMPANY_FACES.map((face, index) => (
         <li
           key={face.slug}
           className="cp-hero-face is-in relative h-8 w-8 overflow-hidden rounded-full border-2 border-[#fffdf8] bg-[#fffdf8] shadow-[0_4px_12px_rgba(8,6,18,0.35)]"
-          style={{ zIndex: shown.length - index, marginLeft: index === 0 ? 0 : -8, animationDelay: `${index * 90}ms` }}
+          style={{ zIndex: HERO_COMPANY_FACES.length - index, marginLeft: index === 0 ? 0 : -8, animationDelay: `${index * 90}ms` }}
         >
           <Link href={`/companies/${face.slug}`} aria-label={face.name} className="block h-full w-full">
-            <img src={face.logo} alt="" className="h-full w-full object-contain" onError={() => drop(face.slug)} />
+            <img src={face.logo} alt="" className="h-full w-full object-contain" />
           </Link>
         </li>
       ))}
@@ -63,7 +52,7 @@ function ShieldIcon() {
   );
 }
 
-const Hero: React.FC<{ header?: BoardHeader; faces?: HeroFace[] }> = ({ header = null, faces = [] }) => {
+const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
   const { profile } = useSupabaseAuth();
   const board = useHomeBoardMotion();
   const loading = board?.motion.loading ?? false;
@@ -117,7 +106,7 @@ const Hero: React.FC<{ header?: BoardHeader; faces?: HeroFace[] }> = ({ header =
               Find my next role
             </a>
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <HeroFaces faces={faces} />
+              <HeroFaces />
               {companyLine ? <p className="text-sm font-medium text-white/90">{companyLine}</p> : null}
             </div>
             <ul className="mt-4 flex flex-wrap gap-2">

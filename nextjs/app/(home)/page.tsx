@@ -11,13 +11,12 @@ import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
-import { heroFaces } from "../../lib/heroProof";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 /**
  * Public HTML is cached at the edge.
  * A cold visit was private and no-store, so the first byte waited on the board
- * snapshot, then every hero logo, then the card pages.
+ * snapshot, then the card pages. The hero logos are files in the repo.
  */
 export const revalidate = 60;
 
@@ -53,8 +52,7 @@ type HomeBoard = Awaited<ReturnType<typeof loadHomeBoardSnapshot>> | null;
 async function HomeHeroBlock({ board }: { board: Promise<HomeBoard> }) {
   const ready = await board;
   const header = ready?.header ?? null;
-  const employers = ready?.employers ?? [];
-  return <HomeHero header={header} faces={heroFaces(employers)} />;
+  return <HomeHero header={header} />;
 }
 
 async function HomeData({
