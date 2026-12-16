@@ -488,6 +488,10 @@ button.bg-teal-600:hover,
   .cp-onboard-column {
     transform: translateY(-4vh);
   }
+
+  .cp-onboard-column.cp-onboard-long {
+    transform: none;
+  }
 }
 
 .cp-compass-boat {
@@ -509,6 +513,10 @@ button.bg-teal-600:hover,
   max-height: none;
   overflow: visible;
   padding-bottom: 0.25rem;
+}
+
+.cp-onboard-sheet {
+  overflow-x: clip;
 }
 
 .cp-onboard-copy h1,
