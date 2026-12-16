@@ -362,6 +362,7 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(params.get("category"), "revops");
   assert.equal(params.get("query"), "deal desk");
   assert.equal(params.get("limit"), null);
+  assert.equal(params.get("tab"), "compass");
   const roleHref = compassRoleHref(
     {
       work: ["remote"],
@@ -378,7 +379,7 @@ test("saved answers become the jobs-board filters", () => {
   assert.equal(roleParams.get("workMode"), "Remote");
   assert.equal(roleParams.get("query"), "deal desk");
   assert.equal(roleParams.get("jobId"), "role-1");
-  assert.equal(compassRoleHref(parseCompassAnswers(null), "role-1"), "/jobs?jobId=role-1");
+  assert.equal(compassRoleHref(parseCompassAnswers(null), "role-1"), "/jobs?tab=compass&jobId=role-1");
   assert.equal(compassBoardFilters(parseCompassAnswers(null)).workMode, "All");
   const many = new URLSearchParams(
     compassJobsHref({

@@ -16,6 +16,8 @@ import { openCandidateApply } from "../lib/candidateApply";
 import { inferWorkMode } from "../lib/workMode";
 import FeaturedBoardZone from "./FeaturedBoardZone";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
+import SearchTabsBar from "./SearchTabsBar";
+import { useJobsSearchTabs } from "./useJobsSearchTabs";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters, BoardWorkMode } from "../lib/boardListQuery";
@@ -33,7 +35,7 @@ import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { roleMentionsBoardTool } from "../lib/postingTools";
-import { boardCap, boardHiddenNote, boardHiddenSentences, type LockedBoardPreview } from "../lib/boardAccess";
+import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type BoardTier, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
@@ -211,7 +213,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   initialSort = "relevant",
 }) => {
   const router = useRouter();
-  const { accessToken } = useSupabaseAuth();
+  const { accessToken, profile, user: authUser, loading: authLoading } = useSupabaseAuth();
   const advancedOk = true;
   const searchCap = boardAccess ? boardCap(boardAccess) : null;
   const goCompany = (companyName: string) => {
@@ -1677,6 +1679,53 @@ const FindJobs: React.FC<FindJobsProps> = ({
     });
   };
 
+  const signedIn = !authLoading && Boolean(accessToken);
+  const accountTier: BoardTier = !signedIn
+    ? "guest"
+    : boardAccess === "paid"
+      ? "paid"
+      : tierForPublicList({
+          signedIn: true,
+          role: profile?.role,
+          premiumUntil: profile?.premiumUntil,
+          subscriptionStatus: profile?.subscriptionStatus,
+        });
+
+  const applySearchFilters = useCallback((filters: CompactFilterValue) => {
+    const nextCategory = lockedCategory || normalizeBoardCategory(filters.category);
+    setQuery(filters.query);
+    setLocationQuery(filters.location);
+    setCategory(nextCategory);
+    setWorkMode(filters.workMode);
+    setSeniority(filters.seniority);
+    setSalaryMin(filters.salaryMin);
+    setSalaryMax(filters.salaryMax);
+    setSalaryMode(filters.salaryMode || "floor");
+    setSelectedTools(filters.tools.slice(0, 8));
+    setPosted(filters.posted);
+    if (serverFiltered) {
+      setAppliedPanel({
+        location: filters.location.trim(),
+        category: nextCategory,
+        workMode: filters.workMode,
+        salaryMin: filters.salaryMin,
+        salaryMax: filters.salaryMax,
+        salaryMode: filters.salaryMode || "floor",
+        tools: filters.tools.slice(0, 8),
+        seniority: filters.seniority,
+      });
+    }
+  }, [lockedCategory, serverFiltered]);
+
+  const searchTabs = useJobsSearchTabs({
+    enabled: (boardPath || "/jobs") === "/jobs" && !lockedCategory && signedIn,
+    tier: accountTier,
+    accessToken,
+    userId: authUser?.id || null,
+    current: compactValue,
+    apply: applySearchFilters,
+  });
+
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
@@ -1699,6 +1748,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
   return (
     <div className="cp-jobs-board cp-dark-board overflow-x-clip bg-[#282241]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
+        {searchTabs.show ? (
+          <SearchTabsBar
+            tabs={searchTabs.tabs}
+            active={searchTabs.active}
+            canAdd={searchTabs.canAdd}
+            onSelect={searchTabs.select}
+            onAdd={searchTabs.add}
+          />
+        ) : null}
         <div className="lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:items-start lg:gap-4">
         <aside className="relative z-20 mb-4 lg:sticky lg:top-16 lg:mb-0">
           <CompactBoardFilters
@@ -1715,6 +1773,16 @@ const FindJobs: React.FC<FindJobsProps> = ({
             onClear={clearAllFilters}
             hideCategory={hideCategory || Boolean(lockedCategory)}
           />
+          {searchTabs.show ? (
+            <button
+              type="button"
+              onClick={searchTabs.save}
+              disabled={!searchTabs.dirty || searchTabs.saving}
+              className="mt-2 h-9 w-full rounded-md bg-[#0D9488] text-sm font-medium text-white hover:bg-[#0F766E] disabled:cursor-default disabled:bg-[#E9E5F0] disabled:text-[#5F5A6B]"
+            >
+              {searchTabs.saving ? "Saving" : searchTabs.dirty ? "Save" : "Saved"}
+            </button>
+          ) : null}
         </aside>
         <div className="min-w-0 max-w-xl">
           <div className="flex flex-wrap items-center justify-between gap-2">

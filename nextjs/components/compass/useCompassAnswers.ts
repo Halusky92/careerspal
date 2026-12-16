@@ -9,6 +9,7 @@ import {
   serializeCompassAnswers,
   type CompassAnswers,
 } from "../../lib/compass";
+import { COMPASS_ACCOUNT_KEY } from "../../lib/searchTabs";
 
 function readStoredAnswers(): string | null {
   try {
@@ -21,6 +22,7 @@ function readStoredAnswers(): string | null {
 function writeStoredAnswers(serialized: string) {
   try {
     localStorage.setItem(COMPASS_STORAGE_KEY, serialized);
+    localStorage.setItem(COMPASS_ACCOUNT_KEY, "1");
   } catch {
     // The search still works for this visit when storage is blocked.
   }
