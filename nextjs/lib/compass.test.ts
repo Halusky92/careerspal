@@ -471,7 +471,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /See Premium plans/);
   assert.match(screen, /Keep browsing for free/);
   assert.match(screen, /Ready to apply,/);
-  assert.match(screen, /With an upgrade, you can apply directly/);
+  assert.match(screen, /Apply stays the company link/);
+  assert.equal(screen.includes("With an upgrade, you can apply directly"), false);
+  assert.equal(screen.includes("Apply directly and get instant alerts"), false);
   assert.match(screen, /Apply on the company's site/);
   assert.match(screen, /Get instant email alerts/);
   assert.match(screen, /View my matches/);

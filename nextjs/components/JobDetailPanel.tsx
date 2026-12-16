@@ -306,6 +306,17 @@ export default function JobDetailPanel({
             </div>
           </div>
 
+          <div className="mt-5">
+            <ApplyRoleButton
+              jobId={job.id}
+              note={false}
+              wrapClassName="inline-flex items-start"
+              className="h-9 rounded-md bg-[#0F766E] px-4 text-sm font-semibold text-white hover:brightness-95"
+            >
+              Apply
+            </ApplyRoleButton>
+          </div>
+
           {similarJobs.length > 0 ? (
             <div className="mt-6">
               <div className="text-xs font-medium text-slate-500">Similar roles</div>

@@ -344,9 +344,12 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /What is Premium\?/);
   const premiumAt = sales.indexOf('q: "What is Premium?"');
   const premium = sales.slice(premiumAt, sales.indexOf("] as const;", premiumAt));
-  assert.match(premium, /Apply stays open/);
-  assert.match(premium, /An upgrade opens the company application/);
-  assert.match(premium, /Premium costs \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} \/ month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} \/ year/);
+  assert.match(premium, /You buy Premium for \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} a month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} a year/);
+  assert.match(premium, /the whole board and the functions you need are available/);
+  assert.match(premium, /Apply stays the company link/);
+  assert.equal(premium.includes("Apply stays open"), false);
+  assert.equal(premium.includes("An upgrade opens the company application"), false);
+  assert.equal(premium.includes("What does Apply cost?"), false);
   assert.match(premium, /A free account gets one email on Tuesday/);
   assert.match(premium, /Instant alerts are Premium, and they stop when the membership ends/);
   assert.equal(/paid/i.test(premium), false);
@@ -376,8 +379,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const premiumFacts = fs.readFileSync(new URL("../components/PremiumFacts.tsx", import.meta.url), "utf8");
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /Every live role is on the board/);
-  assert.match(premiumFacts, /Apply stays open/);
-  assert.match(premiumFacts, /An upgrade opens the company application/);
+  assert.match(premiumFacts, /Your membership/);
+  assert.match(premiumFacts, /Apply stays the company link/);
+  assert.equal(premiumFacts.includes("Apply stays open"), false);
+  assert.equal(premiumFacts.includes("An upgrade opens the company application"), false);
   assert.equal(premiumFacts.includes("Most members hear back"), false);
   assert.equal(/paid/i.test(premiumFacts), false);
   assert.equal(premiumFacts.includes("one email on Tuesday"), false);

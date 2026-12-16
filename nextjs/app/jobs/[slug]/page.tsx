@@ -571,6 +571,16 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                 </ul>
               </section>
             )}
+
+            <ApplyRoleButton
+              jobId={job.id}
+              tier={tier}
+              note={false}
+              wrapClassName="inline-flex min-w-0 sm:max-w-xs"
+              className="inline-flex w-full items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
+            >
+              Apply now
+            </ApplyRoleButton>
           </div>
         </div>
 

@@ -210,7 +210,7 @@ export default function PremiumPlanChoices({
             onClick={() => void startCheckout(picked)}
             className="inline-flex h-12 w-full max-w-3xl items-center justify-center rounded-lg bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy === picked ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)} and open all`}
+            {busy === picked ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
           </button>
         </div>
         <ul className="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/80">
@@ -246,7 +246,7 @@ export default function PremiumPlanChoices({
               ? "Redirecting…"
               : layout === "cards"
                 ? `Continue ${plan.label.toLowerCase()}`
-                : `Upgrade for ${formatPremiumUsd(plan.amount)} and open all`;
+                : `Upgrade for ${formatPremiumUsd(plan.amount)}`;
           const buttonClass = inline
             ? inverse
               ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-[#282241] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
