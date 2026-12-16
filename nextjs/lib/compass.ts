@@ -16,6 +16,8 @@ import { inferWorkMode, type WorkMode } from "./workMode";
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
 /** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
 export const COMPASS_PAY_KEY = "cp_compass_pay";
+/** Role a guest chose on matches. Registration opens this page when it finishes. */
+export const COMPASS_OPEN_KEY = "cp_compass_open";
 export const COMPASS_PREVIEW = 3;
 export const COMPASS_FETCH_MAX = 50;
 

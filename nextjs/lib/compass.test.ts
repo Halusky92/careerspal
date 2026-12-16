@@ -319,7 +319,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /onToggle\(item\.id\);\s*setQuery\(""\);\s*setOpen\(false\);/);
   assert.match(screen, /maxHeight: "calc\(6 \* 2\.75rem \+ 0\.5rem\)"/);
   assert.match(screen, /absolute inset-x-0 top-full z-30/);
-  assert.match(screen, /cp-compass-picks absolute inset-x-0 top-full/);
+  assert.match(screen, /cp-compass-picks absolute inset-x-0 bottom-full/);
+  assert.match(screen, /Every role is free to browse on the board\./);
+  assert.match(screen, /Apply is for Premium\. It takes you straight to the application\./);
+  const boardCopy = screen.slice(screen.indexOf('step.id === "board"'), screen.indexOf("matchesOnScreen"));
+  assert.equal(boardCopy.includes("11.99"), false);
+  assert.equal(boardCopy.includes("formatPremiumUsd"), false);
   const search = screen.slice(screen.indexOf("function RollingSearch"), screen.indexOf("function PickedChips"));
   assert.equal(search.includes("cp-compass-picks"), false);
   assert.match(screen, /if \(open\) \{\s*event\.preventDefault\(\);\s*closedByPointer\.current = true;\s*setOpen\(false\);/);
@@ -342,6 +347,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /jobs\.slice\(0, COMPASS_PREVIEW\)/);
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
   assert.match(screen, /href=\{compassRoleHref\(answers, job\.id\)\}/);
+  assert.match(screen, /onOpen=\{accessToken \? undefined : \(\) => openRole\(compassRoleHref\(answers, job\.id\)\)\}/);
+  assert.match(screen, /rememberCompassOpen\(href\);\s*warmPage\(router, href\);\s*router\.push\("\/onboard\/account"\)/);
+  assert.match(screen, /from: registerFrom\(\)/);
+  assert.match(screen, /const href = readCompassOpen\(\);\s*if \(!href\) return step\.path;/);
   assert.match(screen, /step\.id === "matches" && more/);
   assert.equal(screen.includes("setShown"), false);
   assert.equal(screen.includes("canRevealMore"), false);
@@ -353,7 +362,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /cp-compass-boat/);
   assert.match(screen, /M22 3\.6C11 3\.6-2 7\.2-20 6\.8L-12 0-20-6\.8C-2-7\.2 11-3\.6 22-3\.6Z/);
   assert.match(screen, /className="cp-compass-boat[\s\S]*style=\{\{ left: `\$\{pct\}%` \}\}/);
-  assert.match(screen, /from: step\.path/);
+  assert.match(screen, /return step\.path/);
   assert.equal(screen.includes('from: "/onboard/premium"'), false);
   assert.equal(screen.includes('signInFrom="/onboard/premium"'), false);
   assert.match(screen, /interval: "month"/);
