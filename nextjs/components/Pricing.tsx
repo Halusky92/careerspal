@@ -8,7 +8,6 @@ import OfferLayout from "./OfferLayout";
 
 interface PricingProps {
   onSelectPlan: (type: PlanType, price: number) => void;
-  companies?: number;
 }
 
 type EmployerPlan = "free" | "standard" | "pro";
@@ -49,7 +48,7 @@ function PriceCard({
   );
 }
 
-const Pricing: React.FC<PricingProps> = ({ onSelectPlan, companies = 0 }) => {
+const Pricing: React.FC<PricingProps> = ({ onSelectPlan }) => {
   const [plan, setPlan] = useState<EmployerPlan>("pro");
   const choice = CHOICE[plan];
 
@@ -60,7 +59,7 @@ const Pricing: React.FC<PricingProps> = ({ onSelectPlan, companies = 0 }) => {
       note={PLAN_PRICE_LINE}
       cards={
         <div>
-          <HeroCompanyProof companies={companies} className="mb-8 justify-center" />
+          <HeroCompanyProof line="300+ verified companies" className="mb-8 justify-center" />
           <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-3">
             <PriceCard
               pressed={plan === "free"}

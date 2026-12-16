@@ -20,9 +20,17 @@ function HeroFaces() {
   );
 }
 
-/** The homepage company sticker: six pinned logos and the live company line. */
-export default function HeroCompanyProof({ companies, className = "" }: { companies: number; className?: string }) {
-  const companyLine = heroCompanyLine(companies);
+/** The homepage company sticker: six pinned logo files and a company line. */
+export default function HeroCompanyProof({
+  companies = 0,
+  line,
+  className = "",
+}: {
+  companies?: number;
+  line?: string;
+  className?: string;
+}) {
+  const companyLine = line ?? heroCompanyLine(companies);
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`.trim()}>
       <HeroFaces />

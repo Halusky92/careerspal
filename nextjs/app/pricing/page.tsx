@@ -1,9 +1,25 @@
-import PricingClient from "./PricingClient";
-import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
+"use client";
 
-export const revalidate = 60;
+import { useRouter } from "next/navigation";
+import Pricing from "../../components/Pricing";
+import { useSupabaseAuth } from "../../components/Providers";
+import { postingOwnerKey, writePostingItem } from "../../lib/postingSession";
+import { PlanType } from "../../types";
 
-export default async function PricingPage() {
-  const board = await loadHomeBoardSnapshot("guest").catch(() => null);
-  return <PricingClient companies={board?.header?.companies ?? 0} />;
-}
+const PricingPage = () => {
+  const router = useRouter();
+  const { user, profile } = useSupabaseAuth();
+
+  const handleSelectPlan = (type: PlanType, price: number) => {
+    writePostingItem("cp_selected_plan", postingOwnerKey(user?.id, profile?.email), JSON.stringify({ type, price }));
+    router.push("/post-a-job");
+  };
+
+  return (
+    <div className="bg-[#282241] pt-6 text-white">
+      <Pricing onSelectPlan={handleSelectPlan} />
+    </div>
+  );
+};
+
+export default PricingPage;

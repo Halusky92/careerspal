@@ -65,16 +65,16 @@ test("the hero puts logos under the button, then the chips", () => {
   assert.equal(/\bstar\b/i.test(hero), false);
 });
 
-test("pricing puts the same sticker above the cards and uses the live count", () => {
+test("pricing copies the homepage sticker above the cards", () => {
   const page = fs.readFileSync(new URL("../app/pricing/page.tsx", import.meta.url), "utf8");
   const pricing = fs.readFileSync(new URL("../components/Pricing.tsx", import.meta.url), "utf8");
   const sticker = fs.readFileSync(new URL("../components/HeroCompanyProof.tsx", import.meta.url), "utf8");
-  assert.match(page, /loadHomeBoardSnapshot\("guest"\)/);
-  assert.match(page, /header\?\.companies/);
-  assert.equal(page.includes("300+"), false);
-  assert.equal(pricing.includes("300+"), false);
-  assert.equal(sticker.includes("300+"), false);
-  assert.match(sticker, /heroCompanyLine/);
+  assert.equal(page.includes("loadHomeBoardSnapshot"), false);
+  assert.equal(page.includes("header?.companies"), false);
+  assert.equal(pricing.includes("loadHomeBoardSnapshot"), false);
+  assert.match(pricing, /line="300\+ verified companies"/);
+  assert.match(sticker, /HERO_COMPANY_FACES\.map/);
+  assert.match(sticker, /src=\{face\.logo\}/);
   const proof = pricing.indexOf("<HeroCompanyProof");
   const cards = pricing.indexOf("cp-plan-free");
   assert.ok(proof > 0 && cards > proof);
