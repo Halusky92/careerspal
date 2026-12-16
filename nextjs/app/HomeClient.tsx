@@ -19,6 +19,7 @@ import { HomeBoardFilterProvider } from "../components/HomeCategoryChip";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSearch";
+import { homeRoleTapHref } from "../lib/homeCardOpen";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
@@ -328,6 +329,13 @@ export default function HomeClient({
     });
   };
 
+  const openHomeCard = (jobId: string) => {
+    const signedInNow = !authLoading
+      ? tier !== "guest" || Boolean(accessToken || profile?.email || user)
+      : Boolean(accessToken || profile?.email || user || rememberedAccount);
+    router.push(homeRoleTapHref({ jobId, category: filters.category, signedIn: signedInNow }));
+  };
+
   const suggestionKind = { title: "Title", company: "Company", category: "Category" } as const;
 
   return (
@@ -473,6 +481,7 @@ export default function HomeClient({
                   layout="phone"
                   isSaved={savedJobIds.includes(job.id)}
                   onToggleSave={() => handleToggleSave(job.id)}
+                  onOpen={() => openHomeCard(job.id)}
                 />
               </div>
             ))}

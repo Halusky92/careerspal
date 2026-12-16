@@ -944,7 +944,10 @@ body:has([data-compass-fit]) nav {
   animation: nav-loop 18s linear infinite;
 }
 
-body:has([data-hide-site-footer]) footer[data-site-footer] {
+body:has([data-hide-site-footer]) footer[data-site-footer],
+body[data-hide-site-footer] footer[data-site-footer],
+body:has([data-hide-site-footer]) [data-job-sheet],
+body[data-hide-site-footer] [data-job-sheet] {
   display: none;
 }
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const account = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
@@ -31,6 +31,8 @@ test("the account page lists the four Premium lines with a mint lift", () => {
   assert.match(account, /account-alert-tab-\$\{item\.id\}/);
   assert.match(account, /BOARD_PREMIUM_PRICE/);
   assert.match(account, /BOARD_PREMIUM_YEARLY_PRICE/);
+  assert.equal(account.includes("Loading profile"), false);
+  assert.equal(existsSync(new URL("../app/account/loading.tsx", import.meta.url)), false);
 });
 
 test("company sort matches the jobs controls and membership cards use the yearly mint", () => {
