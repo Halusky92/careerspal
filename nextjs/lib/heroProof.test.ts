@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { heroCompanyLine, heroFaces, heroFacesThatLoad, looksLikeImage } from "./heroProof";
-import type { HiringEmployer } from "./companyBoard";
+import { HERO_COMPANY_FACES } from "./heroCompanies";
+import { heroCompanyLine } from "./heroProof";
+
+const PINNED = [
+  { name: "Microsoft", slug: "microsoft", logo: "/hero-companies/microsoft.png" },
+  { name: "Stripe", slug: "stripe", logo: "/hero-companies/stripe.png" },
+  { name: "Airbnb", slug: "airbnb", logo: "/hero-companies/airbnb.png" },
+  { name: "DoorDash USA", slug: "doordash-usa", logo: "/hero-companies/doordash-usa.png" },
+  { name: "Dropbox", slug: "dropbox", logo: "/hero-companies/dropbox.png" },
+  { name: "GitLab", slug: "gitlab", logo: "/hero-companies/gitlab.png" },
+];
 
 test("the hero count stays at the real number until 300 companies", () => {
   assert.equal(heroCompanyLine(0), null);
@@ -12,58 +21,31 @@ test("the hero count stays at the real number until 300 companies", () => {
   assert.equal(heroCompanyLine(318), "300+ verified companies");
 });
 
-test("the hero logos are a fixed set and do not follow a later employer list", () => {
-  const employer = (slug: string, logo: string): HiringEmployer => ({
-    name: slug,
-    slug,
-    logo,
-    website: "",
-    roles: 1,
-  });
-  const first = heroFaces([
-    employer("acme", "https://acme.example/logo.png"),
-    employer("beta", "https://beta.example/favicon.ico"),
-    employer("coco", "https://cdn.example/coco.png"),
-  ]);
-  assert.deepEqual(first.map((face) => face.slug), ["acme", "coco"]);
+test("the hero logos are six pinned files in a fixed order", () => {
+  assert.deepEqual(HERO_COMPANY_FACES, PINNED);
+  for (const face of HERO_COMPANY_FACES) {
+    const bytes = fs.readFileSync(new URL(`../public${face.logo}`, import.meta.url));
+    assert.equal(bytes[0], 0x89);
+    assert.equal(bytes[1], 0x50);
+    assert.equal(bytes[2], 0x4e);
+    assert.equal(bytes[3], 0x47);
+    assert.ok(bytes.length > 500);
+  }
+
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /heroFaces\(employers\)/);
-  assert.equal(page.includes("heroFacesThatLoad"), false);
-  assert.match(hero, /lockedHeroFaces === null && faces\.length > 0\) lockedHeroFaces = faces/);
-  assert.match(hero, /source\.filter\(\(face\) => !broken\.includes\(face\.slug\)\)/);
-  assert.match(hero, /onError=\{\(\) => drop\(face\.slug\)\}/);
-  assert.equal(hero.includes("employers.filter"), false);
-  assert.equal(hero.includes("setGone"), false);
-  assert.equal(hero.includes("onLoad"), false);
+  const homeHero = fs.readFileSync(new URL("../components/HomeHero.tsx", import.meta.url), "utf8");
+  const proof = fs.readFileSync(new URL("./heroProof.ts", import.meta.url), "utf8");
+  assert.match(hero, /HERO_COMPANY_FACES\.map/);
+  assert.equal(hero.includes("lockedHeroFaces"), false);
+  assert.equal(hero.includes("onError"), false);
   assert.equal(hero.includes("fetch("), false);
-});
-
-test("a hero logo stays out when its file is missing", async () => {
-  const employer = (slug: string, logo: string): HiringEmployer => ({
-    name: slug,
-    slug,
-    logo,
-    website: "",
-    roles: 1,
-  });
-  const loads = async (url: string) => url.includes("coco") || url.includes("delta");
-  const faces = await heroFacesThatLoad(
-    [
-      employer("acme", "https://acme.example/missing.png"),
-      employer("beta", "https://beta.example/favicon.ico"),
-      employer("coco", "https://cdn.example/coco.png"),
-      employer("delta", "https://cdn.example/delta.png"),
-    ],
-    loads,
-  );
-  assert.deepEqual(
-    faces.map((face) => face.slug),
-    ["coco", "delta"],
-  );
-  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  assert.equal(looksLikeImage(png, "application/octet-stream"), true);
-  assert.equal(looksLikeImage(Uint8Array.from([0x3c, 0x68, 0x74, 0x6d, 0x6c, 0x3e, 0x00, 0x00]), "text/html"), false);
+  assert.equal(page.includes("heroFaces"), false);
+  assert.equal(page.includes("faces="), false);
+  assert.equal(homeHero.includes("faces"), false);
+  assert.equal(proof.includes("heroFaces"), false);
+  assert.equal(proof.includes("fetch("), false);
+  assert.equal(proof.includes("unstable_cache"), false);
 });
 
 test("the hero puts logos under the button, then the chips", () => {
