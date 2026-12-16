@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { HEADER_PREFETCH_HREFS, warmPages } from "../lib/warmPage";
+import { BOARD_PREFETCH_HREFS, HEADER_PREFETCH_HREFS, warmPages } from "../lib/warmPage";
 import { useSupabaseAuth } from "./Providers";
 import BrandMark from "./BrandMark";
 import HeaderBell from "./HeaderBell";
@@ -209,6 +209,10 @@ const Navbar: React.FC = () => {
     warmPages(
       router,
       HEADER_PREFETCH_HREFS.filter((href) => href !== pathname),
+    );
+    warmPages(
+      router,
+      BOARD_PREFETCH_HREFS.filter((href) => href !== pathname),
     );
   }, [router, pathname]);
 

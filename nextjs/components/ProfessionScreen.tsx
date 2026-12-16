@@ -8,7 +8,7 @@ import { categoryCountsForJobs, getCategoryHub } from "../lib/categories";
 import { createJobSlug } from "../lib/jobs";
 import { displayJobTitle } from "../lib/displayTitle";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
-import { getBoardCatalog } from "../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import {
   indexableProfessionPages,
   professionBySlug,
@@ -27,7 +27,7 @@ import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardLi
 
 const loadCatalog = cache(async (): Promise<Job[]> => {
   try {
-    return await getBoardCatalog();
+    return await loadCachedBoardCatalog();
   } catch {
     return [];
   }
@@ -188,21 +188,21 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
           <ul className="mt-2 flex flex-col gap-1.5 text-sm text-white/80">
             {hub ? (
               <li>
-                <Link href={`/categories/${hub.slug}`} className="hover:text-white">
+                <Link href={`/categories/${hub.slug}`} prefetch className="hover:text-white">
                   All {hub.label} roles
                 </Link>
               </li>
             ) : null}
             {relatedRemote.map((item) => (
               <li key={item.page.path}>
-                <Link href={item.page.path} className="hover:text-white">
+                <Link href={item.page.path} prefetch className="hover:text-white">
                   {item.page.h1}
                 </Link>
               </li>
             ))}
             {others.map((item) => (
               <li key={item.page.path}>
-                <Link href={item.page.path} className="hover:text-white">
+                <Link href={item.page.path} prefetch className="hover:text-white">
                   {professionLinkLabel(item.page)}
                   <span className="text-white/60"> · {item.count}</span>
                 </Link>

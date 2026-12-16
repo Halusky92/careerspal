@@ -405,6 +405,27 @@ export async function getBoardCatalog() {
   }
 }
 
+/**
+ * One board for every category and profession page.
+ * A hit does not read Supabase. The pages are prerendered from this result.
+ */
+const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["public-board-catalog-v1"], {
+  revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
+});
+
+export async function loadCachedBoardCatalog(): Promise<Job[]> {
+  try {
+    const cards = await readCachedBoardCatalog();
+    return Array.isArray(cards) ? cards : [];
+  } catch {
+    try {
+      return await getBoardCatalog();
+    } catch {
+      return [];
+    }
+  }
+}
+
 /** One shared fill per index generation. A hit does not read the job payload. */
 const fillHomeCountSnapshot = unstable_cache(
   async (builtAtKey: string, sourceKey: string) => {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import BrandMark from "./BrandMark";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { indexableProfessionPages, professionLinkLabel } from "../lib/professionPages";
-import { getBoardCatalog } from "../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { BROWSE_COUNTRIES, BROWSE_REGIONS } from "../lib/placeCatalog";
 import { POSTING_TOOLS } from "../lib/postingTools";
 
@@ -41,7 +41,7 @@ function Item({ href, children, prefetch = false }: { href: string; children: Re
 
 const loadProfessionLinks = unstable_cache(
   async () => {
-    const jobs = await getBoardCatalog().catch(() => []);
+    const jobs = await loadCachedBoardCatalog().catch(() => []);
     return indexableProfessionPages(jobs).map((entry) => ({
       path: entry.page.path,
       label: professionLinkLabel(entry.page),
@@ -97,7 +97,7 @@ export default async function Footer() {
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
               {professions.map((entry) => (
                 <li key={entry.path}>
-                  <Link href={entry.path} className={linkClass}>
+                  <Link href={entry.path} prefetch className={linkClass}>
                     {entry.label}
                   </Link>
                 </li>
@@ -111,7 +111,7 @@ export default async function Footer() {
           <div className="mt-5 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <BrowseColumn title="By category">
               {CATEGORY_HUBS.map((hub) => (
-                <Item key={hub.slug} href={`/categories/${hub.slug}`}>
+                <Item key={hub.slug} href={`/categories/${hub.slug}`} prefetch>
                   {hub.label}
                 </Item>
               ))}
