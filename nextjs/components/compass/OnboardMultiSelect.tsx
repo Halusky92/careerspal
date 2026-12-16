@@ -11,8 +11,6 @@ export type OnboardMultiOption = {
   count?: string;
   mark?: string;
   icon?: "globe";
-  /** Shown when the field is focused and the search is empty. */
-  popular?: boolean;
 };
 
 type OnboardMultiSelectProps = {
@@ -23,8 +21,6 @@ type OnboardMultiSelectProps = {
   selected: string[];
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
-  /** Empty focus shows popular options. Typing still searches every option. */
-  popularOnFocus?: boolean;
   selectedLabel?: string;
 };
 
@@ -77,7 +73,6 @@ export default function OnboardMultiSelect({
   selected,
   onSelect,
   onRemove,
-  popularOnFocus = false,
   selectedLabel = "Selected",
 }: OnboardMultiSelectProps) {
   const listId = useId();
@@ -102,13 +97,9 @@ export default function OnboardMultiSelect({
   const matches = useMemo(() => {
     const available = options.filter((item) => !selected.includes(item.id));
     const needle = query.trim().toLowerCase();
-    if (!needle) {
-      if (!popularOnFocus) return available;
-      const popular = available.filter((item) => item.popular);
-      return popular.length > 0 ? popular : available;
-    }
+    if (!needle) return available;
     return available.filter((item) => item.label.toLowerCase().includes(needle));
-  }, [options, popularOnFocus, query, selected]);
+  }, [options, query, selected]);
 
   const matchKey = matches.map((item) => item.id).join("\n");
   useEffect(() => {

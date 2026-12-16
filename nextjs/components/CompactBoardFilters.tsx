@@ -13,6 +13,9 @@ import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/p
 import { BOARD_OR_SPLIT, salaryModeLabel, type BoardWorkMode, type SalaryMode } from "../lib/boardListQuery";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
+const LOCATION_MENU_ROWS = 6;
+const LOCATION_ROW_PX = 32;
+
 export type PostedWindow = "any" | "1" | "3" | "7";
 export type WorkModeValue = BoardWorkMode;
 
@@ -274,7 +277,7 @@ export default function CompactBoardFilters({
           }
         />
         {open === "location" ? (
-          <div className="absolute left-0 right-0 z-40 mt-1 max-h-64 overflow-hidden rounded-md border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+          <div className="absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-md border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
             <div className="border-b border-[#D5CDE3] p-2">
               <input
                 value={placeQuery}
@@ -290,7 +293,7 @@ export default function CompactBoardFilters({
                 className="h-10 w-full rounded-md border border-[#D5CDE3] bg-[#F8F7FC] px-2 text-base text-[#231F33] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
               />
             </div>
-            <div className="max-h-48 overflow-y-auto py-1">
+            <div className="overflow-y-auto" style={{ maxHeight: LOCATION_MENU_ROWS * LOCATION_ROW_PX }}>
               <button
                 type="button"
                 onClick={() => {
@@ -298,7 +301,7 @@ export default function CompactBoardFilters({
                   setOpen(null);
                 }}
                 className={[
-                  "flex w-full items-center px-3 py-1.5 text-left text-sm text-[#5F5A6B] hover:bg-[#F1EEF7]",
+                  "flex h-8 w-full items-center px-3 text-left text-sm text-[#5F5A6B] hover:bg-[#F1EEF7]",
                   knownLocationCounts ? "justify-between gap-2" : "",
                 ].join(" ")}
               >
@@ -311,7 +314,7 @@ export default function CompactBoardFilters({
                   type="button"
                   onClick={() => patch({ location: togglePlace(value.location, label) })}
                   className={[
-                    "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#F1EEF7]",
+                    "flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-[#F1EEF7]",
                     pickedPlaces.includes(label) ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]",
                   ].join(" ")}
                 >

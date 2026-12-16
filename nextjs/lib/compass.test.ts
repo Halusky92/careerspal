@@ -386,6 +386,10 @@ test("onboard places match the jobs location filter, in the same order", () => {
     labels,
   );
   assert.equal(choices.find((item) => item.label === "Germany")?.count, menu.counts.Germany);
+  const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  assert.match(filters, /LOCATION_MENU_ROWS = 6/);
+  assert.match(filters, /maxHeight: LOCATION_MENU_ROWS \* LOCATION_ROW_PX/);
+  assert.match(filters, /open === "category"[\s\S]*max-h-56/);
 });
 
 test("compass copy does not invent a hidden-job market", () => {
@@ -426,10 +430,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /placeholderMore="Add another location\.\.\."/);
   assert.match(screen, /COMPASS_EVERYWHERE/);
   assert.match(screen, /name="Role"/);
-  assert.match(screen, /popularOnFocus/);
+  assert.equal(screen.includes("popularOnFocus"), false);
   const locationPicker = screen.slice(screen.indexOf('name="Location"'), screen.indexOf('name="Role"'));
   assert.match(locationPicker, /COMPASS_EVERYWHERE/);
-  assert.match(locationPicker, /popular: true/);
+  assert.equal(locationPicker.includes("popular:"), false);
   assert.equal(locationPicker.includes("popularCities"), false);
   assert.equal(locationPicker.includes('kind !== "city"'), false);
   const menu = fs.readFileSync(new URL("../components/compass/OnboardMultiSelect.tsx", import.meta.url), "utf8");
@@ -600,6 +604,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(above.placement, "top");
   assert.equal(above.bottom, 108);
   assert.equal(above.maxHeight, 276);
+  const centered = placeOnboardMenu({ top: 230, bottom: 278, left: 24, width: 320 }, { height: 640, layoutHeight: 640 }, 20);
+  assert.equal(centered.maxHeight, 276);
+  assert.equal(centered.maxHeight % 46, 0);
+  const short = placeOnboardMenu({ top: 80, bottom: 128, left: 24, width: 320 }, { height: 240, layoutHeight: 240 }, 12);
+  assert.equal(short.maxHeight, 184);
+  assert.equal(short.maxHeight % 46, 0);
   assert.equal(placeKindLabel("country", "United States"), "Country");
   assert.equal(placeKindLabel("city", "New York"), "City");
   assert.equal(placeKindLabel("region", "California"), "State");
