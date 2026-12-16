@@ -8,6 +8,7 @@ import { EMPTY_BOARD_FILTERS, boardFiltersFromUrl } from "./boardListQuery";
 import { placeKindLabel } from "./placeCatalog";
 import {
   COMPASS_FLOW,
+  COMPASS_MATCH_CARDS,
   COMPASS_WORK,
   COMPASS_SALARY_BANDS,
   compassBoardFilters,
@@ -433,10 +434,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /data-hide-site-footer/);
   assert.match(screen, /data-compass-fit/);
   assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account"/);
-  assert.equal(screen.includes("COMPASS_PREVIEW"), false);
-  assert.equal(screen.includes("jobs.slice(0, COMPASS_FETCH_MAX)"), false);
-  assert.match(screen, /setJobs\(matched\)/);
+  assert.equal(COMPASS_MATCH_CARDS, 3);
+  assert.match(screen, /setJobs\(matched\.slice\(0, COMPASS_MATCH_CARDS\)\)/);
   assert.match(screen, /const visibleJobs = jobs;/);
+  const moreBlock = screen.slice(screen.indexOf('step.id === "matches" && more'), screen.indexOf("Last step, see Premium"));
+  assert.match(moreBlock, /href=\{jobsHref\}/);
+  assert.equal(moreBlock.includes("openRole"), false);
   const matchesTail = screen.slice(screen.indexOf("visibleJobs.map"), screen.indexOf("function PremiumOffer"));
   const cardsAt = matchesTail.indexOf("visibleJobs.map");
   const moreAt = matchesTail.indexOf("{more}");
@@ -474,7 +477,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes('bg-[#1D1935] px-2 text-xs text-[#D6CDEA]">or'), false);
   assert.match(screen, /step\.id === "matches" && more/);
   assert.match(screen, /if \(step\.id !== "matches"\) return;\s*warmPage\(router, jobsHref\);/);
-  assert.match(screen, /accessToken \? \([\s\S]*href=\{jobsHref\}[\s\S]*onClick=\{\(\) => openRole\(jobsHref\)\}/);
+  assert.equal(screen.includes("openRole(jobsHref)"), false);
   assert.match(screen, /if \(accessToken\) \{\s*warmPage\(router, href\);\s*router\.push\(href\);/);
   assert.equal(screen.includes("setShown"), false);
   assert.equal(screen.includes("canRevealMore"), false);

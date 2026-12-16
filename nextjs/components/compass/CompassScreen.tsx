@@ -22,6 +22,7 @@ import {
   COMPASS_BLOCKERS,
   COMPASS_EVERYWHERE,
   COMPASS_FLOW,
+  COMPASS_MATCH_CARDS,
   COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
   COMPASS_SIGNUP_HANDOFF,
@@ -405,7 +406,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       else {
         const matched = compassMatchJobs(catalog, answers);
         setTotal(matched.length);
-        setJobs(matched);
+        setJobs(matched.slice(0, COMPASS_MATCH_CARDS));
       }
       setLoading(false);
       setFailed(false);
@@ -513,7 +514,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         return;
       }
       const matched = compassMatchJobs(result.jobs, answers);
-      setJobs(matched);
+      setJobs(matched.slice(0, COMPASS_MATCH_CARDS));
       setTotal(matched.length);
       trackFunnelOnce("results_viewed", { count: String(matched.length), zero: matched.length === 0 ? "1" : "0" });
       if (matched.length === 0) {
@@ -875,19 +876,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "matches" && more ? (
-              accessToken ? (
-                <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
-                  {more}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openRole(jobsHref)}
-                  className="mt-4 inline-flex bg-transparent p-0 text-sm font-semibold text-[#5eead4]"
-                >
-                  {more}
-                </button>
-              )
+              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
+                {more}
+              </Link>
             ) : null}
 
             {step.id === "account" ? (
