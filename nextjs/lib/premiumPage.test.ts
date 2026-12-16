@@ -47,4 +47,16 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(/refund/i.test(offer), false);
   assert.match(choices, /amount: BOARD_PREMIUM_PRICE/);
   assert.match(choices, /amount: BOARD_PREMIUM_YEARLY_PRICE/);
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const title = css.slice(css.indexOf(".cp-premium-title {"), css.indexOf(".cp-price-name"));
+  assert.match(title, /color:\s*#fff/);
+  assert.equal(title.includes("background-clip"), false);
+  assert.equal(title.includes("drop-shadow"), false);
+  assert.equal(/-webkit-text-fill-color:\s*transparent/.test(title), false);
+  assert.match(title, /rgba\(13,\s*148,\s*136/);
+  assert.match(title, /rgba\(15,\s*118,\s*110/);
+  const year = css.slice(css.indexOf(".cp-premium-year,"), css.indexOf(".cp-premium-fact"));
+  assert.match(year, /#0d9488/);
+  assert.match(year, /#0f766e/);
+  assert.match(year, /box-shadow:/);
 });
