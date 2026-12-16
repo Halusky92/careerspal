@@ -43,7 +43,7 @@ function job(partial: Partial<Job> & Pick<Job, "id" | "title">): Job {
     description: "",
     tags: [],
     remotePolicy: "Remote",
-    applyUrl: "https://example.com/jobs/1",
+    applyUrl: `https://example.com/jobs/${partial.id}`,
     origin: "greenhouse",
     publishedAt: "2026-11-01T00:00:00.000Z",
     timestamp: Date.parse("2026-11-01T00:00:00.000Z"),
@@ -64,10 +64,10 @@ test("each compass step has its own URL", () => {
   assert.equal(COMPASS_FLOW.find((step) => step.id === "work")?.description.includes("office"), false);
   assert.equal(COMPASS_FLOW.find((step) => step.id === "start")?.title, "Let's find your dream job");
   assert.equal(COMPASS_FLOW.find((step) => step.id === "location")?.skip, true);
-  assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, true);
+  assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, false);
   assert.deepEqual(
     COMPASS_FLOW.map((step) => step.id),
-    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "matches", "account", "premium"],
+    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "account", "name", "matches", "premium"],
   );
 });
 
@@ -99,6 +99,7 @@ test("answers round-trip and drop unknown values", () => {
     roles: ["deal-desk", "revops"],
     looking: "weeks",
     applied: "none",
+    blockers: [],
   });
   assert.deepEqual(parseCompassAnswers('{"work":["office","remote"]}').work, ["remote"]);
   assert.deepEqual(parseCompassAnswers('{"salaryMin":70000,"seniority":"forever","roles":["unsure","revops"]}'), {
@@ -109,6 +110,7 @@ test("answers round-trip and drop unknown values", () => {
     roles: ["unsure"],
     looking: null,
     applied: null,
+    blockers: [],
   });
   assert.equal(compassPayLine(12, 80000).includes("%"), false);
   assert.equal(parseCompassAnswers('{"seniority":"5-10"}').seniority, "senior");
@@ -116,9 +118,9 @@ test("answers round-trip and drop unknown values", () => {
 });
 
 test("the pay line is a count, never a percentage", () => {
-  assert.equal(compassPayLine(12, 80000), "12 public roles list pay at or above $80k.");
-  assert.equal(compassPayLine(1, 60000), "1 public role lists pay at or above $60k.");
-  assert.equal(compassPayLine(0, 120000), "No public roles list pay at or above $120k.");
+  assert.equal(compassPayLine(12, 80000), "12 public roles list a starting salary of $80k or more.");
+  assert.equal(compassPayLine(1, 60000), "1 public role lists a starting salary of $60k or more.");
+  assert.equal(compassPayLine(0, 120000), "No public roles list a starting salary of $120k or more.");
   assert.equal(compassPayLine(40, null), "40 public roles are on the board.");
   assert.equal(compassMatchCountLine(4), "4 public roles match.");
   assert.equal(compassMoreLabel(9, 3), "+ 6 more");
@@ -365,25 +367,22 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(menu, /!selected\.includes\(item\.id\)/);
   assert.equal(menu.includes("cp-compass-picks"), false);
   assert.equal(screen.includes("absolute inset-x-0 top-full"), false);
-  assert.match(screen, /flooded with applicants/);
-  assert.match(screen, /making it hard for you to actually get interviews/);
+  assert.match(screen, /What's slowing down your job search/);
+  assert.equal(screen.includes("flooded with applicants"), false);
   const boardCopy = screen.slice(screen.indexOf('step.id === "board"'), screen.indexOf("matchesOnScreen"));
   assert.equal(boardCopy.includes("11.99"), false);
   assert.equal(boardCopy.includes("formatPremiumUsd"), false);
   assert.equal(boardCopy.includes("CompanyMarks"), false);
   assert.equal(boardCopy.includes("CompanyLogo"), false);
-  assert.match(screen, /aria-label="LinkedIn"/);
-  assert.match(screen, /aria-label="Indeed"/);
+  assert.equal(screen.includes('aria-label="LinkedIn"'), false);
+  assert.equal(screen.includes('aria-label="Indeed"'), false);
   assert.equal(screen.includes('aria-label="Notion"'), false);
   assert.equal(screen.includes("NotionMark"), false);
-  const crowd = screen.slice(screen.indexOf("function CrowdBoards"), screen.indexOf("function LinkedInMark"));
-  assert.match(crowd, /grid-cols-2/);
-  assert.equal(crowd.includes("col-span-2"), false);
-  assert.equal(crowd.includes("Notion"), false);
+  assert.equal(screen.includes("function CrowdBoards"), false);
   assert.match(menu, /pointerdown/);
   assert.match(screen, /Skip or leave this empty to include every role/);
   assert.match(screen, /step\.id === "location" \? "places"/);
-  assert.match(screen, /\[boardQuery, ready, step\.id\]/);
+  assert.match(screen, /\[answers, boardQuery, ready, step\.id\]/);
   assert.equal(screen.includes("absolute left-0 right-0 z-20"), false);
   assert.match(screen, /function CompassHeader/);
   assert.match(screen, /<header className="cp-compass-header absolute left-0 top-0 z-40/);
@@ -435,8 +434,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(homeClient, /loadCompassBoard\(\)/);
   assert.match(screen, /step\.id === "matches" && visibleJobs\.length > 0/);
   assert.match(screen, /function PremiumOffer/);
-  assert.match(screen, /layout="offer"/);
-  assert.match(screen, /<PremiumFacts/);
+  assert.match(screen, /layout="pass"/);
+  assert.match(screen, /Continue with Free/);
+  assert.equal(screen.includes("Most members hear back"), false);
+  assert.equal(screen.includes("<PremiumFacts"), false);
   assert.equal(screen.includes('layout="cards"'), false);
   assert.equal(screen.includes("cp-compass-plans"), false);
   assert.equal(screen.includes("cp-gold-laser"), false);

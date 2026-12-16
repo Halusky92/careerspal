@@ -10,7 +10,7 @@ import { authFetch } from "../../lib/authFetch";
 import { paintBoardCatalog, type BoardIndexMode } from "../../lib/boardFilterIndex";
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
-import { boardFacets, boardFilterKey, boardFiltersFromUrl, EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filtersFromSearchParams, matchPublicBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
 import { jobMatchesBoardCategory } from "../../lib/categories";
 import { boardStripStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
@@ -116,7 +116,7 @@ export default function JobsClient({
   const applyCatalog = useCallback((filters: BoardListFilters) => {
     const catalog = catalogRef.current;
     if (!catalog) return false;
-    const filtered = filterAndSortBoard(catalog, filters, Date.now(), descriptionIds.current);
+    const filtered = matchPublicBoard(catalog, filters, Date.now(), descriptionIds.current);
     const nextFacets = boardFacets(catalog, filters);
     const stats = boardStripStats(catalog);
     setJobs(filtered);
@@ -128,28 +128,39 @@ export default function JobsClient({
   }, [mergeFacets]);
 
   useLayoutEffect(() => {
-    const next = boardFiltersFromUrl(filtersRef.current, window.location.search, lockedCategory);
-    if (!next) return;
-    const key = boardFilterKey(next);
-    if (key === loadedKey.current) return;
-    filtersRef.current = next;
-    loadedKey.current = key;
-    const catalog = catalogRef.current;
-    if (!catalog || catalog.length === 0) return;
-    const filtered = filterAndSortBoard(catalog, next, Date.now(), descriptionIds.current);
-    setJobs(filtered);
-    setBoardTotal(filtered.length);
-    const nextFacets = boardFacets(catalog, next);
-    setFacets(nextFacets);
-    setCategoryTotals(nextFacets.categories);
-  }, [lockedCategory]);
+    const apply = () => {
+      const params = new URLSearchParams(window.location.search);
+      const hasFilter = ["query", "q", "location", "category", "workMode", "salaryMin", "salaryMode", "seniority", "tools", "type", "sort", "tz", "posted", "verified", "saved"].some(
+        (key) => (params.get(key) || "").trim(),
+      );
+      if (!hasFilter && !lockedCategory) return;
+      const next = filtersFromSearchParams(params);
+      if (lockedCategory) next.category = lockedCategory;
+      const key = boardFilterKey(next);
+      filtersRef.current = next;
+      if (key === loadedKey.current) return;
+      loadedKey.current = key;
+      const catalog = catalogRef.current;
+      if (!catalog || catalog.length === 0) return;
+      const filtered = matchPublicBoard(catalog, next, Date.now(), descriptionIds.current);
+      setJobs(filtered);
+      setBoardTotal(filtered.length);
+      const nextFacets = boardFacets(catalog, next);
+      setFacets(nextFacets);
+      setCategoryTotals(nextFacets.categories);
+    };
+    apply();
+    window.addEventListener("popstate", apply);
+    return () => window.removeEventListener("popstate", apply);
+  }, [lockedCategory, initialFilterKey]);
 
   useLayoutEffect(() => {
-    // The filter key is shared by every board that starts unfiltered. Keep the longer list on this path.
     const cached = peekBoardCache(initialAccess, `${boardPath}\n${loadedKey.current}`);
-    if (!cached || cached.jobs.length <= jobs.length) return;
-    setJobs(cached.jobs);
-    if (typeof cached.total === "number") setBoardTotal(cached.total);
+    if (!cached) return;
+    const filtered = matchPublicBoard(cached.jobs, filtersRef.current);
+    if (filtered.length <= jobs.length) return;
+    setJobs(filtered);
+    setBoardTotal(filtered.length);
   }, [initialAccess, jobs.length, boardPath]);
 
   useEffect(() => {
@@ -185,7 +196,7 @@ export default function JobsClient({
             setCompanyCount(stats.companies);
             setNewThisWeek(stats.newThisWeek);
             const filters = filtersRef.current;
-            const filtered = filterAndSortBoard(catalogRef.current, filters, Date.now(), descriptionIds.current);
+            const filtered = matchPublicBoard(catalogRef.current, filters, Date.now(), descriptionIds.current);
             setJobs(filtered);
             setBoardTotal(filtered.length);
             const nextFacets = boardFacets(catalogRef.current, filters);
@@ -237,7 +248,7 @@ export default function JobsClient({
     const base = paintBoardCatalog(filterIndex, initialJobs);
     catalogRef.current = base;
     setRoleCatalog(base);
-    const filtered = filterAndSortBoard(base, filtersRef.current, undefined, descriptionIds.current);
+    const filtered = matchPublicBoard(base, filtersRef.current, undefined, descriptionIds.current);
     // Premium rows live only in the signed-in catalog. Sign-out drops them here, before the next paint.
     /* eslint-disable react-hooks/set-state-in-effect */
     setBoardAccess("guest");
@@ -301,7 +312,7 @@ export default function JobsClient({
       applyCatalog(filters);
       const catalog = catalogRef.current;
       if (catalog) {
-        fillCardsRef.current(filterAndSortBoard(catalog, filters, Date.now(), descriptionIds.current).slice(0, 40));
+        fillCardsRef.current(matchPublicBoard(catalog, filters, Date.now(), descriptionIds.current).slice(0, 40));
       }
     } catch {
       // The title and company match is already on screen.
@@ -343,7 +354,7 @@ export default function JobsClient({
     }
     const catalog = catalogRef.current;
     if (!place || !catalog || place.loadedCount <= initialJobs.length) return;
-    const filtered = filterAndSortBoard(catalog, filtersRef.current, Date.now(), descriptionIds.current);
+    const filtered = matchPublicBoard(catalog, filtersRef.current, Date.now(), descriptionIds.current);
     setJobs(filtered.slice(0, place.loadedCount));
     setBoardTotal(filtered.length);
   }, [initialJobs.length]);
@@ -352,7 +363,7 @@ export default function JobsClient({
     if (jobs.length >= until) return;
     const catalog = catalogRef.current;
     if (!catalog || catalog.length === 0) return;
-    const filtered = filterAndSortBoard(catalog, filtersRef.current, Date.now(), descriptionIds.current);
+    const filtered = matchPublicBoard(catalog, filtersRef.current, Date.now(), descriptionIds.current);
     const next = filtered.slice(0, Math.max(until, jobs.length));
     if (next.length <= jobs.length) return;
     setJobs(next);
@@ -381,7 +392,7 @@ export default function JobsClient({
     }
     const catalog = catalogRef.current;
     if (!catalog) return;
-    const filtered = filterAndSortBoard(catalog, withSaved, Date.now(), descriptionIds.current);
+    const filtered = matchPublicBoard(catalog, withSaved, Date.now(), descriptionIds.current);
     void fillVisibleCards(filtered.slice(0, 40));
   }, [applyCatalog, fillVisibleCards, loadDescriptionMatches, savedJobIds]);
 

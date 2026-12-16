@@ -85,7 +85,7 @@ function explicitCountry(text: string): "United States" | "Canada" | "United Kin
   const us =
     /\b(?:within|anywhere in|based in|located in|authorized to work in|eligible to work in)\s+the\s+united states\b/i.test(text) ||
     /\bremote\s+(?:within|in|across)\s+the\s+united states\b/i.test(text) ||
-    /\b(?:united states|u\.s\.|usa)\s+only\b/i.test(text) ||
+    /\b(?:united states|u\.s\.|usa|us)\s+only\b/i.test(text) ||
     /\bcontinental\s+(?:us|u\.s\.|united states)\b/i.test(text) ||
     /\blocated in the\s+(?:continental\s+)?(?:us|u\.s\.|united states)\b/i.test(text);
   const canada =
@@ -170,15 +170,17 @@ export function geographyLabel(job: WorkModeInput): string {
     .replace(/[•·]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  const restricted = explicitCountry(`${raw}\n${job.title || ""}\n${job.description || ""}`);
+  const placeIsBareLimit = !place || /\bonly\b/i.test(place) || /^(worldwide|world-wide|global|international|us|u\.s\.|usa)$/i.test(place);
+  if (restricted && placeIsBareLimit) return restricted;
   if (place) return place;
   const fromTitle = titleCountry(job.title || "");
   if (fromTitle) return fromTitle;
   const cities = statedRoleCities(job.description || "");
   if (cities) return cities;
+  if (restricted) return restricted;
   const fromLocation = statedReach(raw);
   if (fromLocation) return fromLocation;
-  const restricted = explicitCountry(job.description || "");
-  if (restricted) return restricted;
   const fromDescription = statedDescriptionReach((job.description || "").slice(0, 2500));
   if (fromDescription) return fromDescription;
   const mode = inferWorkMode(job);

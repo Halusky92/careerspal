@@ -10,7 +10,7 @@ import {
   type ExperienceFilter,
 } from "../lib/experienceLevel";
 import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
-import { BOARD_OR_SPLIT, type BoardWorkMode } from "../lib/boardListQuery";
+import { BOARD_OR_SPLIT, salaryModeLabel, type BoardWorkMode, type SalaryMode } from "../lib/boardListQuery";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 export type PostedWindow = "any" | "1" | "3" | "7";
@@ -56,6 +56,7 @@ export type CompactFilterValue = {
   seniority: SeniorityValue;
   salaryMin: number;
   salaryMax: number;
+  salaryMode?: SalaryMode;
   tools: string[];
   posted: PostedWindow;
 };
@@ -185,6 +186,7 @@ export default function CompactBoardFilters({
   const toolsLabel =
     value.tools.length === 0 ? "Tools" : value.tools.length === 1 ? value.tools[0] : `${value.tools[0]} +${value.tools.length - 1}`;
   const salaryActive = value.salaryMin > 0 || value.salaryMax > 0;
+  const salaryLabel = value.salaryMin > 0 ? salaryModeLabel(value.salaryMin, value.salaryMode || "floor") : salaryActive ? "Salary" : "Salary";
   const knownCounts = Object.keys(categoryCounts).length > 0;
   const knownLocationCounts = locationTotal > 0 || Object.keys(locationCounts).length > 0;
   const categories = CATEGORY_HUBS.filter((hub) => !knownCounts || (categoryCounts[hub.slug] || 0) > 0 || selectedCategories.includes(hub.slug));
@@ -438,7 +440,7 @@ export default function CompactBoardFilters({
         <div className="relative">
           <MenuButton
           quiet={quiet}
-            label={salaryActive ? "Salary" : "Salary"}
+            label={salaryLabel}
             open={open === "salary"}
             active={salaryActive}
             onClick={() => {
@@ -470,12 +472,20 @@ export default function CompactBoardFilters({
               <button
                 type="button"
                 onClick={() => {
-                  patch({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max });
+                  patch({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode || "floor" });
                   setOpen(null);
                 }}
                 className="mt-2 h-8 rounded-md bg-[#0D9488] px-3 text-sm font-medium text-white hover:bg-[#0F766E]"
               >
                 Apply
+              </button>
+              <p className="mt-2 text-xs text-[#5F5A6B]">{value.salaryMode === "reaches" ? "Range reaches this amount." : "Minimum starting salary."}</p>
+              <button
+                type="button"
+                className="mt-1 text-xs font-medium text-[#0F766E] underline"
+                onClick={() => patch({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode === "reaches" ? "floor" : "reaches" })}
+              >
+                {value.salaryMode === "reaches" ? "Use minimum starting salary" : "Use range reaches"}
               </button>
             </div>
           ) : null}

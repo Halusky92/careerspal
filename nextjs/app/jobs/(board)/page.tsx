@@ -10,8 +10,8 @@ import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
-import { categoryAvailability, categoryCountsForJobs, normalizeBoardCategory } from "../../../lib/categories";
-import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filterAndSortBoard } from "../../../lib/boardListQuery";
+import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filtersFromSearchParams, matchPublicBoard, type BoardListFilters } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const revalidate = 300;
@@ -100,7 +100,7 @@ function JobsFirstScreen() {
   );
 }
 
-async function JobsBoard({ category }: { category: string }) {
+async function JobsBoard({ filters }: { filters: BoardListFilters }) {
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
   let headerReady = false;
@@ -119,9 +119,8 @@ async function JobsBoard({ category }: { category: string }) {
     headerStats = null;
   }
   const { index, cards, total, indexMode } = model;
-  const narrowed = category !== "All Roles";
-  const filters = narrowed ? { ...EMPTY_BOARD_FILTERS, category } : EMPTY_BOARD_FILTERS;
-  const narrowedJobs = narrowed ? filterAndSortBoard(index, filters) : null;
+  const narrowed = boardFilterKey(filters) !== boardFilterKey(EMPTY_BOARD_FILTERS);
+  const narrowedJobs = narrowed ? matchPublicBoard(index, filters) : null;
   const visibleJobs = narrowedJobs ? narrowedJobs.slice(0, BOARD_FIRST_PAINT).map((job) => toViewerCard(job)) : cards;
   const visibleTotal = narrowedJobs ? narrowedJobs.length : total;
   const facets = boardFacets(index, filters);
@@ -159,8 +158,8 @@ async function JobsBoard({ category }: { category: string }) {
         initialTotal={visibleTotal}
         initialCategoryTotals={categoryCountsForJobs(index)}
         initialFacets={facets}
-        initialQuery=""
-        initialLocation=""
+        initialQuery={filters.query}
+        initialLocation={filters.location}
         initialCategory={filters.category}
         initialFilterKey={initialFilterKey}
       />
@@ -175,8 +174,7 @@ export default async function JobsPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = (await searchParams) || {};
-  const raw = params.category;
-  const category = normalizeBoardCategory(typeof raw === "string" ? raw : Array.isArray(raw) ? raw.join(",") : "");
+  const filters = filtersFromSearchParams(params);
   return (
     <div>
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
@@ -186,7 +184,7 @@ export default async function JobsPage({
         }}
       />
       <Suspense fallback={<JobsFirstScreen />}>
-        <JobsBoard category={category} />
+        <JobsBoard filters={filters} />
       </Suspense>
     </div>
   );
