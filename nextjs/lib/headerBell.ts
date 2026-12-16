@@ -250,6 +250,67 @@ export function newAlertRoles(input: {
   return [...found.values()].sort((a, b) => b.atMs - a.atMs).slice(0, limit);
 }
 
+/** Stored once the account has opened the bell, including when the list was empty. */
+export const PAYMENTS_BELL_CLEAR = "payments:clear";
+
+const SEEN_LIMIT = 200;
+const SEEN_ID = /^[\w:.-]{1,180}$/;
+
+export function paymentBellKey(payment: { id: string; sessionId?: string | null }) {
+  const session = typeof payment.sessionId === "string" ? payment.sessionId.trim() : "";
+  return session || payment.id;
+}
+
+export function trimSeenIds(ids: string[]) {
+  if (ids.length <= SEEN_LIMIT) return ids;
+  const clear = ids.includes(PAYMENTS_BELL_CLEAR);
+  const rest = ids.filter((id) => id !== PAYMENTS_BELL_CLEAR);
+  const kept = rest.slice(-(SEEN_LIMIT - (clear ? 1 : 0)));
+  return clear ? [...kept, PAYMENTS_BELL_CLEAR] : kept;
+}
+
+export function normalizeSeenIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of ids) {
+    if (typeof item !== "string") continue;
+    const id = item.trim();
+    if (!SEEN_ID.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return trimSeenIds(out);
+}
+
+export function mergeBellSeen(stored: string[], incoming: string[]) {
+  const base = normalizeSeenIds(stored);
+  const extra = normalizeSeenIds(incoming).filter((id) => !base.includes(id));
+  return trimSeenIds([...base, ...extra]);
+}
+
+/** Items still unseen. The empty line is listed only before this account has opened the bell. */
+export function paymentBellListing<T extends { id: string; sessionId?: string | null }>(payments: T[], seenIds: string[]) {
+  const seen = new Set(normalizeSeenIds(seenIds));
+  const items = payments.filter((payment) => !seen.has(paymentBellKey(payment)));
+  return { items, emptyNotice: items.length === 0 && seen.size === 0 };
+}
+
+/** Opening the bell marks every current item seen. A click on each row is not required. */
+export function seenIdsAfterBellOpen<T extends { id: string; sessionId?: string | null }>(payments: T[], seenIds: string[]) {
+  const listing = paymentBellListing(payments, seenIds);
+  const next = normalizeSeenIds(seenIds);
+  const seen = new Set(next);
+  for (const payment of listing.items) {
+    const key = paymentBellKey(payment);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    next.push(key);
+  }
+  if (!seen.has(PAYMENTS_BELL_CLEAR)) next.push(PAYMENTS_BELL_CLEAR);
+  return trimSeenIds(next);
+}
+
 /** The bell is only for an account with an alert on, and only while a new role is unseen. */
 export function alertBellTarget(input: {
   alertOn: boolean;
