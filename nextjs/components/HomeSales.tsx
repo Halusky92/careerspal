@@ -3,7 +3,7 @@ import { HomeCategoryChip } from "./HomeCategoryChip";
 import HoverLink from "./HoverLink";
 import CompanyLogo from "./CompanyLogo";
 import Compass from "./Compass";
-import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import type { HiringEmployer } from "../lib/companyBoard";
 
 function RolesMark() {
@@ -119,11 +119,11 @@ const FAQ = [
   },
   {
     q: "Are the roles remote?",
-    a: "Remote, hybrid, and onsite all appear when the listing says so. The board is not limited to remote roles.",
+    a: "Remote and hybrid, as the listing states. Filter to the one you want.",
   },
   {
     q: "What is Premium?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. Every live role stays on the board. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.`,
+    a: `Every Apply is open once Premium is paid. It is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends. Every live role stays on the board.`,
   },
 ] as const;
 

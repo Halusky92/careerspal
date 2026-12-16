@@ -19,13 +19,6 @@ import { HomeBoardFilterProvider } from "../components/HomeCategoryChip";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSearch";
-import {
-  COMPASS_STORAGE_KEY,
-  compassPatchFromHomeFilters,
-  parseCompassAnswers,
-  serializeCompassAnswers,
-  type CompassAnswers,
-} from "../lib/compass";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
@@ -288,18 +281,6 @@ export default function HomeClient({
     return [...featured, ...rest].slice(0, HOME_STACK_COUNT);
   }, [filters, filtersActive, liveJobs, searchPool]);
 
-  const rememberCompass = (patch: Partial<CompassAnswers>) => {
-    try {
-      const current = parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
-      localStorage.setItem(COMPASS_STORAGE_KEY, serializeCompassAnswers({ ...current, ...patch }));
-    } catch {
-      // The search still starts when storage is blocked.
-    }
-  };
-  const showMatches = () => {
-    rememberCompass(compassPatchFromHomeFilters(filters));
-    window.location.assign("/onboard");
-  };
   const openCategory = (slug: string) => {
     setFilters((current) => ({ ...current, category: slug }));
     setSuggestOpen(false);
@@ -314,6 +295,12 @@ export default function HomeClient({
   };
 
   const signedIn = tier !== "guest";
+  const nextRoleWait = useRef(false);
+  useEffect(() => {
+    if (!nextRoleWait.current || authLoading) return;
+    nextRoleWait.current = false;
+    router.push(signedIn ? "/jobs" : "/onboard");
+  }, [authLoading, router, signedIn]);
   const openJobs = shownJobs.slice(0, HOME_STACK_COUNT);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
@@ -495,13 +482,21 @@ export default function HomeClient({
             ))}
           </div>
         ) : null}
-        <div className="mt-6 text-center">
+        <div className="mt-6 flex flex-col items-center gap-3 text-center">
           <Link
-            href="/onboard"
+            href={signedIn ? "/jobs" : "/onboard"}
             onClick={(event) => {
+              if (!authLoading) return;
               event.preventDefault();
-              showMatches();
+              nextRoleWait.current = true;
             }}
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+          >
+            <Compass className="h-5 w-5" />
+            Find my next role
+          </Link>
+          <Link
+            href="/jobs"
             className="inline-flex h-12 items-center rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
           >
             Browse all jobs
