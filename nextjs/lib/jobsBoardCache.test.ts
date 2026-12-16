@@ -17,6 +17,7 @@ test("a longer list stays on the board that loaded it", () => {
   const client = fs.readFileSync(new URL("../app/jobs/JobsClient.tsx", import.meta.url), "utf8");
   assert.match(client, /peekBoardCache\(initialAccess, `\$\{boardPath\}\\n\$\{loadedKey\.current\}`\)/);
   assert.match(client, /key: `\$\{boardPath\}\\n\$\{loadedKey\.current\}`/);
+  assert.match(client, /<Suspense fallback=\{null\}>\s*<AlertNewRoles kind="jobs" \/>/);
 });
 
 test("the same filter keeps the longer loaded page", () => {
