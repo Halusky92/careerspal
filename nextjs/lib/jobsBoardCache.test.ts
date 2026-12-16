@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { peekBoardCache, rememberBoardCache } from "./jobsBoardCache";
 import type { Job } from "../types";
@@ -10,6 +11,12 @@ test("a shorter filtered page does not restore a longer page from another filter
   rememberBoardCache({ access: "guest", key: "chief", jobs: [job("a")], total: 1 });
   assert.equal(peekBoardCache("guest", "chief")?.jobs.length, 1);
   assert.equal(peekBoardCache("guest", "all"), null);
+});
+
+test("a longer list stays on the board that loaded it", () => {
+  const client = fs.readFileSync(new URL("../app/jobs/JobsClient.tsx", import.meta.url), "utf8");
+  assert.match(client, /peekBoardCache\(initialAccess, `\$\{boardPath\}\\n\$\{loadedKey\.current\}`\)/);
+  assert.match(client, /key: `\$\{boardPath\}\\n\$\{loadedKey\.current\}`/);
 });
 
 test("the same filter keeps the longer loaded page", () => {

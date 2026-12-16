@@ -7,15 +7,17 @@ import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { createJobSlug } from "../lib/jobs";
 import { displayJobTitle } from "../lib/displayTitle";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
-import { getCategoryHub } from "../lib/categories";
+import { categoryCountsForJobs, getCategoryHub } from "../lib/categories";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
+import { publicBoardModel } from "../lib/boardFilterIndex";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
 import {
   indexableRemoteRolePages,
   jobsOnRemoteRolePage,
   remoteRolePageByPath,
   remoteRolePageIsIndexable,
 } from "../lib/remoteRolePages";
-import PublicRoleCard from "./PublicRoleCard";
+import JobsClient from "../app/jobs/JobsClient";
 
 export async function remoteRoleMetadata(path: string): Promise<Metadata> {
   const page = remoteRolePageByPath(path);
@@ -41,8 +43,30 @@ const loadCatalog = cache(async (): Promise<Job[]> => {
   }
 });
 
-export function RoleCard({ job }: { job: Job }) {
-  return <PublicRoleCard job={job} />;
+function RemoteRoleBoard({ jobs, path }: { jobs: Job[]; path: string }) {
+  const model = publicBoardModel(jobs);
+  const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
+  return (
+    <JobsClient
+      initialJobs={model.cards}
+      filterIndex={model.index}
+      indexMode={model.indexMode}
+      initialLocked={[]}
+      initialCompanies={0}
+      initialNewThisWeek={0}
+      initialAccess="guest"
+      initialTotal={model.total}
+      initialCategoryTotals={categoryCountsForJobs(model.index)}
+      initialFacets={facets}
+      initialQuery=""
+      initialLocation=""
+      initialCategory="All Roles"
+      initialFilterKey={boardFilterKey(EMPTY_BOARD_FILTERS)}
+      hideCategory
+      freezeCatalog
+      boardPath={path}
+    />
+  );
 }
 
 export default async function RemoteRoleScreen({ path }: { path: string }) {
@@ -101,23 +125,9 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
           </Link>
         </div>
 
-        {jobs.length > 0 ? (
-          <div className="cp-dark-board cp-job-stack mt-4">
-            {jobs.map((job) => (
-              <RoleCard key={job.id} job={job} />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
-            <p className="text-sm font-medium text-slate-900">No remote roles in this family are public right now.</p>
-            <Link
-              href="/jobs"
-              className="mt-4 inline-flex h-10 items-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-black"
-            >
-              Browse jobs
-            </Link>
-          </div>
-        )}
+        <div className="mt-4">
+          <RemoteRoleBoard jobs={jobs} path={page.path} />
+        </div>
 
         <nav className="mt-6 rounded-2xl border border-slate-200 bg-white px-4 py-4" aria-label="Related boards">
           <h2 className="text-sm font-semibold text-slate-900">Related</h2>
