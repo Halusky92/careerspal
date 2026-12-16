@@ -63,9 +63,14 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.equal(row.includes("mt-2 flex justify-end"), false);
   assert.equal(home.includes("Sign in to see these roles"), false);
   assert.match(home, /shownJobs\.slice\(0, HOME_STACK_COUNT\)/);
-  assert.match(home, /showMatches\(\)/);
   assert.match(home, /openCategory\(hub\.slug\)/);
-  assert.match(home, /window\.location\.assign\("\/onboard"\)/);
+  const actions = home.slice(home.indexOf("mt-6 flex flex-col items-center gap-3"), home.indexOf("<HowYouFind />"));
+  assert.match(actions, /signedIn \? "\/jobs" : "\/onboard"/);
+  assert.match(actions, /Find my next role/);
+  assert.ok(actions.indexOf("Find my next role") < actions.indexOf("Browse all jobs"));
+  assert.match(actions, /href="\/jobs"/);
+  assert.equal(home.includes("showMatches"), false);
+  assert.equal(home.includes('window.location.assign("/onboard")'), false);
   const openCategory = home.slice(home.indexOf("const openCategory"), home.indexOf("const signedIn"));
   assert.match(openCategory, /category: slug/);
   assert.equal(openCategory.includes("location.assign"), false);
