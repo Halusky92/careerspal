@@ -32,7 +32,7 @@ function BrowseColumn({ title, children }: { title: string; children: ReactNode 
 function Item({ href, children, prefetch = false }: { href: string; children: ReactNode; prefetch?: boolean }) {
   return (
     <li>
-      <Link href={href} prefetch={prefetch || undefined} className={linkClass}>
+      <Link href={href} prefetch={prefetch} className={linkClass}>
         {children}
       </Link>
     </li>

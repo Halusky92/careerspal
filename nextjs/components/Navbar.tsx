@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { HEADER_PREFETCH_HREFS, warmPages } from "../lib/warmPage";
 import { useSupabaseAuth } from "./Providers";
 import BrandMark from "./BrandMark";
 import HeaderBell from "./HeaderBell";
@@ -189,6 +190,7 @@ const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const [menuPath, setMenuPath] = useState(pathname);
   const { profile, signOut, loading: authLoading } = useSupabaseAuth();
   const accountRef = useRef<HTMLDivElement>(null);
@@ -202,6 +204,13 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? "hidden" : "unset";
   }, [isMenuOpen]);
+
+  useEffect(() => {
+    warmPages(
+      router,
+      HEADER_PREFETCH_HREFS.filter((href) => href !== pathname),
+    );
+  }, [router, pathname]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
