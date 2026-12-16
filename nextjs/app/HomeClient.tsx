@@ -485,7 +485,7 @@ export default function HomeClient({
               className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
             >
               <Compass className="h-5 w-5" />
-              Find my next role
+              Find your dream job
             </Link>
           ) : null}
           <Link
