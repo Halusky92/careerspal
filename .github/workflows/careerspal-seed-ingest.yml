@@ -11,7 +11,7 @@ on:
         description: Comma-separated ATS identifiers to ingest
         required: true
         type: string
-        default: "kenn"
+        default: "ceribell,commvault,conga,genspark,iterativehealth,successacademycharterschool,evio,asana,augurai,duet,vercel"
   push:
     branches: [main]
     paths:
@@ -41,6 +41,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
-          SOURCING_ONLY: ${{ github.event.inputs.only || 'kenn' }}
+          SOURCING_ONLY: ${{ github.event.inputs.only || 'ceribell,commvault,conga,genspark,iterativehealth,successacademycharterschool,evio,asana,augurai,duet,vercel' }}
+          SOURCING_EXTERNAL_IDS: "8383867,8383870,8335920,5d8469e7-9f15-43fb-bc10-cdd1dbb4045f,42c869dd-4ece-41ae-aa3a-7b6708e0f70f,89295c4c-07f0-4d76-a484-680a2a1f5b9f,6280828004"
           SOURCING_LIMIT: "500"
         run: npx tsx scripts/run-greenhouse-local.ts

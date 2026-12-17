@@ -2201,6 +2201,55 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/kenn",
     website: null,
   },
+  {
+    displayName: "Ceribell",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "ceribell",
+    baseUrl: "https://boards.greenhouse.io/ceribell",
+    website: null,
+  },
+  {
+    displayName: "Commvault",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "commvault",
+    baseUrl: "https://boards.greenhouse.io/commvault",
+    website: null,
+  },
+  {
+    displayName: "Conga",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "conga",
+    baseUrl: "https://boards.greenhouse.io/conga",
+    website: null,
+  },
+  {
+    displayName: "Genspark",
+    sourceType: "ashby" as const,
+    atsIdentifier: "genspark",
+    baseUrl: "https://jobs.ashbyhq.com/genspark",
+    website: null,
+  },
+  {
+    displayName: "Iterative Health",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "iterativehealth",
+    baseUrl: "https://boards.greenhouse.io/iterativehealth",
+    website: null,
+  },
+  {
+    displayName: "Success Academy",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "successacademycharterschool",
+    baseUrl: "https://boards.greenhouse.io/successacademycharterschool",
+    website: null,
+  },
+  {
+    displayName: "Evio",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "evio",
+    baseUrl: "https://boards.greenhouse.io/evio",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {

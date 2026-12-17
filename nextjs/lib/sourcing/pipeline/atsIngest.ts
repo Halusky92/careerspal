@@ -30,8 +30,13 @@ async function disableBrokenSource(sb: AdminSb, sourceId: string) {
 
 type ListedJob = { externalId: string; title: string | null; jobUrl: string | null; payload: unknown };
 
-function keepFresh(jobs: ListedJob[], known: Set<string>, listedIds = jobs.map((job) => job.externalId)) {
-  const fresh = new Set(idsToFetch(listedIds, known));
+function keepFresh(
+  jobs: ListedJob[],
+  known: Set<string>,
+  listedIds = jobs.map((job) => job.externalId),
+  refresh: ReadonlySet<string> = new Set(),
+) {
+  const fresh = new Set(idsToFetch(listedIds, known, refresh));
   return { listedIds, jobs: jobs.filter((job) => fresh.has(job.externalId) && titleNeedsBoardDetail(job.title)) };
 }
 
@@ -44,7 +49,11 @@ function resumeLater(message: string) {
   return isUpstreamFetchError(message) || /aborted|timeout/i.test(message);
 }
 
-export async function ingestAshbyRawJobs(sb: AdminSb, args: { sourceId?: string | null; deadline?: number | null }) {
+export async function ingestAshbyRawJobs(
+  sb: AdminSb,
+  args: { sourceId?: string | null; deadline?: number | null; refreshExternalIds?: readonly string[] },
+) {
+  const refresh = new Set((args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean));
   return ingestBoardList(sb, {
     sourceType: "ashby",
     sourceId: args.sourceId,
@@ -61,6 +70,7 @@ export async function ingestAshbyRawJobs(sb: AdminSb, args: { sourceId?: string 
         })),
         known,
         jobs.map((job) => String(job.id)),
+        refresh,
       );
       if (fresh.jobs.length > 0) await ctx.onJobs(fresh.jobs);
       return { listedIds: fresh.listedIds, detailFailures: 0, incomplete: false };

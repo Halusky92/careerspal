@@ -2,17 +2,36 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
-/** Live board ids that are not already stored for this source. Order follows the board. */
-export function idsToFetch(listed: readonly string[], known: ReadonlySet<string>): string[] {
+/** Live board ids that are not already stored for this source. Order follows the board. A refresh id is fetched again even when it is already stored. */
+export function idsToFetch(
+  listed: readonly string[],
+  known: ReadonlySet<string>,
+  refresh: ReadonlySet<string> = new Set(),
+): string[] {
   const seen = new Set<string>();
   const fresh: string[] = [];
   for (const raw of listed) {
     const id = String(raw || "").trim();
-    if (!id || seen.has(id) || known.has(id)) continue;
+    if (!id || seen.has(id)) continue;
+    if (known.has(id) && !refresh.has(id)) continue;
     seen.add(id);
     fresh.push(id);
   }
   return fresh;
+}
+
+/** An unchanged raw payload is parsed again only for an unpublished role on the refresh list. */
+export function rawRowNeedsNormalize(args: {
+  hasExisting: boolean;
+  previousHash: string | null;
+  nextHash: string | null;
+  published: boolean;
+  reparse: boolean;
+}): boolean {
+  const unchanged =
+    args.hasExisting && Boolean(args.previousHash) && Boolean(args.nextHash) && args.previousHash === args.nextHash;
+  if (!unchanged) return true;
+  return args.reparse && !args.published;
 }
 
 export async function loadKnownExternalIds(sb: AdminSb, sourceId: string): Promise<Set<string>> {
