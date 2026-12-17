@@ -15,6 +15,7 @@ export type WorkableJob = {
   employment_type?: string | null;
   department?: string | null;
   telecommuting?: boolean | null;
+  workplace?: string | null;
   published_on?: string | null;
   city?: string | null;
   country?: string | null;
@@ -108,6 +109,7 @@ export function mergeWorkableDetail(list: WorkableJob, detail: WorkableDetail | 
     description: description || list.description || null,
     department: department || list.department || null,
     telecommuting: remote,
+    workplace: (detail.workplace || list.workplace || "").trim() || null,
     locations: detail.locations?.length ? detail.locations : list.locations,
     employment_type: detail.employment_type || list.employment_type || null,
     application_url: list.application_url || (shortcode ? `https://apply.workable.com/j/${shortcode}/apply` : null),

@@ -1,4 +1,4 @@
-import { inferWorkMode } from "../../workMode";
+import { structuredWorkplace, workModeDecision } from "../../workMode";
 import type { WorkableJob, WorkableLocation } from "../connectors/workable";
 import { atsEmploymentLabel } from "./atsEmployment";
 import type { NormalizedCandidate } from "./greenhouse";
@@ -65,8 +65,14 @@ export function normalizeWorkableRawPayload(args: {
   const plain = html ? stripHtmlToText(html) : null;
   const location = workablePlace(job);
   const title = (job.title || "").trim() || null;
-  const inferred = inferWorkMode({ title, location, description: plain, remotePolicy: job.telecommuting ? "Remote" : null });
-  const remote = job.telecommuting === true ? "Remote" : inferred || (location ? "Onsite" : null);
+  const fromWorkplace = structuredWorkplace(job.workplace);
+  const telecommuting = job.telecommuting === true ? "Remote" : "";
+  const policy =
+    fromWorkplace && telecommuting && fromWorkplace !== telecommuting
+      ? `${fromWorkplace} ${telecommuting}`
+      : fromWorkplace || telecommuting || null;
+  const decision = workModeDecision({ title, location, description: plain, remotePolicy: policy });
+  const remote = decision.conflict ? fromWorkplace || telecommuting || null : decision.mode || null;
   const salary = workableSalary(job, plain, location);
   const employment = atsEmploymentLabel(job.employment_type);
   const posted = (job.published_on || "").trim();

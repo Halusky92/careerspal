@@ -78,7 +78,7 @@ test("United States without a remote confirmation stays unpublished", () => {
       remote_policy: "",
       description_clean: "The team sits in the United States.",
     }),
-    ["onsite_only"],
+    ["remote_unconfirmed"],
   );
 });
 
@@ -212,7 +212,7 @@ test("on-site, unconfirmed remote, missing salary, and unconfirmed currency stay
       remote_policy: "",
       description_clean: "The team sits in Toronto.",
     }),
-    ["onsite_only"],
+    ["remote_unconfirmed"],
   );
   assert.deepEqual(
     discoveryMarketBlockers({
@@ -407,7 +407,7 @@ test("a catalog city in the US, Canada, or the UK confirms hybrid, and an unknow
   );
 });
 
-test("explicit hybrid with a conflicting posting stays in manual review, and onsite stays blocked", () => {
+test("explicit hybrid with a conflicting posting stays in manual review, and a conflicting onsite label does too", () => {
   assert.ok(
     discoveryMarketBlockers({
       title: "Revenue Operations Manager",
@@ -416,12 +416,20 @@ test("explicit hybrid with a conflicting posting stays in manual review, and ons
       description_clean: "This role is fully remote.",
     }).includes("work_mode_conflict"),
   );
+  const onsiteLabel = discoveryMarketBlockers({
+    title: "Revenue Operations Manager",
+    location_text: "Denver",
+    remote_policy: "Onsite",
+    description_clean: "Our hybrid rhythm is Monday through Thursday in the office.",
+  });
+  assert.ok(onsiteLabel.includes("work_mode_conflict"));
+  assert.equal(onsiteLabel.includes("onsite_only"), false);
   assert.ok(
     discoveryMarketBlockers({
       title: "Revenue Operations Manager",
       location_text: "Denver",
       remote_policy: "Onsite",
-      description_clean: "Our hybrid rhythm is Monday through Thursday in the office.",
+      description_clean: "This role is office-based.",
     }).includes("onsite_only"),
   );
 });

@@ -1,7 +1,7 @@
 import { isOnNicheJob } from "../../nicheScope";
 import { parsePlaceText } from "../../placeCatalog";
 import { payBoundsAreZero } from "../normalization/salary";
-import { hybridPostingConflict, inferWorkMode } from "../../workMode";
+import { hybridPostingConflict, workModeDecision } from "../../workMode";
 
 type DiscoveryJob = {
   title?: string | null;
@@ -67,17 +67,19 @@ function confirmedHybridCountry(location: string | null | undefined, remotePolic
 export function discoveryMarketBlockers(job: DiscoveryJob): string[] {
   const description = job.description_clean || "";
   const location = job.location_text || "";
-  const mode = inferWorkMode({
+  const decision = workModeDecision({
     title: job.title,
     remotePolicy: job.remote_policy,
     location: job.location_text,
     description,
   });
+  const mode = decision.mode;
   const reasons: string[] = [];
-  if (mode === "Onsite") reasons.push("onsite_only");
+  if (decision.conflict) reasons.push("work_mode_conflict");
+  else if (mode === "Onsite") reasons.push("onsite_only");
   else if (mode !== "Remote" && mode !== "Hybrid") reasons.push("remote_unconfirmed");
-  if (mode === "Remote" && remoteConflictsWithPosting(description)) reasons.push("work_mode_conflict");
-  if (mode === "Hybrid" && hybridPostingConflict(description)) reasons.push("work_mode_conflict");
+  if (!decision.conflict && mode === "Remote" && remoteConflictsWithPosting(description)) reasons.push("work_mode_conflict");
+  if (!decision.conflict && mode === "Hybrid" && hybridPostingConflict(description)) reasons.push("work_mode_conflict");
   if (mode === "Hybrid" && !confirmedHybridCountry(job.location_text, job.remote_policy)) {
     reasons.push("geo_unconfirmed");
   }

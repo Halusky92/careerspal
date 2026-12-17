@@ -19,35 +19,124 @@ const onsiteWeek =
   /\b(?:4|5|four|five)\s+days?\s+(?:a|per)\s+week\s+in[-\s]?(?:the\s+|our\s+)?office\b/i;
 /** "Hybrid role" counts only when that sentence is about the office, not a mix of duties. */
 const hybridRoleIsOffice =
-  /[^.?\n]*\bhybrid role\b[^.?\n]*\b(?:office|on-?site|in-office|days?\s+(?:a|per)\s+week)\b|[^.?\n]*\b(?:office|on-?site|in-office)\b[^.?\n]*\bhybrid role\b/i;
-const onsiteCue = /\bonsite\b|\bon-site\b|\bin-office\b|this role is based in\b/i;
-const remoteCue = /\bfully remote\b|\bremote-first\b|\bremote \(global\)\b|\bwork from home\b|\bwfh\b/i;
+  /[^.?\n]*\bhybrid role\b[^.?\n]*\b(?:office|on-?site|on site|in-office|days?\s+(?:a|per)\s+week)\b|[^.?\n]*\b(?:office|on-?site|on site|in-office)\b[^.?\n]*\bhybrid role\b/i;
+/** "on site staff" is a clinical site, not a workplace label. */
+const onsiteWord =
+  /\b(?:on-site|onsite)\b|\bon site\b(?!\s+staff\b)|\bin-office\b|\bin office\b|\boffice-based\b|#li-onsite\b/i;
+const daysFromHome =
+  /\b(?:one|two|three|[1-3])\s+days?\s+(?:(?:a|per)\s+week\s+)?(?:working\s+)?(?:from home|wfh)\b/i;
+const remotePhrase =
+  /\bfully remote\b|\bremote-first\b|\bremote \(global\)\b|\bwork from home\b|\bworking from home\b|\bwfh\b|\bdistributed team\b|#li-remote\b|\blocation:\s*remote\b(?!-)|\b(?:this|the) (?:role|position) is remote\b/i;
+const explicitHybridPhrase =
+  /\b(?:this|the) (?:role|position) is hybrid\b|\bhybrid (?:schedule|positions?|workplace|work(?:ing)?(?: model)?|environment|rhythm)\b|\bhybrid of\b|#li-hybrid\b|\(\s*hybrid\s*\)|\|\s*hybrid\b/i;
+const splitWeek = /[^.?\n]*\bon-?site\b[^.?\n]*\bremote\b|[^.?\n]*\bremote work\b[^.?\n]*\bon-?site\b/i;
+
+export type WorkModeRead = { mode: WorkMode | ""; conflict: boolean };
+
+function stripWorkplaceBoilerplate(text: string) {
+  return text
+    .replace(/\b(?:we are|we're) a remote-first company\b/gi, " ")
+    .replace(/\bhybrid-hub\b/gi, " ")
+    .replace(/\bor hybrid\b[^.\n]{0,80}\bif you(?:'re| are) local\b/gi, " ")
+    .replace(/\bhybrid of on-?site and remote(?: work)?\b/gi, " ");
+}
+
+function singlePlaceMode(part: string): WorkMode | "" | "mixed" {
+  const hybrid = /\bhybrid\b/i.test(part);
+  const onsite = onsiteWord.test(part);
+  const remote = /\b(?:wfh|work from home|remote-first)\b/i.test(part) || /\bremote\b(?!-)/i.test(part);
+  const hits = [hybrid, onsite, remote].filter(Boolean).length;
+  if (hits > 1) return "mixed";
+  if (!hits) return "";
+  if (remote && /\bor\s+remote\b/i.test(part) && !/^\s*remote\b/i.test(part)) return "";
+  if (hybrid) return "Hybrid";
+  if (onsite) return "Onsite";
+  return "Remote";
+}
+
+/** A city, country, or region alone is not a work mode. */
+function locationMode(location: string): WorkMode | "" | "mixed" {
+  const text = location.trim();
+  if (!text) return "";
+  const parts = text.split(/\s*(?:;|\|)\s*/).filter(Boolean);
+  if (parts.length > 1) {
+    const modes = parts.map((part) => singlePlaceMode(part));
+    if (modes.includes("mixed")) return "mixed";
+    const present = modes.filter((mode): mode is WorkMode => mode === "Remote" || mode === "Hybrid" || mode === "Onsite");
+    const unique = new Set(present);
+    if (unique.size > 1) return "mixed";
+    if (present.length !== parts.length) return "";
+    return present[0] || "";
+  }
+  return singlePlaceMode(text);
+}
+
+function structuredMode(policy: string): WorkMode | "" | "mixed" {
+  const text = policy.trim().replace(/[_]+/g, " ");
+  if (!text) return "";
+  if (/\bin[-\s]?person\b/i.test(text) && !/\bhybrid\b/i.test(text) && !/\bremote\b/i.test(text)) return "Onsite";
+  return singlePlaceMode(text);
+}
+
+/** A single ATS workplace value. Mixed or empty values stay unset. */
+export function structuredWorkplace(value: string | null | undefined): WorkMode | null {
+  const mode = structuredMode(value || "");
+  return mode === "Remote" || mode === "Hybrid" || mode === "Onsite" ? mode : null;
+}
+
+function textMode(job: WorkModeInput): WorkMode | "" | "mixed" {
+  const title = job.title || "";
+  const location = (job.location || "").trim();
+  const description = (job.description || "").slice(0, 20000);
+  const raw = `${title}\n${description}`;
+  const blob = stripWorkplaceBoilerplate(raw);
+  const loc = locationMode(location);
+  if (loc === "mixed") return "mixed";
+
+  const weekOnsite = onsiteWeek.test(raw);
+  const scheduleHybrid =
+    !weekOnsite &&
+    (officeSchedule.test(raw) ||
+      requiredHybrid.test(blob) ||
+      daysFromHome.test(raw) ||
+      hybridRoleIsOffice.test(blob) ||
+      splitWeek.test(raw));
+  const modes = new Set<WorkMode>();
+  if (weekOnsite) modes.add("Onsite");
+  else if (scheduleHybrid) modes.add("Hybrid");
+  else {
+    if (/\bin-?person\b/i.test(title) || onsiteWord.test(blob) || basedInOffice.test(blob) || loc === "Onsite") modes.add("Onsite");
+    if (/\bhybrid\b/i.test(title) || explicitHybridPhrase.test(blob) || loc === "Hybrid") modes.add("Hybrid");
+  }
+  const saysFullyRemote = /\b(fully remote|100% remote|remote-only)\b/i.test(raw);
+  const titleRemote = Boolean(titleCountry(title)) || /[-–(]\s*remote\b/i.test(title);
+  const remoteBlob = blob.replace(daysFromHome, " ").replace(/\blocation:\s*remote\b[^.\n]{0,80}\bor\b/gi, " ");
+  const saysRemote = remotePhrase.test(remoteBlob) || titleRemote || loc === "Remote";
+  if (scheduleHybrid && saysFullyRemote) modes.add("Remote");
+  else if (!scheduleHybrid && !weekOnsite && saysRemote) modes.add("Remote");
+  else if ((scheduleHybrid || weekOnsite) && loc === "Remote") modes.add("Remote");
+
+  if (modes.size > 1) return "mixed";
+  if (modes.size === 1) return [...modes][0];
+  return "";
+}
+
+/**
+ * Remote, hybrid, and on-site come from an explicit phrase or the ATS workplace field.
+ * A city is not on-site. A structured field that disagrees with the posting is not resolved here.
+ */
+export function workModeDecision(job: WorkModeInput): WorkModeRead {
+  const structured = structuredMode(job.remotePolicy || "");
+  const fromText = textMode(job);
+  if (structured === "mixed" || fromText === "mixed") return { mode: "", conflict: true };
+  if (structured && fromText && structured !== fromText) return { mode: "", conflict: true };
+  if (structured) return { mode: structured, conflict: false };
+  if (fromText) return { mode: fromText, conflict: false };
+  return { mode: "", conflict: false };
+}
 
 export function inferWorkMode(job: WorkModeInput): WorkMode | "" {
-  const policy = (job.remotePolicy || "").trim();
-  const location = (job.location || "").trim();
-  const description = (job.description || "").slice(0, 5000);
-  const blob = `${job.title || ""}\n${policy}\n${location}\n${description}`;
-
-  if (/\bin-?person\b/i.test(job.title || "")) return "Onsite";
-  if (onsiteWeek.test(blob)) return "Onsite";
-  if (officeSchedule.test(blob) || requiredHybrid.test(blob) || hybridRoleIsOffice.test(blob) || (basedInOffice.test(blob) && /\bremote\b/i.test(blob))) {
-    return "Hybrid";
-  }
-  if (basedInOffice.test(blob) || (onsiteCue.test(blob) && !remoteCue.test(blob) && !/\bremote\b/i.test(policy))) {
-    return "Onsite";
-  }
-  if (/\bhybrid\b/i.test(policy) || /\bhybrid\b/i.test(location)) return "Hybrid";
-  if (/\bremote\b/i.test(policy) || /^\s*remote\b/i.test(location) || remoteCue.test(`${policy} ${location}`)) {
-    if (onsiteCue.test(description) || basedInOffice.test(description) || officeSchedule.test(description)) {
-      return "Hybrid";
-    }
-    return "Remote";
-  }
-  if (location && !/\bremote\b/i.test(location)) return "Onsite";
-  if (!location && !policy && remoteCue.test(description)) return "Remote";
-  if (titleCountry(job.title || "") || /[-–(]\s*remote\b/i.test(job.title || "")) return "Remote";
-  return "";
+  return workModeDecision(job).mode;
 }
 
 /** A title suffix such as "US Remote" names the place. A country mentioned only in the body does not. */
@@ -212,11 +301,11 @@ export function hybridPostingConflict(description: string | null | undefined): "
 /** Remote and Hybrid need a real cue. A city alone does not become Onsite. */
 export function shownWorkMode(job: WorkModeInput): WorkMode | "" {
   const mode = inferWorkMode(job);
-  if (mode === "Remote" || mode === "Hybrid") return mode;
+  if (mode === "Remote" || mode === "Hybrid" || mode === "Onsite") return mode;
   const place = `${job.location || ""} ${job.remotePolicy || ""}`;
   if (/\bhybrid\b/i.test(place)) return "Hybrid";
   if (/\bremote\b/i.test(place)) return "Remote";
   const stated = `${job.title || ""}\n${job.location || ""}\n${(job.description || "").slice(0, 5000)}`;
-  if (/\bin-?person\b|\bonsite\b|\bon-site\b|\bin-office\b|\bin office\b/i.test(stated)) return "Onsite";
+  if (/\bin-?person\b|\bonsite\b|\bon-site\b|\bon site\b|\bin-office\b|\bin office\b|\boffice-based\b/i.test(stated)) return "Onsite";
   return "";
 }

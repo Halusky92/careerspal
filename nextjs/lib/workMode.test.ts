@@ -1,21 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardPlaceLabel, geographyLabel, inferWorkMode, publicLocationLabel, shownWorkMode } from "./workMode";
+import { cardPlaceLabel, geographyLabel, inferWorkMode, publicLocationLabel, shownWorkMode, workModeDecision } from "./workMode";
 
-test("office anchor days are Hybrid even if the ATS says Remote", () => {
-  assert.equal(
-    inferWorkMode({
-      remotePolicy: "Remote",
-      location: "San Francisco",
-      description:
-        "This role is based in our San Francisco office. We work from our offices on Mondays, Tuesdays and Thursdays (our Anchor Days).",
-    }),
-    "Hybrid",
+test("office anchor days are Hybrid, and an ATS Remote label does not override them", () => {
+  const description =
+    "This role is based in our San Francisco office. We work from our offices on Mondays, Tuesdays and Thursdays (our Anchor Days).";
+  assert.equal(inferWorkMode({ location: "San Francisco", description }), "Hybrid");
+  assert.deepEqual(
+    workModeDecision({ remotePolicy: "Remote", location: "San Francisco", description }),
+    { mode: "", conflict: true },
   );
 });
 
-test("a city with no remote language is Onsite", () => {
-  assert.equal(inferWorkMode({ location: "Nashville, Tennessee" }), "Onsite");
+test("a city with no workplace language is not Onsite", () => {
+  assert.equal(inferWorkMode({ location: "Nashville, Tennessee" }), "");
+  assert.equal(inferWorkMode({ location: "United States" }), "");
 });
 
 test("missing location is not invented as Remote", () => {
@@ -26,25 +25,34 @@ test("explicit remote policy without office days stays Remote", () => {
   assert.equal(inferWorkMode({ remotePolicy: "Remote (Global)", location: "Remote" }), "Remote");
 });
 
-test("an in-person title stays Onsite when the company describes itself as remote-first", () => {
+test("an in-person title and an ATS Remote label stay in review", () => {
+  assert.deepEqual(
+    workModeDecision({
+      title: "Strategy & Operations Manager, In-person",
+      remotePolicy: "Remote",
+      description: "At Rula, we are a remote-first company. This role scales in-person psychiatry services.",
+    }),
+    { mode: "", conflict: true },
+  );
   assert.equal(
     inferWorkMode({
       title: "Strategy & Operations Manager, In-person",
-      remotePolicy: "Remote",
       description: "At Rula, we are a remote-first company. This role scales in-person psychiatry services.",
     }),
     "Onsite",
   );
 });
 
-test("a required hybrid office schedule is Hybrid", () => {
-  assert.equal(
-    inferWorkMode({
+test("a required hybrid office schedule is Hybrid, and an ATS Remote label conflicts", () => {
+  const description = "This individual will work a hybrid schedule in-office (2 days a week), if within the Bay Area.";
+  assert.equal(inferWorkMode({ location: "San Francisco, California", description }), "Hybrid");
+  assert.deepEqual(
+    workModeDecision({
       remotePolicy: "Remote",
       location: "United States - Remote; United States - San Francisco, California",
-      description: "This individual will work a hybrid schedule in-office (2 days a week), if within the Bay Area.",
+      description,
     }),
-    "Hybrid",
+    { mode: "", conflict: true },
   );
 });
 
@@ -69,26 +77,22 @@ test("optional local hybrid stays Remote", () => {
   );
 });
 
-test("a required office minimum of two days per week is Hybrid", () => {
-  assert.equal(
-    inferWorkMode({
-      remotePolicy: "Remote",
-      location: "United States (Remote)",
-      description:
-        "Employees are expected to be available to work from one of our office hubs at least two days per week, or eight days per month.",
-    }),
-    "Hybrid",
+test("a required office minimum of two days per week is Hybrid, and an ATS Remote label conflicts", () => {
+  const description =
+    "Employees are expected to be available to work from one of our office hubs at least two days per week, or eight days per month.";
+  assert.equal(inferWorkMode({ description }), "Hybrid");
+  assert.deepEqual(
+    workModeDecision({ remotePolicy: "Remote", location: "United States (Remote)", description }),
+    { mode: "", conflict: true },
   );
 });
 
-test("three days each week in the office is Hybrid even when the ATS says Remote", () => {
-  assert.equal(
-    inferWorkMode({
-      remotePolicy: "Remote",
-      location: "Remote - US",
-      description: "This role is remote, but you must be in the office three days a week.",
-    }),
-    "Hybrid",
+test("three days each week in the office is Hybrid, and an ATS Remote label conflicts", () => {
+  const description = "This role is remote, but you must be in the office three days a week.";
+  assert.equal(inferWorkMode({ description }), "Hybrid");
+  assert.deepEqual(
+    workModeDecision({ remotePolicy: "Remote", location: "Remote - US", description }),
+    { mode: "", conflict: true },
   );
 });
 
@@ -205,23 +209,30 @@ test("unspecified remote geography is Not specified and a named country is kept"
     }),
     "Not specified",
   );
-  assert.equal(
-    inferWorkMode({
+  assert.deepEqual(
+    workModeDecision({
       remotePolicy: "Remote",
       location: "United States (Remote)",
       description:
         "We are a hybrid company. Employees are expected to be available to work from one of our office hubs at least two days per week, or eight days per month.",
     }),
+    { mode: "", conflict: true },
+  );
+  assert.equal(
+    inferWorkMode({
+      location: "United States",
+      description:
+        "Employees are expected to be available to work from one of our office hubs at least two days per week, or eight days per month.",
+    }),
     "Hybrid",
   );
   assert.equal(
     publicLocationLabel({
-      remotePolicy: "Remote",
-      location: "United States (Remote)",
+      location: "United States",
       description:
         "Employees are expected to be available to work from one of our office hubs at least two days per week, or eight days per month.",
     }),
-    "Hybrid • United States",
+    "United States",
   );
   assert.equal(cardPlaceLabel({ location: "United States, Remote" }), "United States");
   assert.equal(cardPlaceLabel({ location: "Remote · USA" }), "United States");
@@ -239,4 +250,39 @@ test("unspecified remote geography is Not specified and a named country is kept"
   assert.equal(shownWorkMode({ location: "Texas, United States" }), "");
   assert.equal(shownWorkMode({ location: "Singapore", title: "On-site operations manager" }), "Onsite");
   assert.equal(shownWorkMode({ remotePolicy: "Hybrid", location: "Paris" }), "Hybrid");
+  assert.equal(inferWorkMode({ location: "Austin", description: "This role is on site." }), "Onsite");
+  assert.equal(inferWorkMode({ location: "NYC", description: "Our collections studies rely on site staff." }), "");
+  assert.equal(
+    inferWorkMode({
+      location: "Atlanta",
+      description: "Location: Remote-friendly with preference for candidates in major tech hubs.",
+    }),
+    "",
+  );
+  assert.equal(inferWorkMode({ location: "Atlanta", description: "Location: Remote." }), "Remote");
+  assert.equal(inferWorkMode({ location: "Remote-friendly" }), "");
+  assert.equal(inferWorkMode({ location: "Remote-first" }), "Remote");
+  assert.equal(
+    inferWorkMode({
+      location: "Distributed",
+      description: "Location: Remote, Austin or San Francisco.",
+    }),
+    "",
+  );
+  assert.equal(inferWorkMode({ location: "Austin", description: "This role is office-based." }), "Onsite");
+  assert.equal(inferWorkMode({ location: "Austin", description: "The team is in the office 3 days in office." }), "Hybrid");
+  assert.equal(inferWorkMode({ location: "Austin", description: "Expect 2 days working from home." }), "Hybrid");
+  assert.equal(inferWorkMode({ location: "Austin", description: "This is a remote-first role." }), "Remote");
+  assert.equal(inferWorkMode({ location: "United States", description: "This is a fully remote role." }), "Remote");
+  assert.equal(inferWorkMode({ location: "Denver", description: "Work from home." }), "Remote");
+  assert.equal(inferWorkMode({ location: "Berlin", description: "We are a distributed team." }), "Remote");
+  assert.equal(inferWorkMode({ title: "Director (Hybrid)", location: "Sunnyvale, CA" }), "Hybrid");
+  assert.deepEqual(
+    workModeDecision({ remotePolicy: "Hybrid", location: "San Francisco", description: "This role is fully remote." }),
+    { mode: "", conflict: true },
+  );
+  assert.deepEqual(
+    workModeDecision({ remotePolicy: "Onsite", location: "Denver", description: "This role is fully remote." }),
+    { mode: "", conflict: true },
+  );
 });
