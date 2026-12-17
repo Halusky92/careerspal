@@ -189,7 +189,7 @@ export const REGISTERED_SAVED_SEARCHES = 1;
 export const BOARD_PREMIUM_PRICE = 11.99;
 export const BOARD_PREMIUM_YEARLY_PRICE = 74.99;
 
-/** $11.99 × 12. Shown beside the monthly price. Stripe still charges the monthly amount. */
+/** $11.99 × 12. Used to compare with the yearly charge. Stripe still charges the monthly amount. */
 export function premiumMonthlyYearTotal(monthly = BOARD_PREMIUM_PRICE) {
   return Math.round(monthly * 12 * 100) / 100;
 }

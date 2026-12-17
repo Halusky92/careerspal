@@ -11,16 +11,14 @@ import {
   BOARD_PREMIUM_PRICE,
   BOARD_PREMIUM_YEARLY_PRICE,
   formatPremiumUsd,
-  premiumMonthlyYearTotal,
   premiumYearlyMonthlyEquivalent,
   premiumYearlySavePercent,
-  premiumYearlySavings,
   type PremiumInterval,
 } from "../lib/boardAccess";
 const YEARLY_SAVE = premiumYearlySavePercent();
 
 const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
-  { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed each month." },
+  { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed monthly." },
   { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
 ];
 
@@ -180,11 +178,56 @@ export default function PremiumPlanChoices({
     );
   }
 
+  if (layout === "cards") {
+    const equivalent = premiumYearlyMonthlyEquivalent();
+    const savePercent = premiumYearlySavePercent();
+    return (
+      <div className={className}>
+        <div className={`grid ${grid} gap-3`}>
+          {PLANS.map((plan) => {
+            const yearly = plan.interval === "year";
+            const selected = picked === plan.interval;
+            const shown = yearly ? equivalent : plan.amount;
+            return (
+              <button
+                key={plan.interval}
+                type="button"
+                data-premium-plan={plan.interval}
+                aria-pressed={selected}
+                onClick={() => setPicked(plan.interval)}
+                className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} flex h-full flex-col rounded-lg border px-6 py-6 text-left`}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <p className="cp-price-name">{plan.label}</p>
+                  {yearly ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white">Save {savePercent}%</span> : null}
+                </span>
+                <p className="cp-price-amount">
+                  {formatPremiumUsd(shown)}
+                  <span className="cp-price-cadence"> / month</span>
+                </p>
+                <p className="mt-3 text-sm text-white">{yearly ? `${formatPremiumUsd(plan.amount)} billed annually` : plan.billed}</p>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-busy={busy === picked}
+          onClick={() => void startCheckout(picked)}
+          className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy === picked ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
+        </button>
+        {open === false ? <span className="mt-3 block text-sm text-slate-600">Premium checkout is not open.</span> : null}
+        {error ? <span className="mt-3 block text-sm text-rose-600">{error}</span> : null}
+      </div>
+    );
+  }
+
   if (layout === "offer") {
     const equivalent = premiumYearlyMonthlyEquivalent();
-    const monthYear = premiumMonthlyYearTotal();
     const savePercent = premiumYearlySavePercent();
-    const saveAmount = premiumYearlySavings();
     return (
       <div className={className}>
         <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
@@ -201,21 +244,15 @@ export default function PremiumPlanChoices({
                 onClick={() => setPicked(plan.interval)}
                 className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
               >
-                <h2 className="cp-price-name">{plan.label}</h2>
-                <p className="cp-price-amount flex flex-wrap items-baseline gap-x-3">
+                <span className="flex items-center justify-between gap-2">
+                  <h2 className="cp-price-name">{plan.label}</h2>
+                  {yearly ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white">Save {savePercent}%</span> : null}
+                </span>
+                <p className="cp-price-amount">
                   {formatPremiumUsd(shown)}
                   <span className="cp-price-cadence"> / month</span>
-                  {yearly ? null : <span className="cp-price-cadence">{formatPremiumUsd(monthYear)} per year</span>}
                 </p>
-                <p className="mt-3 text-sm text-white">
-                  {yearly ? (
-                    <>
-                      Billed annually. <span className="font-semibold">Save {savePercent}% ({formatPremiumUsd(saveAmount)})</span>
-                    </>
-                  ) : (
-                    plan.billed
-                  )}
-                </p>
+                <p className="mt-3 text-sm text-white">{yearly ? `${formatPremiumUsd(plan.amount)} billed annually` : plan.billed}</p>
               </button>
             );
           })}
@@ -259,49 +296,24 @@ export default function PremiumPlanChoices({
     <Root className={inline ? `inline-flex flex-wrap items-center gap-2 ${className}` : className}>
       <Group className={inline ? "contents" : `grid ${grid} gap-3`}>
         {PLANS.map((plan) => {
-          const label =
-            busy === plan.interval
-              ? "Redirecting…"
-              : layout === "cards"
-                ? `Continue ${plan.label.toLowerCase()}`
-                : `Upgrade for ${formatPremiumUsd(plan.amount)}`;
+          const label = busy === plan.interval ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(plan.amount)}`;
           const buttonClass = inline
             ? inverse
               ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-[#282241] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
               : "inline-flex h-8 items-center justify-center rounded-full bg-teal-600 px-3 text-xs font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-            : layout === "cards"
-            ? "inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#E9E5F0] text-sm font-semibold text-[#191629] hover:bg-[#F1EEF7] disabled:cursor-not-allowed disabled:opacity-60"
             : inverse
             ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-[#282241] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
             : "inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60";
-          const yearly = plan.interval === "year";
-          const Item = layout === "cards" ? "div" : inline ? "span" : "div";
+          const Item = inline ? "span" : "div";
           return (
-            <Item
-              key={plan.interval}
-              className={
-                layout === "cards"
-                  ? `cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} flex h-full flex-col rounded-lg border px-6 py-6 text-left`
-                  : ""
-              }
-            >
-              {layout === "cards" ? (
-                <>
-                  <p className="cp-price-name">{plan.label}</p>
-                  <p className="cp-price-amount">
-                    {formatPremiumUsd(plan.amount)}
-                    <span className="cp-price-cadence"> / {plan.cadence}</span>
-                  </p>
-                  <p className="mt-3 text-sm text-white">{plan.billed}</p>
-                </>
-              ) : null}
+            <Item key={plan.interval}>
               <button
                 type="button"
                 data-premium-plan={plan.interval}
                 disabled={disabled}
                 aria-busy={busy === plan.interval}
                 onClick={() => void startCheckout(plan.interval)}
-                className={`${buttonClass} ${layout === "cards" ? "mt-4" : ""}`}
+                className={buttonClass}
               >
                 {label}
               </button>

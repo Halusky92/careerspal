@@ -44,6 +44,13 @@ test("company sort matches the jobs controls and membership cards use the yearly
   assert.match(navbar, /profile\.hasPostedJob && profile\.role !== "admin"/);
   assert.match(navbar, /My listings/);
   assert.match(cards, /yearly \? "cp-premium-year" : "cp-premium-month"/);
+  const cardLayout = cards.slice(cards.indexOf('if (layout === "cards")'), cards.indexOf('if (layout === "offer")'));
+  assert.match(cardLayout, /Save \{savePercent\}%/);
+  assert.match(cardLayout, /billed annually/);
+  assert.match(cardLayout, /\/ month/);
+  assert.match(cardLayout, /Upgrade for \$\{formatPremiumUsd\(pickedPlan\.amount\)\}/);
+  assert.equal(cardLayout.includes("per year"), false);
+  assert.equal(cardLayout.includes("Continue "), false);
 });
 
 test("a public profile offers the résumé download and does not publish the file URL", () => {
