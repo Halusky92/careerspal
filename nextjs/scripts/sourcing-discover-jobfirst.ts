@@ -36,6 +36,7 @@ import { chooseDisplayedLogo, officialWebsiteUrl } from "../lib/companyLogoUrl";
 import { companyNameFromBoardTitle, isRawAtsSlug } from "../lib/sourcing/discovery/boardName";
 import { reviewDiscoveryLead, toPendingSourceRow, type DiscoveryFetcher, type DiscoveryReview } from "../lib/sourcing/discovery/review";
 import { autoApprovalForNewSource, discoveryAutoApproveEnabled } from "../lib/sourcing/discovery/autoApprove";
+import { eachPage, registryKey } from "../lib/sourcing/discovery/atsRegistry";
 
 const ATS_GAP_MS = 700;
 const TIMEOUT_MS = 25_000;
@@ -192,13 +193,28 @@ async function main() {
   const known = seedBoardKeys();
   const phrases: Record<string, PhraseState | undefined> = {};
   if (sb) {
-    const { data: boards, error: boardError } = await sb.from("sourcing_discovery_boards").select("provider,identifier");
-    if (boardError) throw new Error(boardError.message);
-    for (const row of boards || []) known.add(`${row.provider}:${String(row.identifier).toLowerCase()}`);
-    const { data: sources, error: sourceError } = await sb.from("sourcing_sources").select("source_type,ats_identifier");
-    if (sourceError) throw new Error(sourceError.message);
-    for (const row of sources || []) {
-      if (row.ats_identifier) known.add(`${row.source_type}:${String(row.ats_identifier).toLowerCase()}`);
+    const boards = await eachPage(async (from, to) => {
+      const { data, error } = await sb
+        .from("sourcing_discovery_boards")
+        .select("provider,identifier")
+        .order("provider", { ascending: true })
+        .order("identifier", { ascending: true })
+        .range(from, to);
+      return { rows: data || [], error: error?.message || null };
+    });
+    for (const row of boards) {
+      if (row.provider && row.identifier) known.add(registryKey(String(row.provider), String(row.identifier)));
+    }
+    const sources = await eachPage(async (from, to) => {
+      const { data, error } = await sb
+        .from("sourcing_sources")
+        .select("source_type,ats_identifier")
+        .order("id", { ascending: true })
+        .range(from, to);
+      return { rows: data || [], error: error?.message || null };
+    });
+    for (const row of sources) {
+      if (row.ats_identifier) known.add(registryKey(String(row.source_type || ""), String(row.ats_identifier)));
     }
     const { data: saved, error: phraseError } = await sb.from("sourcing_discovery_phrases").select("*");
     if (phraseError) throw new Error(phraseError.message);

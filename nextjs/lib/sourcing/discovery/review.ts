@@ -363,11 +363,16 @@ async function measureExtraBoard(
   };
 }
 
+function leverPostingsUrl(identifier: string, apiUrl?: string | null) {
+  const host = apiUrl && /https:\/\/api\.eu\.lever\.co\//i.test(apiUrl) ? "api.eu.lever.co" : "api.lever.co";
+  return `https://${host}/v0/postings/${encodeURIComponent(identifier)}?mode=json`;
+}
+
 async function measureBoard(
   board: OfficialBoard,
   companyName: string,
   fetcher: DiscoveryFetcher,
-  options: { greenhouseUseContent?: boolean } = {},
+  options: { greenhouseUseContent?: boolean; apiUrl?: string | null } = {},
 ): Promise<{
   available: boolean;
   openJobCount: number;
@@ -446,7 +451,7 @@ async function measureBoard(
   const listUrl =
     board.provider === "ashby"
       ? `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(board.identifier)}?includeCompensation=true`
-      : `https://api.lever.co/v0/postings/${encodeURIComponent(board.identifier)}?mode=json`;
+      : leverPostingsUrl(board.identifier, options.apiUrl);
   const payload = await loadJson(fetcher, listUrl);
   const jobs = Array.isArray(payload)
     ? payload
@@ -495,7 +500,7 @@ export async function reviewDiscoveryLead(
   lead: DiscoveryLead,
   fetcher: DiscoveryFetcher,
   known: Identity[],
-  options: { greenhouseUseContent?: boolean } = {},
+  options: { greenhouseUseContent?: boolean; apiUrl?: string | null } = {},
 ): Promise<DiscoveryReview> {
   const companyName = (lead.companyName || "").trim();
   const website = (lead.website || "").trim();
