@@ -4,12 +4,13 @@ config({ path: ".env.local" });
 config({ path: ".env" });
 
 /**
- * Publishes candidates already skipped for outside_us once Canada or UK hybrid clears the gate.
+ * Publishes stored remote or hybrid roles whose market block was outside_us.
+ * Talent pools, off-niche titles, and rows without a confirmed salary stay skipped.
  * Reads stored rows only. Does not fetch a board or add a company.
  */
 async function main() {
   const { supabaseAdmin } = await import("../lib/supabaseAdmin");
-  const { waitingOnClearedHybridMarket } = await import("../lib/sourcing/pipeline/discoveryPublishGate");
+  const { clearedForWorldwideRepublish } = await import("../lib/sourcing/pipeline/discoveryPublishGate");
   const { autoPublishEligibleCandidates } = await import("../lib/sourcing/pipeline/greenhouseSteps");
   if (!supabaseAdmin) throw new Error("Supabase not configured.");
 
@@ -18,7 +19,9 @@ async function main() {
   for (let from = 0; ; from += page) {
     const { data, error } = await supabaseAdmin
       .from("sourcing_sourced_job_candidates")
-      .select("id,title,company_name,location_text,remote_policy,description_clean,publish_notes")
+      .select(
+        "id,title,company_name,location_text,remote_policy,description_clean,publish_notes,salary_present,salary_amount_min,salary_amount_max,salary_currency",
+      )
       .eq("publish_status", "skipped_not_eligible")
       .is("published_job_id", null)
       .ilike("publish_notes", "%outside_us%")
@@ -27,7 +30,7 @@ async function main() {
     if (error) throw error;
     const rows = data || [];
     for (const row of rows) {
-      if (!waitingOnClearedHybridMarket(row)) continue;
+      if (!clearedForWorldwideRepublish(row)) continue;
       cleared.push(row);
     }
     if (rows.length < page) break;

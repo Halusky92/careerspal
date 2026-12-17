@@ -1,6 +1,6 @@
+import { isOnNicheJob } from "../../nicheScope";
 import { parsePlaceText } from "../../placeCatalog";
 import { hybridPostingConflict, inferWorkMode } from "../../workMode";
-import { usMarketEligibility } from "../discovery/usMarket";
 
 type DiscoveryJob = {
   title?: string | null;
@@ -50,12 +50,11 @@ function geoRestrictionMissingFromLocation(location: string, description: string
   return !/not eligible/i.test(location);
 }
 
-const HYBRID_MARKETS = new Set(["United States", "Canada", "United Kingdom"]);
+const TALENT_POOL = /\btalent pool\b|\btalent community\b|\bgeneral interest\b|\bopen application\b|\bexpression of interest\b/i;
 
-/** Hybrid publishes only when the location line confirms the US, Canada, or the UK, and no other country. */
-function confirmedHybridMarket(location: string | null | undefined, remotePolicy: string | null | undefined) {
-  const countries = [...new Set(parsePlaceText(`${location || ""} ${remotePolicy || ""}`).countries)];
-  return countries.length > 0 && countries.every((country) => HYBRID_MARKETS.has(country));
+/** Hybrid needs a country on the location line. The country does not have to be the United States. */
+function confirmedHybridCountry(location: string | null | undefined, remotePolicy: string | null | undefined) {
+  return parsePlaceText(`${location || ""} ${remotePolicy || ""}`).countries.length > 0;
 }
 
 /** Shared gate for Greenhouse, Ashby, Lever, and Discovery, including a later reopen. */
@@ -73,11 +72,8 @@ export function discoveryMarketBlockers(job: DiscoveryJob): string[] {
   else if (mode !== "Remote" && mode !== "Hybrid") reasons.push("remote_unconfirmed");
   if (mode === "Remote" && remoteConflictsWithPosting(description)) reasons.push("work_mode_conflict");
   if (mode === "Hybrid" && hybridPostingConflict(description)) reasons.push("work_mode_conflict");
-  if (mode === "Hybrid") {
-    const geo = usMarketEligibility(job.location_text, job.remote_policy, job.description_clean);
-    if (geo !== "us" && !confirmedHybridMarket(job.location_text, job.remote_policy)) {
-      reasons.push(geo === "outside_us" ? "outside_us" : "geo_unconfirmed");
-    }
+  if (mode === "Hybrid" && !confirmedHybridCountry(job.location_text, job.remote_policy)) {
+    reasons.push("geo_unconfirmed");
   }
   if ((mode === "Remote" || mode === "Hybrid") && geoRestrictionMissingFromLocation(location, description)) {
     reasons.push("geo_restriction");
@@ -89,6 +85,28 @@ export function discoveryMarketBlockers(job: DiscoveryJob): string[] {
 export function waitingOnClearedHybridMarket(job: DiscoveryJob & { publish_notes?: string | null }) {
   if (!/\boutside_us\b/.test(job.publish_notes || "")) return false;
   return discoveryMarketBlockers(job).length === 0;
+}
+
+/**
+ * A role skipped only for being outside the US can be published again.
+ * Talent pools, off-niche titles, and rows without a confirmed salary stay skipped.
+ */
+export function clearedForWorldwideRepublish(
+  job: DiscoveryJob & {
+    publish_notes?: string | null;
+    salary_present?: boolean | null;
+    salary_amount_min?: number | null;
+    salary_amount_max?: number | null;
+    salary_currency?: string | null;
+  },
+) {
+  if (!waitingOnClearedHybridMarket(job)) return false;
+  if (TALENT_POOL.test(job.title || "")) return false;
+  if (!isOnNicheJob({ title: job.title, category: null, description: job.description_clean })) return false;
+  if (job.salary_present !== true) return false;
+  if (job.salary_amount_min == null && job.salary_amount_max == null) return false;
+  if (!String(job.salary_currency || "").trim()) return false;
+  return true;
 }
 
 export function discoverySourceKey(sourceType: string | null | undefined, identifier: string | null | undefined) {

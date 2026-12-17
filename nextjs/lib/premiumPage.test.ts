@@ -18,12 +18,15 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(page, /\/upgrade-faces\/man\.jpg/);
   assert.match(page, /\/upgrade-faces\/woman\.jpg/);
   assert.match(facts, /The board stays open/);
+  assert.match(facts, /The board lists Operations roles worldwide/);
   assert.match(facts, /Every live role stays on the board/);
   assert.match(facts, /The board is open to everyone/);
+  assert.equal(/convert/i.test(facts), false);
   assert.match(facts, /Your membership/);
   assert.match(facts, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
   assert.equal(facts.includes("Apply stays the company link"), false);
   assert.match(facts, /You buy Premium for \$\{monthly\} a month or \$\{yearly\} a year/);
+  assert.match(facts, /The price is in US dollars/);
   assert.equal(/paid/i.test(facts), false);
   assert.equal(/with Premium/.test(facts), false);
   assert.equal(facts.includes("Apply is open"), false);

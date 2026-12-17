@@ -3,7 +3,13 @@ import test from "node:test";
 import { inferWorkMode } from "../../workMode";
 import { detectEmploymentType } from "../normalization/employmentType";
 import { buildSourcedJobContentPatch, sourcedPublishBlockers } from "./syncPublishedJobs";
-import { discoveryMarketBlockers, discoverySourceKey, payBelowBoard, waitingOnClearedHybridMarket } from "./discoveryPublishGate";
+import {
+  clearedForWorldwideRepublish,
+  discoveryMarketBlockers,
+  discoverySourceKey,
+  payBelowBoard,
+  waitingOnClearedHybridMarket,
+} from "./discoveryPublishGate";
 
 const usRemote = "This role is remote for anyone in the United States. ".repeat(8);
 
@@ -105,21 +111,27 @@ test("an explicit US hybrid can publish and stays Hybrid in the public label", (
   );
 });
 
-test("hybrid outside Canada, the UK, and the US, or hybrid without a country, stays unpublished", () => {
-  assert.ok(
-    discoveryMarketBlockers({
-      title: "Revenue Operations Manager",
-      location_text: "Berlin",
-      remote_policy: "Hybrid",
-    }).includes("outside_us"),
-  );
-  assert.ok(
-    discoveryMarketBlockers({
-      title: "Revenue Operations Manager",
-      location_text: "London, United Kingdom or Berlin",
-      remote_policy: "Hybrid",
-    }).includes("outside_us"),
-  );
+test("hybrid in another country can publish, and hybrid without a country stays unpublished", () => {
+  for (const location of [
+    "Berlin",
+    "Dublin, Ireland",
+    "Paris, France",
+    "Amsterdam, Netherlands",
+    "Madrid, Spain",
+    "Sydney, Australia",
+    "London, United Kingdom or Berlin",
+  ]) {
+    assert.deepEqual(
+      discoveryMarketBlockers({
+        title: "Revenue Operations Manager",
+        location_text: location,
+        remote_policy: "Hybrid",
+        description_clean: "This is a hybrid role.",
+      }),
+      [],
+      location,
+    );
+  }
   assert.deepEqual(
     discoveryMarketBlockers({
       title: "Revenue Operations Manager",
@@ -288,23 +300,66 @@ test("Toast hybrid policy is not labeled Remote, and Twilio exclusions are not d
   );
 });
 
-test("only a skip that named outside_us is waiting when Canada or UK hybrid now clears", () => {
+test("a remote role outside the US with a country is not dropped for geography", () => {
+  for (const location of [
+    "Remote - United Kingdom",
+    "Remote - Germany",
+    "Remote - Ireland",
+    "Remote - France",
+    "Remote - Netherlands",
+    "Remote - Spain",
+    "Remote - Australia",
+    "Remote - Canada",
+  ]) {
+    assert.deepEqual(
+      discoveryMarketBlockers({
+        title: "Revenue Operations Manager",
+        location_text: location,
+        remote_policy: "Remote",
+        description_clean: "This role is remote. Compensation is listed on the posting.",
+      }),
+      [],
+      location,
+    );
+  }
+});
+
+test("only a skip that named outside_us is waiting when a remote or hybrid country now clears", () => {
   const london = {
     title: "Revenue Operations Manager",
     location_text: "London, United Kingdom",
     remote_policy: "Hybrid",
     description_clean: "This is a hybrid role based in London.",
     publish_notes: "Not eligible for auto-publish. outside_us",
+    salary_present: true,
+    salary_amount_min: 90000,
+    salary_amount_max: 110000,
+    salary_currency: "GBP",
   };
   assert.equal(waitingOnClearedHybridMarket(london), true);
+  assert.equal(waitingOnClearedHybridMarket({ ...london, location_text: "Berlin" }), true);
+  assert.equal(
+    waitingOnClearedHybridMarket({
+      ...london,
+      location_text: "Remote - Germany",
+      remote_policy: "Remote",
+    }),
+    true,
+  );
+  assert.equal(waitingOnClearedHybridMarket({ ...london, publish_notes: "Not eligible for auto-publish. salary_missing" }), false);
+  assert.equal(clearedForWorldwideRepublish(london), true);
+  assert.equal(clearedForWorldwideRepublish({ ...london, title: "Software Engineer" }), false);
+  assert.equal(clearedForWorldwideRepublish({ ...london, title: "Revenue Operations talent pool" }), false);
+  assert.equal(clearedForWorldwideRepublish({ ...london, salary_present: false, salary_amount_min: null, salary_amount_max: null }), false);
   assert.equal(
     waitingOnClearedHybridMarket({
       ...london,
       location_text: "Berlin",
+      remote_policy: "Onsite",
+      description_clean: "The team sits in Berlin.",
     }),
     false,
   );
-  assert.equal(waitingOnClearedHybridMarket({ ...london, publish_notes: "Not eligible for auto-publish. salary_missing" }), false);
 });
 
 test("a catalog city in the US, Canada, or the UK confirms hybrid, and an unknown city does not", () => {
@@ -329,13 +384,14 @@ test("a catalog city in the US, Canada, or the UK confirms hybrid, and an unknow
     }),
     ["geo_unconfirmed"],
   );
-  assert.ok(
+  assert.deepEqual(
     discoveryMarketBlockers({
       title: "Deal Desk Manager",
       location_text: "San Francisco or Berlin",
       remote_policy: "Hybrid",
       description_clean: "This is a hybrid role.",
-    }).includes("outside_us"),
+    }),
+    [],
   );
 });
 

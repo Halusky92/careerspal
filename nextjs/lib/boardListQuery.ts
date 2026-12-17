@@ -5,7 +5,7 @@ import { categoryCountsForJobs, jobMatchesBoardCategory, normalizeBoardCategory 
 import { boardToolsMentioned, canonicalBoardTool, KNOWN_TOOL_LABELS, roleMentionsBoardTool } from "./postingTools";
 import { spreadCompanies } from "./companySpread";
 import { relevanceLead, shownPostedAtMs } from "./listingWindow";
-import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "./locationFilter";
+import { jobMatchesLocationQuery, locationFacet, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
 import { isOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
 import { canonicalApplyUrl } from "./jobDuplicate";
@@ -430,8 +430,9 @@ export function filterAndSortBoard(
     }
     return (b.timestamp ?? 0) - (a.timestamp ?? 0);
   });
-  if (filters.sort === "relevant") return spreadCompanies(matched);
-  return matched;
+  const ordered = !filters.location.trim() && filters.sort === "relevant" ? preferUnitedStates(matched) : matched;
+  if (filters.sort === "relevant") return spreadCompanies(ordered);
+  return ordered;
 }
 
 export type BoardFacets = {

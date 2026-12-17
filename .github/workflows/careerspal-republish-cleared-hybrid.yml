@@ -1,7 +1,8 @@
 name: CareersPal - Republish cleared hybrid
 
-# Publishes stored candidates whose only market block was outside_us and that now clear the gate.
-# Does not fetch boards. workflow_dispatch, or the merge that changes the gate.
+# Publishes stored remote or hybrid roles whose market block was outside_us.
+# Talent pools, off-niche titles, and rows without a confirmed salary stay skipped.
+# Does not fetch boards. workflow_dispatch, or the merge that changes the gate. Not a new schedule.
 on:
   workflow_dispatch:
   push:
@@ -28,7 +29,7 @@ jobs:
       - name: Install
         working-directory: nextjs
         run: npm ci
-      - name: Publish cleared Canada and UK hybrid roles
+      - name: Publish cleared remote and hybrid roles
         working-directory: nextjs
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}

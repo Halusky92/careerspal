@@ -31,6 +31,26 @@ const jobs = [
   role({ id: "early", title: "Sales Operations Manager", planType: "Standard", timestamp: now - 2 * 3_600_000, publishedAt: new Date(now - 2 * 3_600_000).toISOString() }),
 ];
 
+test("homepage cards lead with a US role when no location is chosen", () => {
+  const germany = role({
+    id: "berlin",
+    title: "Revenue Operations Manager",
+    planType: "Standard",
+    timestamp: now - 60 * 60 * 1000,
+    publishedAt: new Date(now - 60 * 60 * 1000).toISOString(),
+  });
+  germany.location = "Remote - Germany";
+  const unitedStates = role({
+    id: "austin",
+    title: "Revenue Operations Manager",
+    planType: "Standard",
+    timestamp: now - 12 * 86_400_000,
+    publishedAt: new Date(now - 12 * 86_400_000).toISOString(),
+  });
+  unitedStates.location = "Remote • United States";
+  assert.equal(selectHomeCards([germany, unitedStates], "guest", now)[0]?.id, "austin");
+});
+
 test("homepage cards keep Elite ahead of Featured and leave the fourth place to a recent role", () => {
   assert.deepEqual(
     selectHomeCards(jobs, "paid", now).map((job) => job.id),
@@ -221,7 +241,7 @@ test("category chips keep a stack of Systems roles and the other hubs", () => {
   const src = fs.readFileSync(new URL("./homePreview.ts", import.meta.url), "utf8");
   const board = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(src, /homeHubsCovered\(pool\)/);
-  assert.match(src, /home-cards-v5/);
+  assert.match(src, /home-cards-v6/);
   assert.match(board, /home-board-shell-v1/);
   assert.match(board, /fillCatalog: false/);
   const shellLoad = board.slice(board.indexOf("fillCatalog = options?.fillCatalog"), board.indexOf("export const loadCachedHomeBoard"));

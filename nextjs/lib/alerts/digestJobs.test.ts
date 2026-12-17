@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { jobsForDigest } from "./digestJobs";
+import { jobsForDigest, jobsForOpenAlerts } from "./digestJobs";
 
 test("trial digest uses live jobs when nothing new matched", () => {
   assert.deepEqual(jobsForDigest([], ["a", "b", "c"], true, 2), ["a", "b"]);
@@ -32,4 +32,18 @@ test("scheduled digest stays silent when nothing matched", () => {
 
 test("matched jobs win over the live fallback", () => {
   assert.deepEqual(jobsForDigest(["m"], ["a"], true), ["m"]);
+});
+
+test("an anywhere alert keeps Germany and leads with the United States", () => {
+  const ordered = jobsForOpenAlerts(
+    [
+      { id: "berlin", location: "Remote - Germany", remote_policy: "Remote" },
+      { id: "austin", location: "Remote • United States", remote_policy: "Remote" },
+    ],
+    [{ id: "london", location: "Remote - United Kingdom", remote_policy: "Remote" }],
+  );
+  assert.deepEqual(
+    ordered.map((job) => job.id),
+    ["austin", "berlin", "london"],
+  );
 });

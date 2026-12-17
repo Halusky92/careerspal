@@ -101,6 +101,46 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
   });
   assert.equal(roles.length, 1);
   assert.equal(roles[0]?.source, "search");
+  const germany = {
+    ...job,
+    id: "job-de",
+    location: "Remote - Germany",
+    timestamp: Date.parse("2026-12-15T00:00:00.000Z"),
+    href: "/jobs/revenue-operations-manager--job-de",
+  };
+  const unitedStates = {
+    ...job,
+    id: "job-us",
+    location: "Remote • United States",
+    timestamp: Date.parse("2026-12-11T00:00:00.000Z"),
+    href: "/jobs/revenue-operations-manager--job-us",
+  };
+  const openOrder = newAlertRoles({
+    alerts: [{ query: "revops", createdAt: "2026-12-01T00:00:00.000Z", lastRunAt: "2026-12-09T00:00:00.000Z" }],
+    watches: [],
+    jobs: [germany, unitedStates],
+    paid: true,
+    now: Date.parse("2026-12-16T00:00:00.000Z"),
+  });
+  assert.deepEqual(
+    openOrder.map((role) => role.id),
+    ["job-us", "job-de"],
+  );
+  const germanyOnly = newAlertRoles({
+    alerts: [{
+      query: JSON.stringify({ categories: "revops", locations: ["Germany"] }),
+      createdAt: "2026-12-01T00:00:00.000Z",
+      lastRunAt: "2026-12-09T00:00:00.000Z",
+    }],
+    watches: [],
+    jobs: [germany, unitedStates],
+    paid: true,
+    now: Date.parse("2026-12-16T00:00:00.000Z"),
+  });
+  assert.deepEqual(
+    germanyOnly.map((role) => role.id),
+    ["job-de"],
+  );
   const bell = alertBellTarget({ alertOn: true, roles, seenIds: [] });
   assert.equal(bell.show, true);
   assert.equal(bell.href, "/jobs?alert=new");

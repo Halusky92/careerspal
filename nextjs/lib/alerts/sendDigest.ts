@@ -3,12 +3,13 @@ import { supabaseAdmin } from "../supabaseAdmin";
 import { createJobSlug } from "../jobs";
 import { formatJobSalary } from "../formatSalary";
 import { isOnNicheJob } from "../nicheScope";
-import { isGuestAlertConfirmed, isWeeklySendDay, jobMatchesSavedSearch, parseAlertPrefs, parseSavedSearch } from "../alertPrefs";
+import { alertLocations, isGuestAlertConfirmed, isWeeklySendDay, jobMatchesSavedSearch, parseAlertPrefs, parseSavedSearch } from "../alertPrefs";
 import { renderAlertEmail, type DigestCompany, type DigestJob } from "./emailTemplate";
 import { getPublicSiteUrl } from "./siteUrl";
 import { getResendFrom } from "../resendFrom";
 import { ownerAdminEmails } from "../adminAccess";
-import { jobsForDigest } from "./digestJobs";
+import { jobsForDigest, jobsForOpenAlerts } from "./digestJobs";
+import { preferUnitedStates } from "../locationFilter";
 import {
   companyFollowMailStatus,
   jobsForCompanyWatch,
@@ -60,6 +61,8 @@ type HeldMail = {
   email: string;
   paid: boolean;
   jobs: JobRow[];
+  anywhereJobs: JobRow[];
+  placedJobs: JobRow[];
   alertIds: string[];
   companyJobs: JobRow[];
   companyWatches: CompanyWatch[];
@@ -253,7 +256,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   }
   const published = ((recentJobs || []) as JobRow[]).filter((job) => isOnNicheJob(job));
   const publicPublished = published.filter((job) => !isEarlyAccessListing(job));
-  const liveFallback = publicPublished.slice(0, 8);
+  const liveFallback = preferUnitedStates(publicPublished).slice(0, 8);
   const arrivedSince = (job: JobRow, since: number) => {
     const listed = listedAtMs(job);
     return (listed != null && listed >= since) || (job.timestamp || 0) >= since;
@@ -290,6 +293,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
       email,
       paid,
       jobs: [],
+      anywhereJobs: [],
+      placedJobs: [],
       alertIds: [],
       companyJobs: [],
       companyWatches: [],
@@ -329,9 +334,11 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     const since = trial ? 0 : alert.last_run_at ? new Date(alert.last_run_at).getTime() : sinceDefault.getTime();
     const search = parseSavedSearch(alert.query);
     const pool = paid ? published : publicPublished;
+    const bucket = alertLocations(search).length === 0 ? held.anywhereJobs : held.placedJobs;
     for (const job of pool) {
       if (!arrivedSince(job, since) || !jobMatchesSavedSearch(job, search)) continue;
-      if (!held.jobs.some((item) => item.id === job.id)) held.jobs.push(job);
+      if (held.anywhereJobs.some((item) => item.id === job.id) || held.placedJobs.some((item) => item.id === job.id)) continue;
+      bucket.push(job);
     }
   }
 
@@ -386,7 +393,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
 
   for (const held of heldByUser.values()) {
     if (emailed.has(held.email)) continue;
-    const pool = held.paid ? published : publicPublished;
+    held.jobs = jobsForOpenAlerts(held.anywhereJobs, held.placedJobs);
+    const pool = preferUnitedStates(held.paid ? published : publicPublished);
     const jobBundle = held.confirmed ? jobsForDigest(held.jobs, held.alertIds.length ? pool.slice(0, 8) : [], trial) : [];
     const notedJobs = toDigestJobs(jobBundle, baseUrl);
     const companyCards = toCompanyCards(held.companyJobs, held.companyWatches, companyNames, baseUrl);

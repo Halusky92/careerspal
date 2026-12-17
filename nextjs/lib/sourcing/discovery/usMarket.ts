@@ -1,7 +1,6 @@
 /**
- * US check for the shared auto-publish gate. A role counts only when the
- * location or remote policy itself names the United States, or a remote
- * location is confirmed in the description.
+ * Whether a posting names the United States. A remote or hybrid role outside
+ * the United States is not dropped for that reason.
  */
 const US_STATE =
   "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia";
