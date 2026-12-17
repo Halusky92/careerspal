@@ -87,7 +87,7 @@ export async function POST(request: Request) {
           title: "Confirm your alerts",
           preheader: "Click the link to start your Tuesday job email.",
           introHtml: `<p style="margin:0 0 12px;">We got your request. Alerts stay off until you confirm this email.</p>
-            <p style="margin:0;">One email a week, on Tuesday, after a role is public. Premium sends a match after each search.</p>`,
+            <p style="margin:0;">One email a week, on Tuesday, after a role is public. Premium sends instant matches from saved filters, and those stop when the membership ends.</p>`,
           cta: { label: "Confirm alerts", href: confirm },
           unsubscribeUrl: unsub,
           footerNote: "If you did not request this, ignore the email or unsubscribe.",

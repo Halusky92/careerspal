@@ -123,7 +123,7 @@ const FAQ = [
   },
   {
     q: "What is Premium?",
-    a: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Then the whole board and the functions you need are available. Apply stays the company link. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends. Every live role stays on the board.`,
+    a: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. A free account gets one email on Tuesday. Every live role stays on the board.`,
   },
 ] as const;
 

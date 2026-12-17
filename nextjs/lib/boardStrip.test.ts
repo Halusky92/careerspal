@@ -43,6 +43,16 @@ test("an empty set stays at zero", () => {
   assert.deepEqual(boardStripStats([], now), { active: 0, companies: 0, newThisWeek: 0 });
 });
 
+test("the jobs header and the no-script strip share one new-role count", () => {
+  const jobs = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
+  assert.match(jobs, /const liveCounts = headerStats \?\? strip/);
+  assert.match(jobs, /newThisWeek=\{liveCounts\.newThisWeek\}/);
+  assert.equal(jobs.includes("newThisWeek={strip.newThisWeek}"), false);
+  assert.equal(jobs.includes("newThisWeek={headerStats.newThisWeek}"), false);
+  const shared = jobs.match(/newThisWeek=\{liveCounts\.newThisWeek\}/g) || [];
+  assert.equal(shared.length, 2);
+});
+
 test("the jobs strip stays on the viewer catalog when the list is filtered", () => {
   const page = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
   assert.match(page, /const strip = boardStripStats\(index\)/);
@@ -51,7 +61,7 @@ test("the jobs strip stays on the viewer catalog when the list is filtered", () 
   assert.equal(page.includes("initialCatalogPremium"), false);
 
   const client = fs.readFileSync(new URL("../app/jobs/JobsClient.tsx", import.meta.url), "utf8");
-  assert.match(client, /const stats = boardStripStats\(catalog\)/);
+  assert.match(client, /const stats = publicBoardHeaderStats\(catalog\)/);
   assert.match(client, /setBoardTotal\(filtered\.length\)/);
   assert.equal(client.includes("boardStripStats(filtered)"), false);
   assert.equal(client.includes("catalogActive"), false);
@@ -191,9 +201,12 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(jobs, /headerReady/);
   assert.match(jobs, /const strip = boardStripStats\(index\)/);
   assert.match(jobs, /headerStats = publicBoardHeaderStats\(catalog\)/);
-  assert.match(jobs, /active=\{headerStats\.active\}/);
-  assert.match(jobs, /newThisWeek=\{headerStats\.newThisWeek\}/);
-  assert.match(jobs, /companies=\{headerStats\.companies\}/);
+  assert.match(jobs, /const liveCounts = headerStats \?\? strip/);
+  assert.match(jobs, /active=\{liveCounts\.active\}/);
+  assert.match(jobs, /newThisWeek=\{liveCounts\.newThisWeek\}/);
+  assert.match(jobs, /companies=\{liveCounts\.companies\}/);
+  assert.equal(jobs.includes("newThisWeek={strip.newThisWeek}"), false);
+  assert.equal(jobs.includes("newThisWeek={headerStats.newThisWeek}"), false);
   assert.equal(jobs.includes("publicBoardHeaderStats(index)"), false);
   assert.equal(jobs.includes("You see"), false);
 

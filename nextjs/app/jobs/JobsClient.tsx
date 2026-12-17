@@ -12,7 +12,7 @@ import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filtersFromSearchParams, matchPublicBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
 import { jobMatchesBoardCategory } from "../../lib/categories";
-import { boardStripStats } from "../../lib/boardStrip";
+import { publicBoardHeaderStats } from "../../lib/boardStrip";
 import { JobsFacetsSinkProvider } from "./JobsFacetsContext";
 import AlertNewRoles from "../../components/AlertNewRoles";
 
@@ -118,7 +118,7 @@ export default function JobsClient({
     if (!catalog) return false;
     const filtered = matchPublicBoard(catalog, filters, Date.now(), descriptionIds.current);
     const nextFacets = boardFacets(catalog, filters);
-    const stats = boardStripStats(catalog);
+    const stats = publicBoardHeaderStats(catalog);
     setJobs(filtered);
     setBoardTotal(filtered.length);
     mergeFacets(nextFacets);
@@ -192,7 +192,7 @@ export default function JobsClient({
             catalogRef.current = [...catalogRef.current, ...fresh];
             setRoleCatalog(catalogRef.current);
             setSourceJobs(catalogRef.current);
-            const stats = boardStripStats(catalogRef.current);
+            const stats = publicBoardHeaderStats(catalogRef.current);
             setCompanyCount(stats.companies);
             setNewThisWeek(stats.newThisWeek);
             const filters = filtersRef.current;
@@ -258,7 +258,7 @@ export default function JobsClient({
     const nextFacets = boardFacets(base, filtersRef.current);
     setFacets(nextFacets);
     setCategoryTotals(nextFacets.categories);
-    const stats = boardStripStats(base);
+    const stats = publicBoardHeaderStats(base);
     setCompanyCount(stats.companies);
     setNewThisWeek(stats.newThisWeek);
     setCatalogSettled(true);

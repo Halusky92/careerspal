@@ -17,7 +17,7 @@ function FogRow({ titleWidth, companyWidth }: { titleWidth: string; companyWidth
   );
 }
 
-const GENERIC_HEADLINE = "Premium sends an email after each search";
+const GENERIC_HEADLINE = "Premium sends instant matches from saved filters";
 
 /** A category count is written only when more than three hidden roles are in that category. */
 export function premiumFogHeadline(hidden: number | null | undefined, categoryLabel: string | null | undefined): string {

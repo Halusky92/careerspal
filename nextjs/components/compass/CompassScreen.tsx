@@ -1069,7 +1069,7 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
         )}
       </h1>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
-        Browse every role for free. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Then the whole board and the functions you need are available. Apply stays the company link.
+        Browse every role for free. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.
       </p>
       <ul className="mt-5 grid gap-2.5 text-left">
         {cards.map((card) => (
@@ -1236,7 +1236,7 @@ function WelcomeStep({
       </h1>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">Thank you for supporting our work at CareersPal. We&apos;re glad you&apos;re here.</p>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
-        You now have full access to the job board and all Premium features, including direct application links and instant email alerts.
+        The company application is open, and instant alerts from your saved filters are on, until the membership ends. The board itself stays open.
       </p>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">We hope you find the right role soon. Good luck with your search!</p>
       <Link href={matchesHref} className={`${LIT_BUTTON} mt-4`}>

@@ -191,7 +191,7 @@ export const BOARD_PREMIUM_YEARLY_PRICE = 74.99;
 
 export type BoardTier = "guest" | "registered" | "paid";
 
-/** Live roles stay public. Premium is extra saved searches and an email after each search, not a shorter board. */
+/** Live roles stay public. Premium opens the company application and sends instant alerts from saved filters. */
 export function boardCap(_tier: BoardTier): number | null {
   return null;
 }
@@ -360,18 +360,13 @@ export function boardHiddenNote(
 }
 
 export function boardHiddenSentences(note: BoardHiddenNote): { free?: string; premium: string } {
+  const premium =
+    "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.";
   if (note.tier === "guest") {
-    const jobs = note.freeMore === 1 ? "job" : "jobs";
     return {
-      free: `A free account shows ${note.freeMore} more of the newest ${jobs}.`,
-      premium:
-        note.premiumMore > 0
-          ? "Premium adds more than one saved search, and an instant alert when a saved search matches. Instant alerts stop when the membership ends."
-          : "More than one saved search and an email after each search are on Premium.",
+      free: "A free account gets one email on Tuesday.",
+      premium,
     };
   }
-  const jobs = note.premiumMore === 1 ? "job" : "jobs";
-  return {
-    premium: `${note.premiumMore} more live ${jobs} are on Premium, with an email after each search.`,
-  };
+  return { premium };
 }

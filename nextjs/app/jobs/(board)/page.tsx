@@ -129,21 +129,22 @@ async function JobsBoard() {
   const strip = boardStripStats(index);
   const listCompanies = boardCompanyCount(index);
   const initialFilterKey = boardFilterKey(filters);
+  const liveCounts = headerStats ?? strip;
 
   return (
     <div>
       {headerReady && headerStats ? (
-        <PublicBoardHeader active={headerStats.active} newThisWeek={headerStats.newThisWeek} companies={headerStats.companies} />
+        <PublicBoardHeader active={liveCounts.active} newThisWeek={liveCounts.newThisWeek} companies={liveCounts.companies} />
       ) : null}
       <div className="pt-1">
       <noscript>
         <StaticJobsList
           jobs={visibleJobs}
           total={visibleTotal}
-          active={strip.active}
-          companies={strip.companies}
+          active={liveCounts.active}
+          companies={liveCounts.companies}
           listCompanies={listCompanies}
-          newThisWeek={strip.newThisWeek}
+          newThisWeek={liveCounts.newThisWeek}
           access="guest"
           alertHref="/alerts"
         />
@@ -154,8 +155,8 @@ async function JobsBoard() {
         indexMode={indexMode}
         initialLocked={[]}
         initialPremiumEarly={premiumEarly}
-        initialCompanies={strip.companies}
-        initialNewThisWeek={strip.newThisWeek}
+        initialCompanies={liveCounts.companies}
+        initialNewThisWeek={liveCounts.newThisWeek}
         initialAccess="guest"
         initialTotal={visibleTotal}
         initialCategoryTotals={categoryCountsForJobs(index)}

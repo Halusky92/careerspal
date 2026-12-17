@@ -1870,15 +1870,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <div className="rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-center">
                   <p className="text-sm font-medium text-[#231F33]">
                     {boardAccess === "guest"
-                      ? "A free account shows more of the newest jobs."
-                      : hiddenNote?.tier === "registered"
-                        ? `${hiddenNote.premiumMore} more live ${hiddenNote.premiumMore === 1 ? "job is" : "jobs are"} on Premium.`
-                        : "More live jobs are on Premium."}
+                      ? "A free account gets one email on Tuesday."
+                      : "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open."}
                   </p>
                   <p className="mt-1 text-sm text-[#5F5A6B]">
-                    {boardAccess === "guest" && hiddenNote?.tier === "guest" && hiddenNote.premiumMore > 0
-                      ? "Premium adds more than one saved search, and an instant alert when a saved search matches. Instant alerts stop when the membership ends."
-                      : "More than one saved search and an email after each search are on Premium."}
+                    {boardAccess === "guest"
+                      ? "Premium sends instant matches from saved filters, and those stop when the membership ends."
+                      : "You can save more than one search. The board itself stays open."}
                   </p>
                   {boardAccess === "guest" ? (
                     <Link
@@ -1897,8 +1895,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
               <div className="mt-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4">
                 <p className="text-sm text-[#5F5A6B] leading-relaxed">
                   {boardAccess === "guest"
-                    ? "More live jobs are on the board. Create a free account to unlock more roles."
-                    : "More live jobs are available with Premium."}
+                    ? "A free account gets one email on Tuesday. Premium sends instant matches from saved filters, and those stop when the membership ends."
+                    : "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open."}
                 </p>
                 {boardAccess === "guest" ? (
                   <Link

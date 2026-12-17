@@ -21,8 +21,8 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(facts, /Every live role stays on the board/);
   assert.match(facts, /The board is open to everyone/);
   assert.match(facts, /Your membership/);
-  assert.match(facts, /The whole board and the functions you need are available/);
-  assert.match(facts, /Apply stays the company link/);
+  assert.match(facts, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
+  assert.equal(facts.includes("Apply stays the company link"), false);
   assert.match(facts, /You buy Premium for \$\{monthly\} a month or \$\{yearly\} a year/);
   assert.equal(/paid/i.test(facts), false);
   assert.equal(/with Premium/.test(facts), false);
@@ -38,13 +38,14 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(/refund/i.test(facts), false);
   assert.match(page, /What does Premium cost\?/);
   assert.match(page, /You buy Premium for \$\{monthly\} a month or \$\{yearly\} a year/);
-  assert.match(page, /Apply stays the company link/);
+  assert.match(page, /The company application opens/);
+  assert.equal(page.includes("Apply stays the company link"), false);
   assert.equal(page.includes("What does Apply cost?"), false);
   assert.equal(page.includes("once Premium is paid"), false);
   assert.equal(page.includes("Apply is paid"), false);
   assert.equal(page.includes("and open all"), false);
   assert.match(page, /instant matches from saved filters/);
-  assert.match(page, /when the membership ends/);
+  assert.match(page, /until the membership ends/);
   assert.equal(page.includes("More than one saved search"), false);
   assert.equal(/refund/i.test(page), false);
   assert.equal(/money-back/i.test(page), false);

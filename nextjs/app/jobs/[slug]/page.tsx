@@ -205,7 +205,7 @@ async function RoleAlerts({
         <div>
           <h2 className="text-lg font-semibold text-[#231F33]">Email for roles like this</h2>
           <p className="mt-2 max-w-2xl font-medium text-[#5F5A6B]">
-            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search.
+            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends instant matches from saved filters, and those stop when the membership ends.
           </p>
           <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm font-medium text-[#5F5A6B]" />
         </div>

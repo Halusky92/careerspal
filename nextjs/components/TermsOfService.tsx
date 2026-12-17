@@ -49,8 +49,7 @@ const TermsOfService: React.FC = () => {
         <section>
           <h2 className="text-base font-semibold text-slate-900">5. Candidate Premium</h2>
           <p className="mt-2">
-            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). It adds more than one saved search, an email after each search when a role matches
-            the category, salary floor, and tools stored on the role. A published role is on the public board. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
+            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). The company application opens, and instant alerts from saved filters go out, until the membership ends. You can save more than one search. A published role is on the public board. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
             until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends
             Premium immediately.
           </p>
