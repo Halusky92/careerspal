@@ -1,5 +1,4 @@
 import { isLiveBoardJob } from "../liveBoard";
-import { isSourcedJobOrigin } from "../sourcing/origin";
 import { earlyAccessMs, isEarlyAccessListing, listedAtMs } from "../listingWindow";
 import { isOnNicheJob } from "../nicheScope";
 import type { IndexVisibility } from "./plan";
@@ -74,8 +73,8 @@ export function digestIsCurrent(row: SlimIndexRow, digest: IndexDigest | undefin
   const job = stamp(row);
   const early = isEarlyAccessListing(job, now);
   if (early !== digest.early) return false;
-  // A live sourced role was marked noindex when the page did not load origin. Read it again.
-  if (digest.visibility === "noindex" && isSourcedJobOrigin(row.origin) && isLiveBoardJob(job, now) && !early) return false;
+  // A live role marked noindex is read again. Indexing starts when the role is on the board.
+  if (digest.visibility === "noindex" && isLiveBoardJob(job, now)) return false;
   return true;
 }
 
@@ -101,7 +100,7 @@ export function descriptionIdsForRun(rows: SlimIndexRow[], digests: Map<string, 
   for (const row of ordered) {
     if (ids.length >= cap) break;
     const job = stamp(row);
-    if (row.status !== "published" || !isOnNicheJob(job) || !isLiveBoardJob(job, now) || isEarlyAccessListing(job, now)) continue;
+    if (row.status !== "published" || !isOnNicheJob(job) || !isLiveBoardJob(job, now)) continue;
     if (digestIsCurrent(row, digests.get(row.id), now)) continue;
     ids.push(row.id);
   }
