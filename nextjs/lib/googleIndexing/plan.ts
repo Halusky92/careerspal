@@ -100,7 +100,7 @@ export function indexVisibility(input: {
   pastSource?: boolean;
 }): IndexVisibility {
   if (input.status !== "published" || !input.onNiche) return "gone";
-  if (!input.live || input.early) return "noindex";
+  if (!input.live) return "noindex";
   if (input.jobPosting) return "job_posting";
   if (input.pastSource) return "past_source";
   return "public_without_posting";
@@ -145,7 +145,7 @@ export function indexFingerprint(job: IndexJobSnapshot): string {
 /**
  * URL_DELETED is only for a URL we already announced that the public site no longer
  * offers as an indexable job. `gone` is the 404 path (unpublished, off-niche, or missing).
- * `noindex` is the robots path (expired live window or the Premium window).
+ * `noindex` is the robots path for a role that is no longer on the board.
  * `past_source` is a public role whose source posting date is too old to offer as a current job.
  * A slug alias that still returns the role stays up: the page canonical points at the current slug,
  * so the old URL is not deleted.

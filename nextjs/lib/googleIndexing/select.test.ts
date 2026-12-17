@@ -34,7 +34,7 @@ test("hourly automation stays off and the window is the hour after Premium", () 
   assert.equal(leftEarlyAccessWindow(stillEarly, now), false);
 });
 
-test("a role listed from 11 December is indexed only after 72 hours", () => {
+test("a role on the board is indexed without waiting out the email window", () => {
   const listed = Date.parse("2026-12-11T00:30:00+01:00");
   const at25h = listed + 25 * 60 * 60 * 1000;
   const at72h = listed + 72 * 60 * 60 * 1000 + 30 * 60 * 1000;
@@ -45,7 +45,7 @@ test("a role listed from 11 December is indexed only after 72 hours", () => {
     created_at: new Date(listed).toISOString(),
   });
   assert.equal(leftEarlyAccessWindow(job, at25h), false);
-  assert.deepEqual(descriptionIdsForRun([job], new Map(), at25h, 10), []);
+  assert.deepEqual(descriptionIdsForRun([job], new Map(), at25h, 10), ["after-cutoff"]);
   assert.equal(leftEarlyAccessWindow(job, at72h), true);
   assert.deepEqual(descriptionIdsForRun([job], new Map(), at72h, 10), ["after-cutoff"]);
   const duringNewLabel = listed + 80 * 60 * 60 * 1000;
@@ -53,7 +53,7 @@ test("a role listed from 11 December is indexed only after 72 hours", () => {
   assert.deepEqual(descriptionIdsForRun([job], new Map(), duringNewLabel, 10), ["after-cutoff"]);
 });
 
-test("descriptions are skipped for early roles and fresh digests", () => {
+test("descriptions are read for a new live role and skipped for a fresh digest", () => {
   const early = row({ id: "early", published_at: new Date(now - 60 * 60 * 1000).toISOString(), timestamp: now });
   const fresh = row({ id: "fresh" });
   const stale = row({ id: "stale", updated_at: "2026-11-26T00:00:00.000Z" });
@@ -68,7 +68,7 @@ test("descriptions are skipped for early roles and fresh digests", () => {
     }],
   ]);
   const ids = descriptionIdsForRun([early, fresh, stale], digest, now, 10);
-  assert.deepEqual(ids, ["stale"]);
+  assert.deepEqual(ids, ["early", "stale"]);
 });
 
 test("description reads follow the newest published role", () => {
@@ -122,7 +122,7 @@ test("a role without a real JobPosting is not indexed", () => {
     timestamp: Date.now(),
     description: "Own RevOps systems and reporting.",
   });
-  assert.equal(early.visibility, "noindex");
+  assert.equal(early.visibility, "job_posting");
   const oldSource = toIndexSnapshot({
     ...row(),
     timestamp: Date.parse("2025-05-03T00:00:00.000Z"),

@@ -155,6 +155,66 @@ function countriesInLocation(text?: string | null): string[] {
   return found;
 }
 
+const US_STATE_ABBR = new Set(
+  "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(
+    " ",
+  ),
+);
+
+/** EU members this board already names. The UK, Norway, and Switzerland are not in this set. */
+const EU_APPLICANT_CODES = ["IE", "DE", "FR", "NL", "ES", "IT", "SE", "DK", "FI", "PL", "PT", "BE", "AT", "CZ", "RO"];
+
+function codesFromWholePlace(text: string): string[] {
+  return uniqueCodes(
+    parsePlaceText(text).countries.flatMap((label) =>
+      countryIdsNamedIn(label)
+        .map((id) => PLACE_ISO[id])
+        .filter((code): code is string => Boolean(code)),
+    ),
+  );
+}
+
+/** A region in the location line, used only when the line names no country. */
+function regionApplicantCodes(text: string): string[] {
+  const value = text.toLowerCase();
+  if (/\bnorth america\b/.test(value)) return ["US", "CA"];
+  if (/\b(?:eu|european union)\b/.test(value)) return EU_APPLICANT_CODES;
+  return [];
+}
+
+const NOT_A_PLACE_COUNTRY = /^(not specified|international|worldwide|global|north america|europe|asia|oceania)$/i;
+
+function geographyCountryCodes(job: {
+  location?: string | null;
+  remotePolicy?: string | null;
+  description?: string | null;
+  title?: string | null;
+}): string[] {
+  const label = geographyLabel(job).trim();
+  if (!label || NOT_A_PLACE_COUNTRY.test(label)) return [];
+  return uniqueCodes(
+    label.split(/\s+or\s+/i).flatMap((part) =>
+      countryIdsNamedIn(part)
+        .map((id) => PLACE_ISO[id])
+        .filter((code): code is string => Boolean(code)),
+    ),
+  );
+}
+
+function namesUsStateList(text: string) {
+  const stateList = text.match(/following states:\s*([a-z]{2}(?:\s*,\s*[a-z]{2})+)/i);
+  if (!stateList) return false;
+  const codes = stateList[1].split(",").map((item) => item.trim().toUpperCase());
+  return codes.filter((code) => US_STATE_ABBR.has(code)).length >= 2;
+}
+
+function namesUsRemoteHubs(text: string) {
+  const hubs = text.match(/\bwork remotely from\b[^.]{0,180}/i);
+  if (!hubs) return false;
+  const codes = codesFromWholePlace(hubs[0]);
+  return codes.length === 1 && codes[0] === "US";
+}
+
 function countriesInDescription(text?: string | null): string[] {
   const t = text || "";
   const found: string[] = [];
@@ -163,9 +223,19 @@ function countriesInDescription(text?: string | null): string[] {
     /\bremote\s+(?:within|in|across)\s+the\s+united states\b/i.test(t) ||
     /\b(?:united states|u\.s\.|usa)\s+only\b/i.test(t) ||
     /\bmust work from the (?:usa|u\.s\.a?\.?|united states)\b/i.test(t) ||
-    /\bauthorized to work for any u\.s\. employer\b/i.test(t)
+    /\bauthorized to work for any u\.s\. employer\b/i.test(t) ||
+    /\b(?:within|inside)\s+the\s+(?:continental\s+)?(?:us|u\.s\.a?\.?|united states)\b/i.test(t) ||
+    /\bcontinental\s+(?:us|u\.s\.a?\.?|united states)\b/i.test(t) ||
+    /\bremote,?\s+(?:in\s+the\s+)?(?:united states|u\.s\.a?\.?|usa)\b/i.test(t) ||
+    /\b(?:location(?:\s+and\s+work\s+arrangement)?|work arrangement|work location)\b[^.\n]{0,80}\b(?:remote,?\s+)?(?:united states|u\.s\.a?\.?|usa)\b/i.test(t) ||
+    /\b(?:works?|working)\s+remotely\s+across\s+locations\s+in\s+the\s+united\s+states\b/i.test(t) ||
+    namesUsStateList(t) ||
+    namesUsRemoteHubs(t)
   ) {
     found.push("US");
+  }
+  if (/\bworks? remotely across locations in the united states and (?:ontario,?\s+)?canada\b/i.test(t)) {
+    found.push("CA");
   }
   if (
     /\b(?:within|anywhere in|based in|located in|authorized to work in|eligible to work in)\s+canada\b/i.test(t) ||
@@ -180,7 +250,7 @@ function countriesInDescription(text?: string | null): string[] {
   ) {
     found.push("GB");
   }
-  return found;
+  return uniqueCodes(found);
 }
 
 /** Countries an applicant must be in. Location wins. The description counts only for an explicit restriction. */
@@ -350,6 +420,11 @@ function applicantCountryName(code: string) {
   return APPLICANT_COUNTRY_NAME[code] || code;
 }
 
+function applicantLocationValue(codes: string[]) {
+  const places = codes.map((code) => ({ "@type": "Country" as const, name: applicantCountryName(code) }));
+  return places.length === 1 ? places[0] : places;
+}
+
 function isCountryOnlyLabel(value: string) {
   return COUNTRY_ONLY.has(value.trim());
 }
@@ -386,15 +461,15 @@ export function publicJobPostingLd(job: Job, canonicalUrl: string, now = Date.no
 }
 
 export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now()) {
+  void now;
   if (!shouldEmitJobPosting(job)) return null;
 
   const posted = postedDate(job);
   const datePosted = posted ? posted.toISOString() : undefined;
   // validThrough is the source posting date plus the Google offer window.
-  // It is when this board stops offering the role as a current job, not an employer close date.
+  // A window that has already ended stays in the past. Moving it forward would offer a stale role as fresh.
   const offerEnds = googleOfferEndsMs(job);
-  const throughMs = offerEnds == null ? null : offerEnds > now ? offerEnds : now + GOOGLE_JOB_OFFER_MS;
-  const validThrough = throughMs != null ? new Date(throughMs).toISOString() : undefined;
+  const validThrough = offerEnds != null ? new Date(offerEnds).toISOString() : undefined;
 
   const parsed = structuredSalary(job);
   const period = parsed?.salary_period;
@@ -421,13 +496,24 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
   const specificPlace = place && !isCountryOnlyLabel(place) ? place : "";
   const remote = workMode === "Remote" || /^remote\b/i.test(loc);
   const described = applicantCountries(job);
-  const placeCodes = uniqueCodes([
+  const wholePlace = codesFromWholePlace(loc);
+  // A known city such as Dublin in "US-CA-Dublin" is one country on the page.
+  // A hyphen split that also sees "US" must not throw that city away.
+  const geoCodes = wholePlace.length === 1 ? [] : geographyCountryCodes(job);
+  const splitPlace = uniqueCodes([
     ...isoFromText(loc),
     ...isoFromText(job.remotePolicy),
     ...isoFromText(specificPlace),
   ]);
-  const applicantCodes = placeCodes.length || described.length ? uniqueCodes([...described, ...placeCodes]) : isoFromText(job.title);
-  const country = addressCountryFor([loc, job.remotePolicy || "", specificPlace]) || (placeCodes.length === 0 && described.length === 1 ? described[0] : undefined);
+  const placeCodes = wholePlace.length === 1 ? wholePlace : splitPlace;
+  const specific = uniqueCodes([...described, ...placeCodes, ...geoCodes]);
+  const applicantCodes = specific.length
+    ? specific
+    : uniqueCodes([...regionApplicantCodes(`${loc} ${job.remotePolicy || ""}`), ...isoFromText(job.title)]);
+  const country =
+    (wholePlace.length === 1 ? wholePlace[0] : undefined) ||
+    addressCountryFor([loc, job.remotePolicy || "", specificPlace]) ||
+    (applicantCodes.length === 1 ? applicantCodes[0] : undefined);
   const hasCity = (text: string) => parsePlaceText(text).cities.length > 0;
   const placeFor = (locality?: string) => {
     if (!country) return null;
@@ -472,12 +558,15 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
 
   if (remote && applicantCodes.length) {
     ld.jobLocationType = "TELECOMMUTE";
-    ld.applicantLocationRequirements =
-      applicantCodes.length === 1
-        ? { "@type": "Country", name: applicantCountryName(applicantCodes[0]) }
-        : applicantCodes.map((code) => ({ "@type": "Country", name: applicantCountryName(code) }));
+    ld.applicantLocationRequirements = applicantLocationValue(applicantCodes);
   }
-  if (workMode === "Hybrid" && specificPlace) {
+  const cityLabels = parsePlaceText(loc).cities.map((city) => city.label);
+  const atsCityCode = /^[A-Z]{2}-[A-Z]{2}-/.test(loc);
+  if (atsCityCode && wholePlace.length === 1 && cityLabels.length && !remote) {
+    const places = cityLabels.map((locality) => placeFor(locality)).filter((place) => place != null);
+    if (places.length === 1) ld.jobLocation = places[0];
+    else if (places.length > 1) ld.jobLocation = places;
+  } else if (workMode === "Hybrid" && specificPlace) {
     const parts = specificPlace.split(/\s+or\s+/i).map((part) => part.trim()).filter((part) => part.length > 1);
     const places = (parts.length > 1 ? parts : [specificPlace]).map((locality) => placeFor(locality)).filter((place) => place != null);
     if (places.length === 1) ld.jobLocation = places[0];
@@ -496,6 +585,9 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
   if (!ld.jobLocation && !ld.applicantLocationRequirements) {
     const places = placesForSegments(loc);
     if (places) ld.jobLocation = places;
+  }
+  if (workMode === "Hybrid" && applicantCodes.length && !ld.applicantLocationRequirements) {
+    ld.applicantLocationRequirements = applicantLocationValue(applicantCodes);
   }
   if (remote && !ld.applicantLocationRequirements) delete ld.jobLocationType;
   if (!ld.jobLocation && !ld.applicantLocationRequirements) return null;

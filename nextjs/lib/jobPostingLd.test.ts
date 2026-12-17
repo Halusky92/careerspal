@@ -378,7 +378,7 @@ test("a remote role names the applicant country and keeps addressCountry on a re
   assert.equal(officePlaces[5].address.addressLocality, "Toronto");
 });
 
-test("a sourced role past the source-date window is not offered to Google", () => {
+test("a sourced role past the source-date window keeps its original expiry", () => {
   const now = Date.parse("2026-12-12T12:00:00+01:00");
   const posted = Date.parse("2025-05-03T00:00:00.000Z");
   const old = job({
@@ -390,7 +390,8 @@ test("a sourced role past the source-date window is not offered to Google", () =
   const offered = publicJobPostingLd(old, "https://www.careerspal.com/jobs/old", now);
   assert.equal(offered?.["@type"], "JobPosting");
   assert.equal(offered?.datePosted, new Date(posted).toISOString());
-  assert.ok(Date.parse(String(offered?.validThrough)) > now);
+  assert.equal(Date.parse(String(offered?.validThrough)), posted + GOOGLE_JOB_OFFER_MS);
+  assert.ok(Date.parse(String(offered?.validThrough)) < now);
 
   const freshAt = now - 5 * 24 * 60 * 60 * 1000;
   const fresh = job({
@@ -411,6 +412,83 @@ test("a role posted two hours ago is offered to Google", () => {
   const ld = publicJobPostingLd(early, "https://www.careerspal.com/jobs/early", now);
   assert.equal(ld?.["@type"], "JobPosting");
   assert.equal(ld?.url, "https://www.careerspal.com/jobs/early");
+});
+
+test("remote and hybrid US roles name a country Google accepts", () => {
+  const continental = buildJobPostingLd(
+    job({
+      location: "Remote",
+      remotePolicy: "Remote",
+      description: "This role is open to any candidates located in the continental US. Fully remote work flexibility (within the US).",
+    }),
+    "https://www.careerspal.com/jobs/pomelo",
+  );
+  assert.equal(continental?.jobLocationType, "TELECOMMUTE");
+  assert.equal((continental?.applicantLocationRequirements as { name: string }).name, "USA");
+
+  const stated = buildJobPostingLd(
+    job({
+      location: "Remote",
+      remotePolicy: "Remote",
+      description: "Location and Work Arrangement: Remote, United States.",
+    }),
+    "https://www.careerspal.com/jobs/blueprint",
+  );
+  assert.equal((stated?.applicantLocationRequirements as { name: string }).name, "USA");
+
+  const states = buildJobPostingLd(
+    job({
+      location: "Remote",
+      remotePolicy: "Remote",
+      description: "Fully remote working environment available in the following states: AZ, CA, CO, FL, GA.",
+    }),
+    "https://www.careerspal.com/jobs/states",
+  );
+  assert.equal((states?.applicantLocationRequirements as { name: string }).name, "USA");
+
+  const northAmerica = buildJobPostingLd(
+    job({ location: "Remote (North America)", remotePolicy: "Remote" }),
+    "https://www.careerspal.com/jobs/north-america",
+  );
+  assert.deepEqual(
+    (northAmerica?.applicantLocationRequirements as Array<{ name: string }>).map((item) => item.name).sort(),
+    ["Canada", "USA"],
+  );
+
+  const europe = buildJobPostingLd(
+    job({ location: "Remote (EU)", remotePolicy: "Remote" }),
+    "https://www.careerspal.com/jobs/eu",
+  );
+  const europeNames = (europe?.applicantLocationRequirements as Array<{ name: string }>).map((item) => item.name);
+  assert.equal(europe?.jobLocationType, "TELECOMMUTE");
+  assert.equal(europeNames.includes("Germany"), true);
+  assert.equal(europeNames.includes("United Kingdom"), false);
+
+  const hybrid = buildJobPostingLd(
+    job({ location: "San Francisco", remotePolicy: "Hybrid" }),
+    "https://www.careerspal.com/jobs/sf-hybrid",
+  );
+  assert.equal((hybrid?.jobLocation as { address: { addressCountry: string } }).address.addressCountry, "US");
+  assert.equal((hybrid?.applicantLocationRequirements as { name: string }).name, "USA");
+  assert.equal(hybrid?.jobLocationType, undefined);
+
+  const dublin = buildJobPostingLd(
+    job({ location: "US-CA-Dublin", remotePolicy: "Hybrid" }),
+    "https://www.careerspal.com/jobs/dublin",
+  );
+  const dublinAddress = (dublin?.jobLocation as { address: { addressLocality: string; addressCountry: string } }).address;
+  assert.equal(dublinAddress.addressLocality, "Dublin");
+  assert.equal(dublinAddress.addressCountry, "IE");
+  assert.equal((dublin?.applicantLocationRequirements as { name: string }).name, "Ireland");
+  assert.equal(dublin?.jobLocationType, undefined);
+
+  assert.equal(
+    buildJobPostingLd(
+      job({ location: "Remote", remotePolicy: "Remote", description: "Work from home." }),
+      "https://www.careerspal.com/jobs/bare",
+    ),
+    null,
+  );
 });
 
 test("does not emit JobPosting for expired or unpublished jobs", () => {

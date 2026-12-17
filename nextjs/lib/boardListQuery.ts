@@ -109,7 +109,7 @@ export function jobMatchesBoardPlaces(
   return parts.some((part) => jobMatchesLocationQuery(job, part));
 }
 
-const URL_FILTER_KEYS = [
+export const URL_FILTER_KEYS = [
   "query",
   "q",
   "location",

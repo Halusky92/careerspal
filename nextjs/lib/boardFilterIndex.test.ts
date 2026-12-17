@@ -156,7 +156,9 @@ test("the public jobs page does not read the session", () => {
   assert.equal(page.includes("viewerTier"), false);
   assert.equal(page.includes("cookies("), false);
   assert.equal(page.includes("force-dynamic"), false);
-  assert.equal(page.includes("searchParams"), false);
+  assert.match(page, /EMPTY_BOARD_FILTERS/);
+  assert.equal(page.includes("filtersFromSearchParams"), false);
+  assert.match(page, /boardQueryIndexing/);
   assert.match(page, /export const revalidate = 300/);
   assert.match(page, /publicBoardModel/);
   assert.equal(client.includes("ensureCatalog"), false);

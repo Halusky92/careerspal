@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import JobsClient from "../JobsClient";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
+import { boardQueryIndexing, type BoardQuery } from "../../../lib/boardIndexing";
 import { Job } from "../../../types";
 import PublicRoleCard from "../../../components/PublicRoleCard";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
@@ -16,16 +17,34 @@ import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const revalidate = 300;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const canonicalUrl = `${getCanonicalSiteUrl()}/jobs`;
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<BoardQuery>;
+}): Promise<Metadata> {
+  const query = (await searchParams) || {};
+  const siteUrl = getCanonicalSiteUrl();
   const title = "Ops jobs with salary — CareersPal";
   const description =
     "Browse live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. A listing shows the pay the employer included.";
+  let job: { id: string; title?: string | null } | null = null;
+  const jobId = Array.isArray(query.jobId) ? query.jobId[0] : query.jobId;
+  if ((jobId || "").trim()) {
+    try {
+      const catalog = await getBoardCatalog();
+      const found = catalog.find((item) => item.id === (jobId || "").trim());
+      if (found) job = { id: found.id, title: found.title };
+    } catch {
+      job = null;
+    }
+  }
+  const decision = boardQueryIndexing({ search: query, job, siteUrl });
   return {
     title,
     description,
-    alternates: { canonical: canonicalUrl },
-    openGraph: { title, description, url: canonicalUrl, type: "website" },
+    alternates: { canonical: decision.canonical },
+    robots: decision.index ? undefined : { index: false, follow: true },
+    openGraph: { title, description, url: decision.canonical, type: "website" },
     twitter: { card: "summary", title, description },
   };
 }
@@ -171,7 +190,21 @@ async function JobsBoard() {
   );
 }
 
-export default function JobsPage() {
+async function BoardQueryHead({
+  searchParams,
+}: {
+  searchParams?: Promise<BoardQuery>;
+}) {
+  // The list stays the full board. Reading the query here keeps the head on this request.
+  await searchParams;
+  return null;
+}
+
+export default function JobsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<BoardQuery>;
+}) {
   return (
     <div>
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
@@ -181,6 +214,7 @@ export default function JobsPage() {
         }}
       />
       <Suspense fallback={<JobsFirstScreen />}>
+        <BoardQueryHead searchParams={searchParams} />
         <JobsBoard />
       </Suspense>
     </div>
