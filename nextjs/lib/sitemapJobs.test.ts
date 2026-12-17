@@ -59,6 +59,19 @@ test("a stale role keeps its source date in the sitemap", () => {
   assert.equal(fresh?.toISOString(), new Date(freshPosted + 60 * 60 * 1000).toISOString());
 });
 
+test("roles past the first screen are still sitemap URLs", () => {
+  const jobs = Array.from({ length: 80 }, (_, index) => ({
+    id: `job-${index}`,
+    status: "published" as const,
+    origin: "ashby",
+    timestamp: now - 2 * 24 * 60 * 60 * 1000,
+  }));
+  assert.equal(jobsForPublicSitemap(jobs, now).length, jobs.length);
+  const sitemap = fs.readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
+  assert.equal(sitemap.includes("BOARD_FIRST_PAINT"), false);
+  assert.equal(sitemap.includes(".slice("), false);
+});
+
 test("robots.txt points at the XML sitemap", () => {
   const source = fs.readFileSync(new URL("../app/robots.ts", import.meta.url), "utf8");
   assert.match(source, /sitemap\.xml/);
