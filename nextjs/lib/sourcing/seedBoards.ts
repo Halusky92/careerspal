@@ -2187,6 +2187,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.lever.co/moka.care",
     website: null,
   },
+  {
+    displayName: "Axon",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "axon",
+    baseUrl: "https://boards.greenhouse.io/axon",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
