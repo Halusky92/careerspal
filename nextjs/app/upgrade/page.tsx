@@ -71,7 +71,7 @@ export default function UpgradePage() {
               { q: "What does a free account get?", a: "One email on Tuesday, and one saved search." },
               {
                 q: "What does Premium add?",
-                a: `Premium is ${monthly} a month or ${yearly} a year. The price is in US dollars, and instant matches from saved filters go out until the membership ends. You can save more than one search. The board lists Operations roles worldwide, and it stays open.`,
+                a: `Premium is ${monthly} a month or ${yearly} a year. The price is in US dollars, and instant matches from saved filters go out until the membership ends. You can save one search. The board lists Operations roles worldwide, and it stays open.`,
               },
             ].map((item) => (
               <details key={item.q} className="group py-3">

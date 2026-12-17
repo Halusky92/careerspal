@@ -1945,7 +1945,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <p className="mt-1 text-sm text-[#5F5A6B]">
                     {boardAccess === "guest"
                       ? "Premium sends instant matches from saved filters, and those stop when the membership ends."
-                      : "You can save more than one search. The board itself stays open."}
+                      : "Compass keeps one saved search. The board itself stays open."}
                   </p>
                   {boardAccess === "guest" ? (
                     <Link

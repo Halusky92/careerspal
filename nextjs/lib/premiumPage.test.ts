@@ -23,7 +23,8 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(facts, /The board is open to everyone/);
   assert.equal(/convert/i.test(facts), false);
   assert.match(facts, /Your membership/);
-  assert.match(facts, /More than one saved search, and an email after each search/);
+  assert.match(facts, /One saved search, and an email after each search/);
+  assert.equal(/more than one saved search/i.test(facts), false);
   assert.match(facts, /Instant alerts from saved filters go out until the membership ends/);
   assert.match(facts, /Apply is on the company site/);
   assert.match(facts, /With an upgrade, Apply opens/);
@@ -40,7 +41,8 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(facts.includes("One Tuesday email"), false);
   const titles = [...facts.matchAll(/title: "([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(titles, ["Your membership", "The board stays open"]);
-  assert.match(facts, /More than one saved search, and an email after each search/);
+  assert.match(facts, /One saved search, and an email after each search/);
+  assert.equal(/more than one saved search/i.test(facts), false);
   assert.equal(/refund/i.test(facts), false);
   assert.match(page, /What does Premium cost\?/);
   assert.match(page, /You buy Premium for \$\{monthly\} a month or \$\{yearly\} a year/);
@@ -54,7 +56,8 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(page.includes("and open all"), false);
   assert.match(page, /instant matches from saved filters/);
   assert.match(page, /until the membership ends/);
-  assert.equal(page.includes("More than one saved search"), false);
+  assert.match(page, /You can save one search/);
+  assert.equal(/more than one search/i.test(page), false);
   assert.equal(/refund/i.test(page), false);
   assert.equal(/money-back/i.test(page), false);
   assert.match(offer, /cp-premium-year/);
