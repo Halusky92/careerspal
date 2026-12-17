@@ -141,13 +141,13 @@ export function useJobsSearchTabs(opts: {
   const save = useCallback(() => {
     const currentRecord = recordRef.current;
     const tab = activeRef.current;
-    if (!currentRecord || !tab || tab === "blank" || !accessToken || !userId) return;
-    const next = saveSearchTab(currentRecord, tab, currentRef.current, tier);
+    if (!currentRecord || tab !== "compass" || !accessToken || !userId) return;
+    const next = saveSearchTab(currentRecord, "compass", currentRef.current, tier);
     if (!next) return;
     setRecord(next);
     writeSearchTabCache(userId, next);
     setSaving(true);
-    const filters = tab === "extra" ? next.extra : next[tab];
+    const filters = next.compass;
     if (!filters) {
       setSaving(false);
       return;
@@ -165,7 +165,7 @@ export function useJobsSearchTabs(opts: {
     tabs,
     active,
     canAdd: Boolean(record && canAddSearchTab(record, tier)),
-    canSave: active === "compass" || active === "extra",
+    canSave: active === "compass",
     dirty,
     saving,
     select,

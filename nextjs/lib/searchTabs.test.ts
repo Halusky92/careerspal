@@ -238,8 +238,9 @@ test("Save stays off All jobs and a finished Compass flow stores that search", (
   const hook = fs.readFileSync(new URL("../components/useJobsSearchTabs.ts", import.meta.url), "utf8");
   const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
   assert.match(board, /\{searchTabs\.canSave \? \(/);
-  assert.match(hook, /canSave: active === "compass" \|\| active === "extra"/);
-  assert.match(hook, /if \(!currentRecord \|\| !tab \|\| tab === "blank"/);
+  assert.match(hook, /canSave: active === "compass"/);
+  assert.equal(hook.includes('active === "compass" || active === "extra"'), false);
+  assert.match(hook, /if \(!currentRecord \|\| tab !== "compass"/);
   assert.match(hook, /id === "blank" \? emptySearchTabFilters\(\)/);
   assert.match(hook, /filtersToApplyOnOpen\(open, committedCompass\.current\)/);
   assert.match(screen, /markCompassSearchPending\(\)/);
