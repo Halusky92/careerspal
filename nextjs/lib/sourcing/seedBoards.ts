@@ -2194,6 +2194,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/axon",
     website: null,
   },
+  {
+    displayName: "Kenn",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "kenn",
+    baseUrl: "https://boards.greenhouse.io/kenn",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
