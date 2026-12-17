@@ -26,9 +26,11 @@ export type OnboardMenuPosition = {
 };
 
 export const ONBOARD_MENU_GAP = 8;
+/** Six rows of 46px. The open menu scrolls after that. */
 export const ONBOARD_MENU_MAX = 276;
 const ROW = 46;
 const EDGE = 8;
+const FRAME = 2;
 
 export function placeOnboardMenu(
   anchor: OnboardMenuAnchor,
@@ -37,28 +39,38 @@ export function placeOnboardMenu(
 ): OnboardMenuPosition {
   const offsetTop = viewport.offsetTop ?? 0;
   const offsetLeft = viewport.offsetLeft ?? 0;
+  const wanted = Math.min(ONBOARD_MENU_MAX, Math.max(1, itemCount) * ROW);
+  const room = Math.max(0, viewport.height - EDGE * 2 - FRAME);
+  const wholeRows = Math.floor(room / ROW) * ROW;
+  const maxHeight = Math.min(wanted, wholeRows) || Math.min(wanted, room);
   const spaceBelow = viewport.height - anchor.bottom - ONBOARD_MENU_GAP - EDGE;
   const spaceAbove = anchor.top - ONBOARD_MENU_GAP - EDGE;
-  const wanted = Math.min(ONBOARD_MENU_MAX, Math.max(1, itemCount) * ROW);
-  const flip = spaceBelow < wanted && spaceAbove > spaceBelow;
-  const available = flip ? spaceAbove : spaceBelow;
-  const maxHeight = Math.max(0, Math.min(ONBOARD_MENU_MAX, available));
+  const placeBelow = spaceBelow >= maxHeight || spaceBelow >= spaceAbove;
   const left = anchor.left + offsetLeft;
   const width = anchor.width;
-  if (flip) {
+  const limitTop = Math.max(EDGE, viewport.height - EDGE - FRAME - maxHeight);
+
+  if (!placeBelow) {
+    let visualTop = anchor.top - ONBOARD_MENU_GAP - maxHeight;
+    if (visualTop < EDGE) visualTop = EDGE;
+    if (visualTop > limitTop) visualTop = limitTop;
     return {
       placement: "top",
       left,
       width,
       maxHeight,
-      bottom: viewport.layoutHeight - (anchor.top + offsetTop) + ONBOARD_MENU_GAP,
+      bottom: viewport.layoutHeight - (visualTop + offsetTop + maxHeight),
     };
   }
+
+  let visualTop = anchor.bottom + ONBOARD_MENU_GAP;
+  if (visualTop > limitTop) visualTop = limitTop;
+  if (visualTop < EDGE) visualTop = EDGE;
   return {
     placement: "bottom",
     left,
     width,
     maxHeight,
-    top: anchor.bottom + offsetTop + ONBOARD_MENU_GAP,
+    top: visualTop + offsetTop,
   };
 }

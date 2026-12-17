@@ -739,18 +739,16 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               name="Location"
               placeholder="Type a location"
               placeholderMore="Add another location..."
-              popularOnFocus
               selectedLabel="Selected locations"
               options={[
                 ...(specificPlaces.length === 0
-                  ? [{ id: COMPASS_EVERYWHERE, label: COMPASS_EVERYWHERE, icon: "globe" as const, popular: true }]
+                  ? [{ id: COMPASS_EVERYWHERE, label: COMPASS_EVERYWHERE, icon: "globe" as const }]
                   : []),
                 ...placeOptions.map((place) => ({
                   id: place.label,
                   label: place.label,
                   hint: placeKindLabel(place.kind, place.label),
                   count: compassThinCount(place.count || 0),
-                  popular: true,
                 })),
               ]}
               selected={answers.locations}
