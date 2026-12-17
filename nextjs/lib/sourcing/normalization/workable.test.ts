@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mergeWorkableDetail } from "../connectors/workable";
+import { normalizeWorkableRawPayload } from "./workable";
+
+test("a Workable currency code confirms the posted range", () => {
+  const merged = mergeWorkableDetail(
+    {
+      shortcode: "C9D558F1F6",
+      title: "Business Systems Analyst",
+      telecommuting: true,
+      country: "United States",
+    },
+    {
+      description: "<p>Pay Range: $130,000 - $150,000</p>",
+      remote: true,
+      salary_currency_iso_code: "USD",
+      salary_frequency: "year",
+      salary_from: 130000,
+      salary_to: 150000,
+    },
+  );
+  const row = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/quantify-specialty-care",
+    externalJobId: "C9D558F1F6",
+    companyName: "Quantify Specialty Care",
+    rawPayload: merged,
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_currency, "USD");
+  assert.equal(row.salary_amount_min, 130000);
+  assert.equal(row.salary_amount_max, 150000);
+  assert.equal(row.salary_period, "year");
+  assert.equal(row.salary_detected_from, "ats_structured");
+});
+
+test("a bare dollar sign stays unconfirmed, including when the currency field is a dollar sign", () => {
+  const bare = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "BARE",
+    companyName: "Example",
+    rawPayload: {
+      title: "Business Operations Manager",
+      description: "<p>The base annual salary for this position is $90,000-$125,000.</p>",
+      telecommuting: true,
+      country: "United States",
+      salary_from: 90000,
+      salary_to: 125000,
+    },
+  });
+  assert.equal(bare.salary_present, false);
+  assert.equal(bare.salary_currency, null);
+
+  const symbol = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "SIGN",
+    companyName: "Example",
+    rawPayload: {
+      title: "Business Operations Manager",
+      description: "<p>Pay Range: $90,000-$125,000</p>",
+      telecommuting: true,
+      country: "United States",
+      salary_currency_iso_code: "$",
+      salary_frequency: "year",
+      salary_from: 90000,
+      salary_to: 125000,
+    },
+  });
+  assert.equal(symbol.salary_present, false);
+  assert.equal(symbol.salary_currency, null);
+});
+
+test("an explicit USD code in the description still confirms pay when Workable sends no currency field", () => {
+  const row = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "TEXT",
+    companyName: "Example",
+    rawPayload: {
+      title: "Revenue Operations Manager",
+      description: "<p>Base salary $130,000 - $150,000 USD a year.</p>",
+      telecommuting: true,
+      country: "United States",
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_currency, "USD");
+  assert.equal(row.salary_amount_min, 130000);
+  assert.equal(row.salary_amount_max, 150000);
+});

@@ -2,7 +2,7 @@ import { inferWorkMode } from "../../workMode";
 import type { WorkableJob, WorkableLocation } from "../connectors/workable";
 import { atsEmploymentLabel } from "./atsEmployment";
 import type { NormalizedCandidate } from "./greenhouse";
-import { detectAndParseSalaryForGreenhouse } from "./salary";
+import { detectAndParseSalaryForGreenhouse, parsedSalaryFromStructured, type ParsedSalary } from "./salary";
 import { stripHtmlToText } from "./text";
 
 function visibleLocations(job: WorkableJob): WorkableLocation[] {
@@ -21,6 +21,38 @@ export function workablePlace(job: WorkableJob): string | null {
   return places.length ? places.join("; ") : null;
 }
 
+function workableAmount(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const amount = Number(value.replace(/,/g, "").trim());
+    return Number.isFinite(amount) ? amount : null;
+  }
+  return null;
+}
+
+/** ISO code only. A dollar sign in the posting is not a currency. */
+function workableCurrencyCode(value: unknown): string | null {
+  const code = String(value || "").trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(code) ? code : null;
+}
+
+function workableSalary(job: WorkableJob, plain: string | null, location: string | null): ParsedSalary {
+  const currency = workableCurrencyCode(job.salary_currency_iso_code);
+  const min = workableAmount(job.salary_from);
+  const max = workableAmount(job.salary_to);
+  if (currency && (min != null || max != null)) {
+    const structured = parsedSalaryFromStructured({
+      min,
+      max,
+      currency,
+      period: job.salary_frequency || null,
+      rawText: `${currency} ${min ?? ""}-${max ?? ""} ${job.salary_frequency || ""}`.trim(),
+    });
+    if (structured.salary_present && structured.salary_currency) return structured;
+  }
+  return detectAndParseSalaryForGreenhouse(plain || "", location);
+}
+
 export function normalizeWorkableRawPayload(args: {
   sourceUrl: string;
   externalJobId: string;
@@ -34,7 +66,7 @@ export function normalizeWorkableRawPayload(args: {
   const title = (job.title || "").trim() || null;
   const inferred = inferWorkMode({ title, location, description: plain, remotePolicy: job.telecommuting ? "Remote" : null });
   const remote = job.telecommuting === true ? "Remote" : inferred || (location ? "Onsite" : null);
-  const salary = plain ? detectAndParseSalaryForGreenhouse(plain, location) : detectAndParseSalaryForGreenhouse("", location);
+  const salary = workableSalary(job, plain, location);
   const employment = atsEmploymentLabel(job.employment_type);
   const posted = (job.published_on || "").trim();
   const postedAt = posted && !Number.isNaN(Date.parse(posted)) ? new Date(posted).toISOString() : null;

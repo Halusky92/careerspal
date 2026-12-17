@@ -2026,6 +2026,34 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://apply.workable.com/limitless-agency",
     website: null,
   },
+  {
+    displayName: "Quantify Specialty Care",
+    sourceType: "workable" as const,
+    atsIdentifier: "quantify-specialty-care",
+    baseUrl: "https://apply.workable.com/quantify-specialty-care",
+    website: null,
+  },
+  {
+    displayName: "Mursion Inc",
+    sourceType: "workable" as const,
+    atsIdentifier: "mursion-inc",
+    baseUrl: "https://apply.workable.com/mursion-inc",
+    website: null,
+  },
+  {
+    displayName: "UtiliSave LLC",
+    sourceType: "workable" as const,
+    atsIdentifier: "utilisave-llc-1",
+    baseUrl: "https://apply.workable.com/utilisave-llc-1",
+    website: null,
+  },
+  {
+    displayName: "Panorama Education",
+    sourceType: "workable" as const,
+    atsIdentifier: "panorama-education",
+    baseUrl: "https://apply.workable.com/panorama-education",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
