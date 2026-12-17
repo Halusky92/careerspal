@@ -10,6 +10,16 @@ test("a structured Ashby band keeps the exact dollars", () => {
   assert.equal(parsed.salary_parse_notes.includes("rounded_for_storage"), false);
 });
 
+test("the same band written twice is not a second band", () => {
+  const parsed = chooseOfficialSalary(
+    "Compensation: $55,000 - $72,000 per year. Salary Range: 55,000 - 72,000 USD (gross, annually).",
+  );
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_amount_min, 55000);
+  assert.equal(parsed.salary_amount_max, 72000);
+  assert.equal(parsed.salary_currency, "USD");
+});
+
 test("a single range keeps both bounds, currency, and year", () => {
   const parsed = chooseOfficialSalary("Base salary £91,400 &mdash; £123,600 GBP per year.");
   assert.equal(parsed.salary_present, true);

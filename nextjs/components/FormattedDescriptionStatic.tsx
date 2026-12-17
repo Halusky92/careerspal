@@ -1,5 +1,6 @@
 import React from "react";
 import { formatSourcedDescription } from "../lib/sourcing/normalization/description";
+import DescriptionText from "./DescriptionText";
 
 type Block =
   | { kind: "heading"; text: string }
@@ -114,7 +115,7 @@ export default function FormattedDescriptionStatic({
             <ul key={`${b.kind}-${idx}`} className="list-disc space-y-1 pl-5 text-sm font-medium text-[#231F33]">
               {b.items.map((it, i) => (
                 <li key={`${idx}-${i}`} className="leading-relaxed">
-                  {it}
+                  <DescriptionText text={it} />
                 </li>
               ))}
             </ul>
@@ -122,7 +123,7 @@ export default function FormattedDescriptionStatic({
         }
         return (
           <p key={`${b.kind}-${idx}`} className="text-sm font-medium leading-relaxed text-[#231F33]">
-            {b.text}
+            <DescriptionText text={b.text} />
           </p>
         );
       })}

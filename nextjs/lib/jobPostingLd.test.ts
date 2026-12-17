@@ -201,6 +201,17 @@ test("a second currency in the posting is not sent to Google as USD", () => {
   assert.equal(canada.currency, "CAD");
   assert.equal(canada.value.minValue, 150500);
   assert.equal(canada.value.maxValue, 215000);
+  const exact = buildJobPostingLd(
+    job({
+      salary: "$122k–$130k a year",
+      location: "United States",
+      description: "The base salary is $121,500 - $130,400 USD per year.",
+    }),
+    "https://www.careerspal.com/jobs/exact",
+  );
+  const dollars = exact?.baseSalary as { value: { minValue: number; maxValue: number } };
+  assert.equal(dollars.value.minValue, 121500);
+  assert.equal(dollars.value.maxValue, 130400);
   const canadaAddress = (ld?.jobLocation as { address: { addressCountry?: string; addressLocality?: string } }).address;
   assert.equal(canadaAddress.addressCountry, "CA");
   assert.equal(canadaAddress.addressLocality, undefined);

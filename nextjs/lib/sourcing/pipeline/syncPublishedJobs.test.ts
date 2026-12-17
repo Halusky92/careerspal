@@ -171,6 +171,12 @@ test("content patch updates salary, location, remote and apply without touching 
   assert.equal(patch.salary_min, 140000);
   assert.equal(patch.remote_policy, "Remote");
   assert.equal(patch.last_seen_at, "2026-11-09T12:00:00.000Z");
+  const renamed = buildSourcedJobContentPatch(
+    { ...base, title: "E-Commerce Systems & Operations Manager", salary_amount_min: 150000, salary_amount_max: 180000 },
+    { applyUrl: "https://jobs.lever.co/acme/99", lastSeenAt: "2026-11-09T12:00:00.000Z" },
+  );
+  assert.notEqual(renamed.content_hash, patch.content_hash);
+  assert.equal(renamed.salary_min, 150000);
   assert.equal("timestamp" in patch, false);
   assert.equal("published_at" in patch, false);
   assert.equal("status" in patch, false);
@@ -194,7 +200,8 @@ test("a missing origin column is dropped without dropping the rest of the patch"
   });
   const next = omitMissingJobColumns(patch, 'column jobs.origin does not exist');
   assert.equal(next?.origin, undefined);
-  assert.equal(next?.content_hash, "abc");
+  assert.match(String(next?.content_hash), /^[a-f0-9]{64}$/);
+  assert.notEqual(next?.content_hash, "abc");
   assert.equal(next?.last_seen_at, "2026-11-09T12:00:00.000Z");
   assert.equal(next?.apply_url, base.apply_url);
   assert.equal(omitMissingJobColumns(patch, "permission denied"), null);

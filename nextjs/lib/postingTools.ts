@@ -132,8 +132,15 @@ export function roleMentionsBoardTool(
   const name = canonicalBoardTool(tool) || tool.trim();
   const key = name.toLowerCase();
   if (!key) return false;
+  if (ORDINARY_TOOL.has(key)) {
+    const text = [role.title, role.keywords, role.description].filter(Boolean).join("\n");
+    if (toolIsMentioned(name, text)) return true;
+    // The posting is still here and does not name the product, so a stored chip does not count.
+    if ((role.description || "").trim()) return false;
+    const tokens = new Set((role.tools || []).map((value) => value.trim().toLowerCase()).filter(Boolean));
+    return tokens.has(key);
+  }
   const tokens = new Set([...(role.tools || []), ...(role.tags || [])].map((value) => value.trim().toLowerCase()).filter(Boolean));
-  if (key === "make") return tokens.has("make") || tokens.has("make.com");
   if (key === "google sheets") return tokens.has("google sheets") || tokens.has("sheets");
   if (tokens.has(key)) return true;
   for (const alias of BOARD_TOOL_ALIAS[key] || []) {
@@ -162,12 +169,40 @@ export function visibleBoardToolGroups(counts: Record<string, number>, selected:
   })).filter((group) => group.tools.length > 0);
 }
 
+/** These names are also ordinary words. A posting counts only when it names the product. */
+const ORDINARY_TOOL = new Set(["segment", "make", "linear", "slack", "excel", "teams", "monday", "monday.com", "notion"]);
+
+export function isOrdinaryToolName(name: string) {
+  return ORDINARY_TOOL.has(name.trim().toLowerCase());
+}
+
+function mentionsProduct(name: string, body: string): boolean {
+  const key = name.toLowerCase();
+  if (key === "make") return /\bmake\.com\b/i.test(body);
+  if (key === "segment") {
+    return /\b(?:twilio\s+segment|segment\.com|segment\.io)\b|\b(?:use|using|in|with|via|through|to)\s+segment\b|\bsegment\s*[,/&]/i.test(body);
+  }
+  if (key === "linear") return /\blinear\.app\b|\b(?:use|using|in|with|via)\s+linear\b/i.test(body);
+  if (key === "slack") {
+    return /\bslack\.com\b|\b(?:on|in|via|using|through)\s+slack\b|\bslack\s+(?:channel|workspace|connect|app|integration)\b/i.test(body);
+  }
+  if (key === "excel") {
+    return /\bmicrosoft excel\b|\bexcel\.com\b|\b(?:use|using|in|with|via|through)\s+excel\b|\bexcel\s*[,/&]/i.test(body);
+  }
+  if (key === "teams") return /\bmicrosoft teams\b|\bms teams\b|\bteams\s+(?:chat|channel|meeting)\b/i.test(body);
+  if (key === "monday" || key === "monday.com") return /\bmonday\.com\b/i.test(body);
+  if (key === "notion") {
+    return /\bnotion\.so\b|\b(?:use|using|in|with|via)\s+notion\b|\bnotion\s+(?:wiki|database|workspace|docs?|page)\b/i.test(body);
+  }
+  return false;
+}
+
 export function toolIsMentioned(tool: string, text: string): boolean {
   const name = tool.trim();
   const body = text || "";
   if (!name) return false;
-  if (/^make$/i.test(name)) return /\bmake\.com\b/i.test(body);
-  if (/^google sheets$/i.test(name) || /^sheets$/i.test(name)) return /\bgoogle sheets\b|\bspreadsheets\b/i.test(body);
+  if (ORDINARY_TOOL.has(name.toLowerCase())) return mentionsProduct(name, body);
+  if (/^google sheets$/i.test(name) || /^sheets$/i.test(name)) return /\bgoogle sheets\b/i.test(body);
   return new RegExp(`\\b${escaped(name)}\\b`, "i").test(body);
 }
 

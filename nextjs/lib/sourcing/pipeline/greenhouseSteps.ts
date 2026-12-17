@@ -27,6 +27,9 @@ import { isOnNicheJob, titleNeedsBoardDetail } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
 import { probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { salaryTextForSourced } from "../../formatSalary";
+import { sourcingMayOverwrite } from "../../jobDuplicate";
+import { listingContentChanged } from "../sourceHash";
+import { buildSourcedJobContentPatch } from "./syncPublishedJobs";
 import { mentionedPostingTools } from "../../postingTools";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "../../companyBoard";
 import { inferWorkMode } from "../../workMode";
@@ -783,7 +786,7 @@ export async function autoPublishEligibleCandidates(
         return null;
       }
       const data = (await res.json()) as { content?: string | null };
-      const site = soleCompanyWebsiteFromText(String(data?.content || ""));
+      const site = soleCompanyWebsiteFromText(String(data?.content || ""), key);
       greenhouseSites.set(key, site);
       return site;
     } catch {
@@ -926,8 +929,44 @@ export async function autoPublishEligibleCandidates(
       results.push({ candidateId: candidate.id, status: "skipped", reason: `apply_dead:${applyProbe.reason}` });
       continue;
     }
-    const { data: existingJob } = await sb.from("jobs").select("id").eq("apply_url", applyUrl).maybeSingle();
+    const sourcedPatch = buildSourcedJobContentPatch(candidate as never, {
+      applyUrl,
+      lastSeenAt: new Date().toISOString(),
+    });
+    const { data: existingJob } = await sb
+      .from("jobs")
+      .select("id,content_hash,origin,plan_price,stripe_payment_status,status")
+      .eq("apply_url", applyUrl)
+      .maybeSingle();
     if (existingJob?.id) {
+      const sameListing = !listingContentChanged(existingJob.content_hash, sourcedPatch.content_hash);
+      const canRevise =
+        !sameListing &&
+        existingJob.status === "published" &&
+        sourcingMayOverwrite({
+          origin: existingJob.origin,
+          planPrice: existingJob.plan_price,
+          stripePaymentStatus: existingJob.stripe_payment_status,
+        });
+      if (canRevise) {
+        let revised = await sb.from("jobs").update(sourcedPatch).eq("id", existingJob.id).eq("status", "published");
+        if (revised.error && /hours_per_week/i.test(revised.error.message || "")) {
+          const { hours_per_week: _hours, ...withoutHours } = sourcedPatch;
+          revised = await sb.from("jobs").update(withoutHours).eq("id", existingJob.id).eq("status", "published");
+        }
+        if (revised.error) throw new Error(revised.error.message);
+        await sb
+          .from("sourcing_sourced_job_candidates")
+          .update({
+            published_job_id: existingJob.id,
+            published_at: new Date().toISOString(),
+            publish_status: "auto_published",
+            publish_notes: "Updated in place. The apply URL is unchanged and the source content changed.",
+          })
+          .eq("id", candidate.id);
+        results.push({ candidateId: candidate.id, status: "updated", jobId: existingJob.id });
+        continue;
+      }
       skipped += 1;
       await sb
         .from("sourcing_sourced_job_candidates")
@@ -935,7 +974,9 @@ export async function autoPublishEligibleCandidates(
           published_job_id: existingJob.id,
           published_at: new Date().toISOString(),
           publish_status: "skipped_duplicate",
-          publish_notes: "Existing job with same apply_url.",
+          publish_notes: sameListing
+            ? "Existing job with the same apply URL and the same source content."
+            : "Existing job with same apply_url.",
         })
         .eq("id", candidate.id);
       results.push({ candidateId: candidate.id, status: "skipped_duplicate", jobId: existingJob.id });
@@ -944,7 +985,10 @@ export async function autoPublishEligibleCandidates(
 
     let companyId: string | null = src?.company_id || null;
     if (!derivedCompanyWebsite) {
-      derivedCompanyWebsite = soleCompanyWebsiteFromText(`${candidate.description_raw || ""}\n${candidate.description_clean || ""}`);
+      derivedCompanyWebsite = soleCompanyWebsiteFromText(
+        `${candidate.description_raw || ""}\n${candidate.description_clean || ""}`,
+        deriveCompanyName(candidate, src),
+      );
     }
     if (!derivedCompanyWebsite && (candidate.source_type || "").toLowerCase() === "greenhouse") {
       derivedCompanyWebsite = await websiteFromGreenhouseBoard(String(src?.ats_identifier || ""));
@@ -1186,13 +1230,17 @@ export async function autoPublishEligibleCandidates(
       created_by: actorId,
       published_at: new Date().toISOString(),
       origin: sourcedOriginFromSourceType(candidate.source_type),
+      content_hash: sourcedPatch.content_hash,
+      ...(sourcedPatch.hours_per_week != null ? { hours_per_week: sourcedPatch.hours_per_week } : {}),
     };
 
     try {
       let created = await sb.from("jobs").insert(jobInsert).select("id").single();
-      if (created.error && /origin/i.test(created.error.message || "")) {
-        const { origin: _origin, ...withoutOrigin } = jobInsert;
-        created = await sb.from("jobs").insert(withoutOrigin).select("id").single();
+      if (created.error && /hours_per_week|origin/i.test(created.error.message || "")) {
+        const { hours_per_week: _hours, origin: _origin, ...withoutOptional } = jobInsert;
+        const retryRow = /hours_per_week/i.test(created.error.message || "") ? { ...withoutOptional, origin: jobInsert.origin } : withoutOptional;
+        const row = /origin/i.test(created.error.message || "") ? withoutOptional : retryRow;
+        created = await sb.from("jobs").insert(row).select("id").single();
       }
       const newJob = created.data;
       const jErr = created.error;

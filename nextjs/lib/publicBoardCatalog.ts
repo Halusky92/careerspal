@@ -32,7 +32,7 @@ const INDEX_MAX_ROWS = 20000;
 
 /** Card columns. The posting body is read once while the index is built, then dropped. */
 export const BOARD_CARD_SELECT =
-  "id,title,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,updated_at,category,apply_url,company_website,logo_url,tags,tools,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,company_id,companies(name,slug,logo_url,website,description,verified,location)";
+  "id,title,location,remote_policy,type,salary,salary_min,salary_max,salary_currency,posted_at_text,timestamp,published_at,created_at,updated_at,category,apply_url,company_website,logo_url,tags,tools,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,company_id,companies(name,slug,logo_url,website,description,verified,location)";
 
 const companyOf = (row: SupabaseJobRow & { companies?: { location?: string | null } | null }) => {
   const rel = row.companies as { location?: string | null } | { location?: string | null }[] | null | undefined;

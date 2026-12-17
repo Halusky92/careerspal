@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { formatSourcedDescription } from "../lib/sourcing/normalization/description";
+import DescriptionText from "./DescriptionText";
 
 type Block =
   | { kind: "heading"; text: string }
@@ -125,7 +126,7 @@ export default function FormattedDescription({
             <ul key={`${b.kind}-${idx}`} className="list-disc pl-5 space-y-1 text-sm font-medium text-slate-700">
               {b.items.map((it, i) => (
                 <li key={`${idx}-${i}`} className="leading-relaxed">
-                  {it}
+                  <DescriptionText text={it} />
                 </li>
               ))}
             </ul>
@@ -133,7 +134,7 @@ export default function FormattedDescription({
         }
         return (
           <p key={`${b.kind}-${idx}`} className="text-sm font-medium text-slate-700 leading-relaxed">
-            {b.text}
+            <DescriptionText text={b.text} />
           </p>
         );
       })}

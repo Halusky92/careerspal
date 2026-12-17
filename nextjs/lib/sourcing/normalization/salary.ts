@@ -273,7 +273,7 @@ export function parseSalaryFromText(text: string): ParsedSalary {
     const localNotes = [...notes];
     const index = m.index || 0;
     const context = clean.slice(Math.max(0, index - 48), index + m[0].length + 96);
-    const currency = normalizeCurrency(m[1] || null);
+    const currency = currencyBesideAmount(m[1] || "", context);
     if (!currency) localNotes.push("currency_unknown");
     const min = normalizeNumber(m[2]);
     const max = normalizeNumber(m[3] || "");
@@ -305,15 +305,25 @@ export function parseSalaryFromText(text: string): ParsedSalary {
   return usable[0] || parsedMatches[0];
 }
 
+/** "$199,660 - $249,240 CAD" is Canadian dollars. A bare $ is not. */
+function currencyBesideAmount(symbol: string, context: string): string | null {
+  const named = [...context.toUpperCase().matchAll(/\b(USD|CAD|AUD|GBP|EUR|SGD|NZD|CHF)\b/g)].map((match) => match[1]);
+  const unique = [...new Set(named)];
+  if (unique.length === 1) return unique[0];
+  if (/\bCAN\b/.test(context.toUpperCase()) && (symbol === "$" || unique.includes("CAD"))) return "CAD";
+  return normalizeCurrency(symbol);
+}
+
 function periodAroundSalary(context: string, min: number | null, max: number | null): SalaryPeriod | null {
   const t = context.toLowerCase();
   const amount = Math.max(min || 0, max || 0);
   if (/\b(hour|hourly|\/hr|per hour)\b/.test(t)) return "hour";
   if (/\b(per day|\/day|daily rate)\b/.test(t)) return "day";
-  if (/\b(year|years|yearly|annual|annually|\/yr|per year|a year)\b/.test(t)) return "year";
-  if (/\b(per month|\/mo\b|monthly)\b/.test(t) && amount > 0 && amount < 20_000) return "month";
-  if (amount >= 10_000) return "year";
-  if (/\b(per month|\/mo\b|monthly)\b/.test(t)) return "month";
+  const explicitYear = /\b(per year|a year|\/yr|yearly|annually|annual)\b/.test(t) || /\byear\b/.test(t);
+  const explicitMonth = /\b(per month|a month|\/month|monthly)\b/.test(t) || /\/mo\b/.test(t);
+  if (explicitMonth && !explicitYear) return "month";
+  if (explicitYear) return "year";
+  if (amount >= 20_000) return "year";
   return detectPeriod(t);
 }
 
@@ -388,6 +398,38 @@ function joinSplitCurrencyRanges(text: string) {
   );
 }
 
+function repeatedBand(
+  hits: Array<{ countsAsBand: boolean; rawMin: number | null; rawMax: number | null; parsed: ParsedSalary }>,
+  ranges: Array<{ countsAsBand: boolean; rawMin: number | null; rawMax: number | null; parsed: ParsedSalary }>,
+): ParsedSalary | null {
+  const bounds = new Set(ranges.map((hit) => `${hit.rawMin}:${hit.rawMax}`));
+  if (bounds.size !== 1 || ranges.length === 0) return null;
+  const min = ranges[0].rawMin;
+  const max = ranges[0].rawMax;
+  if (min == null || max == null) return null;
+  const others = hits.filter((hit) => hit.countsAsBand && !(hit.rawMin === min && hit.rawMax === max));
+  const currencies = new Set<string>();
+  for (const hit of [...ranges, ...others]) {
+    if (hit.parsed.salary_currency) currencies.add(hit.parsed.salary_currency);
+  }
+  if (currencies.size !== 1) return null;
+  for (const hit of others) {
+    const amount = hit.rawMin ?? hit.rawMax;
+    if (amount !== min && amount !== max) return null;
+  }
+  const sample = ranges.find((hit) => hit.parsed.salary_period) || ranges[0];
+  return {
+    ...sample.parsed,
+    salary_currency: [...currencies][0],
+    salary_amount_min: min,
+    salary_amount_max: max,
+    salary_period: sample.parsed.salary_period || "year",
+    salary_present: true,
+    salary_confidence: "medium",
+    salary_parse_notes: [],
+  };
+}
+
 /** One official base range. Several bands, an unconfirmed dollar sign, or an OTE ceiling stay unpublished. */
 export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSalary {
   const clean = joinSplitCurrencyRanges(
@@ -442,15 +484,33 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
       },
     };
   });
+  const ranges = hits.filter(
+    (hit) => hit.countsAsBand && hit.rawMin != null && hit.rawMax != null && hit.rawMin !== hit.rawMax,
+  );
+  const repeated = repeatedBand(hits, ranges);
+  if (repeated) return repeated;
+  const endpoint = new Set<string>();
+  for (const hit of ranges) {
+    const code = hit.parsed.salary_currency || "";
+    endpoint.add(`${code}:${hit.rawMin}`);
+    endpoint.add(`${code}:${hit.rawMax}`);
+  }
+  // The same band written twice, or restated as its own floor or ceiling, is one band.
+  const listed = hits.filter((hit) => {
+    if (hit.rawMin != null && hit.rawMax != null && hit.rawMin !== hit.rawMax) return true;
+    const amount = hit.rawMin ?? hit.rawMax;
+    if (amount == null) return true;
+    return !endpoint.has(`${hit.parsed.salary_currency || ""}:${amount}`);
+  });
   const bandKeys = new Set(
-    hits
+    listed
       .filter((hit) => hit.countsAsBand)
       .map((hit) => `${hit.rawMin ?? ""}:${hit.rawMax ?? ""}`),
   );
   if (bandKeys.size > 1) {
     const wanted = currencyForPlace(locationHint);
     const matched = wanted
-      ? hits.filter((hit) => hit.parsed.salary_present && !hit.ote && hit.parsed.salary_currency === wanted)
+      ? listed.filter((hit) => hit.parsed.salary_present && !hit.ote && hit.parsed.salary_currency === wanted)
       : [];
     const matchedKeys = new Set(
       matched.map((hit) => `${hit.parsed.salary_amount_min ?? ""}:${hit.parsed.salary_amount_max ?? ""}`),
@@ -458,10 +518,10 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     if (wanted && matchedKeys.size === 1) return matched[0].parsed;
     return absentOfficialSalary("multiple_salary_bands");
   }
-  const base = hits.filter((hit) => hit.parsed.salary_present && !hit.ote);
+  const base = listed.filter((hit) => hit.parsed.salary_present && !hit.ote);
   if (base.length === 0) {
-    if (hits.some((hit) => hit.ote)) return absentOfficialSalary("ote_not_base");
-    if (hits.some((hit) => hit.parsed.salary_parse_notes.includes("currency_unconfirmed"))) {
+    if (listed.some((hit) => hit.ote)) return absentOfficialSalary("ote_not_base");
+    if (listed.some((hit) => hit.parsed.salary_parse_notes.includes("currency_unconfirmed"))) {
       return absentOfficialSalary("currency_unconfirmed");
     }
     return parseSalaryFromText(clean);

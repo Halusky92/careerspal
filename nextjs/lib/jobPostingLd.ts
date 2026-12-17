@@ -206,6 +206,28 @@ function salaryForGoogle(job: Job, parsed: ParsedSalary | null): ParsedSalary | 
 }
 
 function structuredSalary(job: Job): ParsedSalary | null {
+  const columnCurrency = (job.salaryCurrency || "USD").toUpperCase();
+  const monthly = /\b(?:month|hour|day)\b/i.test(job.salary || "");
+  if (
+    !monthly &&
+    columnCurrency === "USD" &&
+    typeof job.salaryMin === "number" &&
+    typeof job.salaryMax === "number" &&
+    job.salaryMin > 0 &&
+    job.salaryMax > job.salaryMin
+  ) {
+    return salaryForGoogle(job, {
+      salary_text_raw: job.salary || "",
+      salary_amount_min: job.salaryMin,
+      salary_amount_max: job.salaryMax,
+      salary_currency: "USD",
+      salary_period: "year",
+      salary_present: true,
+      salary_confidence: "high",
+      salary_detected_from: "text_comp_section",
+      salary_parse_notes: [],
+    });
+  }
   const description = job.description || "";
   const official = chooseOfficialSalary(description, salaryPlaceHint(job));
   if (official.salary_present && official.salary_currency && (official.salary_amount_min != null || official.salary_amount_max != null)) {

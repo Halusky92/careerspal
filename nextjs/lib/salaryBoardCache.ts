@@ -26,7 +26,7 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
     const { data, error } = await applyLiveBoardFilter(
       supabaseAdmin
         .from("jobs")
-        .select("id,title,description,salary,category,timestamp,published_at,created_at,updated_at,location,remote_policy,companies(name)")
+        .select("id,title,description,salary,salary_min,salary_max,salary_currency,category,timestamp,published_at,created_at,updated_at,location,remote_policy,companies(name)")
         .eq("status", "published")
         .order("timestamp", { ascending: false }),
     ).range(offset, offset + PAGE - 1);
@@ -45,6 +45,9 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
         title: row.title,
         description: row.description || "",
         salary: row.salary || "",
+        salaryMin: typeof row.salary_min === "number" ? row.salary_min : null,
+        salaryMax: typeof row.salary_max === "number" ? row.salary_max : null,
+        salaryCurrency: row.salary_currency || null,
         category: row.category || "",
         location: row.location || "",
         remotePolicy: row.remote_policy || "",
