@@ -67,13 +67,14 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(choices, /amount: BOARD_PREMIUM_PRICE/);
   assert.match(choices, /amount: BOARD_PREMIUM_YEARLY_PRICE/);
   assert.match(offer, /premiumYearlyMonthlyEquivalent\(\)/);
-  assert.match(offer, /premiumMonthlyYearTotal\(\)/);
-  assert.match(offer, /Billed annually/);
+  assert.equal(offer.includes("premiumMonthlyYearTotal"), false);
+  assert.match(offer, /billed annually/);
   assert.match(offer, /Save \{savePercent\}%/);
-  assert.match(offer, /premiumYearlySavings\(\)/);
-  assert.match(offer, /per year/);
+  assert.equal(offer.includes("premiumYearlySavings"), false);
+  assert.equal(offer.includes("per year"), false);
   assert.match(offer, /\/ month/);
   assert.match(offer, /Upgrade for \$\{formatPremiumUsd\(pickedPlan\.amount\)\}/);
+  assert.match(choices, /Billed monthly\./);
   assert.equal(offer.includes("and open all"), false);
   assert.equal(offer.includes("Continue ·"), false);
   assert.match(choices, /Upgrade for \$\{formatPremiumUsd\(plan\.amount\)\}/);
