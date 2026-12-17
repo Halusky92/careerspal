@@ -2,6 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { chooseOfficialSalary, parseSalaryFromText, parsedSalaryFromStructured } from "./salary";
 
+test("a structured zero range is not pay", () => {
+  const parsed = parsedSalaryFromStructured({ min: 0, max: 0, currency: "EUR", period: "YEARLY" });
+  assert.equal(parsed.salary_present, false);
+  assert.equal(parsed.salary_amount_min, 0);
+  assert.equal(parsed.salary_amount_max, 0);
+  assert.ok(parsed.salary_parse_notes.includes("zero_not_pay"));
+});
+
+test("a structured Canadian band stays pay", () => {
+  const parsed = parsedSalaryFromStructured({ min: 90000, max: 120000, currency: "CAD", period: "YEARLY" });
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_amount_min, 90000);
+  assert.equal(parsed.salary_amount_max, 120000);
+  assert.equal(parsed.salary_currency, "CAD");
+});
+
 test("a structured Ashby band keeps the exact dollars", () => {
   const parsed = parsedSalaryFromStructured({ min: 148500, max: 175000, currency: "USD", period: "1 YEAR" });
   assert.equal(parsed.salary_present, true);

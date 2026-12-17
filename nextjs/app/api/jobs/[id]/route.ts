@@ -3,6 +3,7 @@ import { Job } from "../../../../types";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { mapSupabaseJob, SupabaseJobRow } from "../../../../lib/supabaseJobs";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
+import { listingPayIsZero } from "../../../../lib/formatSalary";
 import { isOnNicheJob } from "../../../../lib/nicheScope";
 import { omitPublicApplyUrl } from "../../../../lib/applyAccess";
 
@@ -29,7 +30,7 @@ export const GET = async (_request: NextRequest, context: { params: Promise<{ id
   const auth = await getSupabaseProfile(_request);
   const isOwner = Boolean(auth?.profile?.id && row.created_by === auth.profile.id);
   const isAdmin = auth?.profile?.role === "admin";
-  if (row.status !== "published" || !isOnNicheJob(mapped)) {
+  if (row.status !== "published" || !isOnNicheJob(mapped) || listingPayIsZero(mapped)) {
     if (!auth?.profile || (!isOwner && !isAdmin)) {
       return NextResponse.json({ error: "Job not found" }, { status: 404 });
     }

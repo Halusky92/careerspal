@@ -6,6 +6,7 @@ import { acceptedCompanyWebsite, isGovernmentHost, isNotCompanyWebsiteHost, logo
 import { isOnNicheJob } from "./nicheScope";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "./companyBoard";
+import { listingPayIsZero } from "./formatSalary";
 
 type CompanyRow = {
   id: string;
@@ -146,7 +147,7 @@ export async function loadPublicCompanyBySlug(slug: string): Promise<PublicCompa
 
   const mappedJobs = ((jobs as SupabaseJobRow[] | null) || [])
     .map(mapSupabaseJob)
-    .filter((job) => isOnNicheJob(job) && isLiveBoardJob(job))
+    .filter((job) => isOnNicheJob(job) && isLiveBoardJob(job) && !listingPayIsZero(job))
     .map(omitPublicApplyUrl);
 
   const outCompany = mapCompany(company as CompanyRow);

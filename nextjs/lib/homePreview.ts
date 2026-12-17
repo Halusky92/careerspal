@@ -9,6 +9,7 @@ import { isPriorityListing, listingsForViewer } from "./listingWindow";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
 import { supabaseAdmin } from "./supabaseAdmin";
+import { listingPayIsZero } from "./formatSalary";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
 import type { Job } from "../types";
 
@@ -83,7 +84,7 @@ function cardsFromRows(rows: SupabaseJobRow[]) {
   for (const row of rows) {
     if (!isLiveBoardJob(row)) continue;
     const mapped = mapSupabaseJob({ ...row, description: "" });
-    if (!isOnNicheJob(mapped)) continue;
+    if (!isOnNicheJob(mapped) || listingPayIsZero(mapped)) continue;
     cards.push(toBoardCard(mapped));
   }
   return cards;

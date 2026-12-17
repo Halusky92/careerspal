@@ -70,6 +70,28 @@ test("a structured SmartRecruiters salary and remote flag stay as the board sent
   assert.ok(scored.total >= 85, `score ${scored.total}`);
 });
 
+test("EUR 0–0 from SmartRecruiters is not pay, even when the posting names other figures", () => {
+  const row = normalizeSmartRecruitersRawPayload({
+    sourceUrl: "https://jobs.smartrecruiters.com/Quadient1/744000163456200",
+    externalJobId: "744000163456200",
+    companyName: "Quadient",
+    rawPayload: {
+      name: "Deal Desk Manager - Europe H/F",
+      location: { city: "Rueil-Malmaison", country: "fr", remote: false, hybrid: true, fullLocation: "Rueil-Malmaison, France" },
+      compensation: { min: 0, max: 0, currency: "EUR", period: "YEARLY" },
+      jobAd: {
+        sections: {
+          jobDescription: { text: `<p>${duties} The team reviews ARR and discount levels. A sample deal of €80,000 is not this role's pay.</p>` },
+        },
+      },
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_amount_min, 0);
+  assert.equal(row.salary_amount_max, 0);
+  assert.ok(row.salary_parse_notes.includes("zero_not_pay"));
+});
+
 test("a dollar sign without a currency code is not a salary", () => {
   const row = normalizeSmartRecruitersRawPayload({
     sourceUrl: "https://jobs.smartrecruiters.com/Example",

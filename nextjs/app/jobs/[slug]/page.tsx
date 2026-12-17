@@ -13,7 +13,7 @@ import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { mapSupabaseJob, type SupabaseJobRow } from "../../../lib/supabaseJobs";
 import type { Job } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
-import { formatJobSalary } from "../../../lib/formatSalary";
+import { formatJobSalary, listingPayIsZero } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import PublicRoleCard from "../../../components/PublicRoleCard";
 import { publicPostedLabel } from "../../../lib/formatPosted";
@@ -142,7 +142,7 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
     configured: Boolean(jobId && supabaseAdmin),
     row,
     error,
-    isPublic: Boolean(row && row.status === "published" && isOnNicheJob(row)),
+    isPublic: Boolean(row && row.status === "published" && isOnNicheJob(row) && !listingPayIsZero(row)),
   });
   if (direct.outcome === "found") return direct;
   if (direct.outcome === "missing") return { outcome: "missing" };
@@ -153,7 +153,7 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
     reason: direct.reason,
     status: api.status,
     job: api.job,
-    isPublic: Boolean(api.job && api.job.status === "published" && isOnNicheJob(api.job)),
+    isPublic: Boolean(api.job && api.job.status === "published" && isOnNicheJob(api.job) && !listingPayIsZero(api.job)),
   });
   if (fallback.outcome === "found") return fallback;
   if (fallback.outcome === "missing") return { outcome: "missing" };

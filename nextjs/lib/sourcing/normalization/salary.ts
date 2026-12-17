@@ -56,6 +56,12 @@ export function withRoundedSalaryAmounts<T extends {
   };
 }
 
+/** 0–0 is not a salary. A real ceiling keeps the band, including CAD 90–120k. */
+export function payBoundsAreZero(min?: number | null, max?: number | null): boolean {
+  const amounts = [min, max].filter((amount): amount is number => typeof amount === "number" && Number.isFinite(amount));
+  return amounts.length > 0 && amounts.every((amount) => amount <= 0);
+}
+
 function isImplausibleSalary(period: SalaryPeriod | null, min: number | null, max: number | null): boolean {
   if (!period) return false;
   const floor = MIN_PLAUSIBLE_BY_PERIOD[period];
@@ -350,6 +356,20 @@ export function parsedSalaryFromStructured(args: {
           : detectPeriod(args.rawText || "") || "year";
   if (min == null && max == null) {
     return parseSalaryFromText(args.rawText || "");
+  }
+  if (payBoundsAreZero(min, max)) {
+    notes.push("zero_not_pay");
+    return {
+      salary_text_raw: (args.rawText || "").slice(0, 240) || null,
+      salary_amount_min: min,
+      salary_amount_max: max,
+      salary_currency: currency,
+      salary_period: period,
+      salary_present: false,
+      salary_confidence: "low",
+      salary_detected_from: "ats_structured",
+      salary_parse_notes: notes,
+    };
   }
   if (isImplausibleSalary(period, min, max)) {
     notes.push("implausible_structured_salary");

@@ -21,6 +21,7 @@ import {
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
 import { supabaseAdmin } from "./supabaseAdmin";
+import { listingPayIsZero } from "./formatSalary";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
 import { BOARD_INDEX_REVALIDATE_SECONDS, toBoardCard } from "./boardListQuery";
 import { publicBoardHeaderStats, type BoardStripStats } from "./boardStrip";
@@ -73,7 +74,7 @@ export async function loadBoardIndex(sb: AdminSb): Promise<Job[]> {
     if (!isLiveBoardJob(row)) continue;
     const company = companyOf(row);
     const mapped = mapSupabaseJob({ ...row, description: descriptions.get(row.id) || "" });
-    if (!isOnNicheJob(mapped)) continue;
+    if (!isOnNicheJob(mapped) || listingPayIsZero(mapped)) continue;
     const card = toBoardCard(mapped);
     card.offersGoogleJobPosting = Boolean(
       publicJobPostingLd(mapped, `${getCanonicalSiteUrl()}/jobs/${createJobSlug({ id: mapped.id, title: mapped.title || "role" })}`),
@@ -373,11 +374,15 @@ async function buildSharedIndex(sb: AdminSb, source: string | null) {
   return result.value;
 }
 
+function withoutZeroPay(cards: Job[]): Job[] {
+  return cards.filter((job) => !listingPayIsZero(job));
+}
+
 /** Shared public index. Early-access rows stay in it; each request removes them for non-Premium viewers. */
 export async function getBoardCatalog() {
   if (!supabaseAdmin) return [] as Job[];
   const sb = supabaseAdmin;
-  if (localCards && Date.now() - localCards.loadedAt < MEMORY_FRESH_MS) return localCards.cards;
+  if (localCards && Date.now() - localCards.loadedAt < MEMORY_FRESH_MS) return withoutZeroPay(localCards.cards);
   if (leaseMode === "off") return localSingleFlight(sb);
   try {
     const [source, meta] = await Promise.all([latestJobUpdate(sb), readSnapshot(sb, false)]);
@@ -389,10 +394,12 @@ export async function getBoardCatalog() {
     const coalesced = meta.builtAt > 0 && age < 15_000 && !covers;
     const knowsPosting = (cards: Job[]) =>
       cards.length === 0 || cards.some((job) => Object.prototype.hasOwnProperty.call(job, "offersGoogleJobPosting"));
-    if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt && knowsPosting(localCards.cards)) return localCards.cards;
+    if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt && knowsPosting(localCards.cards)) {
+      return withoutZeroPay(localCards.cards);
+    }
     if (fresh || coalesced) {
       const full = await readSnapshot(sb, true);
-      const cards = full === "off" ? [] : full.payload || [];
+      const cards = withoutZeroPay(full === "off" ? [] : full.payload || []);
       if (!knowsPosting(cards)) return buildSharedIndex(sb, source);
       localCards = { builtAt: meta.builtAt, loadedAt: Date.now(), cards };
       rememberBoardCounts(cards, meta.builtAt, meta.sourceUpdatedAt);
