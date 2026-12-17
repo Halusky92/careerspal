@@ -72,7 +72,6 @@ export default function JobDetailPanel({
   onCloseRef.current = onClose;
   const { accessToken, loading: authLoading } = useSupabaseAuth();
   const [mounted, setMounted] = useState(() => typeof document !== "undefined");
-  const [phoneFrame, setPhoneFrame] = useState<{ top: number; height: number } | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -91,13 +90,6 @@ export default function JobDetailPanel({
     const phoneQuery = window.matchMedia("(max-width: 1023px)");
     const body = document.body;
     let scrollY = 0;
-    const fit = () => {
-      const viewport = window.visualViewport;
-      setPhoneFrame({
-        top: viewport?.offsetTop ?? 0,
-        height: viewport?.height ?? window.innerHeight,
-      });
-    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onCloseRef.current();
@@ -120,20 +112,14 @@ export default function JobDetailPanel({
       body.style.left = "0";
       body.style.right = "0";
       body.style.width = "100%";
-      fit();
-      window.visualViewport?.addEventListener("resize", fit);
-      window.visualViewport?.addEventListener("scroll", fit);
     }
     return () => {
       document.removeEventListener("keydown", onKey);
-      window.visualViewport?.removeEventListener("resize", fit);
-      window.visualViewport?.removeEventListener("scroll", fit);
       body.style.position = "";
       body.style.top = "";
       body.style.left = "";
       body.style.right = "";
       body.style.width = "";
-      setPhoneFrame(null);
       if (phoneQuery.matches) window.scrollTo(0, scrollY);
     };
   }, [job?.id]);
@@ -203,8 +189,8 @@ export default function JobDetailPanel({
 
   return createPortal(
     <div
-      className="pointer-events-none fixed inset-x-0 top-0 z-[80] flex h-dvh max-h-dvh flex-col overflow-hidden bg-white pt-14 lg:inset-0 lg:block lg:h-auto lg:max-h-none lg:bg-transparent lg:pt-0"
-      style={phoneFrame ? { top: phoneFrame.top, height: phoneFrame.height, maxHeight: phoneFrame.height } : undefined}
+      data-job-sheet=""
+      className="pointer-events-none fixed inset-0 z-[110] flex h-dvh max-h-dvh flex-col overflow-hidden bg-white lg:z-[80] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
     >
       <div className="pointer-events-none absolute inset-0 hidden bg-slate-900/30 lg:block" aria-hidden="true" />
       <aside
@@ -240,7 +226,7 @@ export default function JobDetailPanel({
           </button>
         </div>
 
-        <div key={job.id} ref={detailScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-4">
+        <div key={job.id} ref={detailScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="flex items-start gap-3">
             <div className="relative h-12 w-12 shrink-0">
               <div className="h-12 w-12 overflow-hidden rounded-md border border-slate-200 bg-white">
@@ -318,6 +304,17 @@ export default function JobDetailPanel({
                 <p className="text-sm text-slate-600">This information is not provided by the employer.</p>
               ) : null}
             </div>
+          </div>
+
+          <div className="mt-5">
+            <ApplyRoleButton
+              jobId={job.id}
+              note={false}
+              wrapClassName="inline-flex items-start"
+              className="h-9 rounded-md bg-[#0F766E] px-4 text-sm font-semibold text-white hover:brightness-95"
+            >
+              Apply
+            </ApplyRoleButton>
           </div>
 
           {similarJobs.length > 0 ? (

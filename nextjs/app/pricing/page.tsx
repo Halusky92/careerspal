@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import Pricing from "../../components/Pricing";
-import { PlanType } from "../../types";
 import { useSupabaseAuth } from "../../components/Providers";
 import { postingOwnerKey, writePostingItem } from "../../lib/postingSession";
+import { PlanType } from "../../types";
 
 const PricingPage = () => {
   const router = useRouter();

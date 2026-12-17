@@ -83,20 +83,84 @@ function isUtilityHost(hostname: string) {
   return UTILITY_HOSTS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
+/** A government or export-control site is never the employer's website. */
+export function isGovernmentHost(hostname: string): boolean {
+  const host = hostname.replace(/^www\./i, "").toLowerCase();
+  return host.endsWith(".gov") || host.endsWith(".mil") || host.endsWith(".gc.ca") || host === "gov" || host === "mil";
+}
+
+function brandToken(value: string): string {
+  return (value || "").toLowerCase().replace(/&amp;/gi, "").replace(/[^a-z0-9]/g, "");
+}
+
+/** The host is this company's own site when a domain label is the company name. */
+export function hostMatchesCompany(name: string, host: string): boolean {
+  const token = brandToken(name);
+  if (token.length < 4) return false;
+  const labels = host
+    .toLowerCase()
+    .split(".")
+    .map((label) => label.replace(/-/g, ""))
+    .filter((label) => label && label !== "com" && label !== "co" && label !== "io" && label !== "ai" && label !== "www");
+  return labels.some((label) => label === token || (token.length >= 5 && label.includes(token)));
+}
+
 /**
- * A company site mentioned once in the employer's own posting.
- * Two different sites, or only a directory, ATS, or utility link, stay unresolved.
+ * A company site mentioned once, and only when it is that company's domain.
+ * A compliance, government, or other external link in the posting is not the employer site.
  */
-export function soleCompanyWebsiteFromText(value?: string | null): string | null {
+export function soleCompanyWebsiteFromText(value?: string | null, companyName?: string | null): string | null {
   const hosts = new Set<string>();
   for (const match of String(value || "").matchAll(/https?:\/\/[^\s"'<>]+/gi)) {
     const cleaned = match[0].replace(/&quot;?/gi, "").replace(/[),.;]+$/g, "");
     const host = hostnameFromWebsite(cleaned);
-    if (!host || isUtilityHost(host)) continue;
+    if (!host || isUtilityHost(host) || isGovernmentHost(host)) continue;
+    if (companyName && !hostMatchesCompany(companyName, host)) continue;
     hosts.add(host);
   }
   if (hosts.size !== 1) return null;
   return `https://${[...hosts][0]}`;
+}
+
+/**
+ * The site shown for a company. A stored government host is replaced only when the
+ * company slug is the brand, so a compliance link cannot stay up as the website.
+ */
+export function acceptedCompanyWebsite(name?: string | null, website?: string | null, slug?: string | null): string | null {
+  const host = hostnameFromWebsite(website);
+  if (host && !isGovernmentHost(host)) return `https://${host}`;
+  const token = brandToken(slug || "");
+  const brand = brandToken(name || "");
+  if (host && isGovernmentHost(host) && token.length >= 4 && token === brand) return `https://${token}.com`;
+  return null;
+}
+
+/** Drop a mark that points at a government host. Keep an ATS or company logo. */
+export function logoForCompany(logo?: string | null, website?: string | null): string {
+  const raw = (logo || "").trim();
+  const pointed = logoPointsAtHost(raw);
+  const site = hostnameFromWebsite(website);
+  if (raw && pointed && isGovernmentHost(pointed)) return site ? publicLogoUrlForWebsite(site) || "" : "";
+  return raw;
+}
+
+/** Favicons and icons that point at a host, including search-engine icons. */
+export function logoPointsAtHost(url?: string | null): string | null {
+  const raw = (url || "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+    const domain = parsed.searchParams.get("domain") || parsed.searchParams.get("url") || "";
+    if (domain) {
+      const host = hostnameFromWebsite(domain.startsWith("http") ? domain : `https://${domain}`);
+      if (host) return host;
+    }
+    const duck = parsed.pathname.match(/\/ip3\/([^/]+)\.ico$/i);
+    if (duck) return duck[1].replace(/^www\./i, "").toLowerCase();
+    return parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 export function publicLogoUrlForWebsite(website?: string | null): string | null {

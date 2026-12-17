@@ -10,8 +10,11 @@ import {
   EMPTY_BOARD_FILTERS,
   boardFacets,
   filterAndSortBoard,
+  boardFiltersFromUrl,
   filtersFromSearchParams,
   pageBoard,
+  exactPayBounds,
+  parseSalaryRange,
   publicBoardCacheControl,
   toBoardCard,
 } from "./boardListQuery";
@@ -19,6 +22,15 @@ import { visibleBoardToolGroups } from "./postingTools";
 import { inferWorkMode } from "./workMode";
 
 const now = Date.parse("2026-11-25T12:00:00Z");
+
+test("a salary filter uses the exact dollars, not the rounded card", () => {
+  assert.deepEqual(parseSalaryRange("USD 121500–130400 a year"), { min: 121500, max: 130400 });
+  assert.deepEqual(parseSalaryRange("$122k–$130k a year"), { min: 122000, max: 130000 });
+  assert.deepEqual(
+    exactPayBounds({ salary: "$122k–$130k a year", salaryMin: 121500, salaryMax: 130400, salaryCurrency: "USD" }),
+    { min: 121500, max: 130400 },
+  );
+});
 
 function role(partial: Partial<Job> & { id: string }): Job {
   return {
@@ -95,6 +107,34 @@ test("paging reads the whole board, not the first page", () => {
     assert.equal(salary.length, 1);
     assert.equal(salary[0].salary, "$250k");
   }
+});
+
+test("default order leads with a US role when no location is chosen, and a chosen place keeps that place", () => {
+  const germany = role({
+    id: "berlin",
+    title: "Revenue Operations Manager",
+    location: "Remote - Germany",
+    remotePolicy: "Remote",
+    salary: "$140,000",
+    timestamp: now - 60 * 60 * 1000,
+  });
+  const unitedStates = role({
+    id: "austin",
+    title: "Revenue Operations Manager",
+    location: "Remote • United States",
+    remotePolicy: "Remote",
+    salary: "$120,000",
+    timestamp: now - 10 * 24 * 60 * 60 * 1000,
+  });
+  assert.deepEqual(filterAndSortBoard([germany, unitedStates], EMPTY_BOARD_FILTERS, now).map((job) => job.id), ["austin", "berlin"]);
+  assert.deepEqual(
+    filterAndSortBoard([germany, unitedStates], { ...EMPTY_BOARD_FILTERS, sort: "newest" }, now).map((job) => job.id),
+    ["berlin", "austin"],
+  );
+  assert.deepEqual(
+    filterAndSortBoard([germany, unitedStates], { ...EMPTY_BOARD_FILTERS, location: "Germany" }, now).map((job) => job.id),
+    ["berlin"],
+  );
 });
 
 test("default order shows one role from a company before its next role", () => {
@@ -230,6 +270,11 @@ test("posted date keeps roles inside the chosen window", () => {
   assert.deepEqual(filterAndSortBoard(jobs, { ...EMPTY_BOARD_FILTERS, posted: "3" }, now).map((job) => job.id), ["today", "recent"]);
   assert.deepEqual(filtersFromSearchParams(new URLSearchParams("posted=7")).posted, "7");
   assert.equal(filtersFromSearchParams(new URLSearchParams("posted=month")).posted, "any");
+  const kept = boardFiltersFromUrl({ ...EMPTY_BOARD_FILTERS, category: "operations" }, "?salaryMin=80000&location=United+States", "operations");
+  assert.equal(kept?.category, "operations");
+  assert.equal(kept?.salaryMin, 80000);
+  assert.equal(kept?.location, "United States");
+  assert.equal(boardFiltersFromUrl(EMPTY_BOARD_FILTERS, "?jobId=role-1"), null);
 });
 
 test("several categories match a job in any of them", () => {

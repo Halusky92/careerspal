@@ -6,18 +6,17 @@ import { Job } from "../../types";
 import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { displayJobTitle } from "../../lib/displayTitle";
-import { loadHomeCards, type HomeCardLoad } from "../../lib/homePreview";
-import { loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
+import { loadHomeCards } from "../../lib/homePreview";
+import { loadCachedHomeBoard, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
-import { heroFaces } from "../../lib/heroProof";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
 
 /**
  * Public HTML is cached at the edge.
- * A cold visit was private and no-store, so the first byte waited on the board
- * snapshot, then every hero logo, then the card pages.
+ * The role cards are in that first response. They come from the cached card
+ * read, not from a second catalog fetch after the hero paints.
  */
 export const revalidate = 60;
 
@@ -48,35 +47,33 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   );
 }
 
-type HomeBoard = Awaited<ReturnType<typeof loadHomeBoardSnapshot>> | null;
-
-async function HomeHeroBlock({ board }: { board: Promise<HomeBoard> }) {
-  const ready = await board;
+async function HomeHeroBlock() {
+  const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
   const header = ready?.header ?? null;
-  const employers = ready?.employers ?? [];
-  return <HomeHero header={header} faces={heroFaces(employers)} />;
+  return <HomeHero header={header} />;
 }
 
-async function HomeData({
-  cards,
-  board,
-}: {
-  cards: Promise<HomeCardLoad>;
-  board: Promise<HomeBoard>;
-}) {
-  const [loaded, ready] = await Promise.all([cards, board]);
+async function HomeCards() {
+  const [cards, ready] = await Promise.all([
+    loadHomeCards("public").catch(() => ({ cards: [] as Job[], pool: [] as Job[] })),
+    loadCachedHomeBoard().catch(() => null),
+  ]);
+  const preview = cards.cards;
   const initialLocationMenu: StoredLocationMenu | null = ready?.locationMenu ?? null;
-  const preview = loaded.cards;
   return (
     <>
       <StaticHomeJobs jobs={preview} />
       <HomeClient
         initialJobs={preview}
-        searchJobs={loaded.pool}
+        searchJobs={cards.pool}
         initialAccess="guest"
         initialLocationMenu={initialLocationMenu}
         employers={ready?.employers ?? []}
-        directory={<HomeDirectory />}
+        directory={
+          <Suspense fallback={null}>
+            <HomeDirectory />
+          </Suspense>
+        }
         boardRest={
           ready ? (
             <PublishHomeLiveTotal
@@ -92,33 +89,16 @@ async function HomeData({
   );
 }
 
-function HomeFallback() {
-  return (
-    <section className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
-      <div className="mb-3 h-4 w-28 rounded bg-slate-100" />
-      <div className="space-y-2">
-        <div className="h-14 rounded-xl bg-slate-100" />
-        <div className="h-14 rounded-xl bg-slate-100" />
-        <div className="h-14 rounded-xl bg-slate-100" />
-      </div>
-    </section>
-  );
-}
-
 export default function HomePage() {
-  const board = loadHomeBoardSnapshot("guest").catch(() => null);
-  const cards = loadHomeCards("public").catch(() => ({ cards: [] as Job[], pool: [] as Job[] }));
   return (
     <HomeBoardMotion>
       <div className="cp-home-ground">
         <Suspense fallback={<HomeHero />}>
-          <HomeHeroBlock board={board} />
+          <HomeHeroBlock />
         </Suspense>
         <WhyLookHere />
       </div>
-      <Suspense fallback={<HomeFallback />}>
-        <HomeData cards={cards} board={board} />
-      </Suspense>
+      <HomeCards />
     </HomeBoardMotion>
   );
 }

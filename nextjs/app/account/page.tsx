@@ -12,13 +12,15 @@ import { formatJobSalary } from "../../lib/formatSalary";
 import { parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import AlertCategoryPicker from "../../components/AlertCategoryPicker";
 import AlertToolPicker from "../../components/AlertToolPicker";
-import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
+import { ALERT_MIN_SALARIES, ALERT_WORK_MODES, alertLocations, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
+import AlertPlacePicker from "../../components/AlertPlacePicker";
 import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
-import { companyFollowPitch } from "../../lib/savedCompanies";
-import { rememberSavedCompany } from "../../components/SaveCompanyButton";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
+import { noteCompanySaved } from "../../components/SaveCompanyButton";
+import { companyFollowPitch, readLocalSavedCompanies, savedCompaniesFromAccount, writeLocalSavedCompanies } from "../../lib/savedCompanies";
+import { RESUME_MAX_BYTES, resumeMimeFromName } from "../../lib/accountFile";
 const accountButton =
   "bg-[#0F766E] text-white transition-colors duration-200 hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60";
 const accountField =
@@ -86,7 +88,7 @@ const initialsFrom = (name?: string, email?: string) => {
 const AccountPageInner = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { accessToken, loading: authLoading, signOut } = useSupabaseAuth();
+  const { accessToken, loading: authLoading, signOut, profile: sessionProfile } = useSupabaseAuth();
   const [user, setUser] = useState<AccountUser | null>(null);
   const [name, setName] = useState("");
   const [image, setImage] = useState("");
@@ -99,21 +101,23 @@ const AccountPageInner = () => {
   const [photoMsg, setPhotoMsg] = useState("");
   const [files, setFiles] = useState<UserFile[]>([]);
   const [savedJobs, setSavedJobs] = useState<string[]>([]);
-  const [followedCompanies, setFollowedCompanies] = useState<{ slug: string; name: string }[]>([]);
-  const [followedError, setFollowedError] = useState(false);
   const [allJobs, setAllJobs] = useState<Job[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [detailsReady, setDetailsReady] = useState(false);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [subscriber, setSubscriber] = useState<SubscriberRow | null>(null);
   const [alertQuery, setAlertQuery] = useState<string>("all");
   const [alertMinSalary, setAlertMinSalary] = useState(0);
-  const [alertRegion, setAlertRegion] = useState<AlertRegion>("anywhere");
+  const [alertLocationsChosen, setAlertLocationsChosen] = useState<string[]>([]);
   const [alertWorkMode, setAlertWorkMode] = useState<AlertWorkMode>("any");
   const [alertTools, setAlertTools] = useState<string[]>([]);
+  const [alertToolsMatch, setAlertToolsMatch] = useState<AlertToolMatch>("any");
   const [alertBusy, setAlertBusy] = useState(false);
   const [alertMsg, setAlertMsg] = useState("");
+  const [alertSheet, setAlertSheet] = useState<"jobs" | "companies">("jobs");
+  const [followed, setFollowed] = useState<{ slug: string; name: string }[]>([]);
+  const [resumeMsg, setResumeMsg] = useState("");
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [billingBusy, setBillingBusy] = useState(false);
 
@@ -149,19 +153,6 @@ const AccountPageInner = () => {
         const filesRes = await authFetch("/api/files", {}, accessToken);
         const filesData = (await filesRes.json()) as { files?: UserFile[] };
         setFiles(filesData.files || []);
-        const companiesRes = await authFetch("/api/saved-companies", { cache: "no-store" }, accessToken);
-        if (companiesRes.ok) {
-          const companiesData = (await companiesRes.json()) as { savedCompanies?: { slug?: string; name?: string }[] };
-          setFollowedCompanies(
-            (companiesData.savedCompanies || [])
-              .map((row) => ({ slug: (row.slug || "").trim(), name: (row.name || "").trim() }))
-              .filter((row) => row.slug),
-          );
-          setFollowedError(false);
-        } else {
-          setFollowedCompanies([]);
-          setFollowedError(true);
-        }
         const savedRes = await authFetch("/api/saved-jobs", {}, accessToken);
         const savedData = (await savedRes.json()) as { savedJobs?: { jobId: string }[] };
         setSavedJobs(savedData.savedJobs?.map((item) => item.jobId) || []);
@@ -183,15 +174,24 @@ const AccountPageInner = () => {
         if (prefs) {
           setAlertQuery(prefs.categories);
           setAlertMinSalary(prefs.minSalary || 0);
-          setAlertRegion(prefs.region);
+          setAlertLocationsChosen(alertLocations(prefs));
           setAlertWorkMode(prefs.workMode);
           setAlertTools(prefs.tools || []);
+          setAlertToolsMatch(prefs.toolsMatch === "all" ? "all" : "any");
         }
         setAllJobs(savedDetails.filter((job): job is Job => Boolean(job)));
+        const companiesRes = await authFetch("/api/saved-companies", { cache: "no-store" }, accessToken);
+        if (companiesRes.ok) {
+          const companiesData = (await companiesRes.json()) as {
+            savedCompanies?: { slug?: string; name?: string }[];
+            storage?: string;
+          };
+          setFollowed(savedCompaniesFromAccount(companiesData).companies);
+        }
       } catch {
         // keep empty
       } finally {
-        setIsLoading(false);
+        setDetailsReady(true);
       }
     };
     load();
@@ -206,10 +206,35 @@ const AccountPageInner = () => {
     [savedJobs, allJobs],
   );
 
-  const premium = seesPremium(user);
+  const sessionAccount: AccountUser | null = sessionProfile?.email
+    ? {
+        name: sessionProfile.name || "",
+        email: sessionProfile.email || "",
+        image: sessionProfile.image || "",
+        role: sessionProfile.role || "",
+        premiumUntil: sessionProfile.premiumUntil || undefined,
+        subscriptionStatus: sessionProfile.subscriptionStatus || undefined,
+      }
+    : null;
+  const account = user ?? sessionAccount;
+  const shownName = user ? name : name || sessionAccount?.name || "";
+  const shownImage = user ? image : image || sessionAccount?.image || "";
+  const premium = seesPremium(account);
 
   useEffect(() => {
-    if (isLoading) return;
+    const body = document.body;
+    body.setAttribute("data-hide-site-footer", "");
+    body.style.position = "";
+    body.style.top = "";
+    body.style.left = "";
+    body.style.right = "";
+    body.style.width = "";
+    return () => {
+      body.removeAttribute("data-hide-site-footer");
+    };
+  }, []);
+
+  useEffect(() => {
     const target =
       tab === "alerts"
         ? "job-alerts"
@@ -222,7 +247,11 @@ const AccountPageInner = () => {
               : "";
     if (!target) return;
     document.getElementById(target)?.scrollIntoView({ block: "start" });
-  }, [isLoading, tab]);
+  }, [tab]);
+
+  useEffect(() => {
+    if (searchParams.get("sheet") === "companies") setAlertSheet("companies");
+  }, [searchParams]);
 
   const handlePhotoFile = async (file: File | undefined) => {
     if (!file || !accessToken) return;
@@ -253,6 +282,16 @@ const AccountPageInner = () => {
 
   const handleCvFile = async (file: File | undefined) => {
     if (!file || !accessToken) return;
+    const mime = resumeMimeFromName(file.name, file.type || "");
+    if (!mime) {
+      setResumeMsg("Use a PDF or Word file.");
+      return;
+    }
+    if (file.size > RESUME_MAX_BYTES) {
+      setResumeMsg("Résumé must be 5 MB or smaller.");
+      return;
+    }
+    setResumeMsg("");
     setIsUploading(true);
     try {
       const reader = new FileReader();
@@ -270,14 +309,19 @@ const AccountPageInner = () => {
           body: JSON.stringify({
             name: file.name,
             url: dataUrl,
-            mimeType: file.type || "application/pdf",
-            size: file.size || 1,
+            mimeType: mime,
+            size: file.size,
           }),
         },
         accessToken,
       );
-      const data = (await response.json()) as { file?: UserFile };
-      if (data.file) setFiles((prev) => [data.file!, ...prev]);
+      const data = (await response.json()) as { file?: UserFile; error?: string };
+      if (!response.ok || !data.file) {
+        setResumeMsg(data.error || "Could not save the résumé.");
+        return;
+      }
+      setFiles([data.file]);
+      setResumeMsg("Résumé saved.");
     } finally {
       setIsUploading(false);
     }
@@ -311,21 +355,6 @@ const AccountPageInner = () => {
       setEditingName(false);
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleUnfollowCompany = async (slug: string) => {
-    const previous = followedCompanies;
-    setFollowedCompanies((current) => current.filter((company) => company.slug !== slug));
-    rememberSavedCompany(slug, false);
-    const response = await authFetch(
-      "/api/saved-companies",
-      { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) },
-      accessToken,
-    );
-    if (!response.ok) {
-      setFollowedCompanies(previous);
-      rememberSavedCompany(slug, true);
     }
   };
 
@@ -363,7 +392,7 @@ const AccountPageInner = () => {
     setAlertBusy(true);
     setAlertMsg("");
     try {
-      const email = (user?.email || "").trim();
+      const email = (account?.email || "").trim();
       if (!email) {
         setAlertMsg("Add an email on your profile first.");
         return;
@@ -374,7 +403,7 @@ const AccountPageInner = () => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: alertQuery, minSalary: alertMinSalary, region: alertRegion, workMode: alertWorkMode, tools: alertTools }),
+            body: JSON.stringify({ query: alertQuery, minSalary: alertMinSalary, locations: alertLocationsChosen, workMode: alertWorkMode, tools: alertTools, toolsMatch: alertToolsMatch }),
           },
           accessToken,
         );
@@ -388,9 +417,10 @@ const AccountPageInner = () => {
             email,
             categories: parseAlertQuery(alertQuery),
             minSalary: alertMinSalary,
-            region: alertRegion,
+            locations: alertLocationsChosen,
             workMode: alertWorkMode,
             tools: alertTools,
+            toolsMatch: alertToolsMatch,
           }),
         },
         accessToken,
@@ -440,40 +470,37 @@ const AccountPageInner = () => {
     }
   };
 
-  const handleSwitchRole = async (nextRole: "candidate" | "employer") => {
-    try {
-      const res = await authFetch(
-        "/api/account/role",
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role: nextRole }),
-        },
-        accessToken,
-      );
-      if (!res.ok) return;
-      router.replace(nextRole === "employer" ? "/dashboard/employer" : "/account");
-    } catch {
-      // The account stays on the current role when the switch does not save.
+  const stopFollowing = async (slug: string) => {
+    const previous = followed;
+    setFollowed((rows) => rows.filter((row) => row.slug !== slug));
+    writeLocalSavedCompanies(readLocalSavedCompanies().filter((row) => row.slug !== slug));
+    noteCompanySaved(slug, false);
+    const response = await authFetch(
+      "/api/saved-companies",
+      { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }) },
+      accessToken,
+    );
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { storage?: string };
+      if (body.storage === "missing") return;
+      setFollowed(previous);
+      noteCompanySaved(slug, true);
     }
   };
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] bg-[#282241]">
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-10">
-        {isLoading ? (
-          <div className="py-16 text-center text-sm text-white/70">Loading profile…</div>
-        ) : (
           <div className="space-y-4">
             <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <div className="flex items-center gap-4">
                 <div className="relative h-16 w-16 shrink-0">
                   <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-[#D5CDE3] bg-white text-lg font-semibold text-[#231F33]">
-                    {image ? (
+                    {shownImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={image} alt="" className="h-full w-full object-cover" />
+                      <img src={shownImage} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      initialsFrom(name, user?.email)
+                      initialsFrom(shownName, account?.email)
                     )}
                   </div>
                   <label htmlFor="cp-avatar-upload" className="absolute -bottom-0.5 -right-0.5 h-6 w-6 cursor-pointer rounded-full bg-[#282241] text-center text-sm leading-6 text-white" title="Upload photo">
@@ -506,14 +533,26 @@ const AccountPageInner = () => {
                     />
                   ) : (
                     <div className="mt-1 flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-[#231F33]">{name || "Your name"}</p>
+                      <p className="truncate text-sm font-medium text-[#231F33]">{shownName || "Your name"}</p>
                       <button type="button" onClick={() => setEditingName(true)} className="text-[#5F5A6B] hover:text-[#0F766E]" aria-label="Edit name">
                         ✎
                       </button>
                     </div>
                   )}
-                  {user?.email ? <p className="truncate text-sm text-[#5F5A6B]">{user.email}</p> : null}
+                  {account?.email ? <p className="truncate text-sm text-[#5F5A6B]">{account.email}</p> : null}
                   {photoMsg ? <p className="text-xs text-rose-600">{photoMsg}</p> : null}
+                  {shownImage ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await authFetch("/api/account/avatar", { method: "DELETE" }, accessToken);
+                        setImage("");
+                      }}
+                      className="mt-1 text-xs text-[#5F5A6B] hover:text-[#231F33]"
+                    >
+                      Remove photo
+                    </button>
+                  ) : null}
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${premium ? "bg-[#191629] text-[#E5D69E] ring-1 ring-[#BDA66B]" : "bg-[#F1EEF7] text-[#5F5A6B] ring-1 ring-[#D5CDE3]"}`}>
                   {premium ? "Premium" : "Free"}
@@ -521,58 +560,32 @@ const AccountPageInner = () => {
               </div>
             </section>
 
-            <section id="followed-companies" className="scroll-mt-20 space-y-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Companies</p>
-              <h2 className="text-base font-semibold text-[#231F33]">Followed companies</h2>
-              <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
-                {companyFollowPitch(formatPremiumUsd(BOARD_PREMIUM_PRICE), formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE))}
-              </p>
-              {followedError ? (
-                <p className="text-sm text-[#5F5A6B]">Could not load followed companies.</p>
-              ) : followedCompanies.length === 0 ? (
-                <p className="text-sm text-[#5F5A6B]">None yet.</p>
-              ) : (
-                <div className="divide-y divide-[#D5CDE3]">
-                  {followedCompanies.map((company) => (
-                    <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
-                      <Link href={`/companies/${company.slug}`} className="min-w-0 truncate text-sm font-medium text-[#231F33] hover:text-[#0F766E]">
-                        {company.name || company.slug}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => void handleUnfollowCompany(company.slug)}
-                        className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <Link href="/companies" className="inline-flex text-sm font-medium text-[#0F766E]">
-                Save a company
-              </Link>
-            </section>
-
             <section id="membership" className="scroll-mt-20 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Membership</p>
               <h2 className="mt-1 text-base font-semibold text-[#231F33]">{premium ? "Premium" : "Free account"}</h2>
               <p className="mt-3 text-sm leading-6 text-[#5F5A6B]">
-                {user?.role === "admin"
+                {account?.role === "admin"
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                   : premium
-                    ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${user?.subscriptionStatus ? ` Stripe status: ${user.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
-                    : `A free account gets one email on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends instant alerts until the membership ends.`}
+                    ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${account?.subscriptionStatus ? ` Stripe status: ${account.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
+                    : `A free account gets one email on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.`}
               </p>
-              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Premium includes</p>
-              <ul className="mt-2 space-y-2 text-sm text-[#231F33]">
-                {["Instant alerts, until the membership ends", "One Tuesday email on a free account", "More than one saved search"].map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <BenefitMark />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-4 rounded-xl border border-[#0D9488] bg-[#F8F7FC] px-3.5 py-3.5 shadow-[0_0_0_1px_#0F766E,0_10px_22px_rgba(15,118,110,0.2)]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0F766E]">Premium includes</p>
+                <ul className="mt-2 space-y-2 text-sm font-medium text-[#231F33]">
+                  {[
+                    "Every salary is open",
+                    "An instant email when a new role matches",
+                    "Save and follow companies",
+                    "Visible to employers",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <BenefitMark />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
               {premium ? (
                 user?.hasStripeCustomer ? (
                   <button
@@ -602,9 +615,64 @@ const AccountPageInner = () => {
             </section>
 
             <section id="job-alerts" className="scroll-mt-20 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Job alerts</p>
-              <h2 className="mt-1 text-base font-semibold text-[#231F33]">New roles by email</h2>
-              <ul className="mt-3 space-y-1.5 text-sm text-[#5F5A6B]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Alerts</p>
+              <h2 className="mt-1 text-base font-semibold text-[#231F33]">Email</h2>
+              <div className="mt-4 flex items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
+                {(
+                  [
+                    { id: "jobs" as const, label: "Jobs" },
+                    { id: "companies" as const, label: "Companies" },
+                  ]
+                ).map((item) => {
+                  const active = alertSheet === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      id={`account-alert-tab-${item.id}`}
+                      aria-selected={active}
+                      aria-controls="account-alert-sheet"
+                      onClick={() => setAlertSheet(item.id)}
+                      className={[
+                        "rounded-t-lg border px-4 pb-2 pt-1.5 text-sm font-semibold",
+                        active
+                          ? "relative z-10 -mb-px border-[#D5CDE3] border-b-[#F1EEF7] bg-[#F1EEF7] text-[#231F33]"
+                          : "mb-px border-[#C4BDD2] bg-[#D9D3E4] text-[#5F5A6B] hover:bg-[#E4DFEC]",
+                      ].join(" ")}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div id="account-alert-sheet" role="tabpanel" aria-labelledby={`account-alert-tab-${alertSheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] p-4">
+              {alertSheet === "companies" ? (
+                <div className="space-y-4">
+                  <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
+                    {companyFollowPitch()}
+                  </p>
+                  {followed.length === 0 ? (
+                    <p className="text-sm text-[#231F33]">None followed yet.</p>
+                  ) : (
+                    <div className="divide-y divide-[#D5CDE3]">
+                      {followed.map((company) => (
+                        <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
+                          <p className="min-w-0 truncate text-sm text-[#231F33]">{company.name || company.slug}</p>
+                          <button type="button" onClick={() => void stopFollowing(company.slug)} className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600">
+                            Stop following
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <Link href="/companies" className="inline-flex text-sm font-medium text-[#0F766E]">
+                    Browse companies
+                  </Link>
+                </div>
+              ) : (
+              <div>
+              <ul className="space-y-1.5 text-sm text-[#5F5A6B]">
                 <li className="flex items-start gap-2">
                   <BenefitMark />
                   <span>
@@ -615,7 +683,7 @@ const AccountPageInner = () => {
                 </li>
                 <li className="flex items-start gap-2">
                   <BenefitMark />
-                  <span>{user?.email ? `Goes to ${user.email}.` : "Uses the email on this account."}</span>
+                  <span>{account?.email ? `Goes to ${account.email}.` : "Uses the email on this account."}</span>
                 </li>
               </ul>
               <div className="mt-4 space-y-4">
@@ -623,7 +691,7 @@ const AccountPageInner = () => {
                   selected={parseAlertQuery(alertQuery)}
                   onChange={(next) => setAlertQuery(serializeAlertQuery(next))}
                 />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Minimum salary</span>
                     <select
@@ -634,20 +702,6 @@ const AccountPageInner = () => {
                       {ALERT_MIN_SALARIES.map((amount) => (
                         <option key={amount} value={amount}>
                           {amount === 0 ? "Any listed salary" : `$${Math.round(amount / 1000)}k+ a year`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Region</span>
-                    <select
-                      value={alertRegion}
-                      onChange={(event) => setAlertRegion(event.target.value as AlertRegion)}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33]"
-                    >
-                      {ALERT_REGIONS.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
                         </option>
                       ))}
                     </select>
@@ -667,7 +721,20 @@ const AccountPageInner = () => {
                     </select>
                   </label>
                 </div>
-                <AlertToolPicker selected={alertTools} onChange={setAlertTools} label="Tools, optional" />
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Locations</span>
+                  <p className="mt-1 text-xs leading-5 text-[#5F5A6B]">Same places as the jobs board. Anywhere includes every location.</p>
+                  <div className="mt-1.5 rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-2">
+                    <AlertPlacePicker selected={alertLocationsChosen} onChange={setAlertLocationsChosen} />
+                  </div>
+                </div>
+                <AlertToolPicker
+                  selected={alertTools}
+                  onChange={setAlertTools}
+                  label="Tools, optional"
+                  matchAll={alertToolsMatch === "all"}
+                  onMatchAllChange={(next) => setAlertToolsMatch(next ? "all" : "any")}
+                />
                 <button
                   type="button"
                   onClick={handleSaveAlert}
@@ -701,6 +768,9 @@ const AccountPageInner = () => {
                   </div>
                 ) : null}
               </div>
+              </div>
+              )}
+              </div>
             </section>
 
             <section id="account-settings" className="scroll-mt-20 space-y-4 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
@@ -708,7 +778,7 @@ const AccountPageInner = () => {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E]">Profile</p>
                 <h2 className="mt-1 text-base font-semibold text-[#231F33]">Settings</h2>
               </div>
-              {user?.role === "admin" ? <AdminDeskBar /> : null}
+              {account?.role === "admin" ? <AdminDeskBar /> : null}
               <div className="space-y-3">
                 <p className="text-sm font-medium text-[#231F33]">Who can see this profile</p>
                 <ProfileVisibilitySelect
@@ -775,65 +845,6 @@ const AccountPageInner = () => {
                 </button>
               </div>
 
-              <div className="space-y-2 border-t border-[#D5CDE3] pt-4">
-                <p className="text-sm font-medium text-[#231F33]">Photo</p>
-                <p className="text-sm text-[#5F5A6B]">Change it with the + on your avatar. No URL needed.</p>
-                {image ? (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await authFetch("/api/account/avatar", { method: "DELETE" }, accessToken);
-                      setImage("");
-                    }}
-                    className="h-9 px-3 text-sm text-[#5F5A6B]"
-                  >
-                    Remove photo
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="border-t border-[#D5CDE3] pt-4">
-                <p className="text-sm font-medium text-[#231F33]">Account type</p>
-                {user?.role === "admin" ? (
-                  <>
-                    <p className="mt-1 text-sm text-[#5F5A6B]">This account is admin. Role switch is off so you keep dashboard access.</p>
-                    <div className="mt-3 inline-flex h-9 items-center rounded-lg border border-[#282241] bg-[#282241] px-3 text-sm text-white">
-                      Admin
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="mt-1 text-sm text-[#5F5A6B]">Switch only if you also hire on the board.</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSwitchRole("candidate")}
-                        disabled={user?.role === "candidate"}
-                        className={`h-9 rounded-lg border text-sm ${
-                          user?.role === "candidate"
-                            ? "border-[#0F766E] bg-[#0F766E] text-white"
-                            : "border-[#D5CDE3] bg-[#F8F7FC] text-[#5F5A6B]"
-                        }`}
-                      >
-                        Candidate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSwitchRole("employer")}
-                        disabled={user?.role === "employer"}
-                        className={`h-9 rounded-lg border text-sm ${
-                          user?.role === "employer"
-                            ? "border-[#0F766E] bg-[#0F766E] text-white"
-                            : "border-[#D5CDE3] bg-[#F8F7FC] text-[#5F5A6B]"
-                        }`}
-                      >
-                        Employer
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
               <label className="flex items-start gap-2 border-t border-[#D5CDE3] pt-4 text-sm text-[#5F5A6B]">
                 <input
                   type="checkbox"
@@ -857,14 +868,24 @@ const AccountPageInner = () => {
               </label>
 
               <div className="space-y-2 border-t border-[#D5CDE3] pt-4">
-                <a
-                  href="/api/account/activity"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center rounded-lg border border-[#D5CDE3] px-3 text-sm text-[#231F33]"
-                >
-                  Download my data
-                </a>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <label className={`inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-sm font-medium ${accountButton}`}>
+                    {isUploading ? "Uploading…" : files[0] ? "Replace résumé" : "Upload résumé"}
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="sr-only"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        void handleCvFile(file);
+                      }}
+                    />
+                  </label>
+                  <span className="text-xs text-[#5F5A6B]">PDF or Word. 5 MB max.</span>
+                </div>
+                {files[0] ? <p className="text-sm text-[#231F33]">{files[0].name}</p> : null}
+                {resumeMsg ? <p className="text-sm text-[#5F5A6B]">{resumeMsg}</p> : null}
                 <button
                   type="button"
                   onClick={handleDeleteAccount}
@@ -881,7 +902,7 @@ const AccountPageInner = () => {
             {tab === "saved" ? (
               <section id="saved-jobs" className="scroll-mt-20 space-y-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
                 <h2 className="text-base font-semibold text-[#231F33]">Saved jobs</h2>
-                {savedJobRows.length === 0 ? (
+                {!detailsReady ? null : savedJobRows.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#D5CDE3] p-8 text-center">
                     <p className="text-sm text-[#5F5A6B]">No saved roles yet.</p>
                     <Link href="/jobs" className="mt-3 inline-flex text-sm font-medium text-[#0F766E]">
@@ -913,23 +934,26 @@ const AccountPageInner = () => {
 
             {tab === "documents" ? (
               <section id="account-documents" className="scroll-mt-20 space-y-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
-                <h2 className="text-base font-semibold text-[#231F33]">Files</h2>
+                <h2 className="text-base font-semibold text-[#231F33]">Résumé</h2>
                 <p className="text-sm text-[#5F5A6B]">
-                  Keep a CV here for yourself. We don’t send files to employers — you apply on their link.
+                  One file. An employer can download it when this profile is visible to them.
                 </p>
-                <label className={`inline-flex h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-medium ${accountButton}`}>
-                  {isUploading ? "Uploading…" : "Upload CV"}
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx,application/pdf"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      void handleCvFile(file);
-                    }}
-                  />
-                </label>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <label className={`inline-flex h-10 cursor-pointer items-center rounded-lg px-4 text-sm font-medium ${accountButton}`}>
+                    {isUploading ? "Uploading…" : files[0] ? "Replace résumé" : "Upload résumé"}
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        void handleCvFile(file);
+                      }}
+                    />
+                  </label>
+                  <span className="text-xs text-[#5F5A6B]">PDF or Word. 5 MB max.</span>
+                </div>
                 {files.map((file) => (
                   <div key={file.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] px-4 py-3">
                     <div className="min-w-0">
@@ -956,7 +980,6 @@ const AccountPageInner = () => {
               Log out
             </button>
           </div>
-        )}
       </div>
     </div>
   );
@@ -964,7 +987,7 @@ const AccountPageInner = () => {
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<div className="bg-[#282241] py-16 text-center text-sm text-white/70">Loading profile…</div>}>
+    <Suspense fallback={<div className="min-h-[calc(100dvh-3.5rem)] bg-[#282241]" />}>
       <AccountPageInner />
     </Suspense>
   );

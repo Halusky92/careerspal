@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SupportForm from "./SupportForm";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
+import { absoluteJobUrl, jobReportFromSearch, jobReportMessage, readJobReportParam } from "../../lib/jobReport";
 import { publicOperator } from "../../lib/operator";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,7 +16,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function SupportPage() {
+export default async function SupportPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const origin = getCanonicalSiteUrl();
+  const parsed = jobReportFromSearch({
+    jobId: readJobReportParam(params.jobId),
+    jobUrl: readJobReportParam(params.jobUrl),
+    company: readJobReportParam(params.company),
+    reason: readJobReportParam(params.reason),
+  });
+  const report = parsed ? { ...parsed, jobUrl: absoluteJobUrl(parsed.jobUrl, origin) } : null;
   const operator = publicOperator();
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-8">
@@ -29,7 +43,11 @@ export default function SupportPage() {
         .
       </p>
       <div className="mt-5 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-slate-900">
-        <SupportForm />
+        <SupportForm
+          initialTopic={report ? "Something else" : undefined}
+          initialMessage={report ? jobReportMessage(report, origin) : undefined}
+          report={report}
+        />
       </div>
     </div>
   );

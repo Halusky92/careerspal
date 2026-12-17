@@ -20,6 +20,10 @@ export type WorkableJob = {
   country?: string | null;
   state?: string | null;
   locations?: WorkableLocation[] | null;
+  salary_currency_iso_code?: string | null;
+  salary_frequency?: string | null;
+  salary_from?: number | string | null;
+  salary_to?: number | string | null;
 };
 
 type WidgetResponse = {
@@ -53,6 +57,10 @@ export type WorkableDetail = {
   locations?: WorkableLocation[] | null;
   department?: string | string[] | null;
   employment_type?: string | null;
+  salary_currency_iso_code?: string | null;
+  salary_frequency?: string | null;
+  salary_from?: number | string | null;
+  salary_to?: number | string | null;
 };
 
 function listedJobs(json: WidgetResponse): WorkableJob[] {
@@ -103,6 +111,10 @@ export function mergeWorkableDetail(list: WorkableJob, detail: WorkableDetail | 
     locations: detail.locations?.length ? detail.locations : list.locations,
     employment_type: detail.employment_type || list.employment_type || null,
     application_url: list.application_url || (shortcode ? `https://apply.workable.com/j/${shortcode}/apply` : null),
+    salary_currency_iso_code: detail.salary_currency_iso_code ?? list.salary_currency_iso_code ?? null,
+    salary_frequency: detail.salary_frequency ?? list.salary_frequency ?? null,
+    salary_from: detail.salary_from ?? list.salary_from ?? null,
+    salary_to: detail.salary_to ?? list.salary_to ?? null,
   };
 }
 

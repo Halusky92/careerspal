@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { heroCompanyLine, heroFaces, heroFacesThatLoad, looksLikeImage } from "./heroProof";
-import type { HiringEmployer } from "./companyBoard";
+import { HERO_COMPANY_FACES } from "./heroCompanies";
+import { heroCompanyLine } from "./heroProof";
+
+const PINNED = [
+  { name: "Microsoft", slug: "microsoft", logo: "/hero-companies/microsoft.png" },
+  { name: "Stripe", slug: "stripe", logo: "/hero-companies/stripe.png" },
+  { name: "Airbnb", slug: "airbnb", logo: "/hero-companies/airbnb.png" },
+  { name: "DoorDash USA", slug: "doordash-usa", logo: "/hero-companies/doordash-usa.png" },
+  { name: "Dropbox", slug: "dropbox", logo: "/hero-companies/dropbox.png" },
+  { name: "GitLab", slug: "gitlab", logo: "/hero-companies/gitlab.png" },
+];
 
 test("the hero count stays at the real number until 300 companies", () => {
   assert.equal(heroCompanyLine(0), null);
@@ -12,68 +21,61 @@ test("the hero count stays at the real number until 300 companies", () => {
   assert.equal(heroCompanyLine(318), "300+ verified companies");
 });
 
-test("the hero logos are a fixed set and do not follow a later employer list", () => {
-  const employer = (slug: string, logo: string): HiringEmployer => ({
-    name: slug,
-    slug,
-    logo,
-    website: "",
-    roles: 1,
-  });
-  const first = heroFaces([
-    employer("acme", "https://acme.example/logo.png"),
-    employer("beta", "https://beta.example/favicon.ico"),
-    employer("coco", "https://cdn.example/coco.png"),
-  ]);
-  assert.deepEqual(first.map((face) => face.slug), ["acme", "coco"]);
-  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
-  const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
-  assert.match(page, /heroFaces\(employers\)/);
-  assert.equal(page.includes("heroFacesThatLoad"), false);
-  assert.match(hero, /lockedHeroFaces === null && faces\.length > 0\) lockedHeroFaces = faces/);
-  assert.match(hero, /source\.filter\(\(face\) => !broken\.includes\(face\.slug\)\)/);
-  assert.match(hero, /onError=\{\(\) => drop\(face\.slug\)\}/);
-  assert.equal(hero.includes("employers.filter"), false);
-  assert.equal(hero.includes("setGone"), false);
-  assert.equal(hero.includes("onLoad"), false);
-  assert.equal(hero.includes("fetch("), false);
-});
+test("the hero logos are six pinned files in a fixed order", () => {
+  assert.deepEqual(HERO_COMPANY_FACES, PINNED);
+  for (const face of HERO_COMPANY_FACES) {
+    const bytes = fs.readFileSync(new URL(`../public${face.logo}`, import.meta.url));
+    assert.equal(bytes[0], 0x89);
+    assert.equal(bytes[1], 0x50);
+    assert.equal(bytes[2], 0x4e);
+    assert.equal(bytes[3], 0x47);
+    assert.ok(bytes.length > 500);
+  }
 
-test("a hero logo stays out when its file is missing", async () => {
-  const employer = (slug: string, logo: string): HiringEmployer => ({
-    name: slug,
-    slug,
-    logo,
-    website: "",
-    roles: 1,
-  });
-  const loads = async (url: string) => url.includes("coco") || url.includes("delta");
-  const faces = await heroFacesThatLoad(
-    [
-      employer("acme", "https://acme.example/missing.png"),
-      employer("beta", "https://beta.example/favicon.ico"),
-      employer("coco", "https://cdn.example/coco.png"),
-      employer("delta", "https://cdn.example/delta.png"),
-    ],
-    loads,
-  );
-  assert.deepEqual(
-    faces.map((face) => face.slug),
-    ["coco", "delta"],
-  );
-  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  assert.equal(looksLikeImage(png, "application/octet-stream"), true);
-  assert.equal(looksLikeImage(Uint8Array.from([0x3c, 0x68, 0x74, 0x6d, 0x6c, 0x3e, 0x00, 0x00]), "text/html"), false);
+  const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  const sticker = fs.readFileSync(new URL("../components/HeroCompanyProof.tsx", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  const homeHero = fs.readFileSync(new URL("../components/HomeHero.tsx", import.meta.url), "utf8");
+  const proof = fs.readFileSync(new URL("./heroProof.ts", import.meta.url), "utf8");
+  assert.match(sticker, /HERO_COMPANY_FACES\.map/);
+  assert.match(hero, /<HeroCompanyProof/);
+  assert.equal(hero.includes("lockedHeroFaces"), false);
+  assert.equal(sticker.includes("lockedHeroFaces"), false);
+  assert.equal(hero.includes("onError"), false);
+  assert.equal(sticker.includes("onError"), false);
+  assert.equal(hero.includes("fetch("), false);
+  assert.equal(sticker.includes("fetch("), false);
+  assert.equal(page.includes("heroFaces"), false);
+  assert.equal(page.includes("faces="), false);
+  assert.equal(homeHero.includes("faces"), false);
+  assert.equal(proof.includes("heroFaces"), false);
+  assert.equal(proof.includes("fetch("), false);
+  assert.equal(proof.includes("unstable_cache"), false);
 });
 
 test("the hero puts logos under the button, then the chips", () => {
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const button = hero.indexOf("Find my next role");
-  const faces = hero.indexOf("<HeroFaces");
+  const faces = hero.indexOf("<HeroCompanyProof");
   const verified = hero.indexOf("Verified jobs only");
   const junk = hero.indexOf("No scams, no junk");
   assert.ok(button > 0 && faces > button && verified > faces && junk > verified);
   assert.equal(hero.includes("Loved by"), false);
   assert.equal(hero.includes("sm:grid-cols"), false);
   assert.equal(/\bstar\b/i.test(hero), false);
+});
+
+test("pricing copies the homepage sticker above the cards", () => {
+  const page = fs.readFileSync(new URL("../app/pricing/page.tsx", import.meta.url), "utf8");
+  const pricing = fs.readFileSync(new URL("../components/Pricing.tsx", import.meta.url), "utf8");
+  const sticker = fs.readFileSync(new URL("../components/HeroCompanyProof.tsx", import.meta.url), "utf8");
+  assert.equal(page.includes("loadHomeBoardSnapshot"), false);
+  assert.equal(page.includes("header?.companies"), false);
+  assert.equal(pricing.includes("loadHomeBoardSnapshot"), false);
+  assert.match(pricing, /line="300\+ verified companies"/);
+  assert.match(sticker, /HERO_COMPANY_FACES\.map/);
+  assert.match(sticker, /src=\{face\.logo\}/);
+  const proof = pricing.indexOf("<HeroCompanyProof");
+  const cards = pricing.indexOf("cp-plan-free");
+  assert.ok(proof > 0 && cards > proof);
 });

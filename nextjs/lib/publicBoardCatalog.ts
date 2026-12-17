@@ -4,7 +4,9 @@ import type { Job } from "../types";
 import type { BoardTier } from "./boardAccess";
 import { coordinateBoardBuild } from "./boardIndexCoordinator";
 import { addJobToCompany, type BoardCompany, type HiringEmployer } from "./companyBoard";
-import { createCompanySlug } from "./jobs";
+import { createCompanySlug, createJobSlug } from "./jobs";
+import { publicJobPostingLd } from "./jobPostingLd";
+import { getCanonicalSiteUrl } from "./alerts/siteUrl";
 import {
   countSnapshotFresh,
   homeBoardFigures,
@@ -30,7 +32,7 @@ const INDEX_MAX_ROWS = 20000;
 
 /** Card columns. The posting body is read once while the index is built, then dropped. */
 export const BOARD_CARD_SELECT =
-  "id,title,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,updated_at,category,apply_url,company_website,logo_url,tags,tools,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,company_id,companies(name,slug,logo_url,website,description,verified,location)";
+  "id,title,location,remote_policy,type,salary,salary_min,salary_max,salary_currency,posted_at_text,timestamp,published_at,created_at,updated_at,category,apply_url,company_website,logo_url,tags,tools,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,company_id,companies(name,slug,logo_url,website,description,verified,location)";
 
 const companyOf = (row: SupabaseJobRow & { companies?: { location?: string | null } | null }) => {
   const rel = row.companies as { location?: string | null } | { location?: string | null }[] | null | undefined;
@@ -73,6 +75,9 @@ export async function loadBoardIndex(sb: AdminSb): Promise<Job[]> {
     const mapped = mapSupabaseJob({ ...row, description: descriptions.get(row.id) || "" });
     if (!isOnNicheJob(mapped)) continue;
     const card = toBoardCard(mapped);
+    card.offersGoogleJobPosting = Boolean(
+      publicJobPostingLd(mapped, `${getCanonicalSiteUrl()}/jobs/${createJobSlug({ id: mapped.id, title: mapped.title || "role" })}`),
+    );
     card.updatedAt = row.updated_at || undefined;
     card.companyLocation = company?.location || undefined;
     card.companyId = card.companyId || row.company_id || undefined;
@@ -239,8 +244,12 @@ async function readCountsMeta(sb: AdminSb): Promise<{ builtAt: number; sourceUpd
 /**
  * Homepage active-job and company totals.
  * A fresh `counts` snapshot is one small read. The full catalog is loaded only to fill a missing snapshot.
+ * `fillCatalog: false` never opens that catalog. The first screen uses the stored snapshot as it is.
  */
-export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
+export async function loadHomeBoardSnapshot(
+  tier: BoardTier,
+  options?: { fillCatalog?: boolean },
+): Promise<{
   active: number;
   companies: number;
   premium: number;
@@ -249,6 +258,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   header: BoardStripStats | null;
   locationMenu: StoredLocationMenu | null;
 }> {
+  const fillCatalog = options?.fillCatalog !== false;
   const now = Date.now();
   const empty = {
     active: 0,
@@ -259,11 +269,14 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
     header: null as BoardStripStats | null,
     locationMenu: null,
   };
-  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
+  const show = (snap: HomeCountSnapshot) =>
+    fillCatalog ? projectReady(snap, tier, now) : projectHomeBoard(snap, tier, now);
+  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return show(countMemory.snap);
   if (!supabaseAdmin) return empty;
   const sb = supabaseAdmin;
   let source: string | null = null;
   let builtAtKey = "0";
+  let stale: HomeCountSnapshot | null = null;
   if (leaseMode !== "off") {
     try {
       const [latest, meta] = await Promise.all([latestJobUpdate(sb), readCountsMeta(sb)]);
@@ -271,6 +284,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
       if (meta !== "off") {
         builtAtKey = String(meta.builtAt || 0);
         const stored = meta.snap;
+        if (stored) stale = stored;
         if (
           stored &&
           countSnapshotFresh({
@@ -281,7 +295,7 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
           })
         ) {
           countMemory = { loadedAt: now, snap: stored };
-          return projectReady(stored, tier, now);
+          return show(stored);
         }
         if (
           countMemory &&
@@ -292,12 +306,17 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
             now,
           })
         ) {
-          return projectReady(countMemory.snap, tier, now);
+          return show(countMemory.snap);
         }
       }
     } catch (error) {
       if (!missingLease(error as { code?: string; message?: string })) throw error;
     }
+  }
+  if (!fillCatalog) {
+    if (stale) return projectHomeBoard(stale, tier, now);
+    if (countMemory) return projectHomeBoard(countMemory.snap, tier, now);
+    return empty;
   }
   const filled = parseHomeCountSnapshot(await fillHomeCountSnapshot(builtAtKey, source || ""));
   if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
@@ -306,6 +325,13 @@ export async function loadHomeBoardSnapshot(tier: BoardTier): Promise<{
   void writeBoardCounts(sb, filled);
   return projectReady(filled, tier, now);
 }
+
+/** Counts for the first homepage response. A miss reads the stored snapshot and does not open the job catalog. */
+export const loadCachedHomeBoard = unstable_cache(
+  async () => loadHomeBoardSnapshot("guest", { fillCatalog: false }),
+  ["home-board-shell-v1"],
+  { revalidate: 60 },
+);
 
 async function buildSharedIndex(sb: AdminSb, source: string | null) {
   const owner = randomUUID();
@@ -361,10 +387,13 @@ export async function getBoardCatalog() {
     const age = now - meta.builtAt;
     const fresh = meta.builtAt > 0 && age < 300_000 && covers;
     const coalesced = meta.builtAt > 0 && age < 15_000 && !covers;
-    if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt) return localCards.cards;
+    const knowsPosting = (cards: Job[]) =>
+      cards.length === 0 || cards.some((job) => Object.prototype.hasOwnProperty.call(job, "offersGoogleJobPosting"));
+    if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt && knowsPosting(localCards.cards)) return localCards.cards;
     if (fresh || coalesced) {
       const full = await readSnapshot(sb, true);
       const cards = full === "off" ? [] : full.payload || [];
+      if (!knowsPosting(cards)) return buildSharedIndex(sb, source);
       localCards = { builtAt: meta.builtAt, loadedAt: Date.now(), cards };
       rememberBoardCounts(cards, meta.builtAt, meta.sourceUpdatedAt);
       return cards;
@@ -373,6 +402,27 @@ export async function getBoardCatalog() {
   } catch (error) {
     if (missingLease(error as { code?: string; message?: string })) return localSingleFlight(sb);
     throw error;
+  }
+}
+
+/**
+ * One board for every category and profession page.
+ * A hit does not read Supabase. The pages are prerendered from this result.
+ */
+const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["public-board-catalog-v1"], {
+  revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
+});
+
+export async function loadCachedBoardCatalog(): Promise<Job[]> {
+  try {
+    const cards = await readCachedBoardCatalog();
+    return Array.isArray(cards) ? cards : [];
+  } catch {
+    try {
+      return await getBoardCatalog();
+    } catch {
+      return [];
+    }
   }
 }
 

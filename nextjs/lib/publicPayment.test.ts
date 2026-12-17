@@ -50,4 +50,5 @@ test("unsubscribe accepts only a token, including one-click POST", () => {
   assert.match(route, /body\.token \|\| url\.searchParams\.get\("token"\)/);
   assert.match(digest, /\/api\/alerts\/unsubscribe\?token=/);
   assert.match(digest, /List-Unsubscribe/);
+  assert.match(route, /from\("alerts"\)\.delete/);
 });

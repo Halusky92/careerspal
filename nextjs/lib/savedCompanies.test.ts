@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { companyFollowPitch, companySaveIntent, FREE_COMPANY_SAVE_LIMIT, isCompanySlug } from "./savedCompanies";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
+import {
+  companyAlertAccountLine,
+  companyFollowAllowed,
+  companyFollowPitch,
+  companySaveIntent,
+  isCompanySlug,
+  nextSavedCompanies,
+  savedCompaniesFromAccount,
+} from "./savedCompanies";
 
 test("a guest heart sends the person to sign in and keeps the company", () => {
   const intent = companySaveIntent({
@@ -18,6 +25,14 @@ test("a guest heart sends the person to sign in and keeps the company", () => {
   });
 });
 
+test("a free account follows 1 to 3 companies and the next one is Premium", () => {
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 0, alreadySaved: false }), true);
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 2, alreadySaved: false }), true);
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 3, alreadySaved: false }), false);
+  assert.equal(companyFollowAllowed({ premium: false, savedCount: 3, alreadySaved: true }), true);
+  assert.equal(companyFollowAllowed({ premium: true, savedCount: 12, alreadySaved: false }), true);
+});
+
 test("a signed-in heart saves and unsaves without sending mail", () => {
   assert.deepEqual(
     companySaveIntent({ signedIn: true, slug: "acme", saved: false, returnTo: "/companies/acme" }),
@@ -29,36 +44,6 @@ test("a signed-in heart saves and unsaves without sending mail", () => {
   );
   assert.equal(isCompanySlug("not a slug"), false);
   assert.equal(companySaveIntent({ signedIn: true, slug: "../x", saved: false, returnTo: "/companies" }).kind, "ignore");
-});
-
-test("a free account cannot save a fourth company", () => {
-  assert.equal(FREE_COMPANY_SAVE_LIMIT, 3);
-  assert.deepEqual(
-    companySaveIntent({ signedIn: true, slug: "fourth", saved: false, returnTo: "/companies", paid: false, savedCount: 3 }),
-    { kind: "upgrade", href: "/upgrade" },
-  );
-  assert.deepEqual(
-    companySaveIntent({ signedIn: true, slug: "third", saved: false, returnTo: "/companies", paid: false, savedCount: 2 }),
-    { kind: "persist", method: "POST", slug: "third" },
-  );
-  assert.deepEqual(
-    companySaveIntent({ signedIn: true, slug: "acme", saved: true, returnTo: "/companies/acme", paid: false, savedCount: 3 }),
-    { kind: "persist", method: "DELETE", slug: "acme" },
-  );
-  assert.equal(
-    companySaveIntent({ signedIn: true, slug: "ninth", saved: false, returnTo: "/companies", paid: true, savedCount: 9 }).kind,
-    "persist",
-  );
-  assert.equal(
-    companySaveIntent({ signedIn: false, slug: "acme", saved: false, returnTo: "/companies", paid: false, savedCount: 3 }).kind,
-    "sign-in",
-  );
-  const route = readFileSync(new URL("../app/api/saved-companies/route.ts", import.meta.url), "utf8");
-  const button = readFileSync(new URL("../components/SaveCompanyButton.tsx", import.meta.url), "utf8");
-  assert.match(route, /company_limit/);
-  assert.match(route, /FREE_COMPANY_SAVE_LIMIT/);
-  assert.match(button, /kind === "upgrade"/);
-  assert.match(button, /\/upgrade/);
 });
 
 test("saving a company does not send a free instant alert", () => {
@@ -74,29 +59,74 @@ test("saving a company does not send a free instant alert", () => {
 
 test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   const client = readFileSync(new URL("../app/alerts/AlertsClient.tsx", import.meta.url), "utf8");
+  const button = readFileSync(new URL("../components/SaveCompanyButton.tsx", import.meta.url), "utf8");
   assert.match(client, /role="tablist"/);
   assert.match(client, /label: "Jobs"/);
   assert.match(client, /label: "Companies"/);
   assert.match(client, /Saved companies/);
+  assert.match(client, /useSavedCompanies/);
+  assert.equal(client.includes("These alerts follow this account"), false);
+  assert.equal(client.includes("PremiumPlanChoices"), false);
+  assert.match(client, /Your favorite companies/);
+  assert.match(client, /href="\/upgrade"/);
+  assert.equal(client.includes("Upgrade for"), false);
+  assert.match(client, /Following/);
+  assert.match(client, /Remove/);
+  assert.match(button, /savedCompaniesFromAccount/);
   assert.match(client, /companyFollowPitch/);
-  assert.match(client, /one email a week, on Tuesday/);
-  assert.match(client, /instant matches from these saved filters/);
-  assert.equal(client.includes("instant alert when one of these companies adds a role"), false);
-  const pitch = companyFollowPitch(formatPremiumUsd(BOARD_PREMIUM_PRICE), formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE));
+  assert.match(client, /Instant matches from these filters/);
+  const pitch = companyFollowPitch();
   assert.match(pitch, /save 1 to 3 companies/);
   assert.match(pitch, /one Tuesday email/);
   assert.match(pitch, /no cap/);
   assert.match(pitch, /gets that news instantly/);
   assert.match(pitch, /Instant stops when the membership ends/);
-  assert.match(pitch, /\$11\.99/);
-  assert.match(pitch, /\$74\.99/);
+  assert.match(pitch, /\$11\.99 a month or \$74\.99 a year/);
   assert.equal(pitch.toLowerCase().includes("free instant"), false);
   const account = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
-  assert.match(account, /Followed companies/);
   assert.match(account, /companyFollowPitch/);
   assert.match(client, /Save alert/);
   assert.match(client, /Locations/);
   assert.equal(client.includes("free instant"), false);
+  const free = companyAlertAccountLine(false);
+  const paid = companyAlertAccountLine(true);
+  assert.match(free, /1 to 3 companies/);
+  assert.match(free, /one email a week, on Tuesday/);
+  assert.match(free, /\$11\.99 a month or \$74\.99 a year/);
+  assert.match(free, /instant alert when one of these companies adds a role/);
+  assert.match(free, /Those alerts stop when the membership ends/);
+  assert.match(paid, /follows with no cap/);
+  assert.match(paid, /sends an instant alert when one of these companies adds a role/);
+  assert.match(paid, /Those alerts stop when the membership ends/);
+  assert.equal(paid.includes("$"), false);
+});
+
+test("a missing company table and the heart share one saved set", () => {
+  const device = [{ slug: "wing", name: "Wing" }];
+  assert.deepEqual(
+    savedCompaniesFromAccount({ savedCompanies: [], storage: "missing" }, () => device),
+    { companies: device, source: "device" },
+  );
+  assert.deepEqual(
+    savedCompaniesFromAccount({ savedCompanies: [{ slug: "Wing", name: "Wing" }] }, () => device),
+    { companies: [{ slug: "wing", name: "Wing" }], source: "account" },
+  );
+  assert.deepEqual(nextSavedCompanies(device, "other", "Other", true), [
+    { slug: "other", name: "Other" },
+    { slug: "wing", name: "Wing" },
+  ]);
+  assert.deepEqual(nextSavedCompanies(device, "wing", "Wing", false), []);
+});
+
+test("a failed company table keeps the heart and a free account does not get instant mail", () => {
+  const route = readFileSync(new URL("../app/api/saved-companies/route.ts", import.meta.url), "utf8");
+  const button = readFileSync(new URL("../components/SaveCompanyButton.tsx", import.meta.url), "utf8");
+  assert.match(route, /FREE_SAVED_COMPANIES/);
+  assert.match(route, /stored: false/);
+  assert.match(route, /upgrade: true/);
+  assert.match(button, /stored === false/);
+  assert.match(button, /router\.push\("\/upgrade"\)/);
+  assert.equal(route.includes("sendDigest"), false);
 });
 
 test("company cards and the company page show the heart", () => {

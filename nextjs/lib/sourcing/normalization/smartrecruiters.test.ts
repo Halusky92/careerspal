@@ -84,7 +84,7 @@ test("a dollar sign without a currency code is not a salary", () => {
   assert.equal(row.remote_policy, "Remote");
 });
 
-test("hybrid outside the US, Canada, and the UK stays hybrid for the existing gate", () => {
+test("hybrid in France stays hybrid and is not dropped for the country", () => {
   const row = normalizeSmartRecruitersRawPayload({
     sourceUrl: "https://jobs.smartrecruiters.com/Example",
     externalJobId: "2",
@@ -96,7 +96,9 @@ test("hybrid outside the US, Canada, and the UK stays hybrid for the existing ga
     },
   });
   assert.equal(row.remote_policy, "Hybrid");
-  assert.ok(discoveryMarketBlockers(row).includes("outside_us") || discoveryMarketBlockers(row).includes("geo_unconfirmed"));
+  assert.equal(discoveryMarketBlockers(row).includes("outside_us"), false);
+  assert.equal(discoveryMarketBlockers(row).includes("geo_unconfirmed"), false);
+  assert.equal(discoveryMarketBlockers(row).includes("onsite_only"), false);
 });
 
 test("an on-site role is not marked remote", () => {

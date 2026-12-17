@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  CATEGORY_SLUGS,
   boardCategoryLabel,
   boardCategorySlugs,
   categoryAvailability,
@@ -12,6 +13,7 @@ import {
   publicCategoryLabel,
   resolveCategoryHub,
 } from "./categories";
+import { PROFESSION_PAGES } from "./professionPages";
 
 test("Strategy & Operations is Operations even if the DB says Systems Design", () => {
   const job = { title: "Startup Products Strategy & Operations, Insights", category: "Systems Design" };
@@ -21,6 +23,37 @@ test("Strategy & Operations is Operations even if the DB says Systems Design", (
 
 test("Sales Operations is RevOps", () => {
   assert.equal(publicCategoryLabel({ title: "Sales Operations Manager", category: "Unknown" }), "RevOps");
+});
+
+test("a GTM program manager in Other counts once, in RevOps", () => {
+  const titles = [
+    "GTM Enablement Program Manager",
+    "Strategic Program Manager, GTM Growth",
+    "GTM Program Manager",
+    "Program Manager -  GTM & AI Business Solutions",
+    "Principal Technical Program Manager, GTM Integration & Launch",
+    "Sr. Program Manager, GTM Programs",
+    "GTM Program Manager",
+    "Program Manager, GTM Strategic Programs",
+  ];
+  const jobs = [
+    { title: "Revenue Operations Manager", category: "Marketing & Growth Ops" },
+    ...titles.map((title) => ({ title, category: "Other" })),
+    { title: "Workflow Specialist", category: "Other" },
+    { title: "Software Engineer", category: "Other" },
+  ];
+  for (const title of titles) {
+    assert.equal(resolveCategoryHub({ title, category: "Other" })?.slug, "revops", title);
+  }
+  assert.equal(resolveCategoryHub({ title: "Workflow Specialist", category: "Other" })?.slug, "operations");
+  assert.equal(resolveCategoryHub({ title: "Software Engineer", category: "Other" }), null);
+  const counts = categoryCountsForJobs(jobs);
+  const hubs = ["operations", "systems", "automation", "revops", "product-ops", "chief-of-staff"];
+  const assigned = hubs.reduce((sum, slug) => sum + (counts[slug] || 0), 0);
+  assert.equal(counts["All Roles"], jobs.length);
+  assert.equal(assigned, jobs.length - 1);
+  assert.equal(counts.revops, titles.length + 1);
+  assert.equal(counts.operations, 1);
 });
 
 test("category counts follow the full visible board, not a short page", () => {
@@ -83,6 +116,20 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.match(index, /Browse jobs/);
   assert.match(index, /href="\/onboard"/);
   assert.match(index, /Compass/);
+  assert.match(index, /These are what the categories hold\./);
+  assert.equal(index.includes("The number is how many roles are on the board."), false);
+  assert.match(index, /loadHomeBoardSnapshot\("guest"\)/);
+  assert.match(index, /active=\{header\.active\}/);
+  assert.match(index, /newThisWeek=\{header\.newThisWeek\}/);
+  assert.match(index, /companies=\{header\.companies\}/);
+  assert.match(index, /variant="inline"/);
+  const hold = index.indexOf("These are what the categories hold.");
+  const counts = index.indexOf("<CategoryBoardCounts");
+  const grid = index.indexOf("{CATEGORY_HUBS.map");
+  assert.ok(hold > 0 && counts > hold && grid > counts);
+  const loading = readFileSync(new URL("../app/categories/loading.tsx", import.meta.url), "utf8");
+  assert.match(loading, /These are what the categories hold\./);
+  assert.equal(loading.includes("The number is how many roles are on the board."), false);
   assert.equal(index.includes("after each search"), false);
   assert.equal(index.includes("72"), false);
   assert.equal(index.includes('tone="inverse"'), false);
@@ -93,7 +140,6 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.equal(/before everyone else/i.test(index), false);
   const browse = index.indexOf("Browse jobs");
   const compass = index.indexOf('href="/onboard"');
-  const grid = index.indexOf("{CATEGORY_HUBS.map");
   const remote = index.indexOf("Remote roles");
   assert.ok(browse > 0 && compass > browse && grid > compass && remote > grid);
   assert.match(hub, /JobsClient/);
@@ -103,4 +149,32 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.equal(hub.includes("Work type"), false);
   assert.equal(hub.includes("viewerTier"), false);
   assert.match(hub, /export const revalidate = 300/);
+});
+
+test("category and profession routes are prerendered from one board and prefetched", () => {
+  const hub = readFileSync(new URL("../app/categories/[slug]/page.tsx", import.meta.url), "utf8");
+  const index = readFileSync(new URL("../app/categories/page.tsx", import.meta.url), "utf8");
+  const professions = readFileSync(new URL("../app/remote-jobs/[slug]/page.tsx", import.meta.url), "utf8");
+  const warm = readFileSync(new URL("./warmPage.ts", import.meta.url), "utf8");
+  const nav = readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  const footer = readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
+  assert.match(hub, /export function generateStaticParams/);
+  assert.match(hub, /CATEGORY_SLUGS\.map/);
+  assert.match(hub, /loadCachedBoardCatalog/);
+  assert.match(hub, /min-h-\[100dvh\]/);
+  assert.equal(hub.includes("force-dynamic"), false);
+  assert.equal(hub.includes("searchParams"), false);
+  assert.match(index, /loadCachedBoardCatalog/);
+  assert.match(index, /prefetch/);
+  assert.match(professions, /export function generateStaticParams/);
+  assert.match(professions, /PROFESSION_PAGES\.map/);
+  assert.match(professions, /export const revalidate = 300/);
+  assert.match(professions, /dynamicParams = false/);
+  assert.match(hub, /dynamicParams = false/);
+  assert.equal(professions.includes("force-dynamic"), false);
+  assert.match(nav, /BOARD_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\)/);
+  assert.match(footer, /href=\{`\/categories\/\$\{hub\.slug\}`\} prefetch/);
+  assert.match(footer, /href=\{entry\.path\} prefetch/);
+  for (const slug of CATEGORY_SLUGS) assert.match(warm, new RegExp(`"/categories/${slug}"`));
+  for (const page of PROFESSION_PAGES) assert.match(warm, new RegExp(`"${page.path}"`));
 });

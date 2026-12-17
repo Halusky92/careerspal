@@ -4,7 +4,8 @@ import { formatSourcedDescription } from "../normalization/description";
 import { stripHtmlToText } from "../normalization/text";
 import { employmentTypeFromProvenance, employmentTypesConflict } from "../normalization/atsEmployment";
 import { detectEmploymentType } from "../normalization/employmentType";
-import { salaryTextForSourced } from "../../formatSalary";
+import { hoursPerWeekFromText, salaryTextForSourced } from "../../formatSalary";
+import { sourceContentHash } from "../sourceHash";
 import { isOnNicheJob } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
 import { discoveryMarketBlockers, payBelowBoard } from "./discoveryPublishGate";
@@ -92,25 +93,37 @@ export function buildSourcedJobContentPatch(
     max: maxAmt,
     period: candidate.salary_period,
   });
+  const title = (candidate.title || "").trim() || undefined;
+  const description = formattedDescription || cleanedDescription || undefined;
+  const location = candidate.location_text || null;
+  const remotePolicy =
+    inferWorkMode({
+      title: candidate.title,
+      remotePolicy: candidate.remote_policy,
+      location: candidate.location_text,
+      description: formattedDescription || cleanedDescription,
+    }) || candidate.remote_policy || null;
+  const hours = hoursPerWeekFromText(`${candidate.title || ""}\n${description || ""}`);
   return {
-    title: (candidate.title || "").trim() || undefined,
-    description: formattedDescription || cleanedDescription || undefined,
-    location: candidate.location_text || null,
-    remote_policy:
-      inferWorkMode({
-        title: candidate.title,
-        remotePolicy: candidate.remote_policy,
-        location: candidate.location_text,
-        description: formattedDescription || cleanedDescription,
-      }) || candidate.remote_policy || null,
+    title,
+    description,
+    location,
+    remote_policy: remotePolicy,
     ...(emp.type && !employmentConflict ? { type: emp.type } : {}),
     salary: salaryText || null,
     salary_min: minAmt,
     salary_max: maxAmt,
     salary_currency: candidate.salary_currency || null,
+    ...(hours != null ? { hours_per_week: hours } : {}),
     apply_url: args.applyUrl,
     origin: sourcedOriginFromSourceType(candidate.source_type),
-    content_hash: candidate.payload_hash,
+    content_hash: sourceContentHash({
+      title,
+      location,
+      remotePolicy,
+      salary: salaryText,
+      description,
+    }),
     last_seen_at: args.lastSeenAt,
   };
 }
@@ -165,7 +178,7 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
 export function omitMissingJobColumns(patch: Record<string, unknown>, message: string) {
   const next = { ...patch };
   let removed = false;
-  for (const column of ["origin", "content_hash", "last_seen_at"] as const) {
+  for (const column of ["origin", "content_hash", "last_seen_at", "hours_per_week"] as const) {
     if (column in next && new RegExp(column, "i").test(message)) {
       delete next[column];
       removed = true;
@@ -274,7 +287,9 @@ export async function syncPublishedSourcedJobs(
     if (!atsShape) continue;
     if (nightlyRefreshLeavesAdminDecision(jobRow.status)) continue;
 
-    if (jobRow.content_hash && candidate.payload_hash && jobRow.content_hash === candidate.payload_hash) {
+    const applyUrl = (candidate.apply_url || "").trim();
+    const nextPatch = buildSourcedJobContentPatch(candidate, { applyUrl, lastSeenAt: now });
+    if (jobRow.content_hash && nextPatch.content_hash && jobRow.content_hash === nextPatch.content_hash) {
       await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
       await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
       unchanged += 1;
@@ -287,7 +302,6 @@ export async function syncPublishedSourcedJobs(
     for (const reason of discoveryMarketBlockers(candidate)) {
       if (!blockers.includes(reason)) blockers.push(reason);
     }
-    const applyUrl = (candidate.apply_url || "").trim();
     if (applyUrl && applyUrl !== (jobRow.apply_url || "").trim()) {
       const { data: other } = await sb.from("jobs").select("id").eq("apply_url", applyUrl).neq("id", jobRow.id).maybeSingle();
       if (applyUrlWouldDuplicate(applyUrl, jobRow.apply_url || "", Boolean(other?.id))) {
@@ -306,7 +320,7 @@ export async function syncPublishedSourcedJobs(
         {
           status: "pending_review",
           unpublished_at: now,
-          content_hash: candidate.payload_hash,
+          content_hash: nextPatch.content_hash,
           last_seen_at: now,
         },
         "published",
@@ -324,13 +338,13 @@ export async function syncPublishedSourcedJobs(
       continue;
     }
 
-    await patchJob(sb, jobRow.id, buildSourcedJobContentPatch(candidate, { applyUrl, lastSeenAt: now }), "published");
+    await patchJob(sb, jobRow.id, nextPatch, "published");
     await sb
       .from("sourcing_sourced_job_candidates")
       .update({
         last_seen_at: now,
         publish_status: "auto_published",
-        publish_notes: "Updated in place after payload hash change. timestamp unchanged.",
+        publish_notes: "Updated in place after the source content changed. timestamp unchanged.",
       })
       .eq("id", candidate.id);
     updated += 1;

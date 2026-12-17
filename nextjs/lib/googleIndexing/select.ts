@@ -1,10 +1,11 @@
 import { isLiveBoardJob } from "../liveBoard";
+import { isSourcedJobOrigin } from "../sourcing/origin";
 import { earlyAccessMs, isEarlyAccessListing, listedAtMs } from "../listingWindow";
 import { isOnNicheJob } from "../nicheScope";
 import type { IndexVisibility } from "./plan";
 
 export const SLIM_JOB_SELECT =
-  "id,title,location,remote_policy,type,salary,timestamp,published_at,created_at,updated_at,category,apply_url,status,content_hash,companies(name)";
+  "id,title,location,remote_policy,type,salary,timestamp,published_at,created_at,updated_at,category,apply_url,status,origin,content_hash,companies(name)";
 
 export type SlimIndexRow = {
   id: string;
@@ -20,6 +21,7 @@ export type SlimIndexRow = {
   category?: string | null;
   apply_url?: string | null;
   status?: string | null;
+  origin?: string | null;
   content_hash?: string | null;
   companies?: { name?: string | null } | { name?: string | null }[] | null;
 };
@@ -56,6 +58,7 @@ function stamp(row: SlimIndexRow) {
     title: row.title || "",
     category: row.category || "",
     status: row.status || "",
+    origin: row.origin,
     timestamp: row.timestamp,
     publishedAt: row.published_at,
     published_at: row.published_at,
@@ -68,8 +71,11 @@ export function digestIsCurrent(row: SlimIndexRow, digest: IndexDigest | undefin
   if (!digest?.descriptionSha || !digest.visibility) return false;
   if ((digest.updatedAt || "") !== (row.updated_at || "")) return false;
   if ((digest.contentHash || "") !== (row.content_hash || "")) return false;
-  const early = isEarlyAccessListing(stamp(row), now);
+  const job = stamp(row);
+  const early = isEarlyAccessListing(job, now);
   if (early !== digest.early) return false;
+  // A live sourced role was marked noindex when the page did not load origin. Read it again.
+  if (digest.visibility === "noindex" && isSourcedJobOrigin(row.origin) && isLiveBoardJob(job, now) && !early) return false;
   return true;
 }
 

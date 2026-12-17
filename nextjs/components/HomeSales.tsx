@@ -3,7 +3,7 @@ import { HomeCategoryChip } from "./HomeCategoryChip";
 import HoverLink from "./HoverLink";
 import CompanyLogo from "./CompanyLogo";
 import Compass from "./Compass";
-import { BOARD_PREMIUM_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
 import type { HiringEmployer } from "../lib/companyBoard";
 
 function RolesMark() {
@@ -61,12 +61,12 @@ const REQUIREMENTS = [
   },
   {
     title: "Published pay",
-    detail: "The pay is on the roles. About every role on the board shows the pay the employer included.",
+    detail: "Every role on the board includes the pay the employer published.",
     mark: "💵",
   },
   {
     title: "Each role checked",
-    detail: "A role is reviewed before it is published.",
+    detail: "Every role is checked through a strict filter before it goes on the board.",
     mark: "🔎",
   },
   {
@@ -119,11 +119,11 @@ const FAQ = [
   },
   {
     q: "Are the roles remote?",
-    a: "Remote, hybrid, and onsite all appear when the listing says so. The board is not limited to remote roles.",
+    a: "Remote and hybrid, as the listing states. Filter to the one you want.",
   },
   {
     q: "What is Premium?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month. Every live role stays on the board. A free account gets one email on Tuesday. Instant alerts are Premium, and they stop when the membership ends.`,
+    a: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The price is in US dollars. The company application opens, and instant alerts from saved filters go out, until the membership ends. A free account gets one email on Tuesday. The board lists Operations roles worldwide. Every live role stays on the board.`,
   },
 ] as const;
 
@@ -295,14 +295,14 @@ export function FactsTable() {
 
 export function FindRoleAgain() {
   return (
-    <section className="bg-[#282241] px-4 pb-16 pt-8 text-center" aria-label="Find my next role">
+    <section className="bg-[#282241] px-4 pb-16 pt-8 text-center" aria-label="Find your dream job">
       <p className="mx-auto max-w-3xl text-2xl font-semibold tracking-tight text-white sm:text-3xl">Click through and fill the compass.</p>
       <Link
         href="/onboard"
         className="cp-teal-halo mt-6 inline-flex h-14 items-center gap-2.5 rounded-2xl bg-teal-600 px-8 text-base font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
       >
         <Compass className="h-6 w-6" />
-        Find my next role
+        Find your dream job
       </Link>
     </section>
   );
@@ -318,15 +318,6 @@ export function HomeFaq() {
             <p className="pb-5 pr-8 text-sm leading-6 text-white/90">{item.a}</p>
           </details>
         ))}
-        <div className="pt-10 text-center">
-          <Link
-            href="/onboard"
-            className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
-          >
-            <Compass className="h-5 w-5" />
-            Find my next role
-          </Link>
-        </div>
       </div>
     </section>
   );

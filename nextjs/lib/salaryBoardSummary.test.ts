@@ -98,3 +98,30 @@ test("role pages use real listing midpoints and skip thin roles", () => {
   assert.equal(page.experience.length >= 2, true);
   assert.equal(salaryRoleFromJobs(jobs, "not-a-role"), null);
 });
+
+test("the updated line uses the last write, not a 2025 source post date", () => {
+  const postedAt = Date.parse("2025-12-07T23:45:13.866Z");
+  const updatedAt = Date.parse("2026-12-16T23:36:06.254Z");
+  const jobs = ["Wing", "Northwind", "Contoso"].map((company, index) => ({
+    ...revops,
+    id: `gtm-${index}`,
+    title: "GTM Automation Engineer",
+    salary: "$80k–$100k a year",
+    company,
+    category: "Automation",
+    postedAt,
+    updatedAt,
+  }));
+  const page = salaryRoleFromJobs(jobs, "gtm-automation-engineer");
+  assert.ok(page);
+  assert.equal(page.newestAt, updatedAt);
+  const label = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Bratislava",
+  }).format(new Date(page.newestAt));
+  assert.equal(label, "17 December 2026");
+  const index = salaryIndexFromJobs(jobs);
+  assert.equal(index.newestAt, updatedAt);
+});

@@ -7,15 +7,20 @@ import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { createJobSlug } from "../lib/jobs";
 import { displayJobTitle } from "../lib/displayTitle";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
-import { getCategoryHub } from "../lib/categories";
+import { categoryCountsForJobs, getCategoryHub } from "../lib/categories";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
+import { publicBoardModel } from "../lib/boardFilterIndex";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
 import {
   indexableRemoteRolePages,
   jobsOnRemoteRolePage,
   remoteRolePageByPath,
   remoteRolePageIsIndexable,
 } from "../lib/remoteRolePages";
-import PublicRoleCard from "./PublicRoleCard";
+import { boardStripStats } from "../lib/boardStrip";
+import JobsClient from "../app/jobs/JobsClient";
+import type { BoardListIntro } from "./FindJobs";
+import FamilyBoardHeader from "./FamilyBoardHeader";
 
 export async function remoteRoleMetadata(path: string): Promise<Metadata> {
   const page = remoteRolePageByPath(path);
@@ -41,8 +46,43 @@ const loadCatalog = cache(async (): Promise<Job[]> => {
   }
 });
 
-export function RoleCard({ job }: { job: Job }) {
-  return <PublicRoleCard job={job} />;
+function RemoteRoleBoard({
+  jobs,
+  path,
+  boardIntro,
+  companies,
+  newThisWeek,
+}: {
+  jobs: Job[];
+  path: string;
+  boardIntro: BoardListIntro;
+  companies: number;
+  newThisWeek: number;
+}) {
+  const model = publicBoardModel(jobs);
+  const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
+  return (
+    <JobsClient
+      initialJobs={model.cards}
+      filterIndex={model.index}
+      indexMode={model.indexMode}
+      initialLocked={[]}
+      initialCompanies={companies}
+      initialNewThisWeek={newThisWeek}
+      initialAccess="guest"
+      initialTotal={model.total}
+      initialCategoryTotals={categoryCountsForJobs(model.index)}
+      initialFacets={facets}
+      initialQuery=""
+      initialLocation=""
+      initialCategory="All Roles"
+      initialFilterKey={boardFilterKey(EMPTY_BOARD_FILTERS)}
+      hideCategory
+      freezeCatalog
+      boardPath={path}
+      boardIntro={boardIntro}
+    />
+  );
 }
 
 export default async function RemoteRoleScreen({ path }: { path: string }) {
@@ -54,7 +94,15 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
   const others = indexableRemoteRolePages(catalog).filter((entry) => entry.page.path !== page.path);
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
-  const countLabel = `${jobs.length} remote ${jobs.length === 1 ? "role" : "roles"}`;
+  const model = publicBoardModel(jobs);
+  const strip = boardStripStats(model.index);
+  const openCount = model.total;
+  const countNote = `${openCount} ${openCount === 1 ? "role" : "roles"} you can open.`;
+  const boardIntro: BoardListIntro = {
+    actionHref: `/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`,
+    actionLabel: page.boardLabel || "Open on the board",
+    actionTone: "light",
+  };
 
   return (
     <div className="bg-[#282241] pb-8">
@@ -81,45 +129,27 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
           }),
         }}
       />
-      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
-        <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-white/75 hover:text-white">
-          <span aria-hidden="true">←</span> Categories
-        </Link>
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-semibold tracking-tight text-white">{page.h1}</h1>
-            <p className="mt-2 text-sm leading-6 text-white/80">{page.intro}</p>
-            <p className="mt-2 text-sm font-medium text-white" data-remote-role-count={jobs.length}>
-              {countLabel}
-            </p>
-          </div>
-          <Link
-            href={`/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`}
-            className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 hover:border-slate-300"
-          >
-            {page.boardLabel || "Open on the board"}
-          </Link>
-        </div>
-
-        {jobs.length > 0 ? (
-          <div className="cp-dark-board cp-job-stack mt-4">
-            {jobs.map((job) => (
-              <RoleCard key={job.id} job={job} />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
-            <p className="text-sm font-medium text-slate-900">No remote roles in this family are public right now.</p>
-            <Link
-              href="/jobs"
-              className="mt-4 inline-flex h-10 items-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-black"
-            >
-              Browse jobs
-            </Link>
-          </div>
-        )}
-
-        <nav className="mt-6 rounded-2xl border border-slate-200 bg-white px-4 py-4" aria-label="Related boards">
+      <FamilyBoardHeader
+        title={page.h1}
+        line={`${page.intro} ${countNote}`}
+        count={openCount}
+        countAttribute="data-remote-role-count"
+        alertsHref={`/alerts?category=${encodeURIComponent(page.hub)}`}
+        active={strip.active}
+        newThisWeek={strip.newThisWeek}
+        companies={strip.companies}
+      />
+      <div className="pt-1">
+        <RemoteRoleBoard
+          jobs={jobs}
+          path={page.path}
+          boardIntro={boardIntro}
+          companies={strip.companies}
+          newThisWeek={strip.newThisWeek}
+        />
+      </div>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <nav className="mt-2 rounded-2xl border border-slate-200 bg-white px-4 py-4" aria-label="Related boards">
           <h2 className="text-sm font-semibold text-slate-900">Related</h2>
           <ul className="mt-2 flex flex-col gap-1.5 text-sm text-slate-700">
             <li>

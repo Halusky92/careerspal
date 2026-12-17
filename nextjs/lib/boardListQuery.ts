@@ -5,9 +5,12 @@ import { categoryCountsForJobs, jobMatchesBoardCategory, normalizeBoardCategory 
 import { boardToolsMentioned, canonicalBoardTool, KNOWN_TOOL_LABELS, roleMentionsBoardTool } from "./postingTools";
 import { spreadCompanies } from "./companySpread";
 import { relevanceLead, shownPostedAtMs } from "./listingWindow";
-import { jobMatchesLocationQuery, locationFacet, workModeFromPlaceLabel } from "./locationFilter";
+import { jobMatchesLocationQuery, locationFacet, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
 import { isOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
+import { canonicalApplyUrl } from "./jobDuplicate";
+import { isLiveBoardJob } from "./liveBoard";
+import { hoursPerWeekFromText, listingSalaryText } from "./formatSalary";
 import { inferWorkMode, publicLocationLabel } from "./workMode";
 import {
   emptyExperienceCounts,
@@ -25,6 +28,12 @@ export const SAVED_FILTER_MAX = 2000;
 /** One mode, or both Remote and Hybrid. "All" leaves the mode open. */
 export type BoardWorkMode = "All" | "Remote" | "Hybrid" | "Remote,Hybrid";
 
+/**
+ * floor: the published starting salary is at least salaryMin. A missing base does not pass.
+ * reaches: the published range ceiling is at least salaryMin. Kept for older saved searches.
+ */
+export type SalaryMode = "floor" | "reaches";
+
 /** Joins several places or role phrases. A single value has no separator. */
 export const BOARD_OR_SPLIT = " || ";
 
@@ -37,6 +46,7 @@ export type BoardListFilters = {
   sort: "newest" | "salary" | "relevant";
   salaryMin: number;
   salaryMax: number;
+  salaryMode: SalaryMode;
   tools: string[];
   tz: "any" | "eu" | "us";
   seniority: ExperienceFilter;
@@ -55,6 +65,7 @@ export const EMPTY_BOARD_FILTERS: BoardListFilters = {
   sort: "relevant",
   salaryMin: 0,
   salaryMax: 0,
+  salaryMode: "floor",
   tools: [],
   tz: "any",
   seniority: "any",
@@ -98,16 +109,72 @@ export function jobMatchesBoardPlaces(
   return parts.some((part) => jobMatchesLocationQuery(job, part));
 }
 
+const URL_FILTER_KEYS = [
+  "query",
+  "q",
+  "location",
+  "category",
+  "workMode",
+  "type",
+  "sort",
+  "salaryMin",
+  "salaryMax",
+  "salaryMode",
+  "tools",
+  "tz",
+  "seniority",
+  "posted",
+  "verified",
+  "saved",
+] as const;
+
+/** Overlay the address onto the board the page already rendered. Missing params stay as they were. */
+export function boardFiltersFromUrl(base: BoardListFilters, search: string, lockedCategory = ""): BoardListFilters | null {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (!URL_FILTER_KEYS.some((key) => (params.get(key) || "").trim())) return null;
+  const fromUrl = filtersFromSearchParams(params);
+  const next: BoardListFilters = { ...base, tools: [...base.tools], savedIds: [...base.savedIds] };
+  if ((params.get("query") || params.get("q") || "").trim()) next.query = fromUrl.query;
+  if ((params.get("location") || "").trim()) next.location = fromUrl.location;
+  if ((params.get("workMode") || "").trim() || ((params.get("location") || "").trim() && fromUrl.workMode !== "All")) {
+    next.workMode = fromUrl.workMode;
+  }
+  if (lockedCategory) next.category = lockedCategory;
+  else if ((params.get("category") || "").trim()) next.category = fromUrl.category;
+  if ((params.get("type") || "").trim()) next.type = fromUrl.type;
+  if ((params.get("sort") || "").trim()) next.sort = fromUrl.sort;
+  if ((params.get("salaryMin") || "").trim()) {
+    next.salaryMin = fromUrl.salaryMin;
+    next.salaryMode = fromUrl.salaryMode;
+  }
+  if ((params.get("salaryMode") || "").trim()) next.salaryMode = fromUrl.salaryMode;
+  if ((params.get("salaryMax") || "").trim()) next.salaryMax = fromUrl.salaryMax;
+  if ((params.get("tools") || "").trim()) next.tools = fromUrl.tools;
+  if ((params.get("tz") || "").trim()) next.tz = fromUrl.tz;
+  if ((params.get("seniority") || "").trim()) next.seniority = fromUrl.seniority;
+  if ((params.get("posted") || "").trim()) next.posted = fromUrl.posted;
+  if (params.has("verified")) next.verified = fromUrl.verified;
+  if (params.has("saved")) next.saved = fromUrl.saved;
+  return next;
+}
+
 export function filtersFromSearchParams(
   params: Record<string, string | string[] | undefined> | URLSearchParams,
 ): BoardListFilters {
   const get = (key: string) => {
+    const firstOnly = key === "salaryMin" || key === "salaryMax" || key === "seniority" || key === "salaryMode" || key === "sort";
     if (params instanceof URLSearchParams) {
-      if (key === "category") return params.getAll(key).join(",");
-      return params.get(key) || "";
+      const all = params.getAll(key).map((item) => item.trim()).filter(Boolean);
+      if (firstOnly) return all[0] || "";
+      if (all.length > 1) return all.join(",");
+      return all[0] || "";
     }
     const value = params[key];
-    if (key === "category" && Array.isArray(value)) return value.join(",");
+    if (Array.isArray(value)) {
+      const all = value.map((item) => String(item || "").trim()).filter(Boolean);
+      if (firstOnly) return all[0] || "";
+      return all.join(",");
+    }
     return read(value);
   };
   const locationRaw = get("location");
@@ -126,6 +193,7 @@ export function filtersFromSearchParams(
   const postedRaw = get("posted");
   const salaryMin = Number(get("salaryMin"));
   const salaryMax = Number(get("salaryMax"));
+  const salaryMode: SalaryMode = get("salaryMode") === "reaches" ? "reaches" : "floor";
   const savedIds = get("savedIds")
     .split(",")
     .map((id) => id.trim())
@@ -140,6 +208,7 @@ export function filtersFromSearchParams(
     sort: sortRaw === "newest" || sortRaw === "salary" || sortRaw === "relevant" ? sortRaw : "relevant",
     salaryMin: Number.isFinite(salaryMin) && salaryMin > 0 ? salaryMin : 0,
     salaryMax: Number.isFinite(salaryMax) && salaryMax > 0 ? salaryMax : 0,
+    salaryMode,
     tools: get("tools")
       .split(",")
       .map((tool) => tool.trim())
@@ -174,7 +243,10 @@ export function boardQueryString(filters: BoardListFilters, skip = 0, limit = BO
   if (filters.workMode !== "All") params.set("workMode", filters.workMode);
   if (filters.type && filters.type !== "All") params.set("type", filters.type);
   if (filters.sort && filters.sort !== "relevant") params.set("sort", filters.sort);
-  if (filters.salaryMin > 0) params.set("salaryMin", String(filters.salaryMin));
+  if (filters.salaryMin > 0) {
+    params.set("salaryMin", String(filters.salaryMin));
+    params.set("salaryMode", filters.salaryMode === "reaches" ? "reaches" : "floor");
+  }
   if (filters.salaryMax > 0) params.set("salaryMax", String(filters.salaryMax));
   if (filters.tools.length) params.set("tools", filters.tools.join(","));
   if (filters.tz !== "any") params.set("tz", filters.tz);
@@ -186,6 +258,50 @@ export function boardQueryString(filters: BoardListFilters, skip = 0, limit = BO
     if (filters.savedIds.length) params.set("savedIds", filters.savedIds.join(","));
   }
   return params.toString();
+}
+
+/** Annual base pay in USD. Hourly rates, other currencies, and OTE-only lines are not a starting salary. */
+export function publishedBaseSalary(salary: string): { min: number; max: number } | null {
+  const text = (salary || "").trim();
+  if (!text) return null;
+  if (/\b(?:sgd|hkd|inr|eur|gbp|cad|aud|nzd|chf|jpy|sek|nok|dkk|pln|czk)\b|€|£|ca\$|a\$/i.test(text) && !/\busd\b|us\$/i.test(text)) {
+    return null;
+  }
+  if (/\/hr|per hour|\bhourly\b/i.test(text)) return null;
+  const withoutOte = text.replace(/\b(?:ote|on-target(?: earnings)?|commission)\b[^.]{0,48}/gi, " ");
+  const parsed = parseSalaryRange(withoutOte);
+  if (!(parsed.min > 0)) return null;
+  return parsed;
+}
+
+/** Filters use the stored dollars. A card may round those to thousands. */
+export function exactPayBounds(job: { salary?: string | null; salaryMin?: number | null; salaryMax?: number | null; salaryCurrency?: string | null }) {
+  const yearly = !/\b(?:month|hour|day)\b/i.test(job.salary || "");
+  const currency = (job.salaryCurrency || "").toUpperCase();
+  if (
+    yearly &&
+    (currency === "" || currency === "USD") &&
+    typeof job.salaryMin === "number" &&
+    typeof job.salaryMax === "number" &&
+    job.salaryMin > 0 &&
+    job.salaryMax > job.salaryMin
+  ) {
+    return { min: job.salaryMin, max: job.salaryMax };
+  }
+  return parseSalaryRange(job.salary || "");
+}
+
+export function salaryMeetsMinimum(salary: string, minimum: number, mode: SalaryMode): boolean {
+  if (!(minimum > 0)) return true;
+  if (mode === "reaches") return parseSalaryRange(salary || "").max >= minimum;
+  const base = publishedBaseSalary(salary);
+  return Boolean(base && base.min >= minimum);
+}
+
+export function salaryModeLabel(minimum: number, mode: SalaryMode): string {
+  const amount = `$${Math.round(minimum / 1000)}k`;
+  if (!(minimum > 0)) return "Salary";
+  return mode === "reaches" ? `Range reaches ${amount}` : `Min ${amount}`;
 }
 
 export function parseSalaryRange(salary: string) {
@@ -245,6 +361,7 @@ export function jobMatchesBoardListFilters(
   relax: BoardFacetRelax = {},
   descriptionIds?: ReadonlySet<string>,
 ): boolean {
+  if (job.status && job.status !== "published") return false;
   if (!isOnNicheJob(job)) return false;
   const queries = boardOrParts(filters.query).map((item) => item.toLowerCase());
   const matchesQuery =
@@ -264,9 +381,12 @@ export function jobMatchesBoardListFilters(
   const workModes = boardWorkModeList(filters.workMode);
   if (!relax.workMode && workModes.length && !workModes.includes(inferWorkMode(job) as "Remote" | "Hybrid")) return false;
   if (filters.type !== "All" && job.type !== filters.type) return false;
-  const salary = parseSalaryRange(job.salary || "");
+  const salary = exactPayBounds(job);
   if (!relax.salary) {
-    if (filters.salaryMin > 0 && salary.max < filters.salaryMin) return false;
+    if (filters.salaryMin > 0) {
+      const meets = (filters.salaryMode || "floor") === "reaches" ? salary.max >= filters.salaryMin : salary.min >= filters.salaryMin;
+      if (!meets) return false;
+    }
     if (filters.salaryMax > 0 && salary.min > filters.salaryMax) return false;
   }
   const saved = new Set(filters.savedIds);
@@ -287,6 +407,20 @@ export function jobMatchesBoardListFilters(
   return true;
 }
 
+/**
+ * Active public listings, then the board filters, then one row per apply link.
+ * Count, preview, and /jobs all go through this so a later page cannot hide a match.
+ */
+export function matchPublicBoard(
+  jobs: Job[],
+  filters: BoardListFilters,
+  now = Date.now(),
+  descriptionIds?: ReadonlySet<string>,
+): Job[] {
+  const active = jobs.filter((job) => isLiveBoardJob(job, now));
+  return dedupeBoardJobs(filterAndSortBoard(active, filters, now, descriptionIds));
+}
+
 /** Same rules as the board filters. Runs on the full catalog, then the caller pages the result. */
 export function filterAndSortBoard(
   jobs: Job[],
@@ -299,7 +433,7 @@ export function filterAndSortBoard(
   const matched = jobs.filter((job) => jobMatchesBoardListFilters(job, filters, now, {}, descriptionIds));
 
   matched.sort((a, b) => {
-    if (filters.sort === "salary") return parseSalaryRange(b.salary || "").max - parseSalaryRange(a.salary || "").max;
+    if (filters.sort === "salary") return exactPayBounds(b).max - exactPayBounds(a).max;
     if (filters.sort === "relevant") {
       const lead = relevanceLead(a, b, now);
       if (lead != null) return lead;
@@ -317,8 +451,9 @@ export function filterAndSortBoard(
     }
     return (b.timestamp ?? 0) - (a.timestamp ?? 0);
   });
-  if (filters.sort === "relevant") return spreadCompanies(matched);
-  return matched;
+  const ordered = !filters.location.trim() && filters.sort === "relevant" ? preferUnitedStates(matched) : matched;
+  if (filters.sort === "relevant") return spreadCompanies(ordered);
+  return ordered;
 }
 
 export type BoardFacets = {
@@ -390,9 +525,9 @@ export function boardFacets(jobs: Job[], filters: BoardListFilters, now = Date.n
     if (level !== "unknown") seniority[level] += 1;
   }
   const salaryInRange = salaryJobs.filter((job) => {
+    if (!salaryMeetsMinimum(job.salary || "", filters.salaryMin, filters.salaryMode || "floor")) return false;
     const salary = parseSalaryRange(job.salary || "");
-    if (salary.max <= 0) return false;
-    if (filters.salaryMin > 0 && salary.max < filters.salaryMin) return false;
+    if (filters.salaryMode === "reaches" ? salary.max <= 0 : !(publishedBaseSalary(job.salary || "")?.min)) return false;
     if (filters.salaryMax > 0 && salary.min > filters.salaryMax) return false;
     return true;
   }).length;
@@ -426,6 +561,19 @@ const timezoneBucket = (job: Job): "eu" | "us" | undefined => {
   return undefined;
 };
 
+export function dedupeBoardJobs<T extends Job>(jobs: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const job of jobs) {
+    const apply = canonicalApplyUrl(job.applyUrl);
+    const key = apply || `id:${job.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(job);
+  }
+  return out;
+}
+
 /** The place, stored tools, and short duties the card needs, without the posting body. */
 export function toBoardCard(job: Job): Job {
   const rawLocation = (job.location || "").trim();
@@ -451,6 +599,8 @@ export function toBoardCard(job: Job): Job {
     ...card,
     location: shown || job.location,
     remotePolicy: storedPolicy || (mode === "Remote" || mode === "Hybrid" ? mode : ""),
+    salary: listingSalaryText(job) || job.salary,
+    hoursPerWeek: hoursPerWeekFromText(`${job.title || ""}\n${job.type || ""}\n${job.description || ""}`),
     tools,
     preview: rolePreviewBullets(job.description || ""),
     boardTz: timezoneBucket(job),

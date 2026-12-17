@@ -13,7 +13,10 @@ const officeSchedule =
   /\b(mondays?,\s*tuesdays?\s*and\s*thursdays?|anchor days|in-office days|office days|days in (the |our )?office)\b/i;
 const basedInOffice = /\bbased in (our |the )?[a-z0-9 .,'-]{2,40} office\b/i;
 const requiredHybrid =
-  /\bhybrid (schedule|position)\b|\bpartially remote\b|\b3 days (in|on site|onsite)\b|\bin office [1-5]\b|\bin-office\b|\b(?:one|two|three|four|five|\d+)\s+days\s+(?:a|per)\s+week\b|\bminimum of \d+\s+days\b/i;
+  /\bhybrid (schedule|positions?)\b|\bpartially remote\b|\b[1-3]\s*[-–]\s*[2-4]\s+days\b|\b(?:one|two|three|[1-3])\s+days\s+(?:a|per)\s+week\b|\bminimum of [1-3]\s+days\b/i;
+/** Four or five days in the office is the full week, not a hybrid schedule. */
+const onsiteWeek =
+  /\b(?:4|5|four|five)\s+days?\s+(?:a|per)\s+week\s+in[-\s]?(?:the\s+|our\s+)?office\b/i;
 /** "Hybrid role" counts only when that sentence is about the office, not a mix of duties. */
 const hybridRoleIsOffice =
   /[^.?\n]*\bhybrid role\b[^.?\n]*\b(?:office|on-?site|in-office|days?\s+(?:a|per)\s+week)\b|[^.?\n]*\b(?:office|on-?site|in-office)\b[^.?\n]*\bhybrid role\b/i;
@@ -27,6 +30,7 @@ export function inferWorkMode(job: WorkModeInput): WorkMode | "" {
   const blob = `${job.title || ""}\n${policy}\n${location}\n${description}`;
 
   if (/\bin-?person\b/i.test(job.title || "")) return "Onsite";
+  if (onsiteWeek.test(blob)) return "Onsite";
   if (officeSchedule.test(blob) || requiredHybrid.test(blob) || hybridRoleIsOffice.test(blob) || (basedInOffice.test(blob) && /\bremote\b/i.test(blob))) {
     return "Hybrid";
   }
@@ -85,7 +89,7 @@ function explicitCountry(text: string): "United States" | "Canada" | "United Kin
   const us =
     /\b(?:within|anywhere in|based in|located in|authorized to work in|eligible to work in)\s+the\s+united states\b/i.test(text) ||
     /\bremote\s+(?:within|in|across)\s+the\s+united states\b/i.test(text) ||
-    /\b(?:united states|u\.s\.|usa)\s+only\b/i.test(text) ||
+    /\b(?:united states|u\.s\.|usa|us)\s+only\b/i.test(text) ||
     /\bcontinental\s+(?:us|u\.s\.|united states)\b/i.test(text) ||
     /\blocated in the\s+(?:continental\s+)?(?:us|u\.s\.|united states)\b/i.test(text);
   const canada =
@@ -170,15 +174,17 @@ export function geographyLabel(job: WorkModeInput): string {
     .replace(/[•·]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  const restricted = explicitCountry(`${raw}\n${job.title || ""}\n${job.description || ""}`);
+  const placeIsBareLimit = !place || /\bonly\b/i.test(place) || /^(worldwide|world-wide|global|international|us|u\.s\.|usa)$/i.test(place);
+  if (restricted && placeIsBareLimit) return restricted;
   if (place) return place;
   const fromTitle = titleCountry(job.title || "");
   if (fromTitle) return fromTitle;
   const cities = statedRoleCities(job.description || "");
   if (cities) return cities;
+  if (restricted) return restricted;
   const fromLocation = statedReach(raw);
   if (fromLocation) return fromLocation;
-  const restricted = explicitCountry(job.description || "");
-  if (restricted) return restricted;
   const fromDescription = statedDescriptionReach((job.description || "").slice(0, 2500));
   if (fromDescription) return fromDescription;
   const mode = inferWorkMode(job);

@@ -99,6 +99,8 @@ test("companies paint the shell before the catalog, and the jobs strip stays one
   assert.match(client, /cp-job-card/);
   assert.match(client, /cp-dark-board/);
   assert.match(client, /max-w-xl/);
+  assert.match(client, /sm:w-52/);
+  assert.equal(client.includes("sm:grid-cols-[minmax(0,1fr)_auto]"), false);
   assert.match(client, /View\s*<svg/);
   assert.match(client, /bg-\[#0F766E\]/);
   assert.equal(client.includes("Apply"), false);

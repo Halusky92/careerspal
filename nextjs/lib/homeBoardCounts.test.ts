@@ -228,6 +228,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const again = sales.slice(sales.indexOf("export function FindRoleAgain"), sales.indexOf("export function HomeFaq"));
   assert.match(again, /text-2xl font-semibold tracking-tight text-white sm:text-3xl/);
   assert.match(again, /cp-teal-halo mt-6 inline-flex h-14/);
+  assert.match(again, /href="\/onboard"/);
+  assert.match(again, /Find your dream job/);
+  assert.equal(again.includes("Find my next role"), false);
   const who = home.slice(home.indexOf('aria-label="Who CareersPal is for"'), home.indexOf("<HomeFaq />"));
   assert.match(who, /cp-teal-halo/);
   assert.match(who, /text-center/);
@@ -241,12 +244,12 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(sales.includes("cp-logo-marquee"), false);
   assert.equal(/other boards/i.test(sales), false);
   assert.match(sales, /A free account gets one email on Tuesday/);
-  assert.match(sales, /Instant alerts are Premium/);
+  assert.match(sales, /instant alerts from saved filters/);
   const facts = sales.slice(sales.indexOf("const REQUIREMENTS"), sales.indexOf("function SearchMark"));
   const table = sales.slice(sales.indexOf("export function FactsTable"), sales.indexOf("export function FindRoleAgain"));
   assert.match(facts, /Strict Operations filter/);
-  assert.match(facts, /The pay is on the roles\. About every role on the board shows the pay the employer included\./);
-  assert.match(facts, /A role is reviewed before it is published\./);
+  assert.match(facts, /Every role on the board includes the pay the employer published\./);
+  assert.match(facts, /Every role is checked through a strict filter before it goes on the board\./);
   assert.match(facts, /Premium gets instant alerts, until the membership ends\. A free account gets one email every Tuesday\./);
   assert.equal(facts.includes("100 positions"), false);
   assert.equal(facts.includes("100%"), false);
@@ -289,6 +292,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /grid grid-cols-2 gap-2/);
   assert.equal(sales.includes("flex-wrap gap-2"), false);
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="FAQ"/);
+  const faq = sales.slice(sales.indexOf("export function HomeFaq"), sales.indexOf("export function StartCompass"));
+  assert.equal(faq.includes("Find my next role"), false);
+  assert.equal(faq.includes("Find your dream job"), false);
   assert.match(sales, /bg-\[#302943\] px-4 pb-4 pt-16 text-center" aria-label="Start the compass"/);
   assert.match(sales, /bg-\[#302943\] px-4 pb-16" aria-label="Jobs on the board"/);
   assert.match(sales, /bg-\[#282241\] py-16" aria-label="Companies hiring on the board"/);
@@ -329,9 +335,26 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(css.slice(halo, halo + 320), /#0D9488/);
   assert.match(css.slice(halo, halo + 320), /#0F766E/);
   assert.match(sales, /How does this differ from a general board\?/);
+  assert.match(sales, /CareersPal lists Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff\. It is not a general job board\./);
   assert.match(sales, /Where do roles come from\?/);
+  assert.match(sales, /From company career boards, and from employers who post a role here\. A listing is checked before it is published\./);
   assert.match(sales, /Are the roles remote\?/);
+  assert.match(sales, /Remote and hybrid, as the listing states\. Filter to the one you want\./);
+  assert.equal(/onsite/i.test(sales), false);
   assert.match(sales, /What is Premium\?/);
+  const premiumAt = sales.indexOf('q: "What is Premium?"');
+  const premium = sales.slice(premiumAt, sales.indexOf("] as const;", premiumAt));
+  assert.match(premium, /You buy Premium for \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} a month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} a year/);
+  assert.match(premium, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
+  assert.equal(premium.includes("Apply stays open"), false);
+  assert.equal(premium.includes("An upgrade opens the company application"), false);
+  assert.equal(premium.includes("What does Apply cost?"), false);
+  assert.match(premium, /A free account gets one email on Tuesday/);
+  assert.equal(/paid/i.test(premium), false);
+  assert.equal(/with Premium/.test(premium), false);
+  assert.match(premium, /Every live role stays on the board/);
+  assert.equal(/hidden/i.test(premium), false);
+  assert.equal(/minutes ago/i.test(sales), false);
   assert.equal(sales.includes("open={index === 0}"), false);
   assert.match(sales, /We search hundreds of companies daily/);
   assert.match(sales, /Each role is checked/);
@@ -342,8 +365,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");
   assert.equal(fog.includes("72 hours"), false);
-  assert.equal(premiumFogHeadline(null, null), "Premium sends an email after each search");
-  assert.equal(premiumFogHeadline(3, "RevOps"), "Premium sends an email after each search");
+  assert.equal(premiumFogHeadline(null, null), "Premium sends instant matches from saved filters");
+  assert.equal(premiumFogHeadline(3, "RevOps"), "Premium sends instant matches from saved filters");
   assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on the public board");
   assert.equal(home.includes("earlyCountForCategory"), false);
   assert.equal(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8").includes("earlyCountForCategory"), false);
@@ -354,7 +377,13 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const premiumFacts = fs.readFileSync(new URL("../components/PremiumFacts.tsx", import.meta.url), "utf8");
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /Every live role is on the board/);
-  assert.match(premiumFacts, /Most members hear back within the first week/);
+  assert.match(premiumFacts, /Your membership/);
+  assert.match(premiumFacts, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
+  assert.equal(premiumFacts.includes("Apply stays the company link"), false);
+  assert.equal(premiumFacts.includes("Apply stays open"), false);
+  assert.equal(premiumFacts.includes("An upgrade opens the company application"), false);
+  assert.equal(premiumFacts.includes("Most members hear back"), false);
+  assert.equal(/paid/i.test(premiumFacts), false);
   assert.equal(premiumFacts.includes("one email on Tuesday"), false);
   assert.match(upgrade, /One email on Tuesday/);
   assert.match(upgrade, /instant matches from saved filters/);
@@ -378,7 +407,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const account = fs.readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   assert.equal(account.includes("24 hour early access"), false);
-  assert.match(account, /Instant alerts, until the membership ends/);
+  assert.match(account, /Instant alerts until the membership ends/);
   assert.equal(account.includes("72 hour early access"), false);
 
   const strip = fs.readFileSync(new URL("../components/BoardStatsStrip.tsx", import.meta.url), "utf8");

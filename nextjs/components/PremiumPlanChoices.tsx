@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { warmPage } from "../lib/warmPage";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
@@ -10,8 +11,14 @@ import {
   BOARD_PREMIUM_PRICE,
   BOARD_PREMIUM_YEARLY_PRICE,
   formatPremiumUsd,
+  premiumMonthlyYearTotal,
+  premiumYearlyMonthlyEquivalent,
+  premiumYearlySavePercent,
+  premiumYearlySavings,
   type PremiumInterval,
 } from "../lib/boardAccess";
+const YEARLY_SAVE = premiumYearlySavePercent();
+
 const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
   { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed each month." },
   { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
@@ -25,9 +32,10 @@ export default function PremiumPlanChoices({
   className = "",
   checkoutOpen,
   signInFrom = "/upgrade",
+  cancelTo = "/upgrade",
 }: {
   from: string;
-  layout?: "cards" | "priced" | "inline" | "offer";
+  layout?: "cards" | "priced" | "inline" | "offer" | "pass";
   tone?: "default" | "inverse";
   columns?: 1 | 2;
   className?: string;
@@ -35,11 +43,13 @@ export default function PremiumPlanChoices({
   checkoutOpen?: boolean;
   /** Where email and Google sign-in return. The upgrade page stays the default. */
   signInFrom?: string;
+  /** Stripe cancel returns here. Only the Premium plan pages are accepted. */
+  cancelTo?: string;
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
-  const [picked, setPicked] = useState<PremiumInterval>("year");
+  const [picked, setPicked] = useState<PremiumInterval>(layout === "pass" ? "month" : "year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
   const pending = useRef<PremiumInterval | null>(null);
@@ -74,7 +84,7 @@ export default function PremiumPlanChoices({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ purpose: "board_access", interval, returnJobId: rememberedApplyRole() }),
+          body: JSON.stringify({ purpose: "board_access", interval, returnJobId: rememberedApplyRole(), cancelTo }),
         },
         token,
       );
@@ -91,7 +101,7 @@ export default function PremiumPlanChoices({
       setError("Checkout is not available.");
       setBusy(null);
     }
-  }, []);
+  }, [cancelTo]);
 
   useEffect(() => {
     if (loading) return;
@@ -100,6 +110,7 @@ export default function PremiumPlanChoices({
     pending.current = null;
     if (!accessToken) {
       setBusy(null);
+      warmPage(router, signInFrom);
       router.push(`/auth?from=${encodeURIComponent(signInFrom)}`);
       return;
     }
@@ -114,6 +125,7 @@ export default function PremiumPlanChoices({
         setBusy(interval);
         return;
       }
+      warmPage(router, signInFrom);
       router.push(`/auth?from=${encodeURIComponent(signInFrom)}`);
       return;
     }
@@ -125,13 +137,61 @@ export default function PremiumPlanChoices({
   const inline = layout === "inline";
   const pickedPlan = PLANS.find((plan) => plan.interval === picked) || PLANS[1];
 
+  if (layout === "pass") {
+    return (
+      <div className={className}>
+        <div role="radiogroup" aria-label="Premium plan" className="mx-auto flex max-w-[440px] flex-col gap-3">
+          {PLANS.map((plan) => {
+            const selected = picked === plan.interval;
+            return (
+              <button
+                key={plan.interval}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                data-premium-plan={plan.interval}
+                onClick={() => setPicked(plan.interval)}
+                className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-left ${selected ? "border-[#5EEAD4] bg-white/10" : "border-white/15 bg-white/5"}`}
+              >
+                <span>
+                  <span className="block text-sm font-semibold text-white">{plan.label}</span>
+                  <span className="block text-sm text-[#D6CDEA]">
+                    {formatPremiumUsd(plan.amount)} / {plan.cadence}
+                  </span>
+                </span>
+                {plan.interval === "year" ? <span className="text-xs font-semibold text-[#5EEAD4]">Save {YEARLY_SAVE}%</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-busy={busy === picked}
+          onClick={() => void startCheckout(picked)}
+          className="mx-auto mt-4 flex h-12 w-full max-w-[440px] items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy === picked ? "Redirecting…" : `Continue · ${formatPremiumUsd(pickedPlan.amount)} / ${pickedPlan.cadence}`}
+        </button>
+        <p className="mt-2 text-center text-sm text-white/80">{picked === "year" ? "Renews yearly. Cancel anytime." : "Renews monthly. Cancel anytime."}</p>
+        {open === false ? <p className="mt-3 text-center text-sm text-white/70">Premium checkout is not open.</p> : null}
+        {error ? <p className="mt-3 text-center text-sm text-rose-200">{error}</p> : null}
+      </div>
+    );
+  }
+
   if (layout === "offer") {
+    const equivalent = premiumYearlyMonthlyEquivalent();
+    const monthYear = premiumMonthlyYearTotal();
+    const savePercent = premiumYearlySavePercent();
+    const saveAmount = premiumYearlySavings();
     return (
       <div className={className}>
         <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
           {PLANS.map((plan) => {
             const yearly = plan.interval === "year";
             const selected = picked === plan.interval;
+            const shown = yearly ? equivalent : plan.amount;
             return (
               <button
                 key={plan.interval}
@@ -142,11 +202,20 @@ export default function PremiumPlanChoices({
                 className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
               >
                 <h2 className="cp-price-name">{plan.label}</h2>
-                <p className="cp-price-amount">
-                  {formatPremiumUsd(plan.amount)}
-                  <span className="cp-price-cadence"> / {plan.cadence}</span>
+                <p className="cp-price-amount flex flex-wrap items-baseline gap-x-3">
+                  {formatPremiumUsd(shown)}
+                  <span className="cp-price-cadence"> / month</span>
+                  {yearly ? null : <span className="cp-price-cadence">{formatPremiumUsd(monthYear)} per year</span>}
                 </p>
-                <p className="mt-3 text-sm text-white">{plan.billed}</p>
+                <p className="mt-3 text-sm text-white">
+                  {yearly ? (
+                    <>
+                      Billed annually. <span className="font-semibold">Save {savePercent}% ({formatPremiumUsd(saveAmount)})</span>
+                    </>
+                  ) : (
+                    plan.billed
+                  )}
+                </p>
               </button>
             );
           })}
@@ -159,7 +228,7 @@ export default function PremiumPlanChoices({
             onClick={() => void startCheckout(picked)}
             className="inline-flex h-12 w-full max-w-3xl items-center justify-center rounded-lg bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy === picked ? "Redirecting…" : `Continue · ${formatPremiumUsd(pickedPlan.amount)} / ${pickedPlan.cadence}`}
+            {busy === picked ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
           </button>
         </div>
         <ul className="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/80">
@@ -195,7 +264,7 @@ export default function PremiumPlanChoices({
               ? "Redirecting…"
               : layout === "cards"
                 ? `Continue ${plan.label.toLowerCase()}`
-                : `${formatPremiumUsd(plan.amount)} / ${plan.cadence}`;
+                : `Upgrade for ${formatPremiumUsd(plan.amount)}`;
           const buttonClass = inline
             ? inverse
               ? "inline-flex h-8 items-center justify-center rounded-full bg-white px-3 text-xs font-semibold text-[#282241] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
@@ -205,11 +274,16 @@ export default function PremiumPlanChoices({
             : inverse
             ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-[#282241] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
             : "inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60";
+          const yearly = plan.interval === "year";
           const Item = layout === "cards" ? "div" : inline ? "span" : "div";
           return (
             <Item
               key={plan.interval}
-              className={layout === "cards" ? "cp-price-card flex h-full flex-col rounded-lg border px-6 py-6 text-left" : ""}
+              className={
+                layout === "cards"
+                  ? `cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} flex h-full flex-col rounded-lg border px-6 py-6 text-left`
+                  : ""
+              }
             >
               {layout === "cards" ? (
                 <>

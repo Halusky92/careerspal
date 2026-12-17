@@ -49,14 +49,21 @@ function CheckoutSuccessInner() {
   const paid = payload?.paid === true;
   const title = payload?.title;
   const returnJobId = jobFromQuery || payload?.returnJobId || "";
+  const boardReturn = Boolean(payload?.boardAccess && sessionId);
   useEffect(() => {
     if (paid && payload?.boardAccess) trackPublicEvent("subscription_completed");
   }, [paid, payload?.boardAccess]);
   useEffect(() => {
-    if (!paid || !payload?.boardAccess || !returnJobId) return;
-    router.replace(`/jobs?jobId=${encodeURIComponent(returnJobId)}&continue=1`);
-  }, [paid, payload?.boardAccess, returnJobId, router]);
+    if (!boardReturn) return;
+    const params = new URLSearchParams();
+    params.set("session_id", sessionId);
+    if (returnJobId) params.set("job", returnJobId);
+    router.replace(`/onboard/welcome?${params.toString()}`);
+  }, [boardReturn, returnJobId, router, sessionId]);
   const waiting = Boolean(sessionId && accessToken && !payload) || loading;
+  if (boardReturn || waiting) {
+    return <p className="mx-auto max-w-lg px-4 py-16 text-sm text-white/70">Confirming your payment…</p>;
+  }
 
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-16 sm:py-20">
@@ -81,23 +88,6 @@ function CheckoutSuccessInner() {
           </p>
         ) : null}
         <div className="mt-6 flex flex-col sm:flex-row gap-2">
-          {payload?.boardAccess ? (
-            <>
-            <Link
-              href="/jobs"
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Open the board
-            </Link>
-            <Link
-              href="/account?tab=settings"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Manage subscription
-            </Link>
-            </>
-          ) : (
-            <>
           <Link
             href="/dashboard/employer"
             className="inline-flex h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
@@ -110,8 +100,6 @@ function CheckoutSuccessInner() {
           >
             Post another
           </Link>
-            </>
-          )}
         </div>
       </div>
     </div>

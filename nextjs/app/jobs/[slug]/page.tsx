@@ -27,6 +27,7 @@ import { viewerTier } from "../../../lib/viewerTier";
 import NewListingBadge from "../../../components/NewListingBadge";
 import ApplyRoleButton from "../../../components/ApplyRoleButton";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
+import { JOB_REPORT_REASON, jobReportScamHref, jobReportSupportHref } from "../../../lib/jobReport";
 import { publicJobPostingLd } from "../../../lib/jobPostingLd";
 import { jsonLdScriptHtml } from "../../../lib/jsonLdScript";
 import { JobViewTracker } from "../../../components/JobAnalytics";
@@ -125,7 +126,7 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
       const result = await supabaseAdmin
         .from("jobs")
         .select(
-          "id,title,description,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,views,matches,companies(name,slug,logo_url,website,description,verified)",
+          "id,title,description,location,remote_policy,type,salary,salary_min,salary_max,salary_currency,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,views,matches,companies(name,slug,logo_url,website,description,verified)",
         )
         .eq("id", jobId)
         .single();
@@ -205,7 +206,7 @@ async function RoleAlerts({
         <div>
           <h2 className="text-lg font-semibold text-[#231F33]">Email for roles like this</h2>
           <p className="mt-2 max-w-2xl font-medium text-[#5F5A6B]">
-            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends that search after each search.
+            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends instant matches from saved filters, and those stop when the membership ends.
           </p>
           <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm font-medium text-[#5F5A6B]" />
         </div>
@@ -415,6 +416,12 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
   const roleSections = extractJobDetailSections(sanitizeDescription(job.description) || "");
   const alertHub = resolveCategoryHub(job);
   const alertsHref = alertHub ? `/alerts?category=${encodeURIComponent(alertHub.slug)}` : "/alerts";
+  const listingReport = {
+    jobId: job.id,
+    jobUrl: `${getCanonicalSiteUrl()}/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`,
+    company: job.company || "",
+    reason: JOB_REPORT_REASON,
+  };
 
   return (
     <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
@@ -528,6 +535,15 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                 <p className="mt-4 text-xs font-medium text-[#5F5A6B]">
                   Always verify role details on the official application page.
                 </p>
+                <p className="mt-2 text-xs font-medium text-[#5F5A6B]">
+                  <Link href={jobReportSupportHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
+                    Report this listing
+                  </Link>
+                  {" · "}
+                  <Link href={jobReportScamHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
+                    Scam alert
+                  </Link>
+                </p>
               </div>
             </div>
           </div>
@@ -571,6 +587,16 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                 </ul>
               </section>
             )}
+
+            <ApplyRoleButton
+              jobId={job.id}
+              tier={tier}
+              note={false}
+              wrapClassName="inline-flex min-w-0 sm:max-w-xs"
+              className="inline-flex w-full items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
+            >
+              Apply now
+            </ApplyRoleButton>
           </div>
         </div>
 

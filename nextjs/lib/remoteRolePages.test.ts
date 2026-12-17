@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
+import { professionBySlug, professionHeading } from "./professionPages";
 import {
   REMOTE_ROLE_PAGES,
   indexableRemoteRolePages,
@@ -163,6 +165,72 @@ test("fewer than three public roles is not indexable and stays out of the sitema
     role({ id: "b", title: "BizOps Lead" }),
   ];
   assert.deepEqual(indexableRemoteRolePages(thinBusinessOps, now), []);
+});
+
+test("remote role pages use the jobs board, with search and filters", () => {
+  const screen = fs.readFileSync(new URL("../components/RemoteRoleScreen.tsx", import.meta.url), "utf8");
+  const profession = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
+  const header = fs.readFileSync(new URL("../components/FamilyBoardHeader.tsx", import.meta.url), "utf8");
+  const category = fs.readFileSync(new URL("../app/categories/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(screen, /boardIntro=\{boardIntro\}/);
+  assert.match(screen, /Open on the board/);
+  assert.match(screen, /<FamilyBoardHeader/);
+  assert.match(screen, /boardStripStats/);
+  assert.equal(screen.includes("sm:justify-between"), false);
+  assert.match(screen, /hideCategory/);
+  assert.match(screen, /freezeCatalog/);
+  assert.match(screen, /boardPath=\{path\}/);
+  assert.match(screen, /publicBoardModel/);
+  assert.match(screen, /JobsClient/);
+  assert.equal(screen.includes("PublicRoleCard"), false);
+  assert.equal(screen.includes("cp-job-stack"), false);
+  assert.match(profession, /boardIntro=\{boardIntro\}/);
+  assert.match(profession, /<FamilyBoardHeader/);
+  assert.match(profession, /All remote \$\{hub\.label\}/);
+  assert.equal(profession.includes("sm:justify-between"), false);
+  assert.match(header, /Email alerts/);
+  assert.match(header, /text-2xl font-semibold tracking-tight sm:text-3xl/);
+  assert.match(header, /max-w-2xl text-sm leading-6 text-indigo-100\/80/);
+  assert.match(header, /PublicBoardHeader/);
+  assert.match(header, /variant="inline"/);
+  assert.match(category, /text-2xl font-semibold tracking-tight sm:text-3xl/);
+  assert.match(category, /Email alerts/);
+  const jobsBoard = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(jobsBoard, /boardIntro\.actionLabel/);
+  assert.equal(jobsBoard.includes("boardIntro.title"), false);
+  assert.equal(jobsBoard.includes("boardIntro.intro"), false);
+  assert.match(jobsBoard, /Saved \(\$\{savedCount\}\)/);
+  assert.equal(jobsBoard.includes("canUseSaved"), false);
+  const pages = [
+    "remote-revops-jobs",
+    "remote-operations-jobs",
+    "remote-automation-jobs",
+    "remote-product-operations-jobs",
+    "remote-business-operations-jobs",
+    "remote-systems-jobs",
+    "remote-chief-of-staff-jobs",
+  ];
+  for (const page of pages) {
+    const source = fs.readFileSync(new URL(`../app/${page}/page.tsx`, import.meta.url), "utf8");
+    assert.match(source, /RemoteRoleScreen/);
+  }
+});
+
+test("systems and business systems keep different titles and canonicals", () => {
+  const systems = remoteRolePageByPath("/remote-systems-jobs")!;
+  const business = professionBySlug("business-systems")!;
+  assert.equal(systems.path, "/remote-systems-jobs");
+  assert.equal(business.path, "/remote-jobs/business-systems");
+  assert.notEqual(systems.path, business.path);
+  assert.notEqual(systems.title, `${professionHeading(business)} — CareersPal`);
+  assert.equal(systems.title.toLowerCase().includes("business systems"), false);
+  assert.equal(systems.h1.toLowerCase().includes("business systems"), false);
+  assert.equal(systems.description.toLowerCase().includes("business systems"), false);
+  assert.match(professionHeading(business), /business systems/i);
+  const remote = fs.readFileSync(new URL("../components/RemoteRoleScreen.tsx", import.meta.url), "utf8");
+  const profession = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
+  assert.match(remote, /alternates: \{ canonical \}/);
+  assert.match(profession, /alternates: \{ canonical \}/);
 });
 
 test("salary is shown only when the listing has it", () => {

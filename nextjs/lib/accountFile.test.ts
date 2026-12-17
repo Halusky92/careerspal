@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_ACCOUNT_FILE_URL_CHARS, prepareAccountFileUrl } from "./accountFile";
+import { MAX_ACCOUNT_FILE_URL_CHARS, RESUME_MAX_BYTES, prepareAccountFileUrl, resumeMimeFromName, resumePayloadBytes } from "./accountFile";
 
 const PDF = "data:application/pdf;base64,JVBERi0x";
 const DOC = "data:application/msword;base64,0M8R4KGxAA";
@@ -32,6 +32,15 @@ test("rejects remote, script, and HTML file URLs", () => {
   assert.equal("error" in prepareAccountFileUrl("data:text/html;base64,PGh0bWw+", "text/html"), true);
   assert.equal("error" in prepareAccountFileUrl("data:image/svg+xml;base64,PHN2Zy8+", "image/svg+xml"), true);
   assert.equal("error" in prepareAccountFileUrl("data:text/html;base64,PGh0bWw+", "application/pdf"), true);
+});
+
+test("a résumé is PDF or Word, and .docx is not read as .doc", () => {
+  assert.equal(resumeMimeFromName("cv.PDF", ""), "application/pdf");
+  assert.equal(resumeMimeFromName("cv.docx", "application/msword"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  assert.equal(resumeMimeFromName("cv.doc", ""), "application/msword");
+  assert.equal(resumeMimeFromName("cv.txt", "text/plain"), null);
+  assert.equal(RESUME_MAX_BYTES, 5 * 1024 * 1024);
+  assert.equal(resumePayloadBytes("data:application/pdf;base64,JVBERi0x"), 6);
 });
 
 test("rejects a data URL above 12MB", () => {

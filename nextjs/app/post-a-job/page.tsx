@@ -319,6 +319,7 @@ const PostJobPageInner = () => {
         }
       }
       if (payload.claimRequired) {
+        await refreshProfile();
         router.push("/dashboard/employer");
         return;
       }
@@ -344,6 +345,7 @@ const PostJobPageInner = () => {
           };
           if (submit.ok) {
             removePostingItem("cp_draft_post", owner);
+            await refreshProfile();
             router.push("/dashboard/employer");
             return;
           }

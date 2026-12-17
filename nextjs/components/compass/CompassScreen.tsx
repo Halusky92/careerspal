@@ -1,42 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import BrandMark from "../BrandMark";
 import Compass from "../Compass";
 import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
 import HomePreviewCard from "../HomePreviewCard";
+import WelcomeFireworks from "./WelcomeFireworks";
 import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, resolveBoardTier } from "../../lib/boardAccess";
+import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
+import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
+import OnboardMultiSelect from "./OnboardMultiSelect";
+import { placeKindLabel } from "../../lib/placeCatalog";
 import {
-  BOARD_PREMIUM_PRICE,
-  formatPremiumUsd,
-} from "../../lib/boardAccess";
-import {
+  COMPASS_ANY_SENIORITY,
   COMPASS_APPLIED,
-  COMPASS_FETCH_MAX,
+  COMPASS_BLOCKERS,
+  COMPASS_EVERYWHERE,
   COMPASS_FLOW,
+  COMPASS_MATCH_CARDS,
+  COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
+  COMPASS_SIGNUP_HANDOFF,
+  COMPASS_VALUE_NOTE,
   COMPASS_LOOKING,
   COMPASS_PHASES,
-  COMPASS_PREVIEW,
   COMPASS_ROLES,
   COMPASS_SALARY_BANDS,
   COMPASS_SENIORITY,
   COMPASS_WORK,
   compassJobsHref,
+  compassSpecificLocations,
   compassRoleHref,
-  compassMatchCountLine,
+  compassBoardOpenLine,
+  compassGivenName,
+  compassPersonMatchLine,
+  compassOpenRoleLine,
   compassMatchJobs,
   compassMoreLabel,
   compassNeighbor,
   compassPayCount,
-  compassPayLine,
   compassPlaceChoices,
   compassRoleCounts,
   compassSalaryCounts,
@@ -44,9 +54,11 @@ import {
   compassSeniorityCounts,
   compassStep,
   compassThinCount,
+  compassValueHeadline,
   compassWorkCounts,
   salaryBandLabel,
   type CompassApplied,
+  type CompassBlocker,
   type CompassAnswers,
   type CompassLooking,
   type CompassPlace,
@@ -59,6 +71,7 @@ import {
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard } from "./compassBoard";
+import { warmPage } from "../../lib/warmPage";
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -85,14 +98,37 @@ function CompassHeader({ extra }: { extra?: ReactNode }) {
   );
 }
 
-function LaserMark({ stepId, onDark = false }: { stepId: CompassStepId; onDark?: boolean }) {
+function PlaneMark({ className = "h-6 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="-22 -26 46 36" className={`${className} overflow-visible`} aria-hidden="true">
+      <path d="M22 3.6C11 3.6-2 7.2-20 6.8L-12 0-20-6.8C-2-7.2 11-3.6 22-3.6Z" fill="#0D9488" stroke="#083344" strokeWidth="0.9" />
+      <path d="M-3 -2 L-3 -24 L14 -2.4 Z" fill="#99f6e4" />
+    </svg>
+  );
+}
+
+function trackPct(index: number, total: number) {
+  if (total <= 1) return 0;
+  return (index / (total - 1)) * 84;
+}
+
+function boatPct(stepId: CompassStepId, index: number, total: number) {
+  if (stepId === "benefits") return 84;
+  if (stepId === "premium") return 92;
+  if (stepId === "welcome") return 100;
+  return trackPct(index, total);
+}
+
+function LaserMark({ stepId, chestOpen = false }: { stepId: CompassStepId; chestOpen?: boolean }) {
   const index = Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === stepId));
   const total = COMPASS_FLOW.length;
   const current = COMPASS_FLOW[index];
-  const pct = total <= 1 ? 0 : (index / (total - 1)) * 100;
+  const pct = boatPct(stepId, index, total);
+  const islandPct = trackPct(Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === "matches")), total);
+  const dots = 8;
   return (
     <div
-      className="cp-compass-laser relative h-11 min-w-[7rem] flex-1"
+      className="cp-compass-laser relative flex h-14 items-end gap-3 overflow-visible pb-1"
       role="progressbar"
       aria-valuemin={1}
       aria-valuemax={total}
@@ -100,21 +136,95 @@ function LaserMark({ stepId, onDark = false }: { stepId: CompassStepId; onDark?:
       aria-valuetext={current?.title || ""}
       aria-label={`Step ${index + 1} of ${total}`}
     >
-      <span
-        className="cp-compass-boat pointer-events-none absolute bottom-3 -translate-x-1/2"
-        style={{ left: `${pct}%` }}
-        aria-hidden="true"
-      >
-        <svg viewBox="-22 -26 46 36" className="h-6 w-8 overflow-visible">
-          <path d="M22 3.6C11 3.6-2 7.2-20 6.8L-12 0-20-6.8C-2-7.2 11-3.6 22-3.6Z" fill="#0D9488" stroke="#083344" strokeWidth="0.9" />
-          <path d="M-3 -2 L-3 -24 L14 -2.4 Z" fill="#99f6e4" />
-        </svg>
+      <Compass className="mb-0.5 h-7 w-7 shrink-0 text-[#5eead4]" />
+      <span className="relative h-8 min-w-0 flex-1 overflow-visible">
+        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/20" />
+        <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" aria-hidden="true">
+          {Array.from({ length: dots }, (_, dot) => (
+            <span key={dot} className={`h-1 w-1 rounded-full ${(dot / (dots - 1)) * 84 <= pct ? "bg-[#5eead4]" : "bg-white/25"}`} />
+          ))}
+        </span>
+        <span className="cp-compass-island pointer-events-none absolute top-1/2 z-[1]" style={{ left: `${islandPct}%` }} aria-hidden="true">
+          <IslandMark />
+        </span>
+        <span className="cp-compass-boat pointer-events-none absolute top-1/2 z-[2] -translate-x-1/2 -translate-y-[95%]" style={{ left: `${pct}%` }} aria-hidden="true">
+          <PlaneMark className="h-7 w-9" />
+        </span>
+        <span className="absolute right-0 top-1/2 z-[3] -translate-y-1/2 translate-x-1/2">
+          <ChestMark open={chestOpen} />
+        </span>
       </span>
-      <span className="absolute inset-x-0 bottom-0 h-3">
-        <span className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 ${onDark ? "bg-white/25" : "bg-[#D5CDE3]"}`} />
-        <span className="cp-compass-laser-beam absolute left-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ width: `${pct}%` }} />
-        <span className="cp-compass-laser-head absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pct}%` }} />
-      </span>
+    </div>
+  );
+}
+
+function IslandMark() {
+  return (
+    <svg viewBox="0 0 36 42" className="h-10 w-9 overflow-visible" aria-hidden="true">
+      <ellipse cx="18" cy="36" rx="15" ry="4.5" fill="#0F766E" />
+      <ellipse cx="18" cy="35" rx="11" ry="3" fill="#F6C445" />
+      <path d="M18 34.2V18" stroke="#8A5A12" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M18 19.5c-7-2-12 2-14 7 6-1.5 10-1.2 14-3.2z" fill="#34D399" />
+      <path d="M18 18.5c7-3 13 1 16 6-6-1-11-1.2-16-3.4z" fill="#6EE7B7" />
+      <path d="M18 17.5c-3-8 3-12 6-14-2 6-3.5 9.5-6 14z" fill="#5eead4" />
+    </svg>
+  );
+}
+
+function OnboardCrossfade({ path, children }: { path: string; children: ReactNode }) {
+  const [view, setView] = useState({ path, node: children });
+  const [phase, setPhase] = useState<"in" | "out">("in");
+  if (view.path !== path && phase !== "out") setPhase("out");
+  useEffect(() => {
+    if (phase !== "out") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => {
+      setView({ path, node: children });
+      setPhase("in");
+    }, reduce ? 0 : 180);
+    return () => window.clearTimeout(timer);
+  }, [phase, path, children]);
+  return <div className={phase === "out" ? "cp-onboard-out" : "cp-onboard-in"}>{phase === "out" ? view.node : children}</div>;
+}
+
+export function OnboardFrame({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || "/onboard";
+  const step = COMPASS_FLOW.find((item) => item.path === pathname) || COMPASS_FLOW[0];
+  const [welcomeReady, setWelcomeReady] = useState(false);
+  useEffect(() => {
+    const onReady = () => {
+      if (window.location.pathname === "/onboard/welcome") setWelcomeReady(true);
+    };
+    const onClear = () => setWelcomeReady(false);
+    window.addEventListener("cp-welcome-ready", onReady);
+    window.addEventListener("cp-welcome-clear", onClear);
+    return () => {
+      window.removeEventListener("cp-welcome-ready", onReady);
+      window.removeEventListener("cp-welcome-clear", onClear);
+    };
+  }, []);
+  const pitch = step.id === "benefits" || step.id === "welcome";
+  return (
+    <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="cp-onboard-frame relative z-[120] min-h-[100dvh] overflow-visible bg-[#1D1935] text-white">
+      <div className="cp-onboard-globe" aria-hidden="true">
+        <div className="cp-onboard-globe-spin">
+          <GlobeGround turn />
+        </div>
+      </div>
+      <CompassHeader />
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+        <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
+          <div className="relative overflow-visible">
+            {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
+            <LaserMark stepId={step.id} chestOpen={welcomeReady} />
+          </div>
+          <div className="cp-onboard-scroll mt-8">
+            <OnboardCrossfade path={pathname}>
+              <div className="cp-onboard-copy">{children}</div>
+            </OnboardCrossfade>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -137,163 +247,49 @@ function Choice({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 text-left text-base font-medium transition-colors duration-200 ${
-        pressed ? "border-[#0F766E] bg-[#E7F6F2] text-[#231F33]" : "border-[#D5CDE3] bg-[#F8F7FC] text-[#231F33] hover:border-[#0F766E]"
+      className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 text-left text-base font-medium text-white transition-colors duration-200 ${
+        pressed ? "border-[#5eead4]/70 bg-[#0F766E]/35" : "border-white/15 bg-white/5 hover:border-[#5eead4]/50"
       }`}
     >
       <span className="w-6 shrink-0 text-center text-base leading-none" aria-hidden="true">
         {mark}
       </span>
       <span className="min-w-0 flex-1">{children}</span>
-      {count ? <span className="text-sm font-semibold tabular-nums text-[#5F5A6B]">{count}</span> : null}
+      {count ? <span className="text-sm font-semibold tabular-nums text-[#D6CDEA]">{count}</span> : null}
     </button>
   );
 }
 
-function RollingSearch({
-  name,
-  placeholder,
-  options,
-  selected,
-  onToggle,
-  stayOpen = false,
+function Actions({
+  stepId,
+  skipHref,
+  onNext,
+  onSkip,
 }: {
-  name: string;
-  placeholder: string;
-  options: { id: string; label: string; mark: string; count?: string }[];
-  selected: string[];
-  onToggle: (id: string) => void;
-  /** A chosen option leaves the list, so the next open offers what is left. */
-  stayOpen?: boolean;
+  stepId: CompassStepId;
+  skipHref?: string;
+  onNext?: () => void;
+  onSkip?: () => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const closedByPointer = useRef(false);
-  useEffect(() => {
-    const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
-  }, []);
-  const needle = query.trim().toLowerCase();
-  const matches = options.filter((item) => {
-    if (stayOpen && selected.includes(item.id)) return false;
-    return !needle || item.label.toLowerCase().includes(needle);
-  });
-  return (
-    <div ref={rootRef} className="cp-compass-search relative">
-      <input
-        aria-label={name}
-        aria-expanded={open}
-        value={query}
-        placeholder={placeholder}
-        onPointerDown={(event) => {
-          if (open) {
-            event.preventDefault();
-            closedByPointer.current = true;
-            setOpen(false);
-            return;
-          }
-          setOpen(true);
-        }}
-        onFocus={() => {
-          if (closedByPointer.current) {
-            closedByPointer.current = false;
-            return;
-          }
-          setOpen(true);
-        }}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        className="h-12 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
-      />
-      {open ? (
-        <div className="absolute inset-x-0 top-full z-30 mt-1">
-        <ul
-          className="cp-compass-suggest overflow-y-auto overscroll-contain rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-lg"
-          style={{ maxHeight: "calc(6 * 2.75rem + 0.5rem)" }}
-        >
-          {matches.length === 0 ? <li className="px-4 py-2 text-sm text-[#5F5A6B]">No matches.</li> : null}
-          {matches.map((item) => {
-            const on = selected.includes(item.id);
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    onToggle(item.id);
-                    setQuery("");
-                    setOpen(false);
-                  }}
-                  className={`flex h-11 w-full items-center gap-2 px-4 text-left text-sm ${on ? "bg-[#E9E5F0] text-[#231F33]" : "text-[#231F33] hover:bg-[#F1EEF7]"}`}
-                >
-                  <span className="w-6 text-center" aria-hidden="true">
-                    {item.mark}
-                  </span>
-                  <span className="min-w-0 flex-1">{item.label}</span>
-                  {item.count ? <span className="text-xs font-semibold tabular-nums text-[#5F5A6B]">{item.count}</span> : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function PickedChips({
-  items,
-  onToggle,
-}: {
-  items: { id: string; label: string; mark: string }[];
-  onToggle: (id: string) => void;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <ul className="cp-compass-picks absolute inset-x-0 top-full z-20 mt-3 flex flex-wrap justify-center gap-1.5">
-      {items.map((item) => (
-        <li key={item.id}>
-          <button
-            type="button"
-            onClick={() => onToggle(item.id)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#6ee7b7] bg-[#E7F6F2] px-2.5 text-sm font-medium text-[#231F33] shadow-[0_8px_20px_rgba(25,22,41,0.35)]"
-          >
-            <span aria-hidden="true">{item.mark}</span>
-            {item.label}
-            <span className="text-[#5F5A6B]">×</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: string }) {
   const step = compassStep(stepId);
   const next = step ? compassNeighbor(stepId, 1) : null;
   const prev = step ? compassNeighbor(stepId, -1) : null;
   if (!step) return null;
   const skip = next?.path || skipHref || "";
-  const quiet = "text-sm font-medium text-[#5F5A6B] hover:text-[#231F33]";
+  const quiet = "text-sm font-medium text-white/80 hover:text-white";
+  const showSkip = stepId !== "pay" && Boolean(skip);
   return (
     <div>
       {next ? (
         <Link
           href={next.path}
-          className="flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
+          onClick={() => onNext?.()}
+          className="flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
         >
           {step.next}
         </Link>
       ) : null}
-      {prev || skip ? (
+      {prev || showSkip ? (
         <div className="mt-3 flex items-center justify-between">
           {prev ? (
             <Link href={prev.path} className={quiet}>
@@ -302,8 +298,8 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
           ) : (
             <span />
           )}
-          {skip ? (
-            <Link href={skip} className={quiet}>
+          {showSkip ? (
+            <Link href={skip} onClick={() => onSkip?.()} className="text-sm font-semibold text-white hover:text-[#5eead4]">
               Skip
             </Link>
           ) : null}
@@ -311,6 +307,25 @@ function Actions({ stepId, skipHref }: { stepId: CompassStepId; skipHref?: strin
       ) : null}
     </div>
   );
+}
+
+function clearCompassOpen() {
+  try {
+    sessionStorage.removeItem(COMPASS_OPEN_KEY);
+  } catch {
+    // A leftover job URL must not survive into the sign-in return.
+  }
+}
+
+/** Registration returns to matches. A stored job URL would paint /jobs first. */
+function rememberSignupHandoff() {
+  clearCompassOpen();
+  try {
+    sessionStorage.setItem("cp_auth_from", COMPASS_SIGNUP_HANDOFF);
+    localStorage.setItem("cp_auth_from", COMPASS_SIGNUP_HANDOFF);
+  } catch {
+    // The sign-in return still carries the same path.
+  }
 }
 
 async function startMonthCheckout(jobId: string, token: string) {
@@ -321,7 +336,7 @@ async function startMonthCheckout(jobId: string, token: string) {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose: "board_access", interval: "month", returnJobId: jobId }),
+          body: JSON.stringify({ purpose: "board_access", interval: "month", returnJobId: jobId, cancelTo: "/onboard/premium" }),
       },
       token,
     );
@@ -335,9 +350,11 @@ async function startMonthCheckout(jobId: string, token: string) {
 export default function CompassScreen({ step: stepId }: { step: CompassStepId }) {
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
-  const { answers, ready, save } = useCompassAnswers();
-  const { profile, accessToken, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
+  const { profile, accessToken, loading: authLoading, refreshProfile, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
+  const { answers, ready, save } = useCompassAnswers(accessToken);
   const [email, setEmail] = useState("");
+  const [givenName, setGivenName] = useState("");
+  const [finding, setFinding] = useState(false);
   const [emailNote, setEmailNote] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [count, setCount] = useState<number | null>(null);
@@ -351,7 +368,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const [logos, setLogos] = useState<{ name: string; logo: string; website: string }[]>([]);
 
   useEffect(() => {
-    if (step.id !== "open" && step.id !== "board") return;
+    if (step.id !== "open") return;
     const controller = new AbortController();
     const load = async () => {
       try {
@@ -417,7 +434,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
       else {
         const matched = compassMatchJobs(catalog, answers);
         setTotal(matched.length);
-        setJobs(matched.slice(0, COMPASS_FETCH_MAX));
+        setJobs(matched.slice(0, COMPASS_MATCH_CARDS));
       }
       setLoading(false);
       setFailed(false);
@@ -443,7 +460,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     return () => {
       cancelled = true;
     };
-  }, [boardQuery, ready, step.id]);
+  }, [answers, boardQuery, ready, step.id]);
 
   const patch = (next: Partial<CompassAnswers>) => save({ ...answers, ...next });
   const goNext = () => {
@@ -451,24 +468,46 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     if (next) router.push(next.path);
   };
 
-  const payForRole = useCallback(
-    (jobId: string) => {
-      const id = jobId.trim();
-      if (!id) return;
-      rememberApplyRole(id);
-      if (!accessToken) {
-        try {
-          sessionStorage.setItem(COMPASS_PAY_KEY, id);
-        } catch {
-          // ignore
-        }
-        router.push(`/auth?from=${encodeURIComponent(step.path)}`);
-        return;
-      }
-      void startMonthCheckout(id, accessToken);
-    },
-    [accessToken, router, step.path],
-  );
+  const openRole = (href: string) => {
+    if (accessToken) {
+      warmPage(router, href);
+      router.push(href);
+      return;
+    }
+    rememberSignupHandoff();
+    warmPage(router, COMPASS_SIGNUP_HANDOFF);
+    router.push("/onboard/account");
+  };
+
+  const registerFrom = () => {
+    rememberSignupHandoff();
+    warmPage(router, COMPASS_SIGNUP_HANDOFF);
+    return COMPASS_SIGNUP_HANDOFF;
+  };
+
+  const signInHref = `/auth?role=candidate&from=${encodeURIComponent(COMPASS_SIGNUP_HANDOFF)}`;
+  useEffect(() => {
+    if (step.id !== "account") return;
+    rememberSignupHandoff();
+    warmPage(router, COMPASS_SIGNUP_HANDOFF);
+    warmPage(router, signInHref);
+  }, [router, signInHref, step.id]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const grant = typeof window !== "undefined" && /access_token=|refresh_token=|code=|token_hash=/.test(`${window.location.search}${window.location.hash}`);
+    if (step.id === "matches" && !accessToken) {
+      if (!grant) router.replace("/onboard/account");
+      return;
+    }
+    if (step.id === "name" && !accessToken) router.replace("/onboard/account");
+    if (step.id === "name" && accessToken && (profile?.name || "").trim()) router.replace("/onboard/matches");
+    if (step.id === "account" && accessToken) {
+      rememberSignupHandoff();
+      warmPage(router, COMPASS_SIGNUP_HANDOFF);
+      router.replace(COMPASS_SIGNUP_HANDOFF);
+    }
+  }, [accessToken, authLoading, profile?.name, router, step.id]);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -488,11 +527,48 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     patch({ work });
   };
 
-  const togglePlace = (label: string) => {
-    const locations = answers.locations.includes(label)
-      ? answers.locations.filter((item) => item !== label)
-      : [...answers.locations, label];
-    patch({ locations });
+  const toggleBlocker = (id: CompassBlocker) => {
+    const blockers = answers.blockers.includes(id) ? answers.blockers.filter((item) => item !== id) : [...answers.blockers, id];
+    patch({ blockers });
+  };
+
+  const findMatches = async () => {
+    setFinding(true);
+    setFailed(false);
+    try {
+      const result = boardJobs ? { failed: false as const, jobs: boardJobs } : await loadCompassBoard();
+      if (result.failed) {
+        setFailed(true);
+        return;
+      }
+      const matched = compassMatchJobs(result.jobs, answers);
+      setJobs(matched.slice(0, COMPASS_MATCH_CARDS));
+      setTotal(matched.length);
+      trackFunnelOnce("results_viewed", { count: String(matched.length), zero: matched.length === 0 ? "1" : "0" });
+      if (matched.length === 0) {
+        trackFunnel("edit_filters", { from: "onboard" });
+        router.push("/onboard/work");
+        return;
+      }
+      if (!accessToken) router.push("/onboard/account");
+      else if (!(profile?.name || "").trim()) router.push("/onboard/name");
+      else router.push("/onboard/matches");
+    } finally {
+      setFinding(false);
+    }
+  };
+
+  const saveGivenName = async () => {
+    const trimmed = givenName.trim();
+    if (trimmed && accessToken) {
+      await authFetch(
+        "/api/account/name",
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: trimmed }) },
+        accessToken,
+      );
+      await refreshProfile();
+    }
+    router.push("/onboard/matches");
   };
 
   const toggleRole = (id: CompassRole) => {
@@ -505,9 +581,32 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   };
 
   const jobsHref = compassJobsHref(answers);
-  const visibleJobs = jobs.slice(0, COMPASS_PREVIEW);
+  useEffect(() => {
+    if (step.id !== "matches") return;
+    warmPage(router, jobsHref);
+    warmPage(router, "/onboard/benefits");
+  }, [jobsHref, router, step.id]);
+  useEffect(() => {
+    if (authLoading) return;
+    if (step.id !== "benefits" && step.id !== "premium") return;
+    if (resolveBoardTier({ signedIn: Boolean(accessToken), role: profile?.role, premiumUntil: profile?.premiumUntil }) !== "paid") return;
+    router.replace(jobsHref);
+  }, [accessToken, authLoading, jobsHref, profile?.premiumUntil, profile?.role, router, step.id]);
+  const visibleJobs = jobs;
   const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
   const placeOptions = places || [];
+  const selectPlace = (label: string) => {
+    if (label === COMPASS_EVERYWHERE) {
+      patch({ locations: [COMPASS_EVERYWHERE] });
+      return;
+    }
+    if (answers.locations.some((item) => item.toLowerCase() === label.toLowerCase())) return;
+    patch({ locations: [...compassSpecificLocations(answers.locations), label] });
+    if (placeOptions.length === 1) goNext();
+  };
+  const removePlace = (label: string) => {
+    patch({ locations: answers.locations.filter((item) => item !== label) });
+  };
   const workCounts = boardJobs ? compassWorkCounts(boardJobs) : null;
   const seniorityCounts = boardJobs ? compassSeniorityCounts(boardJobs) : null;
   const salaryCounts = boardJobs ? compassSalaryCounts(boardJobs) : null;
@@ -518,48 +617,26 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const roleOptions = COMPASS_ROLES.filter((item) => item.id === "unsure" || !roleCounts || (roleCounts[item.id] || 0) > 0);
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
-  if (step.id === "start") return <StageScreen title={step.title} note={step.description} />;
+  if (step.id === "start") return <StageScreen title={step.title} />;
+  if (step.id === "benefits") return <BenefitsStep name={profile?.name || ""} jobsHref={jobsHref} />;
+  if (step.id === "welcome") {
+    return (
+      <WelcomeStep
+        name={profile?.name || ""}
+        jobsHref={jobsHref}
+        roleHref={(jobId) => compassRoleHref(answers, jobId)}
+        accessToken={accessToken}
+        authLoading={authLoading}
+      />
+    );
+  }
   if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
-  const pickedItems =
-    step.id === "location"
-      ? answers.locations.map((label) => {
-          const place = placeOptions.find((item) => item.label === label);
-          return { id: label, label, mark: place?.kind === "city" ? "📍" : "🌐" };
-        })
-      : step.id === "role"
-        ? answers.roles.map((id) => {
-            const item = COMPASS_ROLES.find((role) => role.id === id);
-            return { id, label: item?.label || id, mark: item?.mark || "•" };
-          })
-        : [];
+  const specificPlaces = compassSpecificLocations(answers.locations);
 
   return (
-    <section
-      data-compass-tone="light"
-      data-hide-site-footer
-      data-compass-fit
-      className="relative bg-[#282241]"
-    >
-      <CompassHeader />
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
-        </div>
-      </div>
-      <div className="cp-compass-stage relative mx-auto w-full max-w-lg">
-        <div className="relative w-full">
-        <div className={`cp-compass-panel flex w-full max-h-full flex-col overflow-hidden rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] shadow-[0_18px_50px_rgba(25,22,41,0.28)] ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
-          <div className="mb-5 flex shrink-0 items-center justify-between gap-4">
-            <Compass
-              className={`h-8 w-8 text-[#0F766E] ${step.id === "ready" ? "invisible" : ""}`}
-              spinning={loading}
-              oriented={!loading}
-            />
-            <LaserMark stepId={step.id} />
-          </div>
-          <div className={`cp-compass-scroll min-h-0 flex-1 ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""}`}>
+        <div className={`relative ${step.id === "location" || step.id === "role" ? "cp-compass-picker" : ""} ${step.id === "matches" ? "cp-compass-can-scroll" : ""}`}>
 
         {step.id === "work" ? (
           <Question title={step.title} hint="Choose any that apply.">
@@ -582,6 +659,18 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "seniority" ? (
           <Question title={step.title}>
+            {answers.seniority == null ? (
+              <Choice
+                mark="✦"
+                pressed={false}
+                onClick={() => {
+                  patch({ seniority: null });
+                  goNext();
+                }}
+              >
+                {COMPASS_ANY_SENIORITY}
+              </Choice>
+            ) : null}
             {seniorityOptions.map((item) => (
               <Choice
                 key={item.id}
@@ -620,45 +709,64 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
 
         {step.id === "pay" ? (
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-              {failed
-                ? "The board count is unavailable right now."
-                : !ready || loading || count == null
-                  ? "Roles at this pay"
-                  : compassPayLine(count, answers.salaryMin)}
+            <p className="cp-onboard-headline font-semibold leading-snug text-white">Thanks for being honest! 🙂</p>
+            <h1 className="mt-4 font-semibold leading-snug text-white">
+              {failed ? (
+                "The board count is unavailable right now."
+              ) : !ready || loading || count == null ? (
+                "Roles at this pay"
+              ) : answers.salaryMin ? (
+                <>
+                  <span className="text-[#5eead4]">{count.toLocaleString("en-US")}</span>{" "}
+                  {count === 1 ? "job pays" : "jobs pay"} ${Math.round(answers.salaryMin / 1000)}k or more.
+                </>
+              ) : (
+                <>
+                  <span className="text-[#5eead4]">{count.toLocaleString("en-US")}</span>{" "}
+                  {count === 1 ? "job is" : "jobs are"} on the board.
+                </>
+              )}
             </h1>
+            <p className="mt-3 text-base leading-6 text-[#D6CDEA]">Let’s narrow them down based on what matters to you.</p>
             {loading ? <p className="sr-only">Loading the public role count</p> : null}
           </div>
         ) : null}
 
         {step.id === "location" ? (
-          <Question title={step.title} hint="Type a place. Skip if it does not matter." fill>
-            {placeOptions.length === 0 ? <p className="text-sm text-[#5F5A6B]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
-            <RollingSearch
+          <Question title={step.title} hint="Skip or leave this empty to include every location. Choosing Everywhere does the same." fill>
+            {placeOptions.length === 0 ? <p className="text-sm text-[#D6CDEA]">{failed || boardFailed ? "Places from the board are unavailable." : "Loading places from the board."}</p> : null}
+            <OnboardMultiSelect
               name="Location"
-              placeholder="Type a place"
-              stayOpen
-              options={placeOptions.map((place) => ({
-                id: place.label,
-                label: place.label,
-                mark: place.kind === "city" ? "📍" : "🌐",
-                count: compassThinCount(place.count || 0),
-              }))}
+              placeholder="Type a location"
+              placeholderMore="Add another location..."
+              popularOnFocus
+              selectedLabel="Selected locations"
+              options={[
+                ...(specificPlaces.length === 0
+                  ? [{ id: COMPASS_EVERYWHERE, label: COMPASS_EVERYWHERE, icon: "globe" as const, popular: true }]
+                  : []),
+                ...placeOptions.map((place) => ({
+                  id: place.label,
+                  label: place.label,
+                  hint: placeKindLabel(place.kind, place.label),
+                  count: compassThinCount(place.count || 0),
+                  popular: true,
+                })),
+              ]}
               selected={answers.locations}
-              onToggle={(label) => {
-                togglePlace(label);
-                if (placeOptions.length === 1) goNext();
-              }}
+              onSelect={selectPlace}
+              onRemove={removePlace}
             />
           </Question>
         ) : null}
 
         {step.id === "role" ? (
-          <Question title={step.title} hint="Type a role, or pick a starting role." fill>
-            <RollingSearch
+          <Question title={step.title} hint="Skip or leave this empty to include every role. Or pick a starting role." fill>
+            <OnboardMultiSelect
               name="Role"
               placeholder="Type a role"
-              stayOpen
+              placeholderMore="Add another role..."
+              selectedLabel="Selected roles"
               options={roleOptions.map((item) => ({
                 id: item.id,
                 label: item.label,
@@ -666,10 +774,11 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 count: item.id === "unsure" || !roleCounts ? "" : compassThinCount(roleCounts[item.id] || 0),
               }))}
               selected={answers.roles}
-              onToggle={(id) => {
+              onSelect={(id) => {
                 toggleRole(id as CompassRole);
                 if (roleOptions.length === 1) goNext();
               }}
+              onRemove={(id) => toggleRole(id as CompassRole)}
             />
           </Question>
         ) : null}
@@ -679,11 +788,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             <div className="cp-compass-ready">
               <Compass className="mx-auto h-24 w-24 text-[#0F766E]" oriented />
             </div>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#231F33]">Your search is set.</h1>
-            <div className="mx-auto mt-6 w-full max-w-xs">
-              <LaserMark stepId="ready" />
-            </div>
-            <p className="mt-4 text-sm text-[#5F5A6B]">Saved on this device.</p>
+            <h1 className="mt-4 font-semibold tracking-tight text-white">Your search is set.</h1>
+            <p className="mt-4 text-sm text-[#D6CDEA]">Saved on this device.</p>
           </div>
         ) : null}
 
@@ -724,30 +830,73 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
         ) : null}
 
         {step.id === "board" ? (
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#231F33]">Other boards are crowded.</h1>
-            <p className="mt-3 text-base leading-7 text-[#5F5A6B]">
-              Every live role is on the board, with the pay on the listing. Apply is {formatPremiumUsd(BOARD_PREMIUM_PRICE)}, then you continue on the company site.
-            </p>
-            <CompanyMarks logos={logos} />
-          </div>
+          <Question title="What's slowing down your job search?" hint="Choose any that apply. This only picks the next sentence. It does not change the roles.">
+            {COMPASS_BLOCKERS.map((item) => (
+              <Choice key={item.id} mark="•" pressed={answers.blockers.includes(item.id)} onClick={() => toggleBlocker(item.id)}>
+                {item.label}
+              </Choice>
+            ))}
+          </Question>
+        ) : null}
+
+        {step.id === "value" ? (
+          <ValueStep
+            headline={compassValueHeadline(answers.blockers)}
+            job={sampleMatch(boardJobs, answers)}
+            blocker={answers.blockers[0]}
+            finding={finding}
+            failed={failed}
+            onFind={() => void findMatches()}
+          />
         ) : null}
 
         {matchesOnScreen ? (
           <div className="cp-compass-matches mt-8">
             {step.id === "matches" ? (
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-                {failed
-                  ? "The matching roles are unavailable right now."
-                  : !ready || loading || total == null
-                    ? "Matching roles"
-                    : compassMatchCountLine(total)}
-              </h1>
+              <div>
+                {failed ? (
+                  <h1 className="font-semibold tracking-tight text-white">The matching roles are unavailable right now.</h1>
+                ) : !ready || loading || total == null ? (
+                  <h1 className="font-semibold tracking-tight text-white">Matching roles</h1>
+                ) : total === 0 ? (
+                  <h1 className="font-semibold tracking-tight text-white">No exact matches yet</h1>
+                ) : (
+                  <>
+                    <h1 className="cp-matches-headline font-semibold tracking-tight text-white">
+                      {compassPersonMatchLine(profile?.name || "", total)}
+                    </h1>
+                    {boardJobs ? (
+                      <p className="cp-matches-board mt-1 text-sm leading-5 text-[#D6CDEA]">{compassBoardOpenLine(boardJobs)}</p>
+                    ) : null}
+                  </>
+                )}
+                <FilterChips answers={answers} />
+                <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="mt-3 inline-flex text-sm font-semibold text-[#5eead4]">
+                  Edit filters
+                </Link>
+                {failed ? (
+                  <button type="button" onClick={() => void findMatches()} className="mt-3 block text-sm font-semibold text-white">
+                    Retry
+                  </button>
+                ) : null}
+              </div>
             ) : null}
             {step.id === "account" ? (
               <div className="cp-compass-register">
-                <h1 className="text-2xl font-semibold tracking-tight text-[#231F33]">Save this search</h1>
-                <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">An account is optional. The roles stay either way.</p>
+                <h1 className="font-semibold tracking-tight text-white">
+                  {failed
+                    ? "The board count is unavailable right now."
+                    : total == null
+                      ? "Checking your matches"
+                      : total === 1
+                        ? "We found 1 job for you"
+                        : `We found ${total.toLocaleString("en-US")} jobs for you`}
+                </h1>
+                {!failed && total != null && boardJobs ? (
+                  <p className="mt-1 text-sm leading-5 text-[#D6CDEA]">{compassOpenRoleLine(boardJobs)}</p>
+                ) : null}
+                <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Create a free account to see your personal feed and save your search.</p>
+                <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">Browsing is free.</p>
               </div>
             ) : null}
             {step.id === "matches" && visibleJobs.length > 0 ? (
@@ -758,7 +907,8 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                       job={job}
                       layout="compass"
                       href={compassRoleHref(answers, job.id)}
-                      onApply={() => payForRole(job.id)}
+                      onOpen={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
+                      onApply={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
                     />
                   </div>
                 ))}
@@ -766,12 +916,13 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
             ) : null}
 
             {step.id === "matches" && more ? (
-              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]">
+              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
                 {more}
               </Link>
             ) : null}
 
             {step.id === "account" ? (
+              <>
               <AccountBox
                 email={profile?.email || ""}
                 draft={email}
@@ -780,7 +931,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                 onDraft={setEmail}
                 onGoogle={() => {
                   setSigningIn(true);
-                  void signInWithGoogle({ role: "candidate", from: step.path });
+                  void signInWithGoogle({ role: "candidate", from: registerFrom() });
                 }}
                 onEmail={async (event) => {
                   event.preventDefault();
@@ -788,64 +939,418 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   setSigningIn(true);
                   setEmailNote("");
                   try {
-                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: step.path });
+                    const result = await signInWithEmail(email.trim(), { role: "candidate", from: registerFrom() });
                     setEmailNote(result.error || "Check your email for a sign-in link.");
                   } finally {
                     setSigningIn(false);
                   }
                 }}
               />
+              <Link
+                href={signInHref}
+                onClick={() => {
+                  rememberSignupHandoff();
+                  warmPage(router, COMPASS_SIGNUP_HANDOFF);
+                }}
+                className="mt-4 inline-flex min-h-12 items-center text-sm font-semibold text-[#5eead4]"
+              >
+                Already have an account? Sign in
+              </Link>
+              </>
+            ) : null}
+            {step.id === "matches" && total != null && total > 0 ? (
+              <div className="mt-6 flex flex-col gap-3">
+                <Link
+                  href="/onboard/benefits"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
+                >
+                  Last steps
+                </Link>
+                <Link
+                  href={jobsHref}
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
+                >
+                  Browse matches
+                </Link>
+              </div>
             ) : null}
           </div>
         ) : null}
-
+        {step.id === "name" ? (
+          <div>
+            <h1 className="font-semibold tracking-tight text-white">What should we call you?</h1>
+            <p className="mt-2 text-sm text-[#D6CDEA]">Optional. Skip still opens your matches.</p>
+            <label className="mt-5 block text-sm font-medium text-white" htmlFor="compass-name">
+              First name
+            </label>
+            <input
+              id="compass-name"
+              value={givenName}
+              autoComplete="given-name"
+              onChange={(event) => setGivenName(event.target.value)}
+              className="mt-2 h-12 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white outline-none focus:border-[#5eead4]"
+            />
+            <button type="button" onClick={() => void saveGivenName()} className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white">
+              View my matches
+            </button>
+            <button type="button" onClick={() => router.push("/onboard/matches")} className="mt-3 flex h-12 w-full items-center justify-center text-sm font-medium text-white/80">
+              Skip for now
+            </button>
           </div>
-        <div className="shrink-0 border-t border-[#D5CDE3] pt-4">
-        <Actions stepId={step.id} skipHref={jobsHref} />
+        ) : null}
+        {step.id === "value" || step.id === "account" || step.id === "name" || step.id === "matches" ? null : (
+        <div className="mt-6">
+          <Actions
+            stepId={step.id}
+            skipHref={jobsHref}
+            onNext={
+              step.id === "location" && specificPlaces.length === 0
+                ? () => save({ ...answers, locations: [COMPASS_EVERYWHERE] })
+                : undefined
+            }
+            onSkip={
+              step.id === "location"
+                ? () => save({ ...answers, locations: [COMPASS_EVERYWHERE] })
+                : step.id === "role"
+                  ? () => save({ ...answers, roles: [] })
+                  : step.id === "board"
+                    ? () => save({ ...answers, blockers: [] })
+                    : step.id === "work"
+                      ? () => save({ ...answers, work: [] })
+                      : step.id === "seniority"
+                        ? () => save({ ...answers, seniority: null })
+                        : step.id === "salary"
+                          ? () => save({ ...answers, salaryMin: null })
+                          : step.id === "looking"
+                            ? () => save({ ...answers, looking: null })
+                            : step.id === "applied"
+                              ? () => save({ ...answers, applied: null })
+                              : undefined
+            }
+          />
         </div>
-        </div>
-        <PickedChips items={pickedItems} onToggle={step.id === "role" ? (id) => toggleRole(id as CompassRole) : togglePlace} />
-        </div>
+        )}
+    </div>
+  );
+}
+
+const LIT_BUTTON =
+  "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5eead4]";
+
+function BenefitMark({ name }: { name: "link" | "bell" }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      {name === "link" ? <path d="M14 4H4V20H20V11M10 14L21 3M14 3H21V10" /> : <path d="M3 17H21Q18 14 18 9A6 6 0 0 0 6 9Q6 14 3 17M10 20Q12 23 14 20" />}
+    </svg>
+  );
+}
+
+function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
+  const router = useRouter();
+  const who = compassGivenName(name);
+  const cards = [
+    { icon: "link" as const, title: "Apply on the company's site", text: "Go straight from a job listing to the application." },
+    { icon: "bell" as const, title: "Get instant email alerts", text: "Follow saved searches and companies you care about." },
+  ];
+  useEffect(() => {
+    warmPage(router, "/onboard/premium");
+    warmPage(router, jobsHref);
+  }, [jobsHref, router]);
+  return (
+    <div className="text-center">
+      <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">CAREERSPAL PREMIUM</p>
+      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
+        {who ? (
+          <>
+            Ready to apply, <span className="text-[#5eead4]">{who}?</span>
+          </>
+        ) : (
+          "Ready to apply?"
+        )}
+      </h1>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
+        Browse every role for free. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.
+      </p>
+      <ul className="mt-5 grid gap-2.5 text-left">
+        {cards.map((card) => (
+          <li key={card.title} className="flex items-center gap-4 rounded-[14px] border border-[#46415f] bg-gradient-to-br from-[#322e4d] to-[#25223f] px-4 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#19464f] text-[#6bebd8]">
+              <BenefitMark name={card.icon} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-white">{card.title}</span>
+              <span className="mt-0.5 block text-sm leading-5 text-[#cbc9de]">{card.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-4`}>
+        See Premium plans →
+      </Link>
+      <Link
+        href={jobsHref}
+        onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
+        className="inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]"
+      >
+        Keep browsing for free
+      </Link>
+    </div>
+  );
+}
+
+function WelcomeStep({
+  name,
+  jobsHref,
+  roleHref,
+  accessToken,
+  authLoading,
+}: {
+  name: string;
+  jobsHref: string;
+  roleHref: (jobId: string) => string;
+  accessToken: string | null;
+  authLoading: boolean;
+}) {
+  const router = useRouter();
+  const [phase, setPhase] = useState<"confirming" | "ready" | "delayed" | "foreign">("confirming");
+  const [returnJobId, setReturnJobId] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      window.dispatchEvent(new Event("cp-welcome-clear"));
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const next = welcomeUrlWithoutSecrets(window.location.href);
+    if (`${window.location.pathname}${window.location.search}` !== next || window.location.hash) {
+      window.history.replaceState(null, "", next);
+    }
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id") || "";
+    const grant = /access_token=|refresh_token=|code=|token_hash=/.test(`${window.location.search}${window.location.hash}`);
+    if (!accessToken) {
+      if (grant) return;
+      const from = `${window.location.pathname}${window.location.search}`;
+      router.replace(`/auth?role=candidate&from=${encodeURIComponent(from)}`);
+      return;
+    }
+    if (!sessionId.startsWith("cs_")) {
+      router.replace("/onboard/premium");
+      return;
+    }
+    let cancelled = false;
+    let timer = 0;
+    let tries = 0;
+    const tick = async () => {
+      try {
+        const response = await authFetch(`/api/stripe/welcome?session_id=${encodeURIComponent(sessionId)}`, {}, accessToken);
+        const data = (await response.json()) as { state?: string; returnJobId?: string };
+        if (cancelled) return;
+        if (response.status === 401 || data.state === "signed_out") {
+          const from = `${window.location.pathname}${window.location.search}`;
+          router.replace(`/auth?role=candidate&from=${encodeURIComponent(from)}`);
+          return;
+        }
+        if (data.state === "ready") {
+          setReturnJobId(typeof data.returnJobId === "string" ? data.returnJobId : "");
+          setPhase("ready");
+          window.dispatchEvent(new Event("cp-welcome-ready"));
+          return;
+        }
+        if (data.state === "foreign") {
+          setPhase("foreign");
+          return;
+        }
+        if (data.state === "unpaid" || data.state === "missing") {
+          router.replace("/onboard/premium");
+          return;
+        }
+        tries += 1;
+        if (tries >= WELCOME_CONFIRM_TRIES) {
+          setPhase("delayed");
+          return;
+        }
+        timer = window.setTimeout(() => void tick(), WELCOME_CONFIRM_WAIT_MS);
+      } catch {
+        if (cancelled) return;
+        tries += 1;
+        if (tries >= WELCOME_CONFIRM_TRIES) setPhase("delayed");
+        else timer = window.setTimeout(() => void tick(), WELCOME_CONFIRM_WAIT_MS);
+      }
+    };
+    void tick();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [accessToken, attempt, authLoading, router]);
+
+  const matchesHref = returnJobId ? roleHref(returnJobId) : jobsHref;
+  if (phase === "foreign") {
+    return (
+      <div className="text-center">
+        <h1 className="font-semibold tracking-tight text-white">This payment is on a different account.</h1>
+        <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-6`}>
+          Back to Premium plans
+        </Link>
       </div>
-    </section>
+    );
+  }
+  if (phase !== "ready") {
+    return (
+      <div className="text-center" aria-live="polite">
+        <h1 className="font-semibold tracking-tight text-white">{phase === "delayed" ? "We could not confirm this payment yet." : "Confirming your payment…"}</h1>
+        {phase === "delayed" ? (
+          <div className="mt-6">
+            <button type="button" onClick={() => { setPhase("confirming"); setAttempt((value) => value + 1); }} className={LIT_BUTTON}>
+              Retry
+            </button>
+            <a href="mailto:support@careerspal.com" className="mt-3 inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]">
+              Contact support
+            </a>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <div className="text-center">
+      <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">✓ &nbsp; PREMIUM ACTIVE</p>
+      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
+        {compassGivenName(name) ? (
+          <>
+            Congratulations, <span className="text-[#5eead4]">{compassGivenName(name)}!</span>
+          </>
+        ) : (
+          "Congratulations!"
+        )}
+        <br />
+        <span className="text-[#5eead4]">Welcome aboard.</span>
+      </h1>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">Thank you for supporting our work at CareersPal. We&apos;re glad you&apos;re here.</p>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
+        The company application is open, and instant alerts from your saved filters are on, until the membership ends. The board itself stays open.
+      </p>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">We hope you find the right role soon. Good luck with your search!</p>
+      <Link href={matchesHref} className={`${LIT_BUTTON} mt-4`}>
+        View my matches →
+      </Link>
+      <button type="button" onClick={() => window.dispatchEvent(new Event("cp-welcome-replay"))} className="cp-welcome-replay inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4] motion-reduce:hidden">
+        Replay celebration
+      </button>
+    </div>
   );
 }
 
 function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
   const back = compassNeighbor("premium", -1);
+  useEffect(() => {
+    trackFunnelOnce("upgrade_viewed", { from: "onboard" });
+  }, []);
   return (
-    <section
-      data-hide-site-footer
-      data-compass-fit
-      data-compass-tone="dark"
-      className="fixed inset-0 z-[120] flex flex-col bg-[#282241] text-white"
-    >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
-        </div>
+    <div>
+      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium" />
+      <PremiumFacts className="mt-10" />
+      <div className="mt-8 flex items-center justify-between gap-4">
+        <Link href={back?.path || "/onboard/matches"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">
+          Back
+        </Link>
+        <Link
+          href={jobsHref}
+          onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
+          className="text-sm font-semibold text-[#5eead4]"
+        >
+          See the matching public roles
+        </Link>
       </div>
-      <div className="relative h-14 shrink-0">
-        <CompassHeader />
-      </div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-10">
-          <div className="mx-auto w-full max-w-xs">
-            <LaserMark stepId="premium" onDark />
-          </div>
-          <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" className="mt-8" />
-          <PremiumFacts className="mt-12" />
-          <div className="mt-8 flex items-center justify-between">
-            <Link href={back?.path || "/onboard/account"} className="text-sm font-medium text-white/70">
-              Back
-            </Link>
-            <Link href={jobsHref} className="text-sm font-semibold text-[#6ee7b7]">
-              See the matching public roles
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
+  );
+}
+
+function ValueStep({
+  headline,
+  job,
+  blocker,
+  finding,
+  failed,
+  onFind,
+}: {
+  headline: string;
+  job: Job | null;
+  blocker?: CompassBlocker;
+  finding: boolean;
+  failed: boolean;
+  onFind: () => void;
+}) {
+  const fact = valueFact(job, blocker);
+  return (
+    <div>
+      <h1 className="font-semibold tracking-tight text-white">{headline}</h1>
+      <p className="mt-3 text-sm leading-6 text-[#D6CDEA]">{COMPASS_VALUE_NOTE}</p>
+      {job && fact ? (
+        <article className="mt-5 rounded-xl bg-[#E9E6F1] px-4 py-4 text-[#231F33]">
+          <p className="text-sm text-[#5F5A6B]">{job.company}</p>
+          <h2 className="text-base font-semibold">{job.title}</h2>
+          <p className="mt-2 text-sm">{fact}</p>
+        </article>
+      ) : null}
+      <button type="button" onClick={onFind} disabled={finding} className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white disabled:opacity-60">
+        {finding ? "Looking for roles" : "Find my matches"}
+      </button>
+      {finding ? <p className="sr-only">Looking for roles</p> : null}
+      {failed ? (
+        <button type="button" onClick={onFind} className="mt-3 text-sm font-semibold text-white">
+          Retry
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function valueFact(job: Job | null, blocker?: CompassBlocker): string {
+  if (!job) return "";
+  if (blocker === "pay") return (job.salary || "").trim();
+  if (blocker === "place") return (job.location || "").trim();
+  if (blocker === "fresh") {
+    const ms = job.timestamp || Date.parse(job.publishedAt || "");
+    if (!Number.isFinite(ms) || ms <= 0) return "";
+    return `Added ${new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  }
+  if (blocker === "scope") return (job.description || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  return (job.salary || job.location || "").trim();
+}
+
+function sampleMatch(jobs: Job[] | null, answers: CompassAnswers): Job | null {
+  if (!jobs) return null;
+  const matched = compassMatchJobs(jobs, answers);
+  const blocker = answers.blockers[0];
+  return matched.find((job) => valueFact(job, blocker)) || null;
+}
+
+function FilterChips({ answers }: { answers: CompassAnswers }) {
+  const chips = [
+    ...answers.roles.filter((id) => id !== "unsure").map((id) => COMPASS_ROLES.find((item) => item.id === id)?.label || ""),
+    ...answers.work.map((id) => (id === "remote" ? "Remote" : "Hybrid")),
+    answers.seniority ? COMPASS_SENIORITY.find((item) => item.id === answers.seniority)?.label || "" : "",
+    answers.salaryMin ? `Min $${Math.round(answers.salaryMin / 1000)}k` : "",
+    ...compassSpecificLocations(answers.locations),
+  ].filter(Boolean);
+  if (chips.length === 0) return null;
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {chips.map((chip) => (
+        <li key={chip} className="rounded-full bg-[#E9E6F1] px-3 py-1 text-xs font-medium text-[#191629]">
+          {chip}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -883,159 +1388,182 @@ function OpeningScreen({ logos }: { logos: { name: string; logo: string; website
     };
   }, [router]);
   return (
-    <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-hidden bg-[#282241] text-white">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround turn />
-        </div>
+    <div className="text-center">
+      <Compass className="mx-auto h-16 w-16 text-[#5eead4]" spinning />
+      <p className="mt-6 text-[27px] font-semibold leading-snug text-white">A short search for your next Operations role.</p>
+      <div className="mx-auto mt-6 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Preparing your search">
+        <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
       </div>
-      <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <CompassHeader />
-        <Compass className="h-16 w-16 text-[#5eead4]" spinning />
-        <p className="mt-6 max-w-md text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-          A short search for your next Operations role.
-        </p>
-        <div className="mt-8 w-full max-w-xs">
-          <LaserMark stepId="open" onDark />
-        </div>
-        <div
-          className="mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"
-          role="progressbar"
-          aria-label="Preparing your search"
-        >
-          <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
-        </div>
-        <CompanyMarks logos={logos} />
-        <p className="sr-only">The search is getting ready.</p>
-      </div>
+      <CompanyMarks logos={logos} />
+      <p className="sr-only">The search is getting ready.</p>
     </div>
   );
 }
 
-function IdealRolePicture() {
+const START_FRAMES = [
+  { states: ["todo", "todo", "todo"], line: 0 },
+  { states: ["active", "todo", "todo"], line: 0 },
+  { states: ["lit", "active", "todo"], line: 0.5 },
+  { states: ["lit", "lit", "active"], line: 1 },
+  { states: ["lit", "lit", "lit"], line: 1 },
+] as const;
+
+type StartMark = (typeof START_FRAMES)[number]["states"][number];
+
+const START_TONE: Record<StartMark, string> = {
+  todo: "border border-white/20 bg-white/5 text-white/70",
+  lit: "border-2 border-[#5eead4]/50 bg-[#0F766E] text-white",
+  active: "z-20 scale-110 border-2 border-[#5eead4] bg-[#0F766E] text-white",
+};
+
+const START_LABEL: Record<StartMark, string> = {
+  todo: "text-[#D6CDEA]",
+  lit: "text-white",
+  active: "text-white",
+};
+
+function ClockMark() {
   return (
-    <svg viewBox="0 0 280 92" className="cp-stage-art h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="1" y="1" width="278" height="90" rx="16" fill="#F8F7FC" />
-      <circle cx="48" cy="40" r="14" fill="#282241" />
-      <path d="M28 78c2-16 12-24 20-24s18 8 20 24" fill="#3c3264" />
-      <circle cx="132" cy="46" r="26" fill="none" stroke="#282241" strokeWidth="3" />
-      <circle cx="132" cy="46" r="16" fill="none" stroke="#3c3264" strokeWidth="3" />
-      <circle cx="132" cy="46" r="6" fill="#6ee7b7" />
-      <path d="M150 64l28 16" stroke="#282241" strokeWidth="3" strokeLinecap="round" />
-      <rect x="186" y="22" width="74" height="48" rx="10" fill="#F1EEF7" />
-      <rect x="196" y="32" width="40" height="5" rx="2.5" fill="#282241" />
-      <rect x="196" y="42" width="54" height="4" rx="2" fill="#D5CDE3" />
-      <path d="M196 58l6 6 12-12" fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
     </svg>
   );
 }
 
-function SearchPicture() {
+function StarMark() {
   return (
-    <svg viewBox="0 0 280 92" className="cp-stage-art h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="1" y="1" width="278" height="90" rx="16" fill="#F8F7FC" />
-      <circle cx="58" cy="40" r="22" fill="none" stroke="#282241" strokeWidth="4" />
-      <circle cx="58" cy="40" r="12" fill="#e7f8f2" />
-      <path d="M74 56l18 16" stroke="#0f766e" strokeWidth="5" strokeLinecap="round" />
-      <rect x="112" y="18" width="146" height="16" rx="8" fill="#F1EEF7" />
-      <circle cx="124" cy="26" r="3.5" fill="#D5CDE3" />
-      <rect x="134" y="23" width="64" height="6" rx="3" fill="#282241" />
-      <rect x="112" y="38" width="146" height="16" rx="8" fill="#e7f8f2" stroke="#0f766e" strokeWidth="1.5" />
-      <circle cx="124" cy="46" r="3.5" fill="#0f766e" />
-      <rect x="134" y="43" width="80" height="6" rx="3" fill="#282241" />
-      <rect x="112" y="58" width="146" height="16" rx="8" fill="#F1EEF7" />
-      <circle cx="124" cy="66" r="3.5" fill="#D5CDE3" />
-      <rect x="134" y="63" width="52" height="6" rx="3" fill="#282241" />
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
     </svg>
   );
 }
 
-function MatchesPicture() {
+function SearchMark() {
   return (
-    <svg viewBox="0 0 280 92" className="cp-stage-art h-[5.75rem] w-full" aria-hidden="true">
-      <rect x="46" y="8" width="188" height="22" rx="8" fill="#3c3264" />
-      <rect x="58" y="16" width="64" height="5" rx="2.5" fill="rgba(255,255,255,0.85)" />
-      <rect x="18" y="24" width="244" height="58" rx="14" fill="#F8F7FC" />
-      <rect x="32" y="36" width="22" height="22" rx="6" fill="#282241" />
-      <path d="M38 47l4 4 8-9" fill="none" stroke="#6ee7b7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="62" y="36" width="128" height="7" rx="3.5" fill="#282241" />
-      <rect x="62" y="48" width="84" height="5" rx="2.5" fill="#D5CDE3" />
-      <rect x="62" y="60" width="52" height="12" rx="6" fill="#6ee7b7" />
-      <circle cx="232" cy="42" r="14" fill="#0f766e" />
-      <path d="M225 42l5 5 10-11" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5L20 20" />
     </svg>
   );
 }
 
-const STAGE_PICTURES = [IdealRolePicture, SearchPicture, MatchesPicture] as const;
+function TargetMark() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="13" r="8" />
+      <circle cx="11" cy="13" r="4" />
+      <path d="M11 13l6-6" />
+      <path d="M17 7V4l3-2v3h3l-2 3z" />
+    </svg>
+  );
+}
 
-function StageScreen({ title, note }: { title: string; note: string }) {
-  const [lit, setLit] = useState(-1);
+function ChestMark({ open = false }: { open?: boolean }) {
+  if (!open) {
+    return (
+      <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden="true">
+        <path d="M6 14.5h20V26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V14.5z" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.4" />
+        <path d="M5 14.5C5 9 9.2 6 16 6s11 3 11 8.5" fill="#FFE38A" stroke="#8A5A12" strokeWidth="1.4" />
+        <path d="M16 14.5V28" stroke="#8A5A12" strokeWidth="1.3" />
+        <rect x="13.2" y="18" width="5.6" height="4.2" rx="1" fill="#8A5A12" />
+        <circle cx="16" cy="19.4" r="0.7" fill="#FFE38A" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 40 44" className="h-10 w-10 overflow-visible" aria-hidden="true">
+      <ellipse cx="20" cy="18" rx="16" ry="12" fill="#F6C445" opacity="0.35" />
+      <circle cx="10" cy="12" r="3.2" fill="#FFE38A" stroke="#8A5A12" strokeWidth="0.7" />
+      <circle cx="18" cy="8" r="3.4" fill="#F6C445" stroke="#8A5A12" strokeWidth="0.7" />
+      <circle cx="27" cy="13" r="2.8" fill="#FFE38A" stroke="#8A5A12" strokeWidth="0.7" />
+      <circle cx="22" cy="15" r="2.4" fill="#FFF6AD" stroke="#8A5A12" strokeWidth="0.6" />
+      <g transform="rotate(-32 20 18)">
+        <path d="M8 18C8 12 12.4 9 20 9s12 3 12 9" fill="#FFE38A" stroke="#8A5A12" strokeWidth="1.4" />
+      </g>
+      <path d="M8 20h24v12a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V20z" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.4" />
+      <path d="M20 20v14" stroke="#8A5A12" strokeWidth="1.3" />
+      <rect x="17" y="24" width="6" height="4.4" rx="1" fill="#8A5A12" />
+    </svg>
+  );
+}
+
+const PHASE_MARKS = [StarMark, SearchMark, TargetMark] as const;
+
+function StartPhases({ states, line }: { states: readonly StartMark[]; line: number }) {
+  const width = line * (100 - (100 / 6) * 2);
+  return (
+    <div className="relative">
+      <span className="absolute top-8 h-0.5 bg-white/15" style={{ left: `${100 / 6}%`, right: `${100 / 6}%` }} aria-hidden="true" />
+      <span
+        className="absolute top-8 h-0.5 bg-[#5eead4] transition-all duration-500 ease-out"
+        style={{ left: `${100 / 6}%`, width: `${width}%` }}
+        aria-hidden="true"
+      />
+      <ol className="grid grid-cols-3" aria-label="Stages">
+      {COMPASS_PHASES.map((item, index) => {
+        const mark = states[index] || "todo";
+        const Icon = PHASE_MARKS[index];
+        return (
+          <li key={item.id} data-start-phase={item.id} className="relative flex flex-col items-center gap-3">
+            <span className={`relative z-10 flex h-16 w-16 items-center justify-center rounded-full transition-all duration-300 ease-out ${START_TONE[mark]}`}>
+              <Icon />
+            </span>
+            <span className={`text-center text-sm font-medium leading-tight transition-colors duration-300 ${START_LABEL[mark]}`}>{item.label}</span>
+        </li>
+      );
+      })}
+      </ol>
+    </div>
+  );
+}
+
+function StageScreen({ title }: { title: string }) {
+  const [frame, setFrame] = useState(0);
   useHoldScroll();
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-      setLit(2);
-      return;
+      const jump = window.setTimeout(() => setFrame(START_FRAMES.length - 1), 0);
+      return () => window.clearTimeout(jump);
     }
-    const timers = [0, 1, 2].map((index) => window.setTimeout(() => setLit(index), 400 + index * 1000));
+    const icons = window.setInterval(() => {
+      setFrame((current) => {
+        if (current + 1 >= START_FRAMES.length) {
+          window.clearInterval(icons);
+          return current;
+        }
+        return current + 1;
+      });
+    }, 700);
     return () => {
-      timers.forEach((id) => window.clearTimeout(id));
+      window.clearInterval(icons);
     };
   }, []);
   const back = compassNeighbor("start", -1);
   const next = compassNeighbor("start", 1);
+  const shown = START_FRAMES[frame] || START_FRAMES[0];
   return (
-    <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="fixed inset-0 z-[120] overflow-hidden bg-[#241e3b] text-white">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2 opacity-80">
-          <GlobeGround />
-        </div>
+    <div className="text-center">
+      <h1 className="font-semibold text-white">{title}</h1>
+      <div className="mt-3 flex justify-center">
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-[#5eead4]/35 bg-[#0F766E]/25 px-4 py-1.5 text-sm font-semibold text-[#5eead4]">
+          <ClockMark />
+          Takes about 2 minutes
+        </p>
       </div>
-      <div className="relative flex min-h-full flex-col items-center justify-center px-6 py-16">
-        <CompassHeader
-          extra={
-            <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/70">
-              Back
-            </Link>
-          }
-        />
-        <h1 className="max-w-md text-center text-2xl font-semibold tracking-tight">{title}</h1>
-        <div className="mt-4 w-full max-w-xs">
-          <LaserMark stepId="start" onDark />
-        </div>
-        <ol className="mt-8 w-full max-w-xs" aria-label="Stages">
-          {COMPASS_PHASES.map((item, index) => {
-            const Picture = STAGE_PICTURES[index];
-            const shown = lit >= index;
-            return (
-              <li key={item.id}>
-                {index > 0 ? (
-                  <div className="flex justify-center py-1" aria-hidden="true">
-                    <span className={`cp-stage-line block h-7 w-0.5 rounded-full bg-[#6ee7b7] ${shown ? "is-on" : ""}`} />
-                  </div>
-                ) : null}
-                <figure data-stage-picture={item.id} className={`transition-opacity duration-500 ${shown ? "opacity-100" : "opacity-0"}`}>
-                  <Picture />
-                  <figcaption className="mt-2 text-center text-sm font-medium text-white">{item.label}</figcaption>
-                </figure>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-6 max-w-sm text-center text-sm text-white/75">{note}</p>
-        {lit >= 2 ? (
-          <Link
-            href={next?.path || "/onboard/work"}
-            className="mt-6 inline-flex h-12 items-center rounded-xl bg-teal-600 px-8 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Continue
-          </Link>
-        ) : (
-          <p className="sr-only">Ideal role, your search, your matches.</p>
-        )}
-        <Link href={next?.path || "/onboard/work"} className="mt-4 text-sm font-medium text-white/80">
-          Skip
+      <div className="mt-8">
+        <StartPhases states={shown.states} line={shown.line} />
+      </div>
+      <Link
+        href={next?.path || "/onboard/work"}
+        className="mt-8 flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
+      >
+        {"Let's go"}
+      </Link>
+      <div className="mt-3 flex">
+        <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/80 hover:text-white">
+          Back
         </Link>
       </div>
     </div>
@@ -1065,8 +1593,8 @@ function CompanyMarks({ logos }: { logos: { name: string; logo: string; website:
 function Question({ title, hint, children, fill = false }: { title: string; hint?: string; children: ReactNode; fill?: boolean }) {
   return (
     <div className={fill ? "cp-compass-question flex min-h-0 flex-1 flex-col" : ""}>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h1>
-      {hint ? <p className="mt-2 shrink-0 text-sm text-slate-500">{hint}</p> : null}
+      <h1 className="font-semibold tracking-tight text-white">{title}</h1>
+      {hint ? <p className="mt-2 shrink-0 text-sm text-[#D6CDEA]">{hint}</p> : null}
       <div className={fill ? "mt-3 flex min-h-0 flex-1 flex-col" : "mt-5 space-y-2"}>{children}</div>
     </div>
   );
@@ -1090,34 +1618,33 @@ function AccountBox({
   onEmail: (event: FormEvent) => void;
 }) {
   if (email) {
-    return <p className="cp-compass-account mt-3 text-sm text-[#231F33]">Signed in as {email}.</p>;
+    return <p className="cp-compass-account mt-3 text-sm text-white">Signed in as {email}.</p>;
   }
   return (
-    <div className="cp-compass-account mt-3 rounded-2xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3">
-      <button
-        type="button"
-        onClick={onGoogle}
-        disabled={busy}
-        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-[#D5CDE3] bg-white text-sm font-medium text-[#231F33] hover:border-[#0F766E] disabled:opacity-60"
-      >
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
-          <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
-          <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
-          <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
-        </svg>
-        {busy ? "Connecting…" : "Continue with Google"}
-      </button>
-      <div className="relative my-2.5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#D5CDE3]" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-[#F8F7FC] px-2 text-xs text-[#5F5A6B]">or</span>
-        </div>
+    <div className="cp-compass-account mt-3 overflow-hidden rounded-2xl border border-white/15 bg-white/5 py-3">
+      <div className="px-3">
+        <button
+          type="button"
+          onClick={onGoogle}
+          disabled={busy}
+          className="flex h-10 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 text-sm font-medium text-white hover:border-[#5eead4] disabled:opacity-60"
+        >
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.5 24c0-1.67-.15-3.27-.44-4.82H24v9.14h12.6c-.54 2.94-2.2 5.43-4.7 7.1l7.21 5.6C43.66 36.9 46.5 30.98 46.5 24z" />
+            <path fill="#FBBC05" d="M10.85 28.54A14.4 14.4 0 0 1 10 24c0-1.57.27-3.1.75-4.54l-7.21-5.6A23.97 23.97 0 0 0 1.5 24c0 3.86.92 7.51 2.54 10.86l6.81-6.32z" />
+            <path fill="#34A853" d="M24 46.5c5.62 0 10.35-1.86 13.8-5.05l-7.21-5.6c-2 1.35-4.55 2.15-6.59 2.15-6.08 0-11.3-4.65-13.13-10.96l-6.81 6.32C7.15 41.74 14.86 46.5 24 46.5z" />
+          </svg>
+          {busy ? "Connecting…" : "Continue with Google"}
+        </button>
       </div>
-      <form onSubmit={onEmail} className="space-y-2">
-        <label className="block text-sm font-medium text-[#231F33]" htmlFor="compass-email">
+      <div className="my-3 flex items-center">
+        <span className="h-px flex-1 bg-[#5eead4]" />
+        <span className="px-3 text-sm font-semibold text-[#5eead4]">or</span>
+        <span className="h-px flex-1 bg-[#5eead4]" />
+      </div>
+      <form onSubmit={onEmail} className="space-y-2 px-3">
+        <label className="block text-sm font-medium text-white" htmlFor="compass-email">
           Email
         </label>
         <input
@@ -1128,7 +1655,7 @@ function AccountBox({
           placeholder="you@example.com"
           value={draft}
           onChange={(event) => onDraft(event.target.value)}
-          className="h-10 w-full rounded-xl border border-[#D5CDE3] bg-white px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
+          className="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white outline-none placeholder:text-[#D6CDEA] focus:border-[#5eead4]"
         />
         <button
           type="submit"
@@ -1138,7 +1665,7 @@ function AccountBox({
           Email me a sign-in link
         </button>
       </form>
-      {note ? <p className="mt-2 text-sm text-[#0F766E]">{note}</p> : null}
+      {note ? <p className="mt-2 px-3 text-sm text-[#5eead4]">{note}</p> : null}
     </div>
   );
 }

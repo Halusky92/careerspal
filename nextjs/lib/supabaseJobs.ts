@@ -1,6 +1,6 @@
 import { Job, PlanType } from "../types";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "./companyBoard";
-import { isAshbyOrgLogo, isWeakCompanyLogo } from "./companyLogoUrl";
+import { acceptedCompanyWebsite, isAshbyOrgLogo, isWeakCompanyLogo, logoForCompany } from "./companyLogoUrl";
 
 export type SupabaseCompanyRow = {
   name?: string | null;
@@ -19,6 +19,9 @@ export type SupabaseJobRow = {
   remote_policy: string | null;
   type: string | null;
   salary: string | null;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  salary_currency?: string | null;
   posted_at_text: string | null;
   timestamp: number | null;
   published_at?: string | null;
@@ -78,18 +81,24 @@ function displayedJobLogo(jobLogo?: string | null, companyLogo?: string | null) 
   return job || company;
 }
 
-export const mapSupabaseJob = (row: SupabaseJobRow): Job => ({
+export const mapSupabaseJob = (row: SupabaseJobRow): Job => {
+  const company = companyLabel(row);
+  const companyWebsite = acceptedCompanyWebsite(company, row.company_website || row.companies?.website, row.companies?.slug) || undefined;
+  return {
   id: row.id,
   title: row.title || "",
-  company: companyLabel(row),
+  company,
   companySlug: row.companies?.slug || undefined,
   companyId: row.company_id || undefined,
   origin: row.origin || undefined,
-  logo: displayedJobLogo(row.logo_url, row.companies?.logo_url),
+  logo: logoForCompany(displayedJobLogo(row.logo_url, row.companies?.logo_url), companyWebsite),
   location: row.location || "",
   // Keep conservative: if we don't have a confident type stored, show Unknown rather than guessing.
   type: (row.type as Job["type"]) || "Unknown",
   salary: row.salary || "",
+  salaryMin: typeof row.salary_min === "number" ? row.salary_min : null,
+  salaryMax: typeof row.salary_max === "number" ? row.salary_max : null,
+  salaryCurrency: row.salary_currency || null,
   postedAt: row.posted_at_text && !/^just now$/i.test(row.posted_at_text) ? row.posted_at_text : "",
   category: row.category || "Operations",
   description: row.description || "",
@@ -120,8 +129,9 @@ export const mapSupabaseJob = (row: SupabaseJobRow): Job => ({
   status: row.status || "draft",
   views: row.views || 0,
   matches: row.matches || 0,
-  companyWebsite: row.company_website || row.companies?.website || undefined,
+  companyWebsite,
   keywords: row.keywords || undefined,
   stripePaymentStatus: row.stripe_payment_status || undefined,
   stripeSessionId: row.stripe_session_id || undefined,
-});
+};
+};

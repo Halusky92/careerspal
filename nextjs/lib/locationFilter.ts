@@ -21,6 +21,37 @@ function placeParts(job: PlaceJob) {
   return [job.location || "", job.remotePolicy || "", geo && geo !== "Not specified" ? geo : ""];
 }
 
+type RankedPlace = {
+  location?: string | null;
+  remotePolicy?: string | null;
+  remote_policy?: string | null;
+  description?: string | null;
+  title?: string | null;
+};
+
+/** True when the listing names the United States, including a city or state there. */
+export function jobListsUnitedStates(job: RankedPlace): boolean {
+  const remotePolicy = job.remotePolicy || job.remote_policy || "";
+  return placesOnJob({
+    location: job.location || "",
+    remotePolicy,
+    description: job.description,
+    title: job.title,
+  }).has("us");
+}
+
+/** Keeps the current order inside each group, and puts United States roles first. */
+export function preferUnitedStates<T extends RankedPlace>(jobs: T[]): T[] {
+  const us: T[] = [];
+  const rest: T[] = [];
+  for (const job of jobs) {
+    if (jobListsUnitedStates(job)) us.push(job);
+    else rest.push(job);
+  }
+  if (us.length === 0 || rest.length === 0) return jobs;
+  return [...us, ...rest];
+}
+
 export function placesOnJob(job: PlaceJob): Set<string> {
   const ids = new Set<string>();
   for (const part of placeParts(job)) {

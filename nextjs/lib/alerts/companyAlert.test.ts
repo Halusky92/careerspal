@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { jobsForCompanyWatch, watchesForPlan, watchesForUser } from "./companyAlert";
+import {
+  COMPANY_FOLLOW_MAIL_UNAVAILABLE,
+  companyFollowMailStatus,
+  jobsForCompanyWatch,
+  limitCompanyWatches,
+  watchesForUser,
+} from "./companyAlert";
 
 test("a saved company matches a newer role from that company", () => {
   const watches = watchesForUser(
@@ -20,19 +26,25 @@ test("a saved company matches a newer role from that company", () => {
   assert.deepEqual(jobs.map((job) => job.id), ["new"]);
 });
 
-test("a free account only hears about the first three saved companies", () => {
-  const rows = [1, 2, 3, 4].map((n) => ({
-    user_id: "u1",
-    company_slug: `co-${n}`,
-    created_at: `2026-12-0${n}T00:00:00.000Z`,
-  }));
-  const free = watchesForPlan(rows, "u1", Date.parse("2026-12-15T00:00:00.000Z"), false);
+test("premium company mail keeps every follow and a free account stays at 3", () => {
+  const watches = [1, 2, 3, 4].map((n) => ({ slug: `c${n}`, sinceMs: 0, savedAtMs: n }));
   assert.deepEqual(
-    free.map((watch) => watch.slug),
-    ["co-1", "co-2", "co-3"],
+    limitCompanyWatches(watches, true).map((watch) => watch.slug),
+    ["c1", "c2", "c3", "c4"],
   );
-  const paid = watchesForPlan(rows, "u1", Date.parse("2026-12-15T00:00:00.000Z"), true);
-  assert.equal(paid.length, 4);
+  assert.deepEqual(
+    limitCompanyWatches(watches, false).map((watch) => watch.slug),
+    ["c1", "c2", "c3"],
+  );
+});
+
+test("a missing saved_companies table does not count as company mail sending", () => {
+  const missing = companyFollowMailStatus({ code: "PGRST205", message: "Could not find the table public.saved_companies in the schema cache" });
+  assert.equal(missing.sending, false);
+  assert.equal(missing.reason, COMPANY_FOLLOW_MAIL_UNAVAILABLE);
+  assert.match(missing.reason || "", /cp_saved_companies_local/);
+  assert.match(missing.reason || "", /20261215230000_saved_companies\.sql/);
+  assert.equal(companyFollowMailStatus(null).sending, true);
 });
 
 test("company mail stays behind the Premium instant and Tuesday gates", () => {
@@ -44,6 +56,7 @@ test("company mail stays behind the Premium instant and Tuesday gates", () => {
   const firstWatch = source.indexOf("jobsForCompanyWatch(");
   assert.ok(firstWatch > source.indexOf('if (cadence === "daily" && !paid && !trial) continue'));
   assert.equal(source.includes("Resend"), true);
-  assert.match(source, /watchesForPlan\(/);
-  assert.equal(source.includes("watchesForUser("), false);
+  assert.match(source, /companyFollowMailStatus/);
+  assert.match(source, /limitCompanyWatches/);
+  assert.match(source, /companies: companyCards/);
 });

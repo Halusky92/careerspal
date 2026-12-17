@@ -156,6 +156,15 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   const companyLocation = (company.headquarters || "").trim();
   const employeeCount = (company.employeeCount || "").trim();
   const showVerified = Boolean(company.verified);
+  const liveRolesLabel = formatLiveRoleCount(jobs.length) ?? "0 live roles";
+  const companyFacts = [
+    companyLocation ? `HQ ${companyLocation}` : "",
+    employeeCount && employeeCount !== "—" ? employeeCount : "",
+  ].filter(Boolean);
+  const websiteHost = safeHost(companyWebsite);
+  const showWebsite = Boolean(
+    websiteHost && !/greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com/i.test(websiteHost),
+  );
 
   const stack = Array.from(
     new Set(
@@ -194,48 +203,40 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:gap-4 sm:px-4">
-          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#D5CDE3] bg-white sm:h-16 sm:w-16">
-            <CompanyLogo
-              name={companyName}
-              logoUrl={company.logo}
-              website={companyWebsite || undefined}
-              className="h-full w-full overflow-hidden bg-white"
-              imageClassName="h-full w-full object-contain bg-white"
-              fallbackClassName="text-sm"
-            />
-          </div>
+        <header className="mt-3 flex items-center gap-4 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-[#231F33] sm:gap-5 sm:px-5 sm:py-5">
+          <CompanyLogo
+            name={companyName}
+            logoUrl={company.logo}
+            website={companyWebsite || undefined}
+            className="flex w-fit max-w-[48%] shrink-0 items-center rounded-xl border border-[#D5CDE3] bg-white p-2.5 sm:max-w-[18rem] sm:p-3"
+            imageClassName="h-16 w-auto max-w-full object-contain sm:h-24"
+            fallbackClassName="!h-16 !w-16 rounded-xl text-xl sm:!h-24 sm:!w-24 sm:text-2xl"
+          />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-[#231F33] sm:text-3xl">{companyName}</h1>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#231F33] sm:text-3xl">{companyName}</h1>
+              <p className="text-base font-medium text-[#5F5A6B] sm:text-lg">{liveRolesLabel}</p>
               {showVerified ? (
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+                <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
                   Verified
                 </span>
               ) : null}
             </div>
-            {(companyLocation || (employeeCount && employeeCount !== "—")) ? (
-              <p className="mt-0.5 text-sm text-[#5F5A6B]">
-                {[companyLocation ? `HQ ${companyLocation}` : "", employeeCount && employeeCount !== "—" ? employeeCount : ""].filter(Boolean).join(" · ")}
-              </p>
+            {companyFacts.length > 0 ? (
+              <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">{companyFacts.join(" · ")}</p>
             ) : null}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <SaveCompanyButton slug={slug} />
-            <a href="#roles" className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-3.5 text-sm font-semibold text-white hover:bg-[#0D9488]">
-              View roles
-            </a>
-            {companyWebsite && safeHost(companyWebsite) && !/greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|workable\.com/i.test(safeHost(companyWebsite)) ? (
+            {showWebsite ? (
               <a
                 href={companyWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3.5 text-sm font-medium text-[#231F33] hover:border-[#0F766E]"
+                className="mt-1 inline-flex text-sm font-medium text-[#0F766E] hover:underline"
               >
-                Website
+                {websiteHost}
               </a>
             ) : null}
           </div>
+          <SaveCompanyButton slug={slug} name={companyName} className="shrink-0 self-center" />
         </header>
 
         <CompanyRoleBoard
@@ -329,7 +330,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                         {roles ? <div className="mt-0.5 text-[12px] text-[#5F5A6B]">{roles}</div> : null}
                       </div>
                     </Link>
-                    <SaveCompanyButton slug={item.slug} className="shrink-0" />
+                    <SaveCompanyButton slug={item.slug} name={item.name} className="shrink-0" />
                   </li>
                 );
               })}

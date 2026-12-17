@@ -83,12 +83,12 @@ export const REMOTE_ROLE_PAGES: RemoteRolePage[] = [
   {
     path: "/remote-systems-jobs",
     hub: "systems",
-    title: "Remote systems jobs — CareersPal",
+    title: "Remote systems analyst and architect jobs — CareersPal",
     description:
-      "Remote business systems, systems analyst, and systems architect roles on CareersPal. Workflow automation and business operations are separate pages. Salary appears when that listing has one.",
-    h1: "Remote systems jobs",
+      "Remote systems analyst and systems architect roles on CareersPal. Workflow automation and business operations are separate pages. Salary appears when that listing has one.",
+    h1: "Remote systems analyst and architect jobs",
     intro:
-      "Business systems, systems analyst, and systems architect roles filed under Systems and marked remote. The work is the internal operating stack: the tools, records, and handoffs a team runs on. Workflow automation is a different page, and so is business operations.",
+      "Systems analyst and systems architect roles filed under Systems and marked remote. The work is the internal operating stack: the tools, records, and handoffs a team runs on. A title that says business systems stays on its own page, so the two lists do not answer the same search. Workflow automation is a different page, and so is business operations.",
   },
   {
     path: "/remote-chief-of-staff-jobs",

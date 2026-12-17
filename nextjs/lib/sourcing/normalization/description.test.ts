@@ -96,6 +96,16 @@ test("named ATS headings become job-detail sections", () => {
   assert.equal(sections.some((s) => s.heading === "What you'll do"), true);
 });
 
+test("safe https links stay and scripts do not", () => {
+  const text = formatSourcedDescription(
+    `<p>Read the <a href="https://navan.com/careers" onclick="alert(1)">handbook</a>.</p><script>alert(1)</script><a href="javascript:alert(1)">click</a>`,
+  );
+  assert.match(text, /https:\/\/navan\.com\/careers/);
+  assert.equal(text.includes("<script"), false);
+  assert.equal(text.includes("onclick"), false);
+  assert.equal(text.includes("javascript:"), false);
+});
+
 test("a card preview keeps the duties and leaves the company intro out", () => {
   const bullets = rolePreviewBullets(
     "About Equip\nEquip is the leading virtual treatment program.\n\nWhat you'll do\n- Map the revenue process from lead to cash\n- Write requirements the sales team can follow\n- Keep the weekly operating review\n\nBenefits\n- Medical, dental, and vision\n\nWe are an equal opportunity employer.",

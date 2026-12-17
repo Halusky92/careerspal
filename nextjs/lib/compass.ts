@@ -4,20 +4,39 @@
  */
 
 import type { Job } from "../types";
-import { BOARD_OR_SPLIT, EMPTY_BOARD_FILTERS, boardQueryString, parseSalaryRange, type BoardListFilters, type BoardWorkMode } from "./boardListQuery";
+import {
+  BOARD_OR_SPLIT,
+  EMPTY_BOARD_FILTERS,
+  boardQueryString,
+  jobMatchesBoardListFilters,
+  matchPublicBoard,
+  salaryMeetsMinimum,
+  type BoardListFilters,
+  type BoardWorkMode,
+} from "./boardListQuery";
 import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
-import { listingsForViewer, isPriorityListing } from "./listingWindow";
-import { jobMatchesLocationQuery, locationFilterOptions } from "./locationFilter";
+import { COMPASS_AUTH_LANDING } from "./authHandoff";
+import { publicBoardHeaderStats } from "./boardStrip";
+import { listingsForViewer } from "./listingWindow";
+import { locationFacet } from "./locationFilter";
 import type { PlaceKind } from "./placeCatalog";
-import { inferWorkMode, type WorkMode } from "./workMode";
+import { inferWorkMode } from "./workMode";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
 
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
 /** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
 export const COMPASS_PAY_KEY = "cp_compass_pay";
-export const COMPASS_PREVIEW = 3;
+/** Older visits stored a job URL here. Registration clears it and opens matches. */
+export const COMPASS_OPEN_KEY = "cp_compass_open";
+/** Google and email confirmation return here. The public board is a separate path. */
+export const COMPASS_SIGNUP_HANDOFF = COMPASS_AUTH_LANDING;
+export const COMPASS_VALUE_NOTE =
+  "Browse every role free after you register, or upgrade to Premium later and get to the job first.";
 export const COMPASS_FETCH_MAX = 50;
+/** Role cards on the matches step. The rest stay on the filtered board. */
+export const COMPASS_MATCH_CARDS = 3;
 
 export const COMPASS_SALARY_BANDS = [60000, 80000, 100000, 120000] as const;
 
@@ -47,6 +66,9 @@ export const COMPASS_SENIORITY = EXPERIENCE_LEVELS.map((id) => ({
 }));
 
 export type CompassSeniority = (typeof COMPASS_SENIORITY)[number]["id"];
+
+/** First seniority row while no level is selected. Choosing it, or Skip, leaves every level in the search. A selected level hides this row until that level is cleared. */
+export const COMPASS_ANY_SENIORITY = "Doesn't matter";
 
 export const COMPASS_ROLES = [
   { id: "revops", label: "RevOps", mark: "📈", hub: "revops", pattern: /\b(revops|revenue operations)\b/i },
@@ -89,7 +111,22 @@ export const COMPASS_APPLIED = [
 
 export type CompassApplied = (typeof COMPASS_APPLIED)[number]["id"];
 
-export const COMPASS_NAMED_PLACES = ["North America", "United States", "Canada", "United Kingdom"] as const;
+/** Answers only choose the value-screen sentence. They never narrow the search. */
+export const COMPASS_BLOCKERS = [
+  { id: "scope", label: "Finding roles that fit my experience" },
+  { id: "pay", label: "Figuring out what jobs pay" },
+  { id: "place", label: "Knowing where I can work remotely" },
+  { id: "fresh", label: "Finding new openings early" },
+] as const;
+
+export type CompassBlocker = (typeof COMPASS_BLOCKERS)[number]["id"];
+
+/** Choosing this, skipping, or leaving location empty means every location. */
+export const COMPASS_EVERYWHERE = "Everywhere";
+
+export function compassSpecificLocations(locations: string[]): string[] {
+  return locations.filter((label) => label !== COMPASS_EVERYWHERE);
+}
 
 export type CompassAnswers = {
   work: CompassWork[];
@@ -99,6 +136,7 @@ export type CompassAnswers = {
   roles: CompassRole[];
   looking: CompassLooking | null;
   applied: CompassApplied | null;
+  blockers: CompassBlocker[];
 };
 
 export type CompassStepId =
@@ -114,9 +152,13 @@ export type CompassStepId =
   | "looking"
   | "applied"
   | "board"
-  | "matches"
+  | "value"
   | "account"
-  | "premium";
+  | "name"
+  | "matches"
+  | "benefits"
+  | "premium"
+  | "welcome";
 
 export type CompassStep = {
   id: CompassStepId;
@@ -147,8 +189,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/start",
     phase: 0,
     dotted: false,
-    title: "Let's find your role",
-    description: "Ideal role, your search, then your matches. About 2 minutes.",
+    title: "Let's find your dream job",
+    description: "Ideal role, your search, then your matches. Takes about 2 minutes.",
     next: "Continue",
     skip: false,
   },
@@ -178,7 +220,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 0,
     dotted: true,
     title: "What is the minimum salary?",
-    description: "USD bands from $60k, the same floors as the jobs board.",
+    description: "A role is included when its published starting salary is at least this amount.",
     next: "Next",
     skip: true,
   },
@@ -247,18 +289,18 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/board",
     phase: 2,
     dotted: true,
-    title: "Other boards are crowded",
-    description: "CareersPal publishes Operations roles with the pay on the listing.",
+    title: "What's slowing down your job search?",
+    description: "Choose any that apply. This only picks the next sentence. It does not change the roles.",
     next: "Continue",
-    skip: false,
+    skip: true,
   },
   {
-    id: "matches",
-    path: "/onboard/matches",
+    id: "value",
+    path: "/onboard/value",
     phase: 2,
     dotted: true,
-    title: "Matching roles",
-    description: "Public CareersPal roles that match the category, salary, place, work mode, and seniority you saved.",
+    title: "Preview your Ops search",
+    description: COMPASS_VALUE_NOTE,
     next: "Continue",
     skip: false,
   },
@@ -267,10 +309,40 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/account",
     phase: 2,
     dotted: true,
-    title: "Save this search",
-    description: "Optional Google or email sign-in. Skip still leaves the matching roles open.",
+    title: "Create a free account",
+    description: "Personalized results require an account. The public board stays open.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "name",
+    path: "/onboard/name",
+    phase: 2,
+    dotted: true,
+    title: "What should we call you?",
+    description: "Optional. Skip still opens your matches.",
     next: "Continue",
     skip: true,
+  },
+  {
+    id: "matches",
+    path: "/onboard/matches",
+    phase: 2,
+    dotted: true,
+    title: "Your matches",
+    description: "Public CareersPal roles that match the category, salary, place, work mode, and seniority you saved.",
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "benefits",
+    path: "/onboard/benefits",
+    phase: 2,
+    dotted: true,
+    title: "Ready to apply",
+    description: `Browse every role for free. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.`,
+    next: "Continue",
+    skip: false,
   },
   {
     id: "premium",
@@ -278,7 +350,17 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Premium",
-    description: "Premium is $11.99 a month or $74.99 a year. Instant alerts run until the membership ends. A free account gets one email on Tuesday.",
+    description: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.`,
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "welcome",
+    path: "/onboard/welcome",
+    phase: 2,
+    dotted: true,
+    title: "Welcome aboard",
+    description: "Premium is active. Your matches stay on the board with the filters you saved.",
     next: "Continue",
     skip: false,
   },
@@ -303,6 +385,7 @@ const LEGACY_SENIORITY: Record<string, CompassSeniority> = {
 const ROLE_IDS = new Set<string>(COMPASS_ROLES.map((item) => item.id));
 const LOOKING_IDS = new Set<string>(COMPASS_LOOKING.map((item) => item.id));
 const APPLIED_IDS = new Set<string>(COMPASS_APPLIED.map((item) => item.id));
+const BLOCKER_IDS = new Set<string>(COMPASS_BLOCKERS.map((item) => item.id));
 const SALARY_IDS = new Set<number>(COMPASS_SALARY_BANDS);
 
 const ROLE_QUERY: Partial<Record<CompassRole, string>> = {
@@ -323,6 +406,7 @@ export function emptyCompassAnswers(): CompassAnswers {
     roles: [],
     looking: null,
     applied: null,
+    blockers: [],
   };
 }
 
@@ -397,8 +481,9 @@ export function parseCompassAnswers(raw: unknown): CompassAnswers {
   const looking = LOOKING_IDS.has(lookingRaw) ? (lookingRaw as CompassLooking) : null;
   const appliedRaw = typeof record.applied === "string" ? record.applied : "";
   const applied = APPLIED_IDS.has(appliedRaw) ? (appliedRaw as CompassApplied) : null;
+  const blockers = unique(asIdList(record.blockers) as CompassBlocker[], BLOCKER_IDS);
 
-  return { work, seniority, salaryMin, locations, roles, looking, applied };
+  return { work, seniority, salaryMin, locations, roles, looking, applied, blockers };
 }
 
 export function serializeCompassAnswers(answers: CompassAnswers): string {
@@ -486,9 +571,9 @@ export function compassPayLine(count: number, salaryMin: number | null): string 
     return `${listed} public ${noun} are on the board.`;
   }
   const floor = `$${Math.round(salaryMin / 1000)}k`;
-  if (safe === 0) return `No public roles list pay at or above ${floor}.`;
+  if (safe === 0) return `No public roles list a starting salary of ${floor} or more.`;
   const verb = safe === 1 ? "lists" : "list";
-  return `${listed} public ${noun} ${verb} pay at or above ${floor}.`;
+  return `${listed} public ${noun} ${verb} a starting salary of ${floor} or more.`;
 }
 
 export function compassMatchCountLine(count: number): string {
@@ -503,11 +588,6 @@ export function compassMoreLabel(total: number, shown: number): string | null {
   if (rest < 1) return null;
   return `+ ${rest.toLocaleString("en-US")} more`;
 }
-
-const WORK_MODE: Record<CompassWork, WorkMode> = {
-  remote: "Remote",
-  hybrid: "Hybrid",
-};
 
 function seniorityLevels(id: CompassSeniority): readonly ExperienceLevel[] {
   return COMPASS_SENIORITY.find((item) => item.id === id)?.levels || [];
@@ -528,28 +608,68 @@ export function jobMatchesCompassRole(job: { title?: string | null; category?: s
   return Boolean(specificRolePattern(roleId)?.test(title));
 }
 
+export function compassValueHeadline(blockers: CompassBlocker[]): string {
+  const first = blockers[0];
+  if (first === "pay") return "See the salary before you apply";
+  if (first === "place") return "See where remote roles are open";
+  if (first === "scope") return "See what the role involves";
+  if (first === "fresh") return "See when a role was added";
+  return "Preview your Ops search";
+}
+
+/** Live open roles. Same active total as the homepage header. */
+export function compassOpenRoleCount(jobs: Parameters<typeof publicBoardHeaderStats>[0]): number {
+  return publicBoardHeaderStats(jobs).active;
+}
+
+export function compassOpenRoleLine(jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
+  const open = compassOpenRoleCount(jobs);
+  return open === 1 ? "from 1 open role" : `from ${open.toLocaleString("en-US")} open roles`;
+}
+
+function compassName(name: string): string {
+  const who = name.trim();
+  if (!who || who.includes("@")) return "";
+  return who;
+}
+
+/** Given name for a greeting. An email address is never used as a name. */
+export function compassGivenName(name: string): string {
+  return compassName(name).split(/\s+/)[0] || "";
+}
+
+export function compassApplyHeadline(name: string): string {
+  const who = compassGivenName(name);
+  if (!who) return "Ready to apply?";
+  return `Ready to apply, ${who}?`;
+}
+
+export function compassWelcomeHeadline(name: string): string {
+  const who = compassGivenName(name);
+  if (!who) return "Congratulations!";
+  return `Congratulations, ${who}!`;
+}
+
+/** The person's filtered matches. This is not the live board total. */
+export function compassPersonMatchLine(name: string, count: number): string {
+  const found = Math.max(0, Math.floor(count));
+  const shown = found.toLocaleString("en-US");
+  const matches = found === 1 ? "1 match" : `${shown} matches`;
+  const who = compassGivenName(name);
+  if (!who) return `We found ${matches}`;
+  return `${who}, we found ${matches}`;
+}
+
+/** The whole public board, using the same live counts as the homepage header. */
+export function compassBoardOpenLine(jobs: Parameters<typeof publicBoardHeaderStats>[0]): string {
+  const stats = publicBoardHeaderStats(jobs);
+  const roles = stats.active === 1 ? "1 role" : `${stats.active.toLocaleString("en-US")} roles`;
+  const companies = stats.companies === 1 ? "1 company" : `${stats.companies.toLocaleString("en-US")} companies`;
+  return `The whole board is open: ${roles} and ${companies} to browse.`;
+}
+
 export function jobMatchesCompassFilters(job: Job, answers: CompassAnswers): boolean {
-  if (!isOnNicheJob(job)) return false;
-  const parsed = parseCompassAnswers(answers);
-  if (parsed.work.length) {
-    const mode = inferWorkMode(job);
-    const wanted = parsed.work.map((item) => WORK_MODE[item]);
-    if (!mode || !wanted.includes(mode)) return false;
-  }
-  if (parsed.seniority) {
-    const level = experienceLevelOf(job);
-    if (!seniorityLevels(parsed.seniority).includes(level as ExperienceLevel)) return false;
-  }
-  if (parsed.salaryMin) {
-    const salary = parseSalaryRange(job.salary || "");
-    if (salary.max < parsed.salaryMin) return false;
-  }
-  if (parsed.locations.length && !parsed.locations.some((place) => jobMatchesLocationQuery(job, place))) return false;
-  const roles = parsed.roles.filter((role) => role !== "unsure");
-  if (roles.length && !parsed.roles.includes("unsure")) {
-    if (!roles.some((role) => jobMatchesCompassRole(job, role))) return false;
-  }
-  return true;
+  return jobMatchesBoardListFilters(job, compassBoardFilters(answers));
 }
 
 function startingRank(job: Job): number {
@@ -559,50 +679,43 @@ function startingRank(job: Job): number {
   return 2;
 }
 
-/** Public roles only. A sourced role still inside its Premium window is left out. */
+/** Same active public rows, filters, and order as /jobs. */
 export function compassMatchJobs(jobs: Job[], answers: CompassAnswers, now = Date.now()): Job[] {
   const parsed = parseCompassAnswers(answers);
-  const starting = parsed.roles.includes("unsure");
-  const matched = listingsForViewer(jobs, "guest", now).filter((job) => jobMatchesCompassFilters(job, parsed));
-  matched.sort((a, b) => {
-    if (starting) {
-      const rank = startingRank(a) - startingRank(b);
-      if (rank !== 0) return rank;
-    }
-    const priority = Number(isPriorityListing(b, now)) - Number(isPriorityListing(a, now));
-    if (priority !== 0) return priority;
-    return (b.timestamp ?? 0) - (a.timestamp ?? 0);
-  });
-  return matched;
+  const matched = matchPublicBoard(listingsForViewer(jobs, "guest", now), compassBoardFilters(parsed), now);
+  if (!parsed.roles.includes("unsure")) return matched;
+  return [...matched].sort((a, b) => startingRank(a) - startingRank(b));
 }
 
 export function compassPayCount(jobs: Job[], salaryMin: number | null, now = Date.now()): number {
   const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
   if (!salaryMin || salaryMin <= 0) return visible.length;
-  return visible.filter((job) => parseSalaryRange(job.salary || "").max >= salaryMin).length;
+  return visible.filter((job) => salaryMeetsMinimum(job.salary || "", salaryMin, "floor")).length;
 }
 
 export type CompassPlace = { label: string; kind: PlaceKind };
 
-/** Named regions and countries, plus cities the board already lists. Other countries stay off this step. */
+/** Keep the Jobs location-filter order. Duplicate labels collapse to the first row. */
 export function compassPlaces(options: CompassPlace[]): CompassPlace[] {
-  const byLabel = new Map(options.map((item) => [item.label.toLowerCase(), item]));
-  const named = COMPASS_NAMED_PLACES.map((label) => byLabel.get(label.toLowerCase())).filter((item): item is CompassPlace => Boolean(item));
-  const cities = options.filter((item) => item.kind === "city");
   const seen = new Set<string>();
   const out: CompassPlace[] = [];
-  for (const item of [...named, ...cities]) {
+  for (const item of options) {
     const key = item.label.toLowerCase();
-    if (seen.has(key)) continue;
+    if (!key || seen.has(key)) continue;
     seen.add(key);
     out.push({ label: item.label, kind: item.kind });
   }
   return out;
 }
 
+/** Guest jobs that feed the Jobs location menu when no other filter is set. */
+function jobsForLocationMenu(jobs: Job[], now: number): Job[] {
+  return listingsForViewer(jobs, "guest", now).filter((job) => jobMatchesBoardListFilters(job, EMPTY_BOARD_FILTERS, now));
+}
+
+/** Same labels and order as the Jobs location filter. */
 export function compassPlacesFromJobs(jobs: Job[], now = Date.now()): CompassPlace[] {
-  const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
-  return compassPlaces(locationFilterOptions(visible));
+  return compassPlaces(locationFacet(jobsForLocationMenu(jobs, now)).options);
 }
 
 /** A choice with only a few live roles shows its count. Empty choices are not offered. */
@@ -637,7 +750,7 @@ export function compassSalaryCounts(jobs: Job[], now = Date.now()): Record<numbe
   const visible = guestNicheJobs(jobs, now);
   const counts: Record<number, number> = {};
   for (const band of COMPASS_SALARY_BANDS) {
-    counts[band] = visible.filter((job) => parseSalaryRange(job.salary || "").max >= band).length;
+    counts[band] = visible.filter((job) => salaryMeetsMinimum(job.salary || "", band, "floor")).length;
   }
   return counts;
 }
@@ -653,18 +766,18 @@ export function compassRoleCounts(jobs: Job[], now = Date.now()): Partial<Record
 }
 
 export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<CompassPlace & { count: number }> {
-  const visible = guestNicheJobs(jobs, now);
-  return compassPlacesFromJobs(jobs, now)
+  const facet = locationFacet(jobsForLocationMenu(jobs, now));
+  return compassPlaces(facet.options)
     .map((place) => ({
       ...place,
-      count: visible.filter((job) => jobMatchesLocationQuery(job, place.label)).length,
+      count: facet.counts[place.label] || 0,
     }))
     .filter((place) => place.count > 0);
 }
 
 export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
   const parsed = parseCompassAnswers(answers);
-  const filters: BoardListFilters = { ...EMPTY_BOARD_FILTERS, tools: [], savedIds: [] };
+  const filters: BoardListFilters = { ...EMPTY_BOARD_FILTERS, tools: [], savedIds: [], salaryMode: "floor" };
   if (parsed.salaryMin) filters.salaryMin = parsed.salaryMin;
   if (parsed.seniority) {
     const levels = seniorityLevels(parsed.seniority);
@@ -676,7 +789,8 @@ export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
     const workMode: BoardWorkMode = remote && hybrid ? "Remote,Hybrid" : remote ? "Remote" : hybrid ? "Hybrid" : "All";
     if (workMode !== "All") filters.workMode = workMode;
   }
-  if (parsed.locations.length) filters.location = parsed.locations.join(BOARD_OR_SPLIT);
+  const places = compassSpecificLocations(parsed.locations);
+  if (places.length) filters.location = places.join(BOARD_OR_SPLIT);
   const roles = parsed.roles.filter((role) => role !== "unsure");
   if (roles.length && !parsed.roles.includes("unsure")) {
     const hubs = new Set<CategorySlug>();
@@ -708,13 +822,4 @@ export function compassRoleHref(answers: CompassAnswers, jobId: string): string 
   if (!id) return href;
   const joiner = href.includes("?") ? "&" : "?";
   return `${href}${joiner}jobId=${encodeURIComponent(id)}`;
-}
-
-export function fallbackCompassPlaces(): CompassPlace[] {
-  return [
-    { label: "North America", kind: "region" },
-    { label: "United States", kind: "country" },
-    { label: "Canada", kind: "country" },
-    { label: "United Kingdom", kind: "country" },
-  ];
 }

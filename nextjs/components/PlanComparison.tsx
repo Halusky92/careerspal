@@ -49,7 +49,7 @@ const CARDS: {
       { ok: true, text: "Search and filters" },
       { ok: true, text: "Apply on the company site" },
       { ok: true, text: "More than one saved search" },
-      { ok: true, text: "Email after each search" },
+      { ok: true, text: "Instant matches from saved filters" },
     ],
   },
 ];
@@ -66,7 +66,7 @@ export default function PlanComparison({
   if (current === "premium") {
     const greeting = (memberName || "").trim() || "Your Premium account";
     const owned = [
-      { title: "Email after each search", text: "When a saved search matches." },
+      { title: "Instant matches from saved filters", text: "They stop when the membership ends." },
       { title: "More than one search", text: "Keep a separate search for each kind of role." },
     ];
     return (

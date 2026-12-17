@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import JobsClient from "../../jobs/JobsClient";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
-import { categoryAvailability, categoryCountsForJobs, getCategoryHub, jobMatchesHub } from "../../../lib/categories";
+import { CATEGORY_SLUGS, categoryAvailability, categoryCountsForJobs, getCategoryHub, jobMatchesHub } from "../../../lib/categories";
 import type { Job } from "../../../types";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicBoardModel } from "../../../lib/boardFilterIndex";
 import { boardStripStats } from "../../../lib/boardStrip";
@@ -38,10 +38,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export const revalidate = 300;
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return CATEGORY_SLUGS.map((slug) => ({ slug }));
+}
 
 function CategoryShell({ label, intro }: { label: string; intro: string }) {
   return (
-    <div>
+    <div className="min-h-[100dvh]">
       <section className="border-b border-white/10 bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{label}</h1>
@@ -53,9 +58,10 @@ function CategoryShell({ label, intro }: { label: string; intro: string }) {
 }
 
 async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCategoryHub>> }) {
+  // One cached board, shared with the other category pages. The browser does not wait on a fresh query.
   let categoryJobs: Job[] = [];
   try {
-    categoryJobs = (await getBoardCatalog()).filter((job) => jobMatchesHub(job, hub));
+    categoryJobs = (await loadCachedBoardCatalog()).filter((job) => jobMatchesHub(job, hub));
   } catch {
     categoryJobs = [];
   }
@@ -73,7 +79,7 @@ async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCa
       <section className="border-b border-white/10 bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link href="/categories" className="inline-flex items-center gap-2 text-sm font-medium text-teal-100 hover:text-white">
+            <Link href="/categories" prefetch className="inline-flex items-center gap-2 text-sm font-medium text-teal-100 hover:text-white">
               <span aria-hidden="true">←</span> Categories
             </Link>
             <Link

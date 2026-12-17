@@ -18,10 +18,11 @@ type StateDef = { country: string; names: string[] };
 
 type CityDef = { label: string; country: string; names: string[] };
 
-export const BROWSE_REGIONS = ["North America", "Europe", "Asia", "Oceania"] as const;
+export const BROWSE_REGIONS = ["North America", "Latin America", "Europe", "Asia", "Oceania"] as const;
 
 const REGIONS: { id: string; label: string }[] = [
   { id: "north-america", label: "North America" },
+  { id: "latin-america", label: "Latin America" },
   { id: "europe", label: "Europe" },
   { id: "asia", label: "Asia" },
   { id: "oceania", label: "Oceania" },
@@ -89,6 +90,8 @@ const COUNTRIES: CountryDef[] = [
   { id: "taiwan", label: "Taiwan", region: "asia", names: ["taiwan"] },
   { id: "australia", label: "Australia", region: "oceania", names: ["australia"] },
   { id: "new zealand", label: "New Zealand", region: "oceania", names: ["new zealand"] },
+  { id: "brazil", label: "Brazil", region: "latin-america", names: ["brazil", "brasil"] },
+  { id: "colombia", label: "Colombia", region: "latin-america", names: ["colombia"] },
 ];
 
 const US_STATES = [
@@ -228,6 +231,7 @@ export function parsePlaceText(raw: string): ParsedPlace {
   if (word(lower, "europe") || word(lower, "european") || word(lower, "emea") || word(lower, "eea") || word(lower, "eu")) ids.add("europe");
   if (word(lower, "asia") || word(lower, "apac")) ids.add("asia");
   if (word(lower, "north america")) ids.add("north-america");
+  if (word(lower, "latin america") || word(lower, "latam") || word(lower, "south america")) ids.add("latin-america");
   if (word(lower, "oceania")) ids.add("oceania");
   for (const city of CITIES) {
     if (city.names.some((name) => word(lower, name))) addCity(city.label, city.country);
@@ -281,6 +285,61 @@ export function placeIdsFromText(raw: string): Set<string> {
   return parsePlaceText(raw).ids;
 }
 
+const AMBIGUOUS_COUNTRY_NAME = new Set([
+  "us",
+  "uk",
+  "u.s",
+  "u.s.a",
+  "america",
+  // These aliases sit inside other place names (New South Wales, New England, Holland).
+  "wales",
+  "england",
+  "scotland",
+  "britain",
+  "great britain",
+  "holland",
+]);
+
+/**
+ * Country ids named in a location line.
+ * A country inside a longer phrase still counts. "North America" does not become the United States.
+ */
+export function countryIdsNamedIn(raw: string): string[] {
+  const ids = new Set<string>();
+  const collect = (text: string) => {
+    for (const id of parsePlaceText(text).ids) {
+      if (COUNTRY_BY_ID.has(id)) ids.add(id);
+    }
+  };
+  const text = (raw || "").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  collect(text);
+  const lower = text.toLowerCase();
+  for (const country of COUNTRIES) {
+    for (const name of country.names) {
+      if (name.length < 4 || AMBIGUOUS_COUNTRY_NAME.has(name)) continue;
+      if (word(lower, name)) ids.add(country.id);
+    }
+  }
+  for (const state of STATES) {
+    for (const name of state.names) {
+      if (name.length < 4) continue;
+      if (word(lower, name)) ids.add(state.country);
+    }
+  }
+  for (const segment of text.split(/[-/|,;]+/)) {
+    const bit = segment.replace(/[()]/g, " ").trim();
+    if (bit.length >= 2 && bit.length <= 40) collect(bit);
+  }
+  return [...ids];
+}
+
+/** Regions and countries, in the Jobs filter and onboarding order. Cities stay on the live board menu. */
+export function sharedBoardPlaces(): CatalogPlace[] {
+  const present = new Set<string>([...REGIONS.map((region) => region.id), ...COUNTRIES.map((country) => country.id)]);
+  return locationOptionsFromIds(present);
+}
+
 export function locationOptionsFromIds(present: Set<string>): CatalogPlace[] {
   const options: CatalogPlace[] = [];
   const usedLabels = new Set<string>();
@@ -319,6 +378,15 @@ const STATIC_LABELS = new Map<string, string>();
 for (const region of REGIONS) STATIC_LABELS.set(region.label.toLowerCase(), region.id);
 for (const country of COUNTRIES) STATIC_LABELS.set(country.label.toLowerCase(), country.id);
 for (const city of CITIES) STATIC_LABELS.set(city.label.toLowerCase(), cityId(city.country, city.label));
+
+/** Country, state, city, or region for a menu row. A known city stays a city when it shares a state name. */
+export function placeKindLabel(kind: PlaceKind, label = ""): "Country" | "State" | "City" | "Region" {
+  if (kind === "country") return "Country";
+  if (kind === "city") return "City";
+  const key = label.trim().toLowerCase().replace(/\./g, "");
+  if (key && STATES.some((state) => state.names.some((name) => name.length > 2 && name === key))) return "State";
+  return "Region";
+}
 
 /** A chosen menu label matches a job when the job carries that place or anything inside it. */
 export function placeLabelMatches(ids: Set<string>, label: string): boolean {

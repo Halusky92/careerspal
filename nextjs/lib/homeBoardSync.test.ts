@@ -5,7 +5,9 @@ import {
   homeViewerTier,
   jobsForHomeViewer,
   nextHomeSync,
+  readStoredAccount,
   shouldReuseBoardSsr,
+  showGuestNextRole,
   type HomeSync,
 } from "./homeBoardSync";
 
@@ -17,6 +19,14 @@ const cards = [early, open];
 function settle(sync: HomeSync, tier: "guest" | "registered" | "paid", initial: "guest" | "registered" | "paid") {
   return nextHomeSync(sync, tier, initial);
 }
+
+test("the card compass link is only for a settled guest", () => {
+  assert.equal(showGuestNextRole(true, false), false);
+  assert.equal(showGuestNextRole(false, false), true);
+  assert.equal(showGuestNextRole(false, true), false);
+  assert.equal(showGuestNextRole(true, true), false);
+  assert.equal(readStoredAccount(), false);
+});
 
 test("refresh keeps the server list for a guest, free account, and Premium", () => {
   for (const tier of ["guest", "registered", "paid"] as const) {

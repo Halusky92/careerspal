@@ -6,9 +6,10 @@ import { CATEGORY_HUBS, categoryAvailability } from "../../lib/categories";
 import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
 import { indexableProfessionPages, professionHeading } from "../../lib/professionPages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
-import { getBoardCatalog } from "../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import CategoryMark from "../../components/CategoryMark";
 import Compass from "../../components/Compass";
+import PublicBoardHeader from "../../components/PublicBoardHeader";
 
 const getBaseUrl = () => getCanonicalSiteUrl();
 
@@ -36,12 +37,13 @@ export default function CategoriesPage() {
       <section className="bg-[#282241] text-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6ee7b7]">CareersPal</p>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
               <h1 className="text-3xl font-semibold tracking-tight">Categories</h1>
-              <p className="mt-2 text-sm leading-6 text-white/75">
-                The number is how many roles are on the board.
-              </p>
+              <p className="mt-2 text-sm leading-6 text-white/75">These are what the categories hold.</p>
+              <Suspense fallback={null}>
+                <CategoryBoardCounts />
+              </Suspense>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Link
@@ -98,6 +100,21 @@ export default function CategoriesPage() {
   );
 }
 
+async function CategoryBoardCounts() {
+  const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
+  const header = ready?.header;
+  if (!header) return null;
+  return (
+    <PublicBoardHeader
+      variant="inline"
+      className="mt-4"
+      active={header.active}
+      newThisWeek={header.newThisWeek}
+      companies={header.companies}
+    />
+  );
+}
+
 function HubGrid({
   open,
   maxOpen,
@@ -114,6 +131,7 @@ function HubGrid({
           <HoverLink
             key={hub.slug}
             href={`/categories/${hub.slug}`}
+            prefetch
             className="group rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] transition-colors hover:border-[#0D9488] hover:bg-[#F1EEF7]"
           >
             <div className="flex items-center gap-3">
@@ -141,7 +159,7 @@ function HubGrid({
 }
 
 async function CategoryBoard() {
-  const jobs = await getBoardCatalog().catch(() => []);
+  const jobs = await loadCachedBoardCatalog().catch(() => []);
   const counts = categoryAvailability(jobs, "guest");
   const open = counts.open;
   const maxOpen = Math.max(1, ...CATEGORY_HUBS.map((hub) => open[hub.slug] || 0));
@@ -161,6 +179,7 @@ async function CategoryBoard() {
               <li key={entry.page.path}>
                 <HoverLink
                   href={entry.page.path}
+                  prefetch
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
                 >
                   <span className="text-sm font-semibold text-[#231F33]">{entry.page.h1}</span>
@@ -182,6 +201,7 @@ async function CategoryBoard() {
               <li key={entry.page.path}>
                 <HoverLink
                   href={entry.page.path}
+                  prefetch
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
                 >
                   <span className="text-sm font-semibold text-[#231F33]">{professionHeading(entry.page)}</span>

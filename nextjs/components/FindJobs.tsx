@@ -19,7 +19,7 @@ import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilt
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters, BoardWorkMode } from "../lib/boardListQuery";
-import { BOARD_OR_SPLIT, jobMatchesBoardPlaces, normalizeBoardWorkMode } from "../lib/boardListQuery";
+import { BOARD_OR_SPLIT, jobMatchesBoardPlaces, normalizeBoardWorkMode, salaryMeetsMinimum, salaryModeLabel } from "../lib/boardListQuery";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
 import {
   emptyExperienceCounts,
@@ -54,6 +54,12 @@ function boardWorkMatches(job: Job, mode: BoardWorkMode) {
   return current === mode;
 }
 
+export type BoardListIntro = {
+  actionHref: string;
+  actionLabel: string;
+  actionTone: "light" | "solid";
+};
+
 interface FindJobsProps {
   jobs: Job[];
   onSelectJob?: (job: Job) => void;
@@ -62,6 +68,7 @@ interface FindJobsProps {
   initialLocationQuery?: string;
   initialCategory?: string;
   user?: UserSession | null;
+  boardIntro?: BoardListIntro | null;
   boardAccess?: "guest" | "registered" | "paid";
   boardTotal?: number | null;
   lockedJobs?: LockedBoardPreview[];
@@ -82,6 +89,7 @@ interface FindJobsProps {
   hideCategory?: boolean;
   boardPath?: string;
   catalogSettled?: boolean;
+  initialSort?: SortOption;
 }
 
 const JOBS_PER_PAGE = 40;
@@ -102,6 +110,7 @@ type PanelFilterSnapshot = {
   workMode: BoardWorkMode;
   salaryMin: number;
   salaryMax: number;
+  salaryMode: "floor" | "reaches";
   tools: string[];
   seniority: SeniorityOption;
 };
@@ -112,6 +121,7 @@ const emptyPanelFilters = (): PanelFilterSnapshot => ({
   workMode: "All",
   salaryMin: 0,
   salaryMax: 0,
+  salaryMode: "floor",
   tools: [],
   seniority: "any",
 });
@@ -177,6 +187,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   initialLocationQuery = '',
   initialCategory = 'All Roles',
   user,
+  boardIntro = null,
   boardAccess,
   boardTotal,
   lockedJobs = [],
@@ -197,6 +208,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   hideCategory = false,
   boardPath = "/jobs",
   catalogSettled = false,
+  initialSort = "relevant",
 }) => {
   const router = useRouter();
   const { accessToken } = useSupabaseAuth();
@@ -215,9 +227,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [category, setCategory] = useState(lockedCategory || initialCategory);
   const [workMode, setWorkMode] = useState<BoardWorkMode>('All');
   const [employmentType, setEmploymentType] = useState<'All' | Job['type']>('All');
-  const [sortBy, setSortBy] = useState<SortOption>("relevant");
+  const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [salaryMin, setSalaryMin] = useState(0);
   const [salaryMax, setSalaryMax] = useState(0);
+  const [salaryMode, setSalaryMode] = useState<"floor" | "reaches">("floor");
   const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [timezone, setTimezone] = useState<TzOption>("any");
   const [seniority, setSeniority] = useState<SeniorityOption>("any");
@@ -327,11 +340,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
     { label: '$120k+', value: 120000 },
   ];
 
+  const seenQuery = useRef(initialQuery);
   useEffect(() => {
+    if (seenQuery.current === initialQuery) return;
+    seenQuery.current = initialQuery;
     setQuery(initialQuery);
   }, [initialQuery]);
 
+  const seenLocation = useRef(initialLocationQuery);
   useEffect(() => {
+    if (seenLocation.current === initialLocationQuery) return;
+    seenLocation.current = initialLocationQuery;
     const moved = workModeFromPlaceLabel(initialLocationQuery);
     if (moved === "Remote" || moved === "Hybrid") setWorkMode(moved);
     if (moved) {
@@ -341,7 +360,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setLocationQuery(initialLocationQuery);
   }, [initialLocationQuery]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const urlQuery = params.get("query");
@@ -376,6 +395,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (urlSort && (urlSort === "newest" || urlSort === "salary" || urlSort === "relevant")) setSortBy(urlSort);
     setSalaryMin(Math.max(0, parseNumberParam(urlSalaryMin, 0)));
     setSalaryMax(Math.max(0, parseNumberParam(urlSalaryMax, 0)));
+    setSalaryMode(params.get("salaryMode") === "reaches" ? "reaches" : "floor");
     setSelectedTools(parseCsvParam(urlTools).slice(0, 8));
     if (urlTz && (urlTz === "any" || urlTz === "eu" || urlTz === "us")) setTimezone(urlTz);
     if (urlSeniority && isSeniorityOption(urlSeniority)) setSeniority(urlSeniority);
@@ -415,6 +435,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       workMode: panelWork,
       salaryMin: Math.max(0, parseNumberParam(urlSalaryMin, 0)),
       salaryMax: Math.max(0, parseNumberParam(urlSalaryMax, 0)),
+      salaryMode: params.get("salaryMode") === "reaches" ? "reaches" : "floor",
       tools: parseCsvParam(urlTools).slice(0, 8),
       seniority: panelSeniority,
     });
@@ -495,6 +516,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     const urlWorkMode = panel ? panel.workMode : workMode;
     const urlSalaryMin = panel ? panel.salaryMin : salaryMin;
     const urlSalaryMax = panel ? panel.salaryMax : salaryMax;
+    const urlSalaryMode = panel ? panel.salaryMode : salaryMode;
     const urlTools = panel ? panel.tools : selectedTools;
     const urlSeniority = panel ? panel.seniority : seniority;
     setOrDelete("query", query.trim() || null);
@@ -505,6 +527,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setOrDelete("type", employmentType !== "All" ? employmentType : null);
     setOrDelete("sort", sortBy !== "relevant" ? sortBy : null);
     setOrDelete("salaryMin", urlSalaryMin > 0 ? String(urlSalaryMin) : null);
+    setOrDelete("salaryMode", urlSalaryMin > 0 ? urlSalaryMode : null);
     setOrDelete("salaryMax", urlSalaryMax > 0 ? String(urlSalaryMax) : null);
     setOrDelete("tools", urlTools.length > 0 ? urlTools.join(",") : null);
     setOrDelete("tz", timezone !== "any" ? timezone : null);
@@ -575,6 +598,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     sortBy,
     salaryMin,
     salaryMax,
+    salaryMode,
     selectedTools,
     timezone,
     seniority,
@@ -809,6 +833,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       sort: sortBy,
       salaryMin,
       salaryMax,
+      salaryMode,
       tools: selectedTools,
       tz: timezone,
       seniority,
@@ -826,6 +851,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       sortBy,
       salaryMin,
       salaryMax,
+      salaryMode,
       selectedTools,
       timezone,
       seniority,
@@ -906,10 +932,11 @@ const FindJobs: React.FC<FindJobsProps> = ({
       workMode,
       salaryMin,
       salaryMax,
+      salaryMode,
       tools: [...selectedTools],
       seniority,
     });
-  }, [serverFiltered, locationQuery, category, workMode, salaryMin, salaryMax, selectedTools, seniority, panelDraftDirty]);
+  }, [serverFiltered, locationQuery, category, workMode, salaryMin, salaryMax, salaryMode, selectedTools, seniority, panelDraftDirty]);
 
   useEffect(() => {
     if (!applyingPanel) return;
@@ -928,6 +955,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         sort: sortBy,
         salaryMin: appliedPanel.salaryMin,
         salaryMax: appliedPanel.salaryMax,
+        salaryMode: appliedPanel.salaryMode,
         tools: appliedPanel.tools,
         tz: timezone,
         seniority: appliedPanel.seniority,
@@ -952,8 +980,6 @@ const FindJobs: React.FC<FindJobsProps> = ({
     savedIds,
     panelReady,
   ]);
-  const canUseSaved = user?.role !== "employer";
-
   const filteredAndSorted = useMemo(() => {
     if (serverFiltered) return jobs;
     let result = jobs.filter(j => {
@@ -971,7 +997,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const useTz = advancedOk ? timezone : "any";
       const useSeniority = advancedOk ? seniority : "any";
       const useVerified = advancedOk && verifiedOnly;
-      const matchesSalaryMin = useSalaryMin === 0 || salaryRange.max >= useSalaryMin;
+      const matchesSalaryMin = salaryMeetsMinimum(j.salary, useSalaryMin, salaryMode);
       const matchesSalaryMax = useSalaryMax === 0 || salaryRange.min <= useSalaryMax;
       const matchesTools = jobHasSelectedTools(j, useTools);
       const bucket = inferTimezoneBucket(j);
@@ -1048,6 +1074,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     employmentType,
     salaryMin,
     salaryMax,
+    salaryMode,
     selectedTools,
     timezone,
     seniority,
@@ -1225,6 +1252,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setSortBy("relevant");
     setSalaryMin(0);
     setSalaryMax(0);
+    setSalaryMode("floor");
     setSelectedTools([]);
     setTimezone("any");
     setSeniority("any");
@@ -1257,7 +1285,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       }
       if (workMode !== 'All') chips.push({ label: workMode === "Remote,Hybrid" ? "Remote, Hybrid" : workMode, onClear: () => setWorkMode('All') });
       if (employmentType !== 'All') chips.push({ label: employmentType, onClear: () => setEmploymentType('All') });
-      if (salaryMin > 0) chips.push({ label: `Min ${formatSalaryFloor(salaryMin)}`, onClear: () => setSalaryMin(0) });
+      if (salaryMin > 0) chips.push({ label: salaryModeLabel(salaryMin, salaryMode), onClear: () => { setSalaryMin(0); setSalaryMode("floor"); } });
       if (salaryMax > 0) chips.push({ label: `Max ${formatSalaryFloor(salaryMax)}`, onClear: () => setSalaryMax(0) });
       if (selectedTools.length > 0) chips.push({ label: `Tools: ${selectedTools.join(", ")}`, onClear: () => setSelectedTools([]) });
       if (timezone !== "any") chips.push({ label: timezone === "eu" ? "EU-friendly" : "US-friendly", onClear: () => setTimezone("any") });
@@ -1270,7 +1298,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (showSavedOnly) chips.push({ label: 'Saved', onClear: () => setShowSavedOnly(false) });
       return chips;
     },
-    [query, locationQuery, category, lockedCategory, workMode, employmentType, salaryMin, salaryMax, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
+    [query, locationQuery, category, lockedCategory, workMode, employmentType, salaryMin, salaryMax, salaryMode, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
   );
 
   const scrollToJob = (jobId: string, behavior: ScrollBehavior = "smooth") => {
@@ -1613,6 +1641,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     seniority,
     salaryMin,
     salaryMax,
+    salaryMode,
     tools: selectedTools,
     posted,
   };
@@ -1630,6 +1659,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setSeniority(next.seniority);
       setSalaryMin(next.salaryMin);
       setSalaryMax(next.salaryMax);
+      setSalaryMode(next.salaryMode || "floor");
       setPosted(next.posted);
       if (serverFiltered) {
         setAppliedPanel((current) => ({
@@ -1639,6 +1669,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
           workMode: next.workMode,
           salaryMin: next.salaryMin,
           salaryMax: next.salaryMax,
+          salaryMode: next.salaryMode || "floor",
           tools: next.tools.slice(0, 8),
           seniority: next.seniority,
         }));
@@ -1649,12 +1680,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
-  const alertsHref =
-    category && category !== "All Roles"
-      ? `/alerts?category=${encodeURIComponent(category)}`
-      : query.trim()
-        ? `/alerts?query=${encodeURIComponent(query.trim())}`
-        : "/alerts";
+  const alertsHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (category && category !== "All Roles") params.set("category", category);
+    else if (query.trim()) params.set("query", query.trim());
+    if (locationQuery.trim()) params.set("location", locationQuery.trim());
+    if (workMode === "Remote" || workMode === "Hybrid") params.set("workMode", workMode);
+    if (salaryMin > 0) params.set("salaryMin", String(salaryMin));
+    if (selectedTools.length) params.set("tools", selectedTools.join(","));
+    const qs = params.toString();
+    return qs ? `/alerts?${qs}` : "/alerts";
+  }, [category, locationQuery, query, salaryMin, selectedTools, workMode]);
   const showRolesLabel = `Show ${listedCount} ${roleWord}`;
   const activeSummary = activeFilterChips
     .map((chip) => chip.label.replace(/^Search: |^Location: |^Tools: |^Seniority: /, ""))
@@ -1682,7 +1718,23 @@ const FindJobs: React.FC<FindJobsProps> = ({
         </aside>
         <div className="min-w-0 max-w-xl">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-white">Jobs</h2>
+            {boardIntro ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold text-white">Jobs</h2>
+                <Link
+                  href={boardIntro.actionHref}
+                  className={
+                    boardIntro.actionTone === "solid"
+                      ? "inline-flex h-9 shrink-0 items-center rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]"
+                      : "inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:border-slate-300"
+                  }
+                >
+                  {boardIntro.actionLabel}
+                </Link>
+              </div>
+            ) : (
+              <h2 className="text-lg font-semibold text-white">Jobs</h2>
+            )}
             <div className="flex items-center gap-2">
               <label className="sr-only" htmlFor="board-sort">Sort</label>
               <select
@@ -1695,17 +1747,15 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <option value="newest">Newest</option>
                 <option value="salary">Highest salary</option>
               </select>
-              {canUseSaved ? (
-                <button
-                  type="button"
-                  onClick={() => setShowSavedOnly((prev) => !prev)}
-                  disabled={savedCount === 0}
-                  aria-pressed={showSavedOnly}
-                  className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
-                >
-                  {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => setShowSavedOnly((prev) => !prev)}
+                disabled={savedCount === 0}
+                aria-pressed={showSavedOnly}
+                className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
+              </button>
             </div>
           </div>
           {activeSummary ? <p className="mt-1 truncate text-xs text-white/70 lg:hidden">{activeSummary}</p> : null}
@@ -1827,15 +1877,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 <div className="rounded-xl border border-dashed border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-center">
                   <p className="text-sm font-medium text-[#231F33]">
                     {boardAccess === "guest"
-                      ? "A free account shows more of the newest jobs."
-                      : hiddenNote?.tier === "registered"
-                        ? `${hiddenNote.premiumMore} more live ${hiddenNote.premiumMore === 1 ? "job is" : "jobs are"} on Premium.`
-                        : "More live jobs are on Premium."}
+                      ? "A free account gets one email on Tuesday."
+                      : "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open."}
                   </p>
                   <p className="mt-1 text-sm text-[#5F5A6B]">
-                    {boardAccess === "guest" && hiddenNote?.tier === "guest" && hiddenNote.premiumMore > 0
-                      ? "Premium adds more than one saved search, and an instant alert when a saved search matches. Instant alerts stop when the membership ends."
-                      : "More than one saved search and an email after each search are on Premium."}
+                    {boardAccess === "guest"
+                      ? "Premium sends instant matches from saved filters, and those stop when the membership ends."
+                      : "You can save more than one search. The board itself stays open."}
                   </p>
                   {boardAccess === "guest" ? (
                     <Link
@@ -1854,8 +1902,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
               <div className="mt-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4">
                 <p className="text-sm text-[#5F5A6B] leading-relaxed">
                   {boardAccess === "guest"
-                    ? "More live jobs are on the board. Create a free account to unlock more roles."
-                    : "More live jobs are available with Premium."}
+                    ? "A free account gets one email on Tuesday. Premium sends instant matches from saved filters, and those stop when the membership ends."
+                    : "The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open."}
                 </p>
                 {boardAccess === "guest" ? (
                   <Link

@@ -1,4 +1,4 @@
-/** Faint parallels and meridians. No stars. */
+/** Thin teal and lavender meridians. The meridian group drifts one full turn every 120s. */
 const BLINKS = [
   { cx: 62, cy: 84, delay: "0s" },
   { cx: 118, cy: 70, delay: "1.1s" },
@@ -8,31 +8,47 @@ const BLINKS = [
   { cx: 74, cy: 58, delay: "2.8s" },
 ] as const;
 
+const TEAL = "rgba(94,234,212,0.10)";
+const LAVENDER = "rgba(196,181,253,0.11)";
+
 export default function GlobeGround({ turn = false }: { turn?: boolean }) {
-  const meridians = [26, 42, 58, 74];
-  const parallels = [22, 38, 54, 70];
+  const meridians = [18, 34, 50, 66];
+  const parallels = [24, 40, 56, 72];
   return (
-    <svg viewBox="0 0 200 200" className={`h-full w-full ${turn ? "cp-globe-turn" : ""}`} aria-hidden="true" focusable="false">
-      <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="0.8" />
-      {meridians.map((rx) => (
-        <ellipse key={`m-${rx}`} cx="100" cy="100" rx={rx} ry="78" fill="none" stroke="rgba(110,231,183,0.22)" strokeWidth="0.7" />
-      ))}
-      {parallels.map((ry) => (
-        <ellipse key={`p-${ry}`} cx="100" cy="100" rx="78" ry={ry} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="0.7" />
-      ))}
-      {turn
-        ? BLINKS.map((dot) => (
-            <circle
-              key={`${dot.cx}-${dot.cy}`}
-              className="cp-globe-dot"
-              cx={dot.cx}
-              cy={dot.cy}
-              r="2.6"
-              fill="#6ee7b7"
-              style={{ animationDelay: dot.delay }}
-            />
-          ))
-        : null}
+    <svg viewBox="0 0 200 200" className="h-full w-full" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="cp-globe-fade" cx="50%" cy="50%" r="50%">
+          <stop offset="52%" stopColor="white" />
+          <stop offset="100%" stopColor="black" />
+        </radialGradient>
+        <mask id="cp-globe-mask">
+          <rect width="200" height="200" fill="url(#cp-globe-fade)" />
+        </mask>
+      </defs>
+      <g mask="url(#cp-globe-mask)">
+        <circle cx="100" cy="100" r="78" fill="none" stroke={LAVENDER} strokeWidth="0.6" />
+        <g className={turn ? "cp-globe-turn" : ""}>
+          {meridians.map((rx) => (
+            <ellipse key={`m-${rx}`} cx="100" cy="100" rx={rx} ry="78" fill="none" stroke={TEAL} strokeWidth="0.55" />
+          ))}
+        </g>
+        {parallels.map((ry) => (
+          <ellipse key={`p-${ry}`} cx="100" cy="100" rx="78" ry={ry} fill="none" stroke={LAVENDER} strokeWidth="0.55" />
+        ))}
+        {turn
+          ? BLINKS.map((dot) => (
+              <circle
+                key={`${dot.cx}-${dot.cy}`}
+                className="cp-globe-dot"
+                cx={dot.cx}
+                cy={dot.cy}
+                r="1.4"
+                fill="#5eead4"
+                style={{ animationDelay: dot.delay }}
+              />
+            ))
+          : null}
+      </g>
     </svg>
   );
 }

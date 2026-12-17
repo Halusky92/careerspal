@@ -28,7 +28,8 @@ const MANAGER = /\bmanagers?\b/i;
 /** VP stays in Lead. CXO is not a level. */
 const LEAD = /\b(?:lead|head|principal|staff|vp|vice president)\b/i;
 const SENIOR = /\b(?:senior|sr\.?)\b/i;
-const JUNIOR = /\b(?:junior|jr\.?|interns?|internships?|associates?|apprentices?)\b/i;
+/** Associate and Analyst are not a level by themselves. A title has to say junior, intern, or apprentice. */
+const JUNIOR = /\b(?:junior|jr\.?|interns?|internships?|apprentices?)\b/i;
 const MID_EXPLICIT = /\b(?:mid[\s-]?level|intermediate)\b/i;
 const MID_ROLE = /\b(?:analysts?|specialists?|coordinators?|engineers?)\b/i;
 
@@ -44,6 +45,7 @@ export function inferExperienceLevel(title: string): ExperienceLevel | "unknown"
   return "unknown";
 }
 
-export function experienceLevelOf(job: { title?: string | null }): ExperienceLevel | "unknown" {
+/** The title decides. A stored tag, even "junior" on a Senior Director, does not override it. */
+export function experienceLevelOf(job: { title?: string | null; tags?: string[] | null; seniority?: string | null }): ExperienceLevel | "unknown" {
   return inferExperienceLevel(job.title || "");
 }

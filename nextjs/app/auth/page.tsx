@@ -9,6 +9,7 @@ import { hasPendingPosting, postingOwnerKey } from "../../lib/postingSession";
 import { handoffPendingApplyAfterLogin, peekPendingApply } from "../../lib/applyGate";
 import { trackJobApply } from "../../lib/trackJobEvent";
 import { syncAccessCookie } from "../../lib/sessionCookieClient";
+import { warmPage } from "../../lib/warmPage";
 
 const AuthPage = () => {
   const router = useRouter();
@@ -18,6 +19,10 @@ const AuthPage = () => {
   const fromParam = searchParams.get("from");
   const desiredRole = roleParam === "employer" || roleParam === "candidate" ? roleParam : null;
   const desiredFrom = fromParam && fromParam.startsWith("/") ? fromParam : null;
+
+  useEffect(() => {
+    if (desiredFrom) warmPage(router, desiredFrom);
+  }, [desiredFrom, router]);
 
   useEffect(() => {
     let isActive = true;
@@ -99,6 +104,7 @@ const AuthPage = () => {
     };
   }, [router, accessToken, loading, profile, refreshProfile, desiredRole, desiredFrom, user?.id]);
 
+  const handingOff = Boolean(desiredFrom && accessToken && profile?.email);
   const stage = "relative flex min-h-[calc(100dvh-4.5rem)] items-center justify-center px-4 py-16";
 
   return (
@@ -108,7 +114,7 @@ const AuthPage = () => {
         <div className="absolute inset-0 bg-[#191629]/60" />
       </div>
       <div className="relative z-10 w-full">
-        {loading ? <p className="text-center text-sm text-white/80">Checking session…</p> : <Auth />}
+        {loading || handingOff ? <p className="text-center text-sm text-white/80">Checking session…</p> : <Auth />}
       </div>
     </div>
   );

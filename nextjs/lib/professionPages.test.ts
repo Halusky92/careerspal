@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
+import { publicBoardModel } from "./boardFilterIndex";
+import { EMPTY_BOARD_FILTERS } from "./boardListQuery";
 import { CATEGORY_SLUGS } from "./categories";
 import { REMOTE_ROLE_PAGES } from "./remoteRolePages";
 import {
@@ -142,4 +145,34 @@ test("salary stats use USD listing ranges and stay hidden below the salary-page 
   assert.equal(stat?.median, 150000);
   assert.equal(stat?.low, 100000);
   assert.equal(stat?.high, 200000);
+});
+
+test("a profession page sorts the whole list by date before the first page", () => {
+  const listedAt = Date.parse("2026-12-17T12:00:00.000Z");
+  const day = 24 * 60 * 60 * 1000;
+  const strategy = (id: string, company: string, daysAgo: number) =>
+    role({
+      id,
+      title: "Strategy and Operations Lead",
+      company,
+      timestamp: listedAt - daysAgo * day,
+    });
+  const jobs = [
+    strategy("sentinel", "SentinelOne", 37),
+    strategy("stripe", "Stripe", 48),
+    strategy("engine", "Engine", 72),
+    strategy("wing-newer", "Wing", 8),
+    strategy("wing-second", "Wing", 8),
+  ];
+  const spread = publicBoardModel(jobs, listedAt);
+  assert.ok(spread.index.findIndex((job) => job.id === "engine") < spread.index.findIndex((job) => job.id === "wing-second"));
+  const dated = publicBoardModel(jobs, listedAt, { ...EMPTY_BOARD_FILTERS, sort: "newest" });
+  const ids = dated.index.map((job) => job.id);
+  assert.deepEqual(ids.slice(0, 2).sort(), ["wing-newer", "wing-second"]);
+  assert.ok(ids.indexOf("wing-second") < ids.indexOf("engine"));
+  assert.ok(ids.indexOf("wing-newer") < ids.indexOf("sentinel"));
+  assert.deepEqual(dated.cards.map((job) => job.id), ids);
+  const screen = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
+  assert.match(screen, /sort: "newest"/);
+  assert.match(screen, /initialSort="newest"/);
 });

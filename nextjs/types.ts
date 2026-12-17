@@ -31,6 +31,10 @@ export interface Job {
   location: string;
   type: 'Full-time' | 'Contract' | 'Part-time' | 'Freelance' | 'Internship' | 'Temporary' | 'Unknown';
   salary: string;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
+  hoursPerWeek?: number | null;
   postedAt: string;
   category: string;
   description: string;
@@ -59,6 +63,11 @@ export interface Job {
   preview?: string[];
   /** Timezone bucket taken from the posting before the description is dropped. */
   boardTz?: "eu" | "us";
+  /**
+   * True when the full posting can be sent to Google as JobPosting.
+   * Board cards drop the description and apply URL, so the sitemap reads this instead.
+   */
+  offersGoogleJobPosting?: boolean;
   updatedAt?: string;
   companyLocation?: string;
 }

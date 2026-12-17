@@ -2,6 +2,7 @@
 
 
 import React, { useEffect, useState } from 'react';
+import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import { Job } from '../types';
 import CompanyLogo from './CompanyLogo';
@@ -16,6 +17,8 @@ import FeaturedBadge from "./FeaturedBadge";
 import { useSupabaseAuth } from "./Providers";
 import { openCandidateApply } from "../lib/candidateApply";
 import { displayJobTitle } from "../lib/displayTitle";
+import { createJobSlug } from "../lib/jobs";
+import { JOB_REPORT_REASON, jobReportSupportHref } from "../lib/jobReport";
 
 interface JobDetailProps {
   job: Job;
@@ -28,8 +31,13 @@ interface JobDetailProps {
 const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob, onSelectCompany }) => {
   const router = useRouter();
   const { accessToken } = useSupabaseAuth();
-  const [isReporting, setIsReporting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const reportHref = jobReportSupportHref({
+    jobId: job.id,
+    jobUrl: `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`,
+    company: job.company || "",
+    reason: JOB_REPORT_REASON,
+  });
   
   // Scroll to top when job changes
   useEffect(() => {
@@ -112,31 +120,12 @@ const JobDetail: React.FC<JobDetailProps> = ({ job, allJobs, onBack, onSelectJob
                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
                </svg>
              </button>
-             <button
-               onClick={async () => {
-                 if (isReporting) return;
-                 setIsReporting(true);
-                 try {
-                   const response = await fetch(`/api/jobs/${job.id}/report`, {
-                     method: "POST",
-                     headers: { "Content-Type": "application/json" },
-                     body: JSON.stringify({ reason: "user_report" }),
-                   });
-                   if (!response.ok) {
-                     throw new Error("Failed");
-                   }
-                   alert("Thanks for the report. Our team will review it.");
-                 } catch {
-                   alert("Unable to report this role right now.");
-                 } finally {
-                   setIsReporting(false);
-                 }
-               }}
-               disabled={isReporting}
+             <Link
+               href={reportHref}
                className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-indigo-600 hover:border-indigo-200 transition-colors"
              >
-               {isReporting ? "Reporting..." : "Report"}
-             </button>
+               Report
+             </Link>
              <div className="hidden sm:flex items-center gap-4">
              <span className="text-slate-400 font-bold text-xs uppercase tracking-widest">Share this role:</span>
              <div className="flex gap-2">

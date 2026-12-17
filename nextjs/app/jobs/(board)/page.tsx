@@ -9,9 +9,9 @@ import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from ".
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
-import { publicBoardModel } from "../../../lib/boardFilterIndex";
+import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
-import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, matchPublicBoard } from "../../../lib/boardListQuery";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const revalidate = 300;
@@ -87,7 +87,7 @@ function StaticJobsList({
 
 function JobsFirstScreen() {
   return (
-    <section className="cp-jobs-board cp-dark-board bg-[#282241] py-4">
+    <section className="cp-jobs-board cp-dark-board min-h-[100dvh] bg-[#282241] py-4">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-white/70">Jobs</div>
@@ -101,6 +101,8 @@ function JobsFirstScreen() {
 }
 
 async function JobsBoard() {
+  // One cached board for every query. The browser applies jobId and filters.
+  const filters = EMPTY_BOARD_FILTERS;
   let model = publicBoardModel([]);
   let premiumEarly: Record<string, number> = {};
   let headerReady = false;
@@ -119,44 +121,49 @@ async function JobsBoard() {
     headerStats = null;
   }
   const { index, cards, total, indexMode } = model;
-  const facets = boardFacets(index, EMPTY_BOARD_FILTERS);
+  const narrowed = boardFilterKey(filters) !== boardFilterKey(EMPTY_BOARD_FILTERS);
+  const narrowedJobs = narrowed ? matchPublicBoard(index, filters) : null;
+  const visibleJobs = narrowedJobs ? narrowedJobs.slice(0, BOARD_FIRST_PAINT).map((job) => toViewerCard(job)) : cards;
+  const visibleTotal = narrowedJobs ? narrowedJobs.length : total;
+  const facets = boardFacets(index, filters);
   const strip = boardStripStats(index);
   const listCompanies = boardCompanyCount(index);
-  const initialFilterKey = boardFilterKey(EMPTY_BOARD_FILTERS);
+  const initialFilterKey = boardFilterKey(filters);
+  const liveCounts = headerStats ?? strip;
 
   return (
     <div>
       {headerReady && headerStats ? (
-        <PublicBoardHeader active={headerStats.active} newThisWeek={headerStats.newThisWeek} companies={headerStats.companies} />
+        <PublicBoardHeader active={liveCounts.active} newThisWeek={liveCounts.newThisWeek} companies={liveCounts.companies} />
       ) : null}
       <div className="pt-1">
       <noscript>
         <StaticJobsList
-          jobs={cards}
-          total={total}
-          active={strip.active}
-          companies={strip.companies}
+          jobs={visibleJobs}
+          total={visibleTotal}
+          active={liveCounts.active}
+          companies={liveCounts.companies}
           listCompanies={listCompanies}
-          newThisWeek={strip.newThisWeek}
+          newThisWeek={liveCounts.newThisWeek}
           access="guest"
           alertHref="/alerts"
         />
       </noscript>
       <JobsClient
-        initialJobs={cards}
+        initialJobs={visibleJobs}
         filterIndex={index}
         indexMode={indexMode}
         initialLocked={[]}
         initialPremiumEarly={premiumEarly}
-        initialCompanies={strip.companies}
-        initialNewThisWeek={strip.newThisWeek}
+        initialCompanies={liveCounts.companies}
+        initialNewThisWeek={liveCounts.newThisWeek}
         initialAccess="guest"
-        initialTotal={total}
+        initialTotal={visibleTotal}
         initialCategoryTotals={categoryCountsForJobs(index)}
         initialFacets={facets}
-        initialQuery=""
-        initialLocation=""
-        initialCategory="All Roles"
+        initialQuery={filters.query}
+        initialLocation={filters.location}
+        initialCategory={filters.category}
         initialFilterKey={initialFilterKey}
       />
       </div>

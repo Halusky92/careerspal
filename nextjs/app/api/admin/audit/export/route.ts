@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
+import { HEADER_BELL_SEEN_ACTION } from "../../../../../lib/bellSeen";
 
 const csvEscape = (value: string | number | null | undefined) => {
   if (value === null || value === undefined) return "";
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
   const { data: logs } = await supabaseAdmin
     .from("audit_logs")
     .select("id, action, job_id, actor_id, created_at")
+    .neq("action", HEADER_BELL_SEEN_ACTION)
     .order("created_at", { ascending: false });
 
   const header = ["id", "action", "jobId", "actorId", "createdAt"];

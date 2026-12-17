@@ -24,6 +24,8 @@ import { chargeForStoredJob, resolveEmployerStripeKey } from "../../../../lib/em
 import { stripeScopeMetadata } from "../../../../lib/stripeWebhookInbox";
 import { checkoutAllowedForCompany } from "../../../../lib/companyAccess";
 import { loadMembership, membershipTableReady } from "../../../../lib/companyAccessDb";
+import { premiumCheckoutBranding } from "../../../../lib/premiumCheckoutBranding";
+import { boardPremiumReturnUrls } from "../../../../lib/welcomeCheckout";
 
 type StripeJobRow = {
   id: string;
@@ -97,6 +99,7 @@ export async function POST(request: Request) {
     interval?: string;
     screenToken?: string;
     returnJobId?: string;
+    cancelTo?: string;
   };
   if (body.purpose === "board_access") {
     const interval = premiumIntervalFromBody(body.interval);
@@ -138,9 +141,11 @@ export async function POST(request: Request) {
         }
       }
       const returnJobId = /^[A-Za-z0-9_-]{1,80}$/.test(body.returnJobId || "") ? String(body.returnJobId) : "";
+      const returns = boardPremiumReturnUrls(origin, { returnJobId, cancelTo: body.cancelTo });
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         payment_method_types: ["card"],
+        branding_settings: premiumCheckoutBranding(),
         line_items: [
           catalogPriceId
             ? { price: catalogPriceId, quantity: 1 }
@@ -157,10 +162,8 @@ export async function POST(request: Request) {
                 quantity: 1,
               },
         ],
-        success_url: returnJobId
-          ? `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}&job=${encodeURIComponent(returnJobId)}`
-          : `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: returnJobId ? `${origin}/jobs?jobId=${encodeURIComponent(returnJobId)}` : `${origin}/upgrade`,
+        success_url: returns.successUrl,
+        cancel_url: returns.cancelUrl,
         client_reference_id: auth.profile.id,
         customer: existingCustomer,
         customer_email: existingCustomer ? undefined : auth.profile.email || undefined,

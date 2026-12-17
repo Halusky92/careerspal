@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { homeRoleBoardHref, homeRoleTapHref } from "./homeCardOpen";
 import { homeFilterPool, homeHubsCovered, selectHomeCards } from "./homePreview";
 import type { Job } from "../types";
 
@@ -30,6 +31,26 @@ const jobs = [
   role({ id: "early", title: "Sales Operations Manager", planType: "Standard", timestamp: now - 2 * 3_600_000, publishedAt: new Date(now - 2 * 3_600_000).toISOString() }),
 ];
 
+test("homepage cards lead with a US role when no location is chosen", () => {
+  const germany = role({
+    id: "berlin",
+    title: "Revenue Operations Manager",
+    planType: "Standard",
+    timestamp: now - 60 * 60 * 1000,
+    publishedAt: new Date(now - 60 * 60 * 1000).toISOString(),
+  });
+  germany.location = "Remote - Germany";
+  const unitedStates = role({
+    id: "austin",
+    title: "Revenue Operations Manager",
+    planType: "Standard",
+    timestamp: now - 12 * 86_400_000,
+    publishedAt: new Date(now - 12 * 86_400_000).toISOString(),
+  });
+  unitedStates.location = "Remote • United States";
+  assert.equal(selectHomeCards([germany, unitedStates], "guest", now)[0]?.id, "austin");
+});
+
 test("homepage cards keep Elite ahead of Featured and leave the fourth place to a recent role", () => {
   assert.deepEqual(
     selectHomeCards(jobs, "paid", now).map((job) => job.id),
@@ -51,6 +72,24 @@ test("the homepage stacks 5 roles when the board has them", () => {
   assert.equal(selectHomeCards(many, "paid", now).length, 5);
 });
 
+test("a homepage card keeps the selected category and sends a guest to sign in first", () => {
+  assert.equal(homeRoleBoardHref("job-1", "All Roles"), "/jobs?jobId=job-1");
+  assert.equal(homeRoleBoardHref("job-1", "operations"), "/jobs?jobId=job-1&category=operations");
+  assert.equal(homeRoleBoardHref("job-1", ""), "/jobs?jobId=job-1");
+  assert.equal(
+    homeRoleTapHref({ jobId: "job-1", category: "revops", signedIn: false }),
+    `/auth?from=${encodeURIComponent("/jobs?jobId=job-1&category=revops")}`,
+  );
+  assert.equal(
+    homeRoleTapHref({ jobId: "job-1", category: "All Roles", signedIn: false }),
+    `/auth?from=${encodeURIComponent("/jobs?jobId=job-1")}`,
+  );
+  assert.equal(homeRoleTapHref({ jobId: "job-1", category: "systems", signedIn: true }), "/jobs?jobId=job-1&category=systems");
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  assert.match(home, /onOpen=\{\(\) => openHomeCard\(job\.id\)\}/);
+  assert.match(home, /homeRoleTapHref\(\{ jobId, category: filters\.category, signedIn: signedInNow \}\)/);
+});
+
 test("the homepage peek is five real phone cards, and a guest continues for the rest", () => {
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
@@ -63,9 +102,18 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.equal(row.includes("mt-2 flex justify-end"), false);
   assert.equal(home.includes("Sign in to see these roles"), false);
   assert.match(home, /shownJobs\.slice\(0, HOME_STACK_COUNT\)/);
-  assert.match(home, /showMatches\(\)/);
   assert.match(home, /openCategory\(hub\.slug\)/);
-  assert.match(home, /window\.location\.assign\("\/onboard"\)/);
+  const actions = home.slice(home.indexOf("mt-6 flex flex-col items-center gap-3"), home.indexOf("<HowYouFind />"));
+  assert.match(actions, /showGuestNextRole\(authLoading, hasAccount\)/);
+  assert.match(home, /rememberedAccount \|\| signedIn \|\| Boolean\(user \|\| accessToken \|\| profile\?\.email\)/);
+  assert.match(actions, /href="\/onboard"/);
+  assert.match(actions, /Find your dream job/);
+  assert.ok(actions.indexOf("Find your dream job") < actions.indexOf("Browse all jobs"));
+  assert.equal(actions.includes("Find my next role"), false);
+  assert.match(actions, /href="\/jobs"/);
+  assert.equal(actions.includes('signedIn ? "/jobs"'), false);
+  assert.equal(home.includes("showMatches"), false);
+  assert.equal(home.includes('window.location.assign("/onboard")'), false);
   const openCategory = home.slice(home.indexOf("const openCategory"), home.indexOf("const signedIn"));
   assert.match(openCategory, /category: slug/);
   assert.equal(openCategory.includes("location.assign"), false);
@@ -97,6 +145,14 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(page, /const preview = cards/);
   assert.match(page, /initialJobs=\{preview\}/);
   assert.equal(page.includes('tier === "guest" ? [] : cards'), false);
+  assert.equal(page.includes("HomeFallback"), false);
+  assert.equal(page.includes("h-14 rounded-xl bg-slate-100"), false);
+  const shell = page.slice(page.indexOf("async function HomeCards"), page.indexOf("export default function HomePage"));
+  assert.match(shell, /loadHomeCards\("public"\)/);
+  assert.match(shell, /loadCachedHomeBoard\(\)/);
+  assert.match(shell, /<Suspense fallback=\{null\}>\s*<HomeDirectory \/>/);
+  assert.equal(shell.includes("getBoardCatalog"), false);
+  assert.equal(shell.includes("<Suspense fallback={<HomeHero"), false);
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.equal(hero.includes('href="/jobs"'), false);
@@ -108,6 +164,21 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(page, /cp-home-ground/);
   assert.match(page, /WhyLookHere/);
   assert.match(filters, /Show my matches/);
+});
+
+test("homepage cards and the header prefetch the full board before a click", () => {
+  const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  const warm = fs.readFileSync(new URL("./warmPage.ts", import.meta.url), "utf8");
+  const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
+  assert.match(home, /warmPages\(router, \["\/jobs", \.\.\.ids\.map\(\(id\) => homeRoleBoardHref\(id, filters\.category\)\)\]\)/);
+  assert.match(nav, /warmPages\(\s*router,\s*HEADER_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\),\s*\)/);
+  for (const href of ["/alerts", "/salary-insights", "/jobs", "/categories", "/companies", "/pricing"]) {
+    assert.match(warm, new RegExp(`"${href.replace("/", "\\/")}"`));
+  }
+  assert.match(warm, /PrefetchKind\.FULL/);
+  assert.match(footer, /prefetch=\{prefetch\}/);
+  assert.equal(footer.includes("prefetch || undefined"), false);
 });
 
 test("category chips keep a stack of Systems roles and the other hubs", () => {
@@ -168,8 +239,14 @@ test("category chips keep a stack of Systems roles and the other hubs", () => {
   }
   for (const card of peek) assert.equal(pool.some((job) => job.id === card.id), true);
   const src = fs.readFileSync(new URL("./homePreview.ts", import.meta.url), "utf8");
+  const board = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(src, /homeHubsCovered\(pool\)/);
-  assert.match(src, /home-cards-v5/);
+  assert.match(src, /home-cards-v6/);
+  assert.match(board, /home-board-shell-v1/);
+  assert.match(board, /fillCatalog: false/);
+  const shellLoad = board.slice(board.indexOf("fillCatalog = options?.fillCatalog"), board.indexOf("export const loadCachedHomeBoard"));
+  assert.match(shellLoad, /if \(!fillCatalog\)/);
+  assert.ok(shellLoad.indexOf("if (!fillCatalog)") < shellLoad.indexOf("fillHomeCountSnapshot"));
   assert.equal(src.includes("picked.length >= HOME_STACK_COUNT || batch.length"), false);
 });
 

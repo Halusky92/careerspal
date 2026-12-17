@@ -1,49 +1,18 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import React, { useMemo } from "react";
 import Compass from "./Compass";
 import HeroAtlas from "./HeroAtlas";
+import HeroCompanyProof from "./HeroCompanyProof";
 import PublicBoardHeader from "./PublicBoardHeader";
 import { useHomeBoardMotion } from "./HomeBoardMotion";
 import { useSupabaseAuth } from "./Providers";
-import { heroCompanyLine, type HeroFace } from "../lib/heroProof";
 
 type BoardHeader = {
   active: number;
   newThisWeek: number;
   companies: number;
 } | null;
-
-let lockedHeroFaces: HeroFace[] | null = null;
-
-function HeroFaces({ faces }: { faces: HeroFace[] }) {
-  if (lockedHeroFaces === null && faces.length > 0) lockedHeroFaces = faces;
-  const [broken, setBroken] = useState<string[]>([]);
-  const source = lockedHeroFaces ?? faces;
-  const shown = source.filter((face) => !broken.includes(face.slug));
-  if (shown.length === 0) return null;
-  const drop = (slug: string) => {
-    if (lockedHeroFaces) lockedHeroFaces = lockedHeroFaces.filter((face) => face.slug !== slug);
-    setBroken((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
-  };
-
-  return (
-    <ul className="flex items-center" aria-label="Companies hiring on the board">
-      {shown.map((face, index) => (
-        <li
-          key={face.slug}
-          className="cp-hero-face is-in relative h-8 w-8 overflow-hidden rounded-full border-2 border-[#fffdf8] bg-[#fffdf8] shadow-[0_4px_12px_rgba(8,6,18,0.35)]"
-          style={{ zIndex: shown.length - index, marginLeft: index === 0 ? 0 : -8, animationDelay: `${index * 90}ms` }}
-        >
-          <Link href={`/companies/${face.slug}`} aria-label={face.name} className="block h-full w-full">
-            <img src={face.logo} alt="" className="h-full w-full object-contain" onError={() => drop(face.slug)} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function CheckIcon() {
   return (
@@ -63,13 +32,11 @@ function ShieldIcon() {
   );
 }
 
-const Hero: React.FC<{ header?: BoardHeader; faces?: HeroFace[] }> = ({ header = null, faces = [] }) => {
+const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
   const { profile } = useSupabaseAuth();
   const board = useHomeBoardMotion();
   const loading = board?.motion.loading ?? false;
   const personalized = board?.motion.personalized ?? false;
-  const companyLine = heroCompanyLine(header?.companies ?? 0);
-
   const firstName = useMemo(() => {
     const name = (profile?.name || "").trim();
     if (!name) return null;
@@ -116,10 +83,7 @@ const Hero: React.FC<{ header?: BoardHeader; faces?: HeroFace[] }> = ({ header =
               <Compass className="h-4 w-4" spinning={loading} oriented={personalized && !loading} />
               Find my next role
             </a>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <HeroFaces faces={faces} />
-              {companyLine ? <p className="text-sm font-medium text-white/90">{companyLine}</p> : null}
-            </div>
+            <HeroCompanyProof companies={header?.companies ?? 0} className="mt-5" />
             <ul className="mt-4 flex flex-wrap gap-2">
               <li className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 text-sm font-medium text-white">
                 <span className="text-[#6ee7b7]"><CheckIcon /></span>

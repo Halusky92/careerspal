@@ -7,6 +7,7 @@ import { authFetch } from "@/lib/authFetch";
 import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting, postingOwnerKey } from "@/lib/postingSession";
 import { trackFunnel } from "../lib/funnelTrack";
 import { shouldSyncSession } from "@/lib/authSession";
+import { authLandingUrl } from "@/lib/authHandoff";
 import {
   isSessionMirrorReady,
   markSessionMirrorReady,
@@ -23,6 +24,7 @@ type Profile = {
   createdAt?: string | null;
   premiumUntil?: string | null;
   subscriptionStatus?: string | null;
+  hasPostedJob?: boolean;
 };
 
 type AuthRole = "candidate" | "employer";
@@ -179,14 +181,7 @@ const Providers = ({ children }: ProvidersProps) => {
   }, [accessToken, fetchProfile]);
 
   const buildRedirect = useCallback((options?: AuthRedirectOptions) => {
-    const url = new URL("/auth", window.location.origin);
-    if (options?.role) {
-      url.searchParams.set("role", options.role);
-    }
-    if (options?.from && options.from.startsWith("/")) {
-      url.searchParams.set("from", options.from);
-    }
-    return url.toString();
+    return authLandingUrl(window.location.origin, options?.from, options?.role);
   }, []);
 
   const signInWithGoogle = useCallback(

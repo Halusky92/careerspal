@@ -66,10 +66,10 @@ export default function OfferLayout({
       {action ? <div className="mt-6 flex justify-center">{action}</div> : null}
       <section className="mt-16" aria-label={gridTitle}>
         <h2 className="text-center text-2xl font-semibold tracking-tight text-white">{gridTitle}</h2>
-        <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <li key={item.title} className="text-center sm:text-left">
-              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-[#0D9488] bg-[#0F766E]/15 text-[#6ee7b7] sm:mx-0">
+            <li key={item.title} className="cp-premium-fact rounded-lg px-5 py-5 text-left">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-[#0D9488] bg-[#0F766E]/20 text-[#6ee7b7]">
                 <Mark name={item.icon} />
               </div>
               <p className="text-sm font-semibold text-white">{item.title}</p>

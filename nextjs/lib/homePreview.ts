@@ -3,6 +3,7 @@ import type { BoardTier } from "./boardAccess";
 import { toBoardCard } from "./boardListQuery";
 import { CATEGORY_HUBS, categoryCountsForJobs, resolveCategoryHub } from "./categories";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "./featuredListing";
+import { jobListsUnitedStates, preferUnitedStates } from "./locationFilter";
 import { companySpreadKey, spreadCompanies } from "./companySpread";
 import { isPriorityListing, listingsForViewer } from "./listingWindow";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
@@ -24,6 +25,8 @@ export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) 
   const live = listingsForViewer(jobs, tier, now)
     .filter((job) => isOnNicheJob(job))
     .sort((a, b) => {
+      const country = Number(jobListsUnitedStates(b)) - Number(jobListsUnitedStates(a));
+      if (country !== 0) return country;
       const priority = Number(isPriorityListing(b, now)) - Number(isPriorityListing(a, now));
       if (priority !== 0) return priority;
       return (b.timestamp ?? 0) - (a.timestamp ?? 0);
@@ -36,7 +39,7 @@ export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) 
   const fresh = restRanked.filter((job) => !featuredKeys.has(companySpreadKey(job)));
   const again = restRanked.filter((job) => featuredKeys.has(companySpreadKey(job)));
   const rest = [...fresh, ...again].slice(0, Math.max(0, HOME_STACK_COUNT - featured.length));
-  return [...featured, ...rest];
+  return preferUnitedStates([...featured, ...rest]);
 }
 
 /** True when the scanned board already has a full stack for every category chip. */
@@ -129,6 +132,6 @@ async function readHomeCards(audience: HomeAudience): Promise<HomeCardLoad> {
 }
 
 /** Public visitors share one cache. Premium has its own, so a 24-hour role never lands in the guest list. */
-export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v5"], {
+export const loadHomeCards = unstable_cache(async (audience: HomeAudience) => readHomeCards(audience), ["home-cards-v6"], {
   revalidate: 60,
 });

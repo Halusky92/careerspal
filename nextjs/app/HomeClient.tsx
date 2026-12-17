@@ -10,7 +10,7 @@ import { isOnNicheJob } from "../lib/nicheScope";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import { isPriorityListing } from "../lib/listingWindow";
 import { HOME_STACK_COUNT } from "../lib/homePreview";
-import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, type HomeSync } from "../lib/homeBoardSync";
+import { acceptHomeResponse, homeViewerTier, jobsForHomeViewer, nextHomeSync, readStoredAccount, showGuestNextRole, type HomeSync } from "../lib/homeBoardSync";
 import { useSupabaseAuth } from "../components/Providers";
 import { authFetch } from "../lib/authFetch";
 import { useHomeBoardMotion } from "../components/HomeBoardMotion";
@@ -19,14 +19,10 @@ import { HomeBoardFilterProvider } from "../components/HomeCategoryChip";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSearch";
-import {
-  COMPASS_STORAGE_KEY,
-  compassPatchFromHomeFilters,
-  parseCompassAnswers,
-  serializeCompassAnswers,
-  type CompassAnswers,
-} from "../lib/compass";
+import { homeRoleBoardHref, homeRoleTapHref } from "../lib/homeCardOpen";
+import { warmPages } from "../lib/warmPage";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
+import { jobListsUnitedStates, preferUnitedStates } from "../lib/locationFilter";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
 import { emptyExperienceCounts } from "../lib/experienceLevel";
@@ -106,7 +102,8 @@ export default function HomeClient({
 }) {
   const router = useRouter();
   const boardMotion = useHomeBoardMotion();
-  const { accessToken, loading: authLoading, profile } = useSupabaseAuth();
+  const { accessToken, loading: authLoading, profile, user } = useSupabaseAuth();
+  const [rememberedAccount] = useState(readStoredAccount);
   const [jobs, setJobs] = useState<Job[]>(() => initialJobs || []);
   const [jobsLoading, setJobsLoading] = useState(false);
   const [liveTotal, setLiveTotal] = useState<number | null>(
@@ -223,6 +220,8 @@ export default function HomeClient({
         [...jobs]
           .filter((job) => isOnNicheJob(job))
           .sort((a, b) => {
+            const country = Number(jobListsUnitedStates(b)) - Number(jobListsUnitedStates(a));
+            if (country !== 0) return country;
             const priority = Number(isPriorityListing(b)) - Number(isPriorityListing(a));
             if (priority !== 0) return priority;
             return (b.timestamp ?? 0) - (a.timestamp ?? 0);
@@ -285,21 +284,10 @@ export default function HomeClient({
     const featured = sortFeaturedJobs(source.filter(isPaidFeaturedListing));
     const featuredIds = new Set(featured.map((job) => job.id));
     const rest = source.filter((job) => !featuredIds.has(job.id));
-    return [...featured, ...rest].slice(0, HOME_STACK_COUNT);
+    const stacked = [...featured, ...rest].slice(0, HOME_STACK_COUNT);
+    return filters.location.trim() ? stacked : preferUnitedStates(stacked);
   }, [filters, filtersActive, liveJobs, searchPool]);
 
-  const rememberCompass = (patch: Partial<CompassAnswers>) => {
-    try {
-      const current = parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
-      localStorage.setItem(COMPASS_STORAGE_KEY, serializeCompassAnswers({ ...current, ...patch }));
-    } catch {
-      // The search still starts when storage is blocked.
-    }
-  };
-  const showMatches = () => {
-    rememberCompass(compassPatchFromHomeFilters(filters));
-    window.location.assign("/onboard");
-  };
   const openCategory = (slug: string) => {
     setFilters((current) => ({ ...current, category: slug }));
     setSuggestOpen(false);
@@ -314,7 +302,13 @@ export default function HomeClient({
   };
 
   const signedIn = tier !== "guest";
+  const hasAccount = rememberedAccount || signedIn || Boolean(user || accessToken || profile?.email);
   const openJobs = shownJobs.slice(0, HOME_STACK_COUNT);
+  const warmIds = openJobs.map((job) => job.id).join("\n");
+  useEffect(() => {
+    const ids = warmIds ? warmIds.split("\n") : [];
+    warmPages(router, ["/jobs", ...ids.map((id) => homeRoleBoardHref(id, filters.category))]);
+  }, [router, warmIds, filters.category]);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
   const resultsLoading = jobsLoading;
@@ -343,6 +337,13 @@ export default function HomeClient({
       ).catch(() => setSavedJobIds(prev));
       return next;
     });
+  };
+
+  const openHomeCard = (jobId: string) => {
+    const signedInNow = !authLoading
+      ? tier !== "guest" || Boolean(accessToken || profile?.email || user)
+      : Boolean(accessToken || profile?.email || user || rememberedAccount);
+    router.push(homeRoleTapHref({ jobId, category: filters.category, signedIn: signedInNow }));
   };
 
   const suggestionKind = { title: "Title", company: "Company", category: "Category" } as const;
@@ -490,18 +491,24 @@ export default function HomeClient({
                   layout="phone"
                   isSaved={savedJobIds.includes(job.id)}
                   onToggleSave={() => handleToggleSave(job.id)}
+                  onOpen={() => openHomeCard(job.id)}
                 />
               </div>
             ))}
           </div>
         ) : null}
-        <div className="mt-6 text-center">
+        <div className="mt-6 flex flex-col items-center gap-3 text-center">
+          {showGuestNextRole(authLoading, hasAccount) ? (
+            <Link
+              href="/onboard"
+              className="inline-flex h-12 items-center gap-2 rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
+            >
+              <Compass className="h-5 w-5" />
+              Find your dream job
+            </Link>
+          ) : null}
           <Link
-            href="/onboard"
-            onClick={(event) => {
-              event.preventDefault();
-              showMatches();
-            }}
+            href="/jobs"
             className="inline-flex h-12 items-center rounded-xl bg-teal-600 px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
           >
             Browse all jobs
