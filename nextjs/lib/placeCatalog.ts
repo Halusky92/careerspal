@@ -18,10 +18,11 @@ type StateDef = { country: string; names: string[] };
 
 type CityDef = { label: string; country: string; names: string[] };
 
-export const BROWSE_REGIONS = ["North America", "Europe", "Asia", "Oceania"] as const;
+export const BROWSE_REGIONS = ["North America", "Latin America", "Europe", "Asia", "Oceania"] as const;
 
 const REGIONS: { id: string; label: string }[] = [
   { id: "north-america", label: "North America" },
+  { id: "latin-america", label: "Latin America" },
   { id: "europe", label: "Europe" },
   { id: "asia", label: "Asia" },
   { id: "oceania", label: "Oceania" },
@@ -89,6 +90,8 @@ const COUNTRIES: CountryDef[] = [
   { id: "taiwan", label: "Taiwan", region: "asia", names: ["taiwan"] },
   { id: "australia", label: "Australia", region: "oceania", names: ["australia"] },
   { id: "new zealand", label: "New Zealand", region: "oceania", names: ["new zealand"] },
+  { id: "brazil", label: "Brazil", region: "latin-america", names: ["brazil", "brasil"] },
+  { id: "colombia", label: "Colombia", region: "latin-america", names: ["colombia"] },
 ];
 
 const US_STATES = [
@@ -228,6 +231,7 @@ export function parsePlaceText(raw: string): ParsedPlace {
   if (word(lower, "europe") || word(lower, "european") || word(lower, "emea") || word(lower, "eea") || word(lower, "eu")) ids.add("europe");
   if (word(lower, "asia") || word(lower, "apac")) ids.add("asia");
   if (word(lower, "north america")) ids.add("north-america");
+  if (word(lower, "latin america") || word(lower, "latam") || word(lower, "south america")) ids.add("latin-america");
   if (word(lower, "oceania")) ids.add("oceania");
   for (const city of CITIES) {
     if (city.names.some((name) => word(lower, name))) addCity(city.label, city.country);

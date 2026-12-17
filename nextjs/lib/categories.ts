@@ -4,6 +4,7 @@
 
 import type { BoardTier } from "./boardAccess";
 import { isEarlyAccessListing, listingsForViewer } from "./listingWindow";
+import { isOnNicheJob } from "./nicheScope";
 
 export type CategorySlug =
   | "operations"
@@ -64,6 +65,7 @@ export const CATEGORY_HUBS: CategoryHub[] = [
       /\bgtm operations\b/i,
       /\bgtm ops\b/i,
       /\bgo-to-market operations\b/i,
+      /\bprogram manager\b.{0,80}\b(?:gtm|go-to-market)\b|\b(?:gtm|go-to-market)\b.{0,80}\bprogram manager\b/i,
       /\bcustomer operations\b/i,
       /\bcustomer success operations\b/i,
       /\bcs ops\b/i,
@@ -115,7 +117,11 @@ export function resolveCategoryHub(job: { title?: string | null; category?: stri
     const hub = getCategoryHub(slug);
     if (hub && title && titleHitsHub(title, hub)) return hub;
   }
-  return getCategoryHubForDbCategory(job.category || "");
+  const fromDb = getCategoryHubForDbCategory(job.category || "");
+  if (fromDb) return fromDb;
+  // A public niche title still belongs in one hub when the stored category is Other.
+  if (isOnNicheJob({ title: job.title, category: job.category })) return getCategoryHub("operations");
+  return null;
 }
 
 /** Public hub label (Operations, RevOps, …). Hides internal DB names like Systems Design. */

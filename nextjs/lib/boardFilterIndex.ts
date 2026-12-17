@@ -52,8 +52,8 @@ export function boardIndexMode(count: number): BoardIndexMode {
 }
 
 /** Guest catalog only. Early-access roles never enter the public HTML. */
-export function publicBoardModel(catalog: Job[], now = Date.now()) {
-  const guest = filterAndSortBoard(listingsForViewer(catalog, "guest", now), EMPTY_BOARD_FILTERS, now);
+export function publicBoardModel(catalog: Job[], now = Date.now(), filters: BoardListFilters = EMPTY_BOARD_FILTERS) {
+  const guest = filterAndSortBoard(listingsForViewer(catalog, "guest", now), filters, now);
   const mode = boardIndexMode(guest.length);
   return {
     index: guest.map((job) => toPublicIndexJob(job, mode)),

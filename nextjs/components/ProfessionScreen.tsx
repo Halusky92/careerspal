@@ -23,7 +23,7 @@ import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
 import FamilyBoardHeader from "./FamilyBoardHeader";
 import { publicBoardModel } from "../lib/boardFilterIndex";
-import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
+import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, type BoardListFilters } from "../lib/boardListQuery";
 
 const loadCatalog = cache(async (): Promise<Job[]> => {
   try {
@@ -56,6 +56,9 @@ export async function professionMetadata(slug: string): Promise<Metadata> {
   };
 }
 
+/** Date order of the whole profession list. Company spread must not put a newer role after an older one. */
+const PROFESSION_LIST_FILTERS: BoardListFilters = { ...EMPTY_BOARD_FILTERS, sort: "newest" };
+
 function ProfessionBoard({
   jobs,
   path,
@@ -69,8 +72,8 @@ function ProfessionBoard({
   companies: number;
   newThisWeek: number;
 }) {
-  const model = publicBoardModel(jobs);
-  const facets = boardFacets(model.index, EMPTY_BOARD_FILTERS);
+  const model = publicBoardModel(jobs, Date.now(), PROFESSION_LIST_FILTERS);
+  const facets = boardFacets(model.index, PROFESSION_LIST_FILTERS);
   return (
     <JobsClient
       initialJobs={model.cards}
@@ -86,7 +89,8 @@ function ProfessionBoard({
       initialQuery=""
       initialLocation=""
       initialCategory="All Roles"
-      initialFilterKey={boardFilterKey(EMPTY_BOARD_FILTERS)}
+      initialFilterKey={boardFilterKey(PROFESSION_LIST_FILTERS)}
+      initialSort="newest"
       hideCategory
       freezeCatalog
       boardPath={path}

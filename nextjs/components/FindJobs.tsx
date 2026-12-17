@@ -89,6 +89,7 @@ interface FindJobsProps {
   hideCategory?: boolean;
   boardPath?: string;
   catalogSettled?: boolean;
+  initialSort?: SortOption;
 }
 
 const JOBS_PER_PAGE = 40;
@@ -207,6 +208,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   hideCategory = false,
   boardPath = "/jobs",
   catalogSettled = false,
+  initialSort = "relevant",
 }) => {
   const router = useRouter();
   const { accessToken } = useSupabaseAuth();
@@ -225,7 +227,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [category, setCategory] = useState(lockedCategory || initialCategory);
   const [workMode, setWorkMode] = useState<BoardWorkMode>('All');
   const [employmentType, setEmploymentType] = useState<'All' | Job['type']>('All');
-  const [sortBy, setSortBy] = useState<SortOption>("relevant");
+  const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [salaryMin, setSalaryMin] = useState(0);
   const [salaryMax, setSalaryMax] = useState(0);
   const [salaryMode, setSalaryMode] = useState<"floor" | "reaches">("floor");

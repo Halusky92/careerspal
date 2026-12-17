@@ -26,7 +26,7 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
     const { data, error } = await applyLiveBoardFilter(
       supabaseAdmin
         .from("jobs")
-        .select("id,title,description,salary,category,timestamp,published_at,created_at,location,remote_policy,companies(name)")
+        .select("id,title,description,salary,category,timestamp,published_at,created_at,updated_at,location,remote_policy,companies(name)")
         .eq("status", "published")
         .order("timestamp", { ascending: false }),
     ).range(offset, offset + PAGE - 1);
@@ -39,6 +39,7 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
       const companyRow = Array.isArray(companyRel) ? companyRel[0] : companyRel;
       const stamp = Number(row.timestamp);
       const postedAt = Number.isFinite(stamp) && stamp > 0 ? (stamp < 1e12 ? stamp * 1000 : stamp) : Date.parse(row.published_at || row.created_at || "");
+      const updatedAt = Date.parse(row.updated_at || "");
       jobs.push({
         id: row.id,
         title: row.title,
@@ -49,6 +50,7 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
         remotePolicy: row.remote_policy || "",
         company: (companyRow?.name || "").trim(),
         postedAt: Number.isFinite(postedAt) ? postedAt : null,
+        updatedAt: Number.isFinite(updatedAt) ? updatedAt : null,
       });
     }
     if (rows.length < PAGE) break;
@@ -56,7 +58,7 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
   return jobs;
 }
 
-const readSalaryBoard = unstable_cache(async () => loadSalaryBoardJobs(), ["salary-board-v2"], {
+const readSalaryBoard = unstable_cache(async () => loadSalaryBoardJobs(), ["salary-board-v3"], {
   revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
 });
 

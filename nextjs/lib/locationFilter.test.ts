@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { jobMatchesLocationQuery, locationFilterOptions, workModeFromPlaceLabel } from "./locationFilter";
+import { BROWSE_REGIONS } from "./placeCatalog";
 
 test("place options keep countries and cities, and leave remote to work mode", () => {
   const options = locationFilterOptions([
@@ -75,4 +76,14 @@ test("place options keep countries and cities, and leave remote to work mode", (
   assert.equal(locationFilterOptions([{ location: "Remote - Canada: Select locations", remotePolicy: "Remote" }]).some((item) => item.label === "Canada On"), false);
   assert.equal(locationFilterOptions([{ location: "Canada - Remote (ON, AB, BC, or NS Only)", remotePolicy: "Remote" }]).some((item) => /only/i.test(item.label)), false);
   assert.equal(jobMatchesLocationQuery({ location: "Canada - Remote (ON, AB, BC, or NS Only)", remotePolicy: "Remote" }, "Canada"), true);
+  assert.deepEqual(
+    [...BROWSE_REGIONS],
+    ["North America", "Latin America", "Europe", "Asia", "Oceania"],
+  );
+  assert.equal(BROWSE_REGIONS.includes("Africa" as (typeof BROWSE_REGIONS)[number]), false);
+  assert.equal(jobMatchesLocationQuery({ location: "Colombia", remotePolicy: "Remote" }, "Latin America"), true);
+  assert.equal(jobMatchesLocationQuery({ location: "Brazil", remotePolicy: "Remote" }, "Latin America"), true);
+  assert.equal(jobMatchesLocationQuery({ location: "Remote, LATAM", remotePolicy: "Remote" }, "Latin America"), true);
+  assert.equal(jobMatchesLocationQuery({ location: "New Mexico", remotePolicy: "" }, "Latin America"), false);
+  assert.equal(jobMatchesLocationQuery({ location: "Austin, United States", remotePolicy: "" }, "Latin America"), false);
 });

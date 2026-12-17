@@ -27,6 +27,7 @@ import { viewerTier } from "../../../lib/viewerTier";
 import NewListingBadge from "../../../components/NewListingBadge";
 import ApplyRoleButton from "../../../components/ApplyRoleButton";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
+import { JOB_REPORT_REASON, jobReportScamHref, jobReportSupportHref } from "../../../lib/jobReport";
 import { publicJobPostingLd } from "../../../lib/jobPostingLd";
 import { jsonLdScriptHtml } from "../../../lib/jsonLdScript";
 import { JobViewTracker } from "../../../components/JobAnalytics";
@@ -415,6 +416,12 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
   const roleSections = extractJobDetailSections(sanitizeDescription(job.description) || "");
   const alertHub = resolveCategoryHub(job);
   const alertsHref = alertHub ? `/alerts?category=${encodeURIComponent(alertHub.slug)}` : "/alerts";
+  const listingReport = {
+    jobId: job.id,
+    jobUrl: `${getCanonicalSiteUrl()}/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`,
+    company: job.company || "",
+    reason: JOB_REPORT_REASON,
+  };
 
   return (
     <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
@@ -527,6 +534,15 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
                 <p className="mt-4 text-xs font-medium text-[#5F5A6B]">
                   Always verify role details on the official application page.
+                </p>
+                <p className="mt-2 text-xs font-medium text-[#5F5A6B]">
+                  <Link href={jobReportSupportHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
+                    Report this listing
+                  </Link>
+                  {" · "}
+                  <Link href={jobReportScamHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
+                    Scam alert
+                  </Link>
                 </p>
               </div>
             </div>

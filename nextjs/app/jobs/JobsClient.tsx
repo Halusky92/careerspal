@@ -55,6 +55,7 @@ export default function JobsClient({
   freezeCatalog = false,
   boardPath = "/jobs",
   boardIntro = null,
+  initialSort = "relevant",
 }: {
   initialJobs: Job[];
   filterIndex: Job[];
@@ -64,6 +65,7 @@ export default function JobsClient({
   freezeCatalog?: boolean;
   boardPath?: string;
   boardIntro?: BoardListIntro | null;
+  initialSort?: "newest" | "salary" | "relevant";
   initialLocked?: LockedBoardPreview[];
   initialPremiumEarly?: Record<string, number> | null;
   initialCompanies?: number;
@@ -445,6 +447,7 @@ export default function JobsClient({
         hideCategory={hideCategory}
         boardPath={boardPath}
         boardIntro={boardIntro}
+        initialSort={initialSort}
         catalogSettled={catalogSettled}
       />
     </JobsFacetsSinkProvider>

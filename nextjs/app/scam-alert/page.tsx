@@ -1,12 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { jobReportFromSearch, jobReportSupportHref, readJobReportParam } from "../../lib/jobReport";
 
 export const metadata: Metadata = {
   title: "Scam alert — CareersPal",
   description: "How a listing is checked, and how to report one that looks wrong.",
 };
 
-export default function ScamAlertPage() {
+export default async function ScamAlertPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const report = jobReportFromSearch({
+    jobId: readJobReportParam(params.jobId),
+    jobUrl: readJobReportParam(params.jobUrl),
+    company: readJobReportParam(params.company),
+    reason: readJobReportParam(params.reason),
+  });
+  const supportHref = report ? jobReportSupportHref(report) : "/support";
   return (
     <div className="bg-[#282241]">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -21,10 +34,13 @@ export default function ScamAlertPage() {
         </ul>
         <p className="mt-6 text-sm leading-6 text-white/85">
           If a listing asks you to pay, move the conversation off the company site, or does not match the role, write to us from the{" "}
-          <Link href="/support" className="font-medium text-[#5eead4] hover:text-white">
+          <Link href={supportHref} className="font-medium text-[#5eead4] hover:text-white">
             support form
           </Link>
-          . Include the job link.
+          .
+          {report
+            ? ` This report already includes ${report.company || "the company"}, the job id, the job link, and the reason.`
+            : " Include the job link."}
         </p>
       </div>
     </div>
