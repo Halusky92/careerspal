@@ -48,7 +48,7 @@ const CARDS: {
       { ok: true, text: "Public board" },
       { ok: true, text: "Search and filters" },
       { ok: true, text: "Apply on the company site" },
-      { ok: true, text: "More than one saved search" },
+      { ok: true, text: "One saved search" },
       { ok: true, text: "Instant matches from saved filters" },
     ],
   },
@@ -67,7 +67,7 @@ export default function PlanComparison({
     const greeting = (memberName || "").trim() || "Your Premium account";
     const owned = [
       { title: "Instant matches from saved filters", text: "They stop when the membership ends." },
-      { title: "More than one search", text: "Keep a separate search for each kind of role." },
+      { title: "One saved search", text: "Compass keeps that search." },
     ];
     return (
       <section className="overflow-hidden rounded-xl bg-[#282241] text-white">

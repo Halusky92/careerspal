@@ -24,7 +24,7 @@ export default function PremiumFacts({ className = "" }: { className?: string })
     {
       icon: "link",
       title: "Your membership",
-      text: "More than one saved search, and an email after each search. Instant alerts from saved filters go out until the membership ends.",
+      text: "One saved search, and an email after each search. Instant alerts from saved filters go out until the membership ends.",
       price: `You buy Premium for ${monthly} a month or ${yearly} a year. The price is in US dollars.`,
     },
     {

@@ -1129,7 +1129,7 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
   const who = compassGivenName(name);
   const cards = [
     { icon: "link" as const, title: "Apply on the company's site", text: "With an upgrade, Apply opens." },
-    { icon: "bell" as const, title: "Get instant email alerts", text: "Follow saved searches and companies you care about." },
+    { icon: "bell" as const, title: "Get instant email alerts", text: "Follow your saved search and companies you care about." },
   ];
   useEffect(() => {
     warmPage(router, "/onboard/premium");
