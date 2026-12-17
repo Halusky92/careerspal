@@ -3,6 +3,13 @@ export const COMPASS_AUTH_LANDING = "/onboard/matches";
 
 const AUTH_GRANT_KEYS = ["code", "token_hash", "type", "error", "error_code", "error_description"] as const;
 
+/** Alerts sign-in should land on the alerts page, including a companies-tab query. */
+export function alertsReturnPath(from: string | null | undefined): string {
+  if (!from || from.startsWith("//") || from.includes("\\") || from.includes("@")) return "";
+  if (from === "/alerts" || from.startsWith("/alerts?") || from.startsWith("/alerts/")) return from;
+  return "";
+}
+
 /**
  * Compass sign-in uses the matches URL itself.
  * Every other return still opens /auth with its role and from path.
@@ -33,14 +40,24 @@ export function authHandoffBootSource(): string {
     var auth = hash.indexOf("access_token=") !== -1 || hash.indexOf("refresh_token=") !== -1 || hash.indexOf("error=") !== -1 || search.indexOf("code=") !== -1 || search.indexOf("token_hash=") !== -1;
     if (!auth) return;
     var landing = ${landing};
+    function alertsPath(value) {
+      if (!value || value.indexOf("//") === 0 || value.indexOf("\\\\") !== -1 || value.indexOf("@") !== -1) return "";
+      if (value === "/alerts" || value.indexOf("/alerts?") === 0 || value.indexOf("/alerts/") === 0) return value;
+      return "";
+    }
     var target = "";
     if (path === "/auth") {
-      try { if ((new URLSearchParams(search).get("from") || "") === landing) target = landing; } catch (e) {}
+      try {
+        var from = new URLSearchParams(search).get("from") || "";
+        if (from === landing) target = landing;
+        if (!target) target = alertsPath(from);
+      } catch (e) {}
     }
     if (!target) {
       var stored = "";
       try { stored = sessionStorage.getItem("cp_auth_from") || localStorage.getItem("cp_auth_from") || ""; } catch (e) {}
       if (stored === landing) target = landing;
+      if (!target) target = alertsPath(stored);
     }
     if (!target) return;
     try { sessionStorage.removeItem("cp_auth_from"); localStorage.removeItem("cp_auth_from"); } catch (e) {}
@@ -53,8 +70,12 @@ export function authHandoffBootSource(): string {
       var rest = keep.toString();
       glue = rest ? "?" + rest : "";
     }
+    var next = target;
+    if (glue.charAt(0) === "?") {
+      next = target + (target.indexOf("?") === -1 ? glue : "&" + glue.slice(1));
+    }
     document.documentElement.style.visibility = "hidden";
-    loc.replace(target + glue + hash);
+    loc.replace(next + hash);
   } catch (e) {}
 })();`;
 }

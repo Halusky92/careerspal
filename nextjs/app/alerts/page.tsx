@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import AlertsClient from "./AlertsClient";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 
+type AlertsPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
 const getBaseUrl = () => getCanonicalSiteUrl();
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,23 +26,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const revalidate = 300;
 
-export default function AlertsPage() {
+export default async function AlertsPage({ searchParams }: AlertsPageProps) {
+  const params = await searchParams;
+  const initialSheet = params.sheet === "companies" ? "companies" : "jobs";
   // Desktop height is the viewport minus the sticky nav (h-14) and its 1px border.
   return (
     <div
       data-hide-site-footer
       data-alerts-fit
-      className="bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:justify-center lg:overflow-hidden lg:px-6 lg:py-3"
+      className="bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:overflow-hidden lg:px-4 lg:pt-1"
     >
-      <div className="mx-auto flex w-full max-w-lg flex-col px-4 py-10 lg:mx-0 lg:min-h-0 lg:w-full lg:max-w-6xl lg:flex-1 lg:px-0 lg:py-0">
-        <header className="shrink-0 pb-6 text-center text-white lg:pb-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5eead4]">Job alerts</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl lg:mt-1 lg:text-2xl">New Ops roles by email.</h1>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-white/80 lg:mt-1 lg:text-xs lg:leading-5">
-            An account is required. A free account gets one email on Tuesday. Premium sends instant matches from your saved filters, and those stop when the membership ends.
-          </p>
-        </header>
-        <AlertsClient />
+      <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:min-h-0 lg:flex-1 lg:px-0 lg:py-0">
+        <AlertsClient initialSheet={initialSheet} />
       </div>
     </div>
   );
