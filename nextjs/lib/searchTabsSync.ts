@@ -64,6 +64,17 @@ async function patchSearchTabs(accessToken: string, body: unknown): Promise<Sear
   }
 }
 
+/** The latest Compass answers should be stored on the account the next time /jobs loads. */
+export function markCompassSearchPending() {
+  if (typeof window === "undefined") return;
+  try {
+    if (!localStorage.getItem(COMPASS_STORAGE_KEY)) return;
+    localStorage.setItem(COMPASS_ACCOUNT_KEY, "1");
+  } catch {
+    // The jobs page still shows this visit from the address.
+  }
+}
+
 /** Compass answers waiting to be stored on the account. Null when there is nothing new. */
 export function readPendingCompassAnswers(): CompassAnswers | null {
   if (typeof window === "undefined") return null;
@@ -75,26 +86,57 @@ export function readPendingCompassAnswers(): CompassAnswers | null {
   }
 }
 
-/** Sends the Compass answers stored on this device. No flag means there is nothing new to send. */
-export async function pushCompassSearchTab(accessToken: string): Promise<SearchTabsRecord | null> {
-  if (typeof window === "undefined" || !accessToken) return null;
-  let pending = false;
-  let raw: string | null = null;
-  try {
-    pending = localStorage.getItem(COMPASS_ACCOUNT_KEY) === "1";
-    raw = localStorage.getItem(COMPASS_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-  if (!pending) return null;
-  const saved = await patchSearchTabs(accessToken, { op: "compass", answers: parseCompassAnswers(raw) });
-  if (!saved) return null;
-  try {
-    localStorage.removeItem(COMPASS_ACCOUNT_KEY);
-  } catch {
-    // The next visit will try the same answers again.
+let compassPush: Promise<SearchTabsRecord | null> | null = null;
+
+async function commitCompassSearch(accessToken: string): Promise<SearchTabsRecord | null> {
+  let saved: SearchTabsRecord | null = null;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    let pending = false;
+    let raw: string | null = null;
+    try {
+      pending = localStorage.getItem(COMPASS_ACCOUNT_KEY) === "1";
+      raw = localStorage.getItem(COMPASS_STORAGE_KEY);
+    } catch {
+      return saved;
+    }
+    if (!pending) return saved;
+    const next = await patchSearchTabs(accessToken, { op: "compass", answers: parseCompassAnswers(raw) });
+    if (!next) return saved;
+    saved = next;
+    let latest: string | null = null;
+    try {
+      latest = localStorage.getItem(COMPASS_STORAGE_KEY);
+    } catch {
+      return saved;
+    }
+    if (latest !== raw) continue;
+    try {
+      localStorage.removeItem(COMPASS_ACCOUNT_KEY);
+    } catch {
+      // The next visit will try the same answers again.
+    }
+    return saved;
   }
   return saved;
+}
+
+/** Sends the Compass answers stored on this device. No flag means there is nothing new to send. */
+export function pushCompassSearchTab(accessToken: string, depth = 0): Promise<SearchTabsRecord | null> {
+  if (typeof window === "undefined" || !accessToken) return Promise.resolve(null);
+  if (!compassPush) {
+    compassPush = commitCompassSearch(accessToken).finally(() => {
+      compassPush = null;
+    });
+  }
+  return compassPush.then((saved) => {
+    if (depth >= 3) return saved;
+    try {
+      if (localStorage.getItem(COMPASS_ACCOUNT_KEY) === "1") return pushCompassSearchTab(accessToken, depth + 1);
+    } catch {
+      return saved;
+    }
+    return saved;
+  });
 }
 
 export function saveSearchTabRequest(accessToken: string, tab: SearchTabId, filters: SearchTabFilters) {

@@ -273,6 +273,10 @@ button.bg-teal-600:hover,
   color: #231F33;
 }
 
+.cp-filter-panel button[aria-expanded].cp-filter-set {
+  background-color: #ECFDF5;
+}
+
 .cp-filter-panel input::placeholder,
 .cp-filter-panel textarea::placeholder {
   color: #5F5A6B;

@@ -74,7 +74,7 @@ import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassBoard";
 import { warmPage } from "../../lib/warmPage";
-import { pushCompassSearchTab } from "../../lib/searchTabsSync";
+import { markCompassSearchPending, pushCompassSearchTab } from "../../lib/searchTabsSync";
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -652,6 +652,11 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   const jobsHref = compassJobsHref(matchAnswers);
   useEffect(() => {
+    if (step.id !== "matches" && step.id !== "benefits" && step.id !== "premium" && step.id !== "welcome") return;
+    markCompassSearchPending();
+    if (accessToken) void pushCompassSearchTab(accessToken);
+  }, [accessToken, step.id]);
+  useEffect(() => {
     if (step.id !== "matches") return;
     warmPage(router, jobsHref);
     warmPage(router, "/onboard/benefits");
@@ -660,6 +665,8 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
     if (authLoading) return;
     if (step.id !== "benefits" && step.id !== "premium") return;
     if (resolveBoardTier({ signedIn: Boolean(accessToken), role: profile?.role, premiumUntil: profile?.premiumUntil }) !== "paid") return;
+    markCompassSearchPending();
+    if (accessToken) void pushCompassSearchTab(accessToken);
     router.replace(jobsHref);
   }, [accessToken, authLoading, jobsHref, profile?.premiumUntil, profile?.role, router, step.id]);
   const visibleJobs = jobs;
@@ -987,7 +994,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
             ) : null}
 
             {step.id === "matches" && more ? (
-              <Link href={jobsHref} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
+              <Link href={jobsHref} onClick={() => markCompassSearchPending()} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
                 {more}
               </Link>
             ) : null}
@@ -1039,6 +1046,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                 </Link>
                 <Link
                   href={jobsHref}
+                  onClick={() => markCompassSearchPending()}
                   className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
                 >
                   Browse matches
@@ -1160,7 +1168,10 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
       </Link>
       <Link
         href={jobsHref}
-        onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
+        onClick={() => {
+          markCompassSearchPending();
+          trackFunnelOnce("continue_free", { from: "onboard" });
+        }}
         className="inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]"
       >
         Keep browsing for free
@@ -1310,7 +1321,7 @@ function WelcomeStep({
         Instant alerts from your saved filters are on until the membership ends. The board itself stays open. Apply is on the company site.
       </p>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">We hope you find the right role soon. Good luck with your search!</p>
-      <Link href={matchesHref} className={`${LIT_BUTTON} mt-4`}>
+      <Link href={matchesHref} onClick={() => markCompassSearchPending()} className={`${LIT_BUTTON} mt-4`}>
         View my matches →
       </Link>
       <button type="button" onClick={() => window.dispatchEvent(new Event("cp-welcome-replay"))} className="cp-welcome-replay inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4] motion-reduce:hidden">
@@ -1335,7 +1346,10 @@ function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: stri
         </Link>
         <Link
           href={jobsHref}
-          onClick={() => trackFunnelOnce("continue_free", { from: "onboard" })}
+          onClick={() => {
+            markCompassSearchPending();
+            trackFunnelOnce("continue_free", { from: "onboard" });
+          }}
           className="text-sm font-semibold text-[#5eead4]"
         >
           See the matching public roles

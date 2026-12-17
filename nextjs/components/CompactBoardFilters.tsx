@@ -15,6 +15,7 @@ import SalaryRangeSlider from "./SalaryRangeSlider";
 
 const LOCATION_MENU_ROWS = 6;
 const LOCATION_ROW_PX = 32;
+const SELECTED_FILL = "bg-[#ECFDF5]";
 
 export type PostedWindow = "any" | "1" | "3" | "7";
 export type WorkModeValue = BoardWorkMode;
@@ -108,9 +109,12 @@ function MenuButton({
       onClick={onClick}
       className={[
         "flex h-9 w-full items-center gap-2 rounded-md border px-2.5 text-left text-sm transition-colors duration-200",
-        open || active
-          ? "border-[#0D9488] bg-[#F8F7FC] text-[#231F33] ring-1 ring-[#0D9488]"
-          : "border-[#D5CDE3] bg-[#F8F7FC] text-[#231F33] hover:border-[#0D9488]",
+        active ? "cp-filter-set" : "",
+        active
+          ? `border-[#0D9488] ${SELECTED_FILL} text-[#231F33] ring-1 ring-[#0D9488]`
+          : open
+            ? "border-[#0D9488] bg-[#F8F7FC] text-[#231F33] ring-1 ring-[#0D9488]"
+            : "border-[#D5CDE3] bg-[#F8F7FC] text-[#231F33] hover:border-[#0D9488]",
       ].join(" ")}
     >
       <span className={active ? "text-[#0F766E]" : "text-[#5F5A6B]"}>{icon}</span>
@@ -197,6 +201,10 @@ export default function CompactBoardFilters({
   const placeOptions = locations.filter((label) => label.toLowerCase().includes(placeNeedle));
 
   const patch = (next: Partial<CompactFilterValue>) => onChange({ ...value, ...next });
+  const pick = (next: Partial<CompactFilterValue>) => {
+    patch(next);
+    setOpen(null);
+  };
 
   return (
     <div
@@ -286,8 +294,7 @@ export default function CompactBoardFilters({
                   if (event.key !== "Enter") return;
                   const next = placeQuery.trim();
                   if (!next) return;
-                  patch({ location: next });
-                  setOpen(null);
+                  pick({ location: next });
                 }}
                 placeholder="Type to search a place"
                 className="h-10 w-full rounded-md border border-[#D5CDE3] bg-[#F8F7FC] px-2 text-base text-[#231F33] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
@@ -296,10 +303,7 @@ export default function CompactBoardFilters({
             <div className="overflow-y-auto" style={{ maxHeight: LOCATION_MENU_ROWS * LOCATION_ROW_PX }}>
               <button
                 type="button"
-                onClick={() => {
-                  patch({ location: "" });
-                  setOpen(null);
-                }}
+                onClick={() => pick({ location: "" })}
                 className={[
                   "flex h-8 w-full items-center px-3 text-left text-sm text-[#5F5A6B] hover:bg-[#F1EEF7]",
                   knownLocationCounts ? "justify-between gap-2" : "",
@@ -312,7 +316,7 @@ export default function CompactBoardFilters({
                 <button
                   key={label}
                   type="button"
-                  onClick={() => patch({ location: togglePlace(value.location, label) })}
+                  onClick={() => pick({ location: togglePlace(value.location, label) })}
                   className={[
                     "flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-[#F1EEF7]",
                     pickedPlaces.includes(label) ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]",
@@ -362,7 +366,7 @@ export default function CompactBoardFilters({
                         const next = new Set(selectedCategories);
                         if (next.has(hub.slug)) next.delete(hub.slug);
                         else next.add(hub.slug);
-                        patch({ category: normalizeBoardCategory([...next].join(",")) });
+                        pick({ category: normalizeBoardCategory([...next].join(",")) });
                       }}
                       className="h-3.5 w-3.5 accent-[#0D9488]"
                     />
@@ -397,7 +401,7 @@ export default function CompactBoardFilters({
                   <input
                     type="checkbox"
                     checked={positionModes.includes(mode)}
-                    onChange={() => patch({ workMode: toggleWorkMode(value.workMode, mode) })}
+                    onChange={() => pick({ workMode: toggleWorkMode(value.workMode, mode) })}
                     className="h-3.5 w-3.5 accent-[#0D9488]"
                   />
                   <span className="flex-1">{mode}</span>
@@ -429,7 +433,7 @@ export default function CompactBoardFilters({
                   <input
                     type="checkbox"
                     checked={value.seniority === item.id}
-                    onChange={() => patch({ seniority: value.seniority === item.id ? "any" : item.id })}
+                    onChange={() => pick({ seniority: value.seniority === item.id ? "any" : item.id })}
                     className="h-3.5 w-3.5 accent-[#0D9488]"
                   />
                   <span className="flex-1">{item.label}</span>
@@ -462,12 +466,15 @@ export default function CompactBoardFilters({
               <SalaryRangeSlider
                 min={salaryDraft.min}
                 max={salaryDraft.max}
-                onChange={(min, max) => setSalaryDraft({ min, max })}
+                onChange={(min, max) => {
+                  setSalaryDraft({ min, max });
+                  pick({ salaryMin: min, salaryMax: max, salaryMode: value.salaryMode || "floor" });
+                }}
                 onClear={
                   salaryActive
                     ? () => {
                         setSalaryDraft({ min: 0, max: 0 });
-                        patch({ salaryMin: 0, salaryMax: 0 });
+                        pick({ salaryMin: 0, salaryMax: 0 });
                       }
                     : undefined
                 }
@@ -475,8 +482,7 @@ export default function CompactBoardFilters({
               <button
                 type="button"
                 onClick={() => {
-                  patch({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode || "floor" });
-                  setOpen(null);
+                  pick({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode || "floor" });
                 }}
                 className="mt-2 h-8 rounded-md bg-[#0D9488] px-3 text-sm font-medium text-white hover:bg-[#0F766E]"
               >
@@ -486,7 +492,7 @@ export default function CompactBoardFilters({
               <button
                 type="button"
                 className="mt-1 text-xs font-medium text-[#0F766E] underline"
-                onClick={() => patch({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode === "reaches" ? "floor" : "reaches" })}
+                onClick={() => pick({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode === "reaches" ? "floor" : "reaches" })}
               >
                 {value.salaryMode === "reaches" ? "Use minimum starting salary" : "Use range reaches"}
               </button>
@@ -536,7 +542,7 @@ export default function CompactBoardFilters({
                         <input
                           type="checkbox"
                           checked={active}
-                          onChange={() => patch({ tools: toggleTool(value.tools, name).slice(0, 8) })}
+                          onChange={() => pick({ tools: toggleTool(value.tools, name).slice(0, 8) })}
                           className="h-3.5 w-3.5 accent-[#0D9488]"
                         />
                         <span className="min-w-0 flex-1">{name}</span>
@@ -574,10 +580,7 @@ export default function CompactBoardFilters({
                     type="radio"
                     name="posted-date"
                     checked={value.posted === item.id}
-                    onChange={() => {
-                      patch({ posted: item.id });
-                      setOpen(null);
-                    }}
+                    onChange={() => pick({ posted: item.id })}
                     className="h-3.5 w-3.5 accent-[#0D9488]"
                   />
                   {item.label}

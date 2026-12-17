@@ -1,6 +1,7 @@
 /**
- * Search tabs on /jobs. Guests have none. An account has a blank search and
- * the Compass preset. Premium can add one more tab by hand.
+ * Search tabs on /jobs. Guests have none. An account has All jobs and Compass.
+ * All jobs is the board for this visit. Compass is the saved search.
+ * Premium can add one more tab by hand.
  */
 
 import type { BoardTier } from "./boardAccess";
@@ -222,6 +223,14 @@ export function openJobsSearch(input: {
   const active: SearchTabId = requested && visible.has(requested) ? requested : "blank";
   const filled = !sameSearchFilters(input.urlFilters, emptySearchTabFilters());
   if (filled) return { active, apply: null };
+  // All jobs is not a saved search. A stored blank row is left unused.
+  if (active === "blank") return { active, apply: emptySearchTabFilters() };
   const stored = active === "extra" ? input.record.extra || emptySearchTabFilters() : input.record[active];
   return { active, apply: stored };
+}
+
+/** A Compass onboard save fills the Compass tab with that search. Other opens stay as they were. */
+export function filtersToApplyOnOpen(open: JobsTabOpen, committedCompass: SearchTabFilters | null): SearchTabFilters | null {
+  if (committedCompass && open.active === "compass") return committedCompass;
+  return open.apply;
 }

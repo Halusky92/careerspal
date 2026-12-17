@@ -1773,7 +1773,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             onClear={clearAllFilters}
             hideCategory={hideCategory || Boolean(lockedCategory)}
           />
-          {searchTabs.show ? (
+          {searchTabs.canSave ? (
             <button
               type="button"
               onClick={searchTabs.save}
