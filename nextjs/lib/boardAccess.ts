@@ -189,6 +189,26 @@ export const REGISTERED_SAVED_SEARCHES = 1;
 export const BOARD_PREMIUM_PRICE = 11.99;
 export const BOARD_PREMIUM_YEARLY_PRICE = 74.99;
 
+/** $11.99 × 12. Shown beside the monthly price. Stripe still charges the monthly amount. */
+export function premiumMonthlyYearTotal(monthly = BOARD_PREMIUM_PRICE) {
+  return Math.round(monthly * 12 * 100) / 100;
+}
+
+/** $74.99 spread across 12 months. Stripe still charges the yearly amount once a year. */
+export function premiumYearlyMonthlyEquivalent(yearly = BOARD_PREMIUM_YEARLY_PRICE) {
+  return Math.round((yearly / 12) * 100) / 100;
+}
+
+export function premiumYearlySavings(monthly = BOARD_PREMIUM_PRICE, yearly = BOARD_PREMIUM_YEARLY_PRICE) {
+  return Math.round((premiumMonthlyYearTotal(monthly) - yearly) * 100) / 100;
+}
+
+export function premiumYearlySavePercent(monthly = BOARD_PREMIUM_PRICE, yearly = BOARD_PREMIUM_YEARLY_PRICE) {
+  const full = monthly * 12;
+  if (full <= 0) return 0;
+  return Math.round(100 * (1 - yearly / full));
+}
+
 export type BoardTier = "guest" | "registered" | "paid";
 
 /** Live roles stay public. Premium opens the company application and sends instant alerts from saved filters. */

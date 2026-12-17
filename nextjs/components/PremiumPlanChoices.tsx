@@ -11,9 +11,13 @@ import {
   BOARD_PREMIUM_PRICE,
   BOARD_PREMIUM_YEARLY_PRICE,
   formatPremiumUsd,
+  premiumMonthlyYearTotal,
+  premiumYearlyMonthlyEquivalent,
+  premiumYearlySavePercent,
+  premiumYearlySavings,
   type PremiumInterval,
 } from "../lib/boardAccess";
-const YEARLY_SAVE = Math.round(100 * (1 - BOARD_PREMIUM_YEARLY_PRICE / (12 * BOARD_PREMIUM_PRICE)));
+const YEARLY_SAVE = premiumYearlySavePercent();
 
 const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
   { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed each month." },
@@ -177,12 +181,17 @@ export default function PremiumPlanChoices({
   }
 
   if (layout === "offer") {
+    const equivalent = premiumYearlyMonthlyEquivalent();
+    const monthYear = premiumMonthlyYearTotal();
+    const savePercent = premiumYearlySavePercent();
+    const saveAmount = premiumYearlySavings();
     return (
       <div className={className}>
         <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
           {PLANS.map((plan) => {
             const yearly = plan.interval === "year";
             const selected = picked === plan.interval;
+            const shown = yearly ? equivalent : plan.amount;
             return (
               <button
                 key={plan.interval}
@@ -193,11 +202,20 @@ export default function PremiumPlanChoices({
                 className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
               >
                 <h2 className="cp-price-name">{plan.label}</h2>
-                <p className="cp-price-amount">
-                  {formatPremiumUsd(plan.amount)}
-                  <span className="cp-price-cadence"> / {plan.cadence}</span>
+                <p className="cp-price-amount flex flex-wrap items-baseline gap-x-3">
+                  {formatPremiumUsd(shown)}
+                  <span className="cp-price-cadence"> / month</span>
+                  {yearly ? null : <span className="cp-price-cadence">{formatPremiumUsd(monthYear)} per year</span>}
                 </p>
-                <p className="mt-3 text-sm text-white">{plan.billed}</p>
+                <p className="mt-3 text-sm text-white">
+                  {yearly ? (
+                    <>
+                      Billed annually. <span className="font-semibold">Save {savePercent}% ({formatPremiumUsd(saveAmount)})</span>
+                    </>
+                  ) : (
+                    plan.billed
+                  )}
+                </p>
               </button>
             );
           })}

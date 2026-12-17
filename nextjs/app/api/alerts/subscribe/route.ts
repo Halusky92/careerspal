@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
-import { parseAlertQuery, serializeAlertQuery } from "../../../../lib/categories";
-import { isGuestAlertConfirmed, newUnsubToken, normalizeAlertTools, parseAlertPrefs, serializeAlertPrefs, type AlertRegion, type AlertWorkMode } from "../../../../lib/alertPrefs";
+import { isGuestAlertConfirmed, newUnsubToken, parseAlertPrefs, savedSearchFromAlertBody, serializeAlertPrefs } from "../../../../lib/alertPrefs";
 import { getPublicSiteUrl } from "../../../../lib/alerts/siteUrl";
 import { renderAlertEmail } from "../../../../lib/alerts/emailTemplate";
 import { getResendFrom } from "../../../../lib/resendFrom";
@@ -24,8 +23,12 @@ export async function POST(request: Request) {
     query?: string;
     minSalary?: number | string;
     region?: string;
+    locations?: unknown;
+    location?: unknown;
     workMode?: string;
     tools?: string[] | string;
+    toolsMatch?: string;
+    salaryMode?: string;
   };
 
   const auth = await getSupabaseProfile(request);
@@ -39,23 +42,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Use the email on your account." }, { status: 400 });
   }
 
-  const categories = serializeAlertQuery(
-    parseAlertQuery(Array.isArray(body.categories) ? body.categories.join(",") : body.categories || body.query || "all"),
-  );
-  const minSalaryRaw = Number(body.minSalary);
-  const minSalary = Number.isFinite(minSalaryRaw) && minSalaryRaw > 0 ? minSalaryRaw : null;
-  const region = (body.region || "anywhere").toString() as AlertRegion;
-  const workMode = (body.workMode || "any").toString() as AlertWorkMode;
+  const search = savedSearchFromAlertBody(body);
 
   const { data: existing } = await supabaseAdmin.from("subscribers").select("email,preference").eq("email", email).maybeSingle();
   const current = parseAlertPrefs(existing?.preference || null);
   const alreadyConfirmed = Boolean(existing) && isGuestAlertConfirmed(current);
   const prefs = {
-    categories,
-    minSalary,
-    region,
-    workMode,
-    tools: normalizeAlertTools(body.tools),
+    ...search,
+    locations: search.locations || [],
+    toolsMatch: search.toolsMatch === "all" ? "all" as const : "any" as const,
     token: current.token || newUnsubToken(),
     lastSentAt: current.lastSentAt || null,
     confirmed: alreadyConfirmed,

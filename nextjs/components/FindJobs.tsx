@@ -1678,12 +1678,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
   const roleWord = listedCount === 1 ? "role" : "roles";
-  const alertsHref =
-    category && category !== "All Roles"
-      ? `/alerts?category=${encodeURIComponent(category)}`
-      : query.trim()
-        ? `/alerts?query=${encodeURIComponent(query.trim())}`
-        : "/alerts";
+  const alertsHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (category && category !== "All Roles") params.set("category", category);
+    else if (query.trim()) params.set("query", query.trim());
+    if (locationQuery.trim()) params.set("location", locationQuery.trim());
+    if (workMode === "Remote" || workMode === "Hybrid") params.set("workMode", workMode);
+    if (salaryMin > 0) params.set("salaryMin", String(salaryMin));
+    if (selectedTools.length) params.set("tools", selectedTools.join(","));
+    const qs = params.toString();
+    return qs ? `/alerts?${qs}` : "/alerts";
+  }, [category, locationQuery, query, salaryMin, selectedTools, workMode]);
   const showRolesLabel = `Show ${listedCount} ${roleWord}`;
   const activeSummary = activeFilterChips
     .map((chip) => chip.label.replace(/^Search: |^Location: |^Tools: |^Seniority: /, ""))

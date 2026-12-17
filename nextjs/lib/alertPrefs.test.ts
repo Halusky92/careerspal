@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isWeeklySendDay, jobMatchesRegion, jobMatchesSavedSearch, parseSavedSearch, savedSearchLabel, serializeSavedSearch } from "./alertPrefs";
+import { alertPlaceChoices, isWeeklySendDay, jobMatchesRegion, jobMatchesSavedSearch, normalizeAlertLocations, parseSavedSearch, savedSearchFromAlertBody, savedSearchLabel, serializeSavedSearch } from "./alertPrefs";
 
 const role = {
   title: "Revenue Operations Manager",
@@ -68,4 +68,63 @@ test("Asia matches an Asia or APAC location and not a European one", () => {
   assert.equal(jobMatchesRegion({ location: "Remote • Singapore" }, "asia"), true);
   assert.equal(jobMatchesRegion({ location: "APAC" }, "asia"), true);
   assert.equal(jobMatchesRegion({ location: "Remote • Germany" }, "asia"), false);
+});
+
+test("alert places match the jobs and onboarding catalog", () => {
+  const labels = alertPlaceChoices().map((place) => place.label);
+  for (const label of ["Canada", "Australia", "United Kingdom", "Ireland", "Germany", "France", "Netherlands", "Spain", "Italy", "Sweden", "Norway", "Denmark", "Finland", "Poland", "Portugal", "Belgium", "Austria", "Switzerland", "Czech Republic", "Romania"]) {
+    assert.equal(labels.includes(label), true, label);
+  }
+  assert.equal(labels.includes("Europe / EMEA"), false);
+  assert.equal(labels.indexOf("North America") < labels.indexOf("Canada"), true);
+  assert.equal(labels.indexOf("Canada") < labels.indexOf("Europe"), true);
+  assert.equal(labels.indexOf("Europe") < labels.indexOf("Germany"), true);
+  assert.equal(labels.indexOf("Asia") < labels.indexOf("Oceania"), true);
+  assert.equal(labels.indexOf("Oceania") < labels.indexOf("Australia"), true);
+});
+
+test("a saved alert stores the same places as a jobs search", () => {
+  const fromJobs = savedSearchFromAlertBody({
+    query: "revops",
+    location: "Canada || Australia || Germany",
+    workMode: "Remote",
+    tools: ["Salesforce", "HubSpot", "Zapier"],
+  });
+  assert.deepEqual(fromJobs.locations, ["Canada", "Australia", "Germany"]);
+  assert.equal(fromJobs.workMode, "remote");
+  assert.equal(fromJobs.toolsMatch, "any");
+  const raw = serializeSavedSearch(fromJobs);
+  const parsed = parseSavedSearch(raw);
+  assert.deepEqual(parsed.locations, ["Canada", "Australia", "Germany"]);
+  const placed = { ...role, tools: ["Salesforce"], tags: [], keywords: "" };
+  assert.equal(jobMatchesSavedSearch({ ...placed, location: "Remote • Canada" }, parsed), true);
+  assert.equal(jobMatchesSavedSearch({ ...placed, location: "Sydney, Australia" }, parsed), true);
+  assert.equal(jobMatchesSavedSearch({ ...placed, location: "Berlin, Germany" }, parsed), true);
+  assert.equal(jobMatchesSavedSearch({ ...placed, location: "Remote • United States" }, parsed), false);
+  assert.match(savedSearchLabel(raw), /Canada, Australia, Germany/);
+  assert.deepEqual(normalizeAlertLocations("United States || Canada"), ["United States", "Canada"]);
+});
+
+test("an older United States alert still matches that country", () => {
+  const search = parseSavedSearch(JSON.stringify({ categories: "revops", region: "us" }));
+  assert.deepEqual(search.locations, []);
+  assert.equal(jobMatchesSavedSearch({ ...role, location: "Remote • United States" }, search), true);
+  assert.equal(jobMatchesSavedSearch({ ...role, location: "Remote • Germany" }, search), false);
+  assert.equal(jobMatchesRegion({ location: "Remote • Germany" }, "europe"), true);
+});
+
+test("selected tools match any tool unless match all is on", () => {
+  const salesforceOnly = { ...role, tools: ["Salesforce"], tags: [], keywords: "" };
+  const search = savedSearchFromAlertBody({
+    query: "revops",
+    tools: ["Salesforce", "HubSpot", "Zapier"],
+  });
+  assert.equal(search.toolsMatch, "any");
+  assert.equal(jobMatchesSavedSearch(salesforceOnly, search), true);
+  const all = { ...search, toolsMatch: "all" as const };
+  assert.equal(jobMatchesSavedSearch(salesforceOnly, all), false);
+  assert.equal(jobMatchesSavedSearch({ ...salesforceOnly, tools: ["Salesforce", "HubSpot", "Zapier"] }, all), true);
+  const stored = parseSavedSearch(serializeSavedSearch(all));
+  assert.equal(stored.toolsMatch, "all");
+  assert.match(savedSearchLabel(serializeSavedSearch(all)), /all of Salesforce, HubSpot, Zapier/);
 });

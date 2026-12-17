@@ -3,7 +3,7 @@ import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
 import { REGISTERED_SAVED_SEARCHES } from "../../../lib/boardAccess";
 import { publicListTierFromRequest } from "../../../lib/boardAccessServer";
-import { normalizeAlertTools, parseSavedSearch, serializeSavedSearch, type AlertRegion, type AlertWorkMode } from "../../../lib/alertPrefs";
+import { parseSavedSearch, savedSearchFromAlertBody, serializeSavedSearch } from "../../../lib/alertPrefs";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -43,21 +43,18 @@ export async function POST(request: Request) {
     query?: string;
     minSalary?: number | string;
     region?: string;
+    locations?: unknown;
+    location?: unknown;
     workMode?: string;
     tools?: string[] | string;
+    toolsMatch?: string;
+    salaryMode?: string;
   };
   const query = body?.query?.trim();
   if (!query) {
     return NextResponse.json({ error: "Missing query." }, { status: 400 });
   }
-  const salaryRaw = Number(body.minSalary);
-  const storedQuery = serializeSavedSearch({
-    categories: query,
-    minSalary: Number.isFinite(salaryRaw) ? salaryRaw : null,
-    region: (body.region || "anywhere") as AlertRegion,
-    workMode: (body.workMode || "any") as AlertWorkMode,
-    tools: normalizeAlertTools(body.tools),
-  });
+  const storedQuery = serializeSavedSearch(savedSearchFromAlertBody({ ...body, query }));
   const saved = parseSavedSearch(storedQuery);
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
