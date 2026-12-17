@@ -3,6 +3,36 @@ import test from "node:test";
 import { mergeWorkableDetail } from "../connectors/workable";
 import { normalizeWorkableRawPayload } from "./workable";
 
+test("a Workable workplace field is read, and a city alone is not on-site", () => {
+  const hybrid = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "HYBRID",
+    companyName: "Example",
+    rawPayload: {
+      title: "Chief of Staff to the CEO",
+      description: "<p>Own the operating cadence.</p>",
+      workplace: "hybrid",
+      city: "Washington",
+      country: "United States",
+    },
+  });
+  assert.equal(hybrid.remote_policy, "Hybrid");
+  assert.equal(hybrid.location_text, "Washington, United States");
+
+  const city = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "CITY",
+    companyName: "Example",
+    rawPayload: {
+      title: "Chief of Staff",
+      description: "<p>Own the operating cadence.</p>",
+      city: "Washington",
+      country: "United States",
+    },
+  });
+  assert.equal(city.remote_policy, null);
+});
+
 test("a Workable currency code confirms the posted range", () => {
   const merged = mergeWorkableDetail(
     {

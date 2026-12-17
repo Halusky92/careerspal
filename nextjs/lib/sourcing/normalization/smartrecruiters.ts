@@ -1,3 +1,4 @@
+import { workModeDecision } from "../../workMode";
 import { atsEmploymentLabel } from "./atsEmployment";
 import { detectAndParseSalaryForGreenhouse, parsedSalaryFromStructured, type ParsedSalary } from "./salary";
 import { stripHtmlToText } from "./text";
@@ -23,9 +24,10 @@ export function smartRecruitersWorkMode(
   location: SmartRecruitersPosting["location"],
 ): "Remote" | "Hybrid" | "Onsite" | null {
   if (!location) return null;
+  if (location.hybrid === true && location.remote === true) return null;
   if (location.hybrid === true) return "Hybrid";
   if (location.remote === true) return "Remote";
-  if (location.city || location.region || location.fullLocation) return "Onsite";
+  if (location.hybrid === false && location.remote === false) return "Onsite";
   return null;
 }
 
@@ -76,7 +78,14 @@ export function normalizeSmartRecruitersRawPayload(args: {
   const html = roleHtml(job);
   const plain = html ? stripHtmlToText(html) : null;
   const location = smartRecruitersPlace(job.location);
-  const remote = smartRecruitersWorkMode(job.location);
+  const structured = smartRecruitersWorkMode(job.location);
+  const decision = workModeDecision({
+    title: job.name,
+    location,
+    description: plain,
+    remotePolicy: structured,
+  });
+  const remote = decision.conflict ? structured : decision.mode || null;
   const salary = salaryFromPosting(job, plain, location);
   const employment = atsEmploymentLabel(job.typeOfEmployment?.label || job.typeOfEmployment?.id);
   const posted = (job.releasedDate || "").trim();

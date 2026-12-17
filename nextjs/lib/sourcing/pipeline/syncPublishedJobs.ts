@@ -9,7 +9,7 @@ import { sourceContentHash } from "../sourceHash";
 import { isOnNicheJob } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
 import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPublishGate";
-import { inferWorkMode } from "../../workMode";
+import { workModeDecision } from "../../workMode";
 import { resolveCategoryHub } from "../../categories";
 import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { sourcingMayOverwrite } from "../../jobDuplicate";
@@ -96,13 +96,13 @@ export function buildSourcedJobContentPatch(
   const title = (candidate.title || "").trim() || undefined;
   const description = formattedDescription || cleanedDescription || undefined;
   const location = candidate.location_text || null;
-  const remotePolicy =
-    inferWorkMode({
-      title: candidate.title,
-      remotePolicy: candidate.remote_policy,
-      location: candidate.location_text,
-      description: formattedDescription || cleanedDescription,
-    }) || candidate.remote_policy || null;
+  const decision = workModeDecision({
+    title: candidate.title,
+    remotePolicy: candidate.remote_policy,
+    location: candidate.location_text,
+    description: formattedDescription || cleanedDescription,
+  });
+  const remotePolicy = decision.conflict ? null : decision.mode || candidate.remote_policy || null;
   const hours = hoursPerWeekFromText(`${candidate.title || ""}\n${description || ""}`);
   return {
     title,
@@ -145,13 +145,14 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
   if (!supported.has((candidate.source_type || "").toLowerCase())) {
     reasons.push(`source_unsupported(${candidate.source_type || "null"})`);
   }
-  const workMode = inferWorkMode({
+  const workMode = workModeDecision({
     title: candidate.title,
     remotePolicy: candidate.remote_policy,
     location: candidate.location_text,
     description: candidate.description_clean,
   });
-  if (workMode === "Onsite") reasons.push("onsite_only");
+  if (workMode.conflict) reasons.push("work_mode_conflict");
+  else if (workMode.mode === "Onsite") reasons.push("onsite_only");
   if (employmentTypeFromProvenance(candidate.provenance)) {
     const atsType = employmentTypeFromProvenance(candidate.provenance);
     const fromText = detectEmploymentType({

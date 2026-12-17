@@ -1,6 +1,6 @@
 import { stripHtmlToText } from "./text";
 import { detectAndParseSalaryForGreenhouse, type ParsedSalary } from "./salary";
-import { inferWorkMode } from "../../workMode";
+import { structuredWorkplace, workModeDecision } from "../../workMode";
 import { atsEmploymentLabel } from "./atsEmployment";
 
 type GreenhouseJobDetail = {
@@ -92,6 +92,44 @@ function extractTeamText(payload: GreenhouseJobDetail): { teamText: string | nul
   return { teamText, sources: Array.from(new Set(sources)) };
 }
 
+function metadataText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object" && "label" in value) return String((value as { label?: unknown }).label || "").trim();
+  return "";
+}
+
+/** Greenhouse metadata workplace, when the board sends one. A city in location.name is not this field. */
+function greenhouseWorkplace(payload: GreenhouseJobDetail): string | null {
+  const meta = payload.metadata;
+  const found: string[] = [];
+  const consider = (name: string, value: unknown) => {
+    if (/employ/i.test(name)) return;
+    const text = metadataText(value);
+    if (!text) return;
+    if (/remote position/i.test(name)) {
+      if (/^yes$/i.test(text)) found.push("Remote");
+      else if (/^no$/i.test(text)) found.push("Onsite");
+      else found.push(text);
+      return;
+    }
+    if (!/workplace|work arrangement|work model|work mode|work type|location type|hybrid or remote/i.test(name)) return;
+    found.push(text);
+  };
+  if (Array.isArray(meta)) {
+    for (const item of meta) {
+      if (!item || typeof item !== "object") continue;
+      consider(String((item as { name?: string }).name || ""), (item as { value?: unknown }).value);
+    }
+  } else if (meta && typeof meta === "object") {
+    for (const [key, value] of Object.entries(meta)) consider(key, value);
+  }
+  if (found.length > 1) {
+    const modes = new Set(found.map((value) => structuredWorkplace(value)).filter(Boolean));
+    if (modes.size > 1) return found.join(" ");
+  }
+  return found[0] || null;
+}
+
 function greenhouseEmployment(payload: GreenhouseJobDetail): string | null {
   const found: string[] = [];
   const meta = payload.metadata;
@@ -132,8 +170,16 @@ export function normalizeGreenhouseRawPayload(args: {
 
   const descriptionHtml = coalesceString(payload.content);
   const descriptionClean = descriptionHtml ? stripHtmlToText(descriptionHtml) : null;
-  const remotePolicy =
-    inferWorkMode({ title, location: locationText, description: descriptionClean }) || inferRemotePolicy(locationText);
+  const workplace = greenhouseWorkplace(payload);
+  const decision = workModeDecision({
+    title,
+    location: locationText,
+    description: descriptionClean,
+    remotePolicy: workplace,
+  });
+  const remotePolicy = decision.conflict
+    ? structuredWorkplace(workplace)
+    : decision.mode || inferRemotePolicy(locationText);
 
   const salary = detectAndParseSalaryForGreenhouse(descriptionClean || "", locationText);
   const team = extractTeamText(payload);
@@ -161,6 +207,7 @@ export function normalizeGreenhouseRawPayload(args: {
       team_text: team.teamText,
       team_text_sources: team.sources,
       salary: salary.salary_detected_from,
+      ...(workplace ? { workplace_type: workplace } : {}),
       ...(greenhouseEmployment(payload) ? { employment_type: greenhouseEmployment(payload) } : {}),
     },
   };

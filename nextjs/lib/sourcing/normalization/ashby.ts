@@ -1,4 +1,4 @@
-import { inferWorkMode } from "../../workMode";
+import { workModeDecision } from "../../workMode";
 import { atsEmploymentLabel } from "./atsEmployment";
 import { stripHtmlToText } from "./text";
 import {
@@ -34,20 +34,20 @@ export function normalizeAshbyRawPayload(args: {
   const postedLocation = typeof job.location === "string" ? job.location.trim() : "";
   const location = namedLocation || postedLocation || null;
   const workplace = String(job.workplaceType || "");
-  const inferred =
-    inferWorkMode({
-      title: job.title,
-      remotePolicy: /hybrid/i.test(workplace)
-        ? "Hybrid"
-        : /onsite|on-site|office/i.test(workplace)
-          ? "Onsite"
-          : job.isRemote || (location || "").toLowerCase().includes("remote")
-            ? "Remote"
-            : null,
-      location,
-      description: plain,
-    }) || null;
-  const remote = /onsite|on-site|office/i.test(workplace) ? "Onsite" : /hybrid/i.test(workplace) ? "Hybrid" : inferred;
+  const structured = /hybrid/i.test(workplace)
+    ? "Hybrid"
+    : /onsite|on-site|on site|office/i.test(workplace)
+      ? "Onsite"
+      : /remote/i.test(workplace) || job.isRemote
+        ? "Remote"
+        : null;
+  const decision = workModeDecision({
+    title: job.title,
+    remotePolicy: structured,
+    location,
+    description: plain,
+  });
+  const remote = decision.conflict ? structured : decision.mode || null;
   const component = firstSalaryComponent(job);
   const summary = job.compensation?.compensationTierSummary || job.compensation?.scrapeableCompensationSalarySummary || null;
   const salaryBands = new Set(
