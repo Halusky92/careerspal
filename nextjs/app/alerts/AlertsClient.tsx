@@ -10,6 +10,7 @@ import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type 
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import AlertPlacePicker from "../../components/AlertPlacePicker";
 import { tierForPublicList } from "../../lib/boardAccess";
+import { companyFollowPitch, FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
@@ -241,6 +242,9 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className={`rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 ${sheet === "jobs" ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:px-6 lg:py-4" : "lg:max-h-full lg:overflow-y-auto lg:px-6 lg:py-5"}`}>
       {sheet === "companies" ? (
         <div className="space-y-6">
+          <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
+            {companyFollowPitch()}
+          </p>
           {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
           <Section title="Saved companies">
             <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
@@ -275,7 +279,10 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           </Section>
           <div>
             {hasSession ? (
-              <Link href="/companies" className={actionClass}>
+              <Link
+                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
+                className={actionClass}
+              >
                 Save a company
               </Link>
             ) : showSave ? (
@@ -287,9 +294,6 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
                 Create an account
               </Link>
             )}
-            <div className="mt-3">
-              <PlanSplit premium={premium} />
-            </div>
             <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
           </div>
         </div>

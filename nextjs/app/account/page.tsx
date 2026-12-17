@@ -19,7 +19,7 @@ import AdminDeskBar from "../../components/AdminDeskBar";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { noteCompanySaved } from "../../components/SaveCompanyButton";
-import { readLocalSavedCompanies, savedCompaniesFromAccount, writeLocalSavedCompanies } from "../../lib/savedCompanies";
+import { companyFollowPitch, readLocalSavedCompanies, savedCompaniesFromAccount, writeLocalSavedCompanies } from "../../lib/savedCompanies";
 import { RESUME_MAX_BYTES, resumeMimeFromName } from "../../lib/accountFile";
 const accountButton =
   "bg-[#0F766E] text-white transition-colors duration-200 hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60";
@@ -649,8 +649,8 @@ const AccountPageInner = () => {
               <div id="account-alert-sheet" role="tabpanel" aria-labelledby={`account-alert-tab-${alertSheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] p-4">
               {alertSheet === "companies" ? (
                 <div className="space-y-4">
-                  <p className="text-sm leading-6 text-[#5F5A6B]">
-                    A free account can follow 1 to 3 companies and hears about them in the one Tuesday email. Premium follows with no cap and gets that news instantly. Instant alerts stop when the membership ends. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.
+                  <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
+                    {companyFollowPitch()}
                   </p>
                   {followed.length === 0 ? (
                     <p className="text-sm text-[#231F33]">None followed yet.</p>

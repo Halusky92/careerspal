@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   companyAlertAccountLine,
   companyFollowAllowed,
+  companyFollowPitch,
   companySaveIntent,
   isCompanySlug,
   nextSavedCompanies,
@@ -72,6 +73,18 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(client, /Following/);
   assert.match(client, /Remove/);
   assert.match(button, /savedCompaniesFromAccount/);
+  assert.match(client, /companyFollowPitch/);
+  assert.match(client, /Instant matches from these filters/);
+  const pitch = companyFollowPitch();
+  assert.match(pitch, /save 1 to 3 companies/);
+  assert.match(pitch, /one Tuesday email/);
+  assert.match(pitch, /no cap/);
+  assert.match(pitch, /gets that news instantly/);
+  assert.match(pitch, /Instant stops when the membership ends/);
+  assert.match(pitch, /\$11\.99 a month or \$74\.99 a year/);
+  assert.equal(pitch.toLowerCase().includes("free instant"), false);
+  const account = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
+  assert.match(account, /companyFollowPitch/);
   assert.match(client, /Save alert/);
   assert.match(client, /Locations/);
   assert.equal(client.includes("free instant"), false);
