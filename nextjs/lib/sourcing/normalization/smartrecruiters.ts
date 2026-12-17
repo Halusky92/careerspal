@@ -57,6 +57,7 @@ function salaryFromPosting(job: SmartRecruitersPosting, plain: string | null, lo
       ? `${pay.currency || ""} ${pay.min ?? ""}-${pay.max ?? ""} ${pay.period || ""}`.trim()
       : null,
   });
+  if (structured.salary_parse_notes.includes("zero_not_pay")) return structured;
   if (structured.salary_present && structured.salary_currency) return structured;
   if (plain) {
     const fromText = detectAndParseSalaryForGreenhouse(plain, location);

@@ -8,6 +8,7 @@ import {
   discoveryMarketBlockers,
   discoverySourceKey,
   payBelowBoard,
+  payIsZero,
   waitingOnClearedHybridMarket,
 } from "./discoveryPublishGate";
 
@@ -257,6 +258,16 @@ test("on-site, unconfirmed remote, missing salary, and unconfirmed currency stay
   assert.ok(blockersFor({ ...ready, title: "Account Executive" }).includes("off_niche_title"));
   assert.equal(payBelowBoard({ salary_amount_min: 140000, salary_amount_max: 160000, salary_period: "year", salary_currency: "CAD" }), false);
   assert.equal(payBelowBoard({ salary_amount_min: 90000, salary_amount_max: 110000, salary_period: "year", salary_currency: "GBP" }), false);
+  assert.equal(payBelowBoard({ salary_amount_min: 90000, salary_amount_max: 120000, salary_period: "year", salary_currency: "CAD" }), false);
+  assert.equal(payIsZero({ salary_amount_min: 90000, salary_amount_max: 120000 }), false);
+  assert.equal(payIsZero({ salary_amount_min: 0, salary_amount_max: 0 }), true);
+  const zero = blockersFor({ ...ready, salary_amount_min: 0, salary_amount_max: 0, salary_currency: "EUR", salary_text_raw: "EUR 0-0" });
+  assert.ok(zero.includes("salary_zero"));
+  assert.equal(zero.includes("salary_below_board"), false);
+  assert.deepEqual(
+    blockersFor({ ...ready, salary_amount_min: 90000, salary_amount_max: 120000, salary_currency: "CAD", salary_text_raw: "CAD 90000-120000" }),
+    [],
+  );
 });
 
 test("a named remote country can publish, and a low USD rate cannot", () => {
@@ -351,6 +362,7 @@ test("only a skip that named outside_us is waiting when a remote or hybrid count
   assert.equal(clearedForWorldwideRepublish({ ...london, title: "Software Engineer" }), false);
   assert.equal(clearedForWorldwideRepublish({ ...london, title: "Revenue Operations talent pool" }), false);
   assert.equal(clearedForWorldwideRepublish({ ...london, salary_present: false, salary_amount_min: null, salary_amount_max: null }), false);
+  assert.equal(clearedForWorldwideRepublish({ ...london, salary_amount_min: 0, salary_amount_max: 0, salary_currency: "EUR" }), false);
   assert.equal(
     waitingOnClearedHybridMarket({
       ...london,

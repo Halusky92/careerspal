@@ -34,6 +34,27 @@ test("a Workable currency code confirms the posted range", () => {
   assert.equal(row.salary_detected_from, "ats_structured");
 });
 
+test("a Workable yearly salary of zero is not a posted salary", () => {
+  const row = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "ZERO",
+    companyName: "Example",
+    rawPayload: {
+      title: "Deal Desk Manager - Europe H/F",
+      description: "<p>Rémunération compétitive. Deal desk, Salesforce, and revenue operations.</p>",
+      country: "France",
+      salary_currency_iso_code: "EUR",
+      salary_frequency: "year",
+      salary_from: 0,
+      salary_to: 0,
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.ok(row.salary_parse_notes.includes("zero_not_pay"));
+  assert.equal(row.salary_amount_min, 0);
+  assert.equal(row.salary_amount_max, 0);
+});
+
 test("a bare dollar sign stays unconfirmed, including when the currency field is a dollar sign", () => {
   const bare = normalizeWorkableRawPayload({
     sourceUrl: "https://apply.workable.com/example",

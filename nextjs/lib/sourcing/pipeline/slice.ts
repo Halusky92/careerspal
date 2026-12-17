@@ -121,6 +121,7 @@ export function chooseSalarySource(
 const SKIP_REASON_ORDER = [
   "salary_missing",
   "salary_range_missing",
+  "salary_zero",
   "off_niche_title",
   "onsite_only",
   "hybrid_not_remote",

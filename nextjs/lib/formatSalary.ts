@@ -2,6 +2,7 @@ import {
   chooseOfficialSalary,
   detectAndParseSalaryForGreenhouse,
   parseSalaryFromText,
+  payBoundsAreZero,
   roundSalaryAmount,
   type ParsedSalary,
   type SalaryPeriod,
@@ -38,7 +39,7 @@ function formatParsed(parsed: ParsedSalary): string | null {
   const currency = (parsed.salary_currency || "").toUpperCase();
   const min = parsed.salary_amount_min;
   const max = parsed.salary_amount_max;
-  if (!currency || (min == null && max == null)) return null;
+  if (!currency || (min == null && max == null) || payBoundsAreZero(min, max)) return null;
   const period = parsed.salary_period ? PERIOD_LABEL[parsed.salary_period] : "year";
   const periodKey = (parsed.salary_period || "year") as SalaryPeriod;
   const lo = min ?? max;
@@ -68,6 +69,7 @@ function hasRange(parsed: ParsedSalary) {
 }
 
 function displayFrom(parsed: ParsedSalary, fallback: string) {
+  if (payBoundsAreZero(parsed.salary_amount_min, parsed.salary_amount_max)) return "Salary listed";
   const formatted = formatParsed(parsed);
   if (formatted) return formatted;
   if (!fallback) return "Salary listed";
@@ -87,6 +89,25 @@ function displayFrom(parsed: ParsedSalary, fallback: string) {
 }
 
 const OTHER_CURRENCY = /\b(?:CAD|AUD|EUR|GBP|NZD|CHF|SGD|HKD|INR|JPY|SEK|NOK|DKK|PLN|CZK)\b|CA\$|A\$|€|£/i;
+
+/** The stored text is only a zero, such as "EUR 0 a year". A real band is not. */
+export function postedPayIsZero(value?: string | null): boolean {
+  const text = (value || "").trim();
+  if (!text) return false;
+  const parsed = parseSalaryFromText(text);
+  return payBoundsAreZero(parsed.salary_amount_min, parsed.salary_amount_max);
+}
+
+/** Public boards hide a listing whose only pay figure is zero. Numeric columns alone do not override a real salary string. */
+export function listingPayIsZero(job: {
+  salary?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+}): boolean {
+  const text = (job.salary || "").trim();
+  if (text) return postedPayIsZero(text);
+  return payBoundsAreZero(job.salaryMin, job.salaryMax);
+}
 
 export function formatSalaryDisplay(raw?: string | null, extraText?: string | null, place?: string | null): string {
   const text = (raw || "").replace(/\s+/g, " ").trim();
@@ -206,6 +227,7 @@ export function salaryTextForSourced(args: {
   const low = args.min ?? args.max;
   const high = args.max ?? args.min;
   if (code && low != null) {
+    if (payBoundsAreZero(low, high)) return "";
     const period = args.period || "year";
     return high != null && high !== low ? `${code} ${low}–${high} a ${period}` : `${code} ${low} a ${period}`;
   }

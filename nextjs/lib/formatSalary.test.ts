@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, hoursPerWeekFromText, listingSalaryText, salaryTextForSourced } from "./formatSalary";
+import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, hoursPerWeekFromText, listingPayIsZero, listingSalaryText, salaryTextForSourced } from "./formatSalary";
 
 test("employer salary in CAD, pounds, or euros keeps that currency", () => {
   assert.match(formatEmployerSalaryForStorage("CAD 80000-120000"), /CA\$80k/);
@@ -81,6 +81,31 @@ test("a year marker between two amounts stays one salary range", () => {
   assert.match(shown, /\$180k/);
   assert.match(shown, /\$270k/);
   assert.equal(shown.startsWith("From "), false);
+});
+
+test("EUR 0 is not shown as pay, and CAD 90–120k stays a range", () => {
+  assert.equal(formatSalaryDisplay("EUR 0 a year"), "Salary listed");
+  assert.equal(formatSalaryDisplay("EUR 0–0 a year"), "Salary listed");
+  assert.equal(formatJobSalary({ salary: "EUR 0 a year", description: "Rémunération compétitive." }), "Salary listed");
+  assert.equal(salaryTextForSourced({ currency: "EUR", min: 0, max: 0, period: "year" }), "");
+  assert.equal(listingPayIsZero({ salary: "EUR 0 a year" }), true);
+  const canada = formatSalaryDisplay("CAD 90000–120000 a year");
+  assert.match(canada, /CA\$90k/);
+  assert.match(canada, /CA\$120k/);
+  assert.equal(listingPayIsZero({ salary: "CAD 90000–120000 a year", salaryMin: 90000, salaryMax: 120000 }), false);
+  assert.equal(salaryTextForSourced({ currency: "CAD", min: 90000, max: 120000, period: "year" }), "CAD 90000–120000 a year");
+});
+
+test("a Workable yearly range stays yearly pay when the posting does not call it OTE", () => {
+  const shown = formatJobSalary({
+    salary: "USD 300000–450000 a year",
+    salaryMin: 300000,
+    salaryMax: 450000,
+    description:
+      "You will have real authority, real accountability, and real upside. Compensation is competitive with the role's scope and accountability. Details are confirmed during the process.",
+  });
+  assert.equal(shown, "$300k–$450k a year");
+  assert.equal(listingPayIsZero({ salary: "USD 300000–450000 a year" }), false);
 });
 
 test("a stored floor without a range is labeled From", () => {

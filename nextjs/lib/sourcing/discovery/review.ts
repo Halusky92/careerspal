@@ -200,7 +200,7 @@ function bump(counts: Record<string, number>, key: string) {
 }
 
 function primaryReason(blockers: string[]): string {
-  const preferred = ["salary_missing", "salary_range_missing", "outside_us", "geo_unconfirmed", "onsite_only", "hybrid_not_remote", "description_thin", "apply_missing"];
+  const preferred = ["salary_missing", "salary_range_missing", "salary_zero", "outside_us", "geo_unconfirmed", "onsite_only", "hybrid_not_remote", "description_thin", "apply_missing"];
   for (const key of preferred) {
     if (blockers.includes(key)) return key;
   }

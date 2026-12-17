@@ -1,5 +1,6 @@
 import { isOnNicheJob } from "../../nicheScope";
 import { parsePlaceText } from "../../placeCatalog";
+import { payBoundsAreZero } from "../normalization/salary";
 import { hybridPostingConflict, inferWorkMode } from "../../workMode";
 
 type DiscoveryJob = {
@@ -43,6 +44,11 @@ export function payBelowBoard(job: {
 }): boolean {
   const annual = annualizedUsdPay(job.salary_amount_min, job.salary_amount_max, job.salary_period, job.salary_currency);
   return annual != null && annual < MIN_USD_ANNUAL_PAY;
+}
+
+/** Employer sent 0. This does not change the USD floor or a real non-USD band. */
+export function payIsZero(job: { salary_amount_min?: number | null; salary_amount_max?: number | null }): boolean {
+  return payBoundsAreZero(job.salary_amount_min, job.salary_amount_max);
 }
 
 function geoRestrictionMissingFromLocation(location: string, description: string) {
@@ -105,6 +111,7 @@ export function clearedForWorldwideRepublish(
   if (!isOnNicheJob({ title: job.title, category: null, description: job.description_clean })) return false;
   if (job.salary_present !== true) return false;
   if (job.salary_amount_min == null && job.salary_amount_max == null) return false;
+  if (payIsZero(job)) return false;
   if (!String(job.salary_currency || "").trim()) return false;
   return true;
 }

@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 import { supabaseAdmin } from "../supabaseAdmin";
 import { createJobSlug } from "../jobs";
-import { formatJobSalary } from "../formatSalary";
+import { formatJobSalary, listingPayIsZero } from "../formatSalary";
 import { isOnNicheJob } from "../nicheScope";
 import { alertLocations, isGuestAlertConfirmed, isWeeklySendDay, jobMatchesSavedSearch, parseAlertPrefs, parseSavedSearch } from "../alertPrefs";
 import { renderAlertEmail, type DigestCompany, type DigestJob } from "./emailTemplate";
@@ -85,6 +85,7 @@ const companyJob = (job: JobRow) => ({
 const DIGEST_NOTE_LIMIT = 3;
 
 function payFromListing(job: JobRow): string {
+  if (listingPayIsZero({ salary: job.salary })) return "Pay is not on the listing.";
   const formatted = formatJobSalary({
     salary: job.salary,
     description: job.description,
@@ -254,7 +255,7 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   if (jobsError) {
     return { ok: false as const, error: "Failed to load jobs.", companyMail: stopped.companyMail };
   }
-  const published = ((recentJobs || []) as JobRow[]).filter((job) => isOnNicheJob(job));
+  const published = ((recentJobs || []) as JobRow[]).filter((job) => isOnNicheJob(job) && !listingPayIsZero({ salary: job.salary }));
   const publicPublished = published.filter((job) => !isEarlyAccessListing(job));
   const liveFallback = preferUnitedStates(publicPublished).slice(0, 8);
   const arrivedSince = (job: JobRow, since: number) => {

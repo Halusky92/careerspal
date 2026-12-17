@@ -33,7 +33,7 @@ import { buildSourcedJobContentPatch } from "./syncPublishedJobs";
 import { mentionedPostingTools } from "../../postingTools";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "../../companyBoard";
 import { inferWorkMode } from "../../workMode";
-import { discoveryMarketBlockers, payBelowBoard } from "./discoveryPublishGate";
+import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPublishGate";
 import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
@@ -845,6 +845,7 @@ export async function autoPublishEligibleCandidates(
       ineligibleReasons.push("salary_range_missing");
     if (!String(candidate.salary_currency || "").trim()) ineligibleReasons.push("salary_currency_unconfirmed");
     if (payBelowBoard(candidate)) ineligibleReasons.push("salary_below_board");
+    if (payIsZero(candidate)) ineligibleReasons.push("salary_zero");
     if (/referral/i.test(`${src?.ats_identifier || ""} ${candidate.company_name || ""} ${derivedCompanyName || ""}`)) {
       ineligibleReasons.push("referral_board");
     }

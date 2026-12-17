@@ -48,6 +48,7 @@ function workableSalary(job: WorkableJob, plain: string | null, location: string
       period: job.salary_frequency || null,
       rawText: `${currency} ${min ?? ""}-${max ?? ""} ${job.salary_frequency || ""}`.trim(),
     });
+    if (structured.salary_parse_notes.includes("zero_not_pay")) return structured;
     if (structured.salary_present && structured.salary_currency) return structured;
   }
   return detectAndParseSalaryForGreenhouse(plain || "", location);

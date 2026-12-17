@@ -1,4 +1,4 @@
-import { chooseOfficialSalary, parseSalaryFromText, type ParsedSalary, type SalaryPeriod } from "./sourcing/normalization/salary";
+import { chooseOfficialSalary, parseSalaryFromText, payBoundsAreZero, type ParsedSalary, type SalaryPeriod } from "./sourcing/normalization/salary";
 import { salaryPlaceHint } from "./formatSalary";
 import { geographyLabel, inferWorkMode } from "./workMode";
 import { isLiveBoardJob } from "./liveBoard";
@@ -477,7 +477,7 @@ export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now
   const max = parsed?.salary_amount_max;
   const currency = (parsed?.salary_currency || "").toUpperCase();
   const baseSalary =
-    parsed && currency && period && (min != null || max != null)
+    parsed && currency && period && (min != null || max != null) && !payBoundsAreZero(min, max)
       ? {
           "@type": "MonetaryAmount",
           currency,
