@@ -330,6 +330,12 @@ export function countryIdsNamedIn(raw: string): string[] {
   return [...ids];
 }
 
+/** Regions and countries, in the Jobs filter and onboarding order. Cities stay on the live board menu. */
+export function sharedBoardPlaces(): CatalogPlace[] {
+  const present = new Set<string>([...REGIONS.map((region) => region.id), ...COUNTRIES.map((country) => country.id)]);
+  return locationOptionsFromIds(present);
+}
+
 export function locationOptionsFromIds(present: Set<string>): CatalogPlace[] {
   const options: CatalogPlace[] = [];
   const usedLabels = new Set<string>();

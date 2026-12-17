@@ -6,8 +6,9 @@ import { useSupabaseAuth } from "../../components/Providers";
 import { useSavedCompanies } from "../../components/SaveCompanyButton";
 import { authFetch } from "../../lib/authFetch";
 import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
-import { ALERT_MIN_SALARIES, ALERT_REGIONS, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
+import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
+import AlertPlacePicker from "../../components/AlertPlacePicker";
 import PublicSubscriberNoteClient from "../../components/PublicSubscriberNoteClient";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, tierForPublicList } from "../../lib/boardAccess";
@@ -40,10 +41,11 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   const saved = useSavedCompanies();
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
   const [minSalary, setMinSalary] = useState(0);
-  const [region, setRegion] = useState<AlertRegion>("anywhere");
+  const [locations, setLocations] = useState<string[]>([]);
   const [remoteOn, setRemoteOn] = useState(false);
   const [hybridOn, setHybridOn] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
+  const [toolsMatch, setToolsMatch] = useState<AlertToolMatch>("any");
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
@@ -52,6 +54,21 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   useLayoutEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("sheet") === "companies") setSheet("companies");
+    const location = params.get("location");
+    if (location) setLocations(normalizeAlertLocations(location));
+    const toolParam = params.get("tools");
+    if (toolParam) setTools(normalizeAlertTools(toolParam));
+    if (params.get("toolsMatch") === "all") setToolsMatch("all");
+    const work = (params.get("workMode") || "").toLowerCase();
+    if (work === "remote") {
+      setRemoteOn(true);
+      setHybridOn(false);
+    } else if (work === "hybrid") {
+      setRemoteOn(false);
+      setHybridOn(true);
+    }
+    const salary = Number(params.get("salaryMin") || params.get("minSalary"));
+    if (Number.isFinite(salary) && salary > 0) setMinSalary(salary);
     if (initialCategory) return;
     const raw = params.get("category") || params.get("query");
     if (raw) setSelected(parseAlertQuery(raw));
@@ -100,7 +117,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query, minSalary, region, workMode, tools }),
+          body: JSON.stringify({ query, minSalary, locations, workMode, tools, toolsMatch }),
         },
         accessToken,
       );
@@ -114,9 +131,10 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             email: targetEmail,
             categories: selected,
             minSalary,
-            region,
+            locations,
             workMode,
             tools,
+            toolsMatch,
           }),
         },
         accessToken,
@@ -252,12 +270,10 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         </label>
 
         <Section title="Locations">
-          <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">Anywhere, Europe / EMEA, the United States, or Asia. One region per alert.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2">
-            {ALERT_REGIONS.map((item) => (
-              <Check key={item.id} checked={region === item.id} onChange={() => setRegion(item.id)} label={item.label} />
-            ))}
-          </div>
+          <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
+            Same places as the jobs board. Anywhere includes every location. A role matches if it is in any place you check.
+          </p>
+          <AlertPlacePicker selected={locations} onChange={setLocations} />
         </Section>
 
         <Section title="Work mode">
@@ -301,7 +317,9 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         </Section>
 
         <Section title="Tools">
-          <p className="mb-1 text-xs text-[#5F5A6B]">Optional. The role must already list every tool you check.</p>
+          <p className="mb-1 text-xs text-[#5F5A6B]">
+            {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
+          </p>
           <div className="grid grid-cols-1 items-start sm:grid-cols-2">
             {POSTING_TOOLS.map((tool) => (
               <Check
@@ -311,6 +329,14 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
                 label={tool}
               />
             ))}
+          </div>
+          <div className="mt-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Advanced</p>
+            <Check
+              checked={toolsMatch === "all"}
+              onChange={() => setToolsMatch((mode) => (mode === "all" ? "any" : "all"))}
+              label="Match all selected tools"
+            />
           </div>
         </Section>
 

@@ -30,6 +30,10 @@ import {
   premiumSubscriptionBlocksNewCheckout,
   BOARD_PREMIUM_PRICE,
   BOARD_PREMIUM_YEARLY_PRICE,
+  premiumMonthlyYearTotal,
+  premiumYearlyMonthlyEquivalent,
+  premiumYearlySavePercent,
+  premiumYearlySavings,
   resolvePremiumStripeKey,
   stripeKeyForEventMode,
   resolveBoardTier,
@@ -152,6 +156,10 @@ test("yearly Premium is 74.99 USD and does not replace the monthly price", () =>
   assert.equal(BOARD_PREMIUM_YEARLY_PRICE, 74.99);
   assert.equal(formatPremiumUsd(BOARD_PREMIUM_PRICE), "$11.99");
   assert.equal(formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE), "$74.99");
+  assert.equal(premiumMonthlyYearTotal(), 143.88);
+  assert.equal(premiumYearlyMonthlyEquivalent(), 6.25);
+  assert.equal(premiumYearlySavings(), 68.89);
+  assert.equal(premiumYearlySavePercent(), 48);
   const plans = premiumPublicPlans();
   assert.deepEqual(plans, [
     { interval: "month", currency: "usd", unitAmount: 1199 },

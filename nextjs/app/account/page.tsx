@@ -12,7 +12,8 @@ import { formatJobSalary } from "../../lib/formatSalary";
 import { parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import AlertCategoryPicker from "../../components/AlertCategoryPicker";
 import AlertToolPicker from "../../components/AlertToolPicker";
-import { ALERT_MIN_SALARIES, ALERT_REGIONS, ALERT_WORK_MODES, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertRegion, type AlertWorkMode } from "../../lib/alertPrefs";
+import { ALERT_MIN_SALARIES, ALERT_WORK_MODES, alertLocations, alertPrefsLabel, parseAlertPrefs, savedSearchLabel, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
+import AlertPlacePicker from "../../components/AlertPlacePicker";
 import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
@@ -108,9 +109,10 @@ const AccountPageInner = () => {
   const [subscriber, setSubscriber] = useState<SubscriberRow | null>(null);
   const [alertQuery, setAlertQuery] = useState<string>("all");
   const [alertMinSalary, setAlertMinSalary] = useState(0);
-  const [alertRegion, setAlertRegion] = useState<AlertRegion>("anywhere");
+  const [alertLocationsChosen, setAlertLocationsChosen] = useState<string[]>([]);
   const [alertWorkMode, setAlertWorkMode] = useState<AlertWorkMode>("any");
   const [alertTools, setAlertTools] = useState<string[]>([]);
+  const [alertToolsMatch, setAlertToolsMatch] = useState<AlertToolMatch>("any");
   const [alertBusy, setAlertBusy] = useState(false);
   const [alertMsg, setAlertMsg] = useState("");
   const [alertSheet, setAlertSheet] = useState<"jobs" | "companies">("jobs");
@@ -172,9 +174,10 @@ const AccountPageInner = () => {
         if (prefs) {
           setAlertQuery(prefs.categories);
           setAlertMinSalary(prefs.minSalary || 0);
-          setAlertRegion(prefs.region);
+          setAlertLocationsChosen(alertLocations(prefs));
           setAlertWorkMode(prefs.workMode);
           setAlertTools(prefs.tools || []);
+          setAlertToolsMatch(prefs.toolsMatch === "all" ? "all" : "any");
         }
         setAllJobs(savedDetails.filter((job): job is Job => Boolean(job)));
         const companiesRes = await authFetch("/api/saved-companies", { cache: "no-store" }, accessToken);
@@ -400,7 +403,7 @@ const AccountPageInner = () => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: alertQuery, minSalary: alertMinSalary, region: alertRegion, workMode: alertWorkMode, tools: alertTools }),
+            body: JSON.stringify({ query: alertQuery, minSalary: alertMinSalary, locations: alertLocationsChosen, workMode: alertWorkMode, tools: alertTools, toolsMatch: alertToolsMatch }),
           },
           accessToken,
         );
@@ -414,9 +417,10 @@ const AccountPageInner = () => {
             email,
             categories: parseAlertQuery(alertQuery),
             minSalary: alertMinSalary,
-            region: alertRegion,
+            locations: alertLocationsChosen,
             workMode: alertWorkMode,
             tools: alertTools,
+            toolsMatch: alertToolsMatch,
           }),
         },
         accessToken,
@@ -687,7 +691,7 @@ const AccountPageInner = () => {
                   selected={parseAlertQuery(alertQuery)}
                   onChange={(next) => setAlertQuery(serializeAlertQuery(next))}
                 />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Minimum salary</span>
                     <select
@@ -698,20 +702,6 @@ const AccountPageInner = () => {
                       {ALERT_MIN_SALARIES.map((amount) => (
                         <option key={amount} value={amount}>
                           {amount === 0 ? "Any listed salary" : `$${Math.round(amount / 1000)}k+ a year`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Region</span>
-                    <select
-                      value={alertRegion}
-                      onChange={(event) => setAlertRegion(event.target.value as AlertRegion)}
-                      className="mt-1.5 h-11 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33]"
-                    >
-                      {ALERT_REGIONS.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
                         </option>
                       ))}
                     </select>
@@ -731,7 +721,20 @@ const AccountPageInner = () => {
                     </select>
                   </label>
                 </div>
-                <AlertToolPicker selected={alertTools} onChange={setAlertTools} label="Tools, optional" />
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Locations</span>
+                  <p className="mt-1 text-xs leading-5 text-[#5F5A6B]">Same places as the jobs board. Anywhere includes every location.</p>
+                  <div className="mt-1.5 rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-2">
+                    <AlertPlacePicker selected={alertLocationsChosen} onChange={setAlertLocationsChosen} />
+                  </div>
+                </div>
+                <AlertToolPicker
+                  selected={alertTools}
+                  onChange={setAlertTools}
+                  label="Tools, optional"
+                  matchAll={alertToolsMatch === "all"}
+                  onMatchAllChange={(next) => setAlertToolsMatch(next ? "all" : "any")}
+                />
                 <button
                   type="button"
                   onClick={handleSaveAlert}
