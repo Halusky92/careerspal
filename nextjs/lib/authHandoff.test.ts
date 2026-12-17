@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
-import { COMPASS_AUTH_LANDING, authHandoffBootSource, authLandingUrl } from "./authHandoff";
+import { COMPASS_AUTH_LANDING, alertsReturnPath, authHandoffBootSource, authLandingUrl } from "./authHandoff";
 
 function runBoot(input: { pathname: string; search?: string; hash?: string; stored?: string | null }) {
   const replaced: string[] = [];
@@ -77,4 +77,36 @@ test("an auth return on the homepage continues to matches before paint", () => {
 
   const plain = runBoot({ pathname: "/", stored: "/onboard/matches" });
   assert.deepEqual(plain.replaced, []);
+});
+
+test("an alerts sign-in returns to /alerts before the homepage paints", () => {
+  assert.equal(alertsReturnPath("/alerts"), "/alerts");
+  assert.equal(alertsReturnPath("/alerts?sheet=companies"), "/alerts?sheet=companies");
+  assert.equal(alertsReturnPath("/jobs"), "");
+  assert.equal(alertsReturnPath("//alerts"), "");
+
+  const home = runBoot({
+    pathname: "/",
+    hash: "#access_token=token&refresh_token=refresh",
+    stored: "/alerts",
+  });
+  assert.deepEqual(home.replaced, ["/alerts#access_token=token&refresh_token=refresh"]);
+  assert.equal(home.hidden, "hidden");
+  assert.equal(home.stored, "");
+
+  const companies = runBoot({
+    pathname: "/",
+    search: "?code=abc",
+    stored: "/alerts?sheet=companies",
+  });
+  assert.deepEqual(companies.replaced, ["/alerts?sheet=companies&code=abc"]);
+  assert.equal(companies.hidden, "hidden");
+
+  const auth = runBoot({
+    pathname: "/auth",
+    search: "?role=candidate&from=%2Falerts",
+    hash: "#access_token=token&refresh_token=refresh",
+  });
+  assert.deepEqual(auth.replaced, ["/alerts#access_token=token&refresh_token=refresh"]);
+  assert.equal(auth.hidden, "hidden");
 });

@@ -9,14 +9,22 @@ import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/c
 import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import AlertPlacePicker from "../../components/AlertPlacePicker";
-import PublicSubscriberNoteClient from "../../components/PublicSubscriberNoteClient";
-import PremiumPlanChoices from "../../components/PremiumPlanChoices";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, tierForPublicList } from "../../lib/boardAccess";
-import { companyAlertAccountLine } from "../../lib/savedCompanies";
+import { tierForPublicList } from "../../lib/boardAccess";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
+  initialSheet?: "jobs" | "companies";
 };
+
+const HEADLINES = {
+  jobs: "New Ops roles, without checking the board every day.",
+  companies: "Your favorite companies. Their next opportunity.",
+} as const;
+
+function authGrantInUrl(): boolean {
+  if (typeof window === "undefined") return false;
+  return /access_token=|refresh_token=|code=|token_hash=/.test(`${window.location.search}${window.location.hash}`);
+}
 
 function Section({
   title,
@@ -46,7 +54,34 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
   );
 }
 
-export default function AlertsClient({ initialCategory = null }: AlertsClientProps) {
+function PlanSplit({ premium }: { premium: boolean }) {
+  if (premium) {
+    return (
+      <p className="text-xs leading-5 text-[#5F5A6B]">
+        Premium is on. Instant matches from these filters. They stop when the membership ends.
+      </p>
+    );
+  }
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <div className="rounded-md border border-[#D5CDE3] bg-white px-3 py-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5F5A6B]">Free</p>
+        <p className="mt-1 text-xs leading-5 text-[#231F33]">One email a week, on Tuesday.</p>
+      </div>
+      <div className="rounded-md border border-[#99f6e4] bg-[#f0fdfa] px-3 py-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Premium</p>
+        <p className="mt-1 text-xs leading-5 text-[#231F33]">Instant matches from these filters. They stop when the membership ends.</p>
+        <Link href="/upgrade" className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:underline">
+          Premium
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+const actionClass = "inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E] disabled:opacity-60";
+
+export default function AlertsClient({ initialCategory = null, initialSheet = "jobs" }: AlertsClientProps) {
   const { profile, accessToken, loading } = useSupabaseAuth();
   const saved = useSavedCompanies();
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
@@ -59,9 +94,11 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
-  const [sheet, setSheet] = useState<"jobs" | "companies">("jobs");
+  const [sheet, setSheet] = useState<"jobs" | "companies">(initialSheet);
+  const [authReturn, setAuthReturn] = useState(false);
 
   useLayoutEffect(() => {
+    if (authGrantInUrl()) setAuthReturn(true);
     const params = new URLSearchParams(window.location.search);
     if (params.get("sheet") === "companies") setSheet("companies");
     const location = params.get("location");
@@ -170,8 +207,13 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     { id: "companies" as const, label: "Companies" },
   ];
 
+  const showSave = hasSession || authReturn;
+
   return (
-    <div className={`lg:flex lg:min-h-0 lg:flex-1 lg:flex-col ${sheet === "companies" ? "lg:justify-center" : ""}`}>
+    <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+      <header className="shrink-0 pb-1 text-center text-white">
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{HEADLINES[sheet]}</h1>
+      </header>
       <div className="flex shrink-0 items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
         {sheets.map((item) => {
           const active = sheet === item.id;
@@ -199,17 +241,10 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
     <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className={`rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 ${sheet === "jobs" ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:px-6 lg:py-4" : "lg:max-h-full lg:overflow-y-auto lg:px-6 lg:py-5"}`}>
       {sheet === "companies" ? (
         <div className="space-y-6">
-          <label className="block">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
-            {hasSession ? (
-              <p className="mt-2 text-sm text-[#231F33]">{profile?.email}</p>
-            ) : (
-              <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>
-            )}
-          </label>
+          {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
           <Section title="Saved companies">
             <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
-              These alerts follow this account. The heart on a company card saves it. Remove a company to stop its alerts.
+              CareersPal watches the companies you save, so you don&apos;t check career pages every day.
             </p>
             {!hasSession ? (
               <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
@@ -240,25 +275,21 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           </Section>
           <div>
             {hasSession ? (
-              <Link
-                href="/companies"
-                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E]"
-              >
+              <Link href="/companies" className={actionClass}>
                 Save a company
               </Link>
+            ) : showSave ? (
+              <button type="button" disabled className={actionClass}>
+                Save a company
+              </button>
             ) : (
-              <Link
-                href="/auth?from=%2Falerts%3Fsheet%3Dcompanies"
-                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E]"
-              >
+              <Link href="/auth?from=%2Falerts%3Fsheet%3Dcompanies" className={actionClass}>
                 Create an account
               </Link>
             )}
-            {!loading ? (
-              <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">{companyAlertAccountLine(premium)}</p>
-            ) : null}
-            {!loading && !premium ? <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" /> : null}
-            <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />
+            <div className="mt-3">
+              <PlanSplit premium={premium} />
+            </div>
             <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
           </div>
         </div>
@@ -268,9 +299,9 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           event.preventDefault();
           void handleSubscribe();
         }}
-        className="space-y-6 lg:flex lg:min-h-0 lg:flex-1 lg:gap-8 lg:space-y-0 lg:overflow-hidden"
+        className="space-y-5 lg:flex lg:min-h-0 lg:flex-1 lg:gap-6 lg:space-y-0 lg:overflow-hidden"
       >
-        <div className="lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:min-h-0">
+        <div className="lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:min-h-0">
           <Section
             title="Locations"
             className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
@@ -283,15 +314,8 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           </Section>
         </div>
 
-        <div className="space-y-6 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:space-y-4">
-        <label className="block">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
-          {hasSession ? (
-            <p className="mt-2 text-sm text-[#231F33]">{profile?.email}</p>
-          ) : (
-            <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>
-          )}
-        </label>
+        <div className="space-y-5 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:space-y-3 lg:overflow-y-auto">
+        {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
 
         <Section title="Work mode">
           <div className="grid grid-cols-2">
@@ -339,7 +363,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           <p className="mb-1 text-xs text-[#5F5A6B]">
             {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
           </p>
-          <div className="grid grid-cols-1 items-start sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start sm:grid-cols-2">
             {POSTING_TOOLS.map((tool) => (
               <Check
                 key={tool}
@@ -360,27 +384,18 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
         </Section>
 
         <div>
-          {hasSession ? (
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E] disabled:opacity-60"
-            >
+          {showSave ? (
+            <button type="submit" disabled={saving || !hasSession} className={actionClass}>
               {saving ? "Saving…" : "Save alert"}
             </button>
           ) : (
-            <Link
-              href="/auth?from=%2Falerts"
-              className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E]"
-            >
+            <Link href="/auth?from=%2Falerts" className={actionClass}>
               Create an account
             </Link>
           )}
-          <p className="mt-3 text-center text-xs leading-5 text-[#5F5A6B]">
-            A free account gets one email a week, on Tuesday. Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year and sends instant matches from these saved filters. Those emails stop when the membership ends.
-          </p>
-          <PremiumPlanChoices from="alerts" layout="priced" className="mx-auto mt-3 max-w-md" />
-          <PublicSubscriberNoteClient className="mt-2 text-center text-xs text-[#5F5A6B]" />
+          <div className="mt-3">
+            <PlanSplit premium={premium} />
+          </div>
           {hasSession ? (
             <Link href="/account?tab=alerts" className="mt-2 block text-center text-sm font-medium text-[#0F766E] hover:underline">
               Manage in account

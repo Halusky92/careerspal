@@ -64,11 +64,13 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(client, /label: "Companies"/);
   assert.match(client, /Saved companies/);
   assert.match(client, /useSavedCompanies/);
-  assert.match(client, /savedCompaniesFromAccount|companyAlertAccountLine/);
-  assert.match(client, /These alerts follow this account/);
+  assert.equal(client.includes("These alerts follow this account"), false);
+  assert.equal(client.includes("PremiumPlanChoices"), false);
+  assert.match(client, /Your favorite companies/);
+  assert.match(client, /href="\/upgrade"/);
+  assert.equal(client.includes("Upgrade for"), false);
   assert.match(client, /Following/);
   assert.match(client, /Remove/);
-  assert.match(client, /!loading && !premium/);
   assert.match(button, /savedCompaniesFromAccount/);
   assert.match(client, /Save alert/);
   assert.match(client, /Locations/);
