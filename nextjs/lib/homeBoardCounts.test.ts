@@ -244,7 +244,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(sales.includes("cp-logo-marquee"), false);
   assert.equal(/other boards/i.test(sales), false);
   assert.match(sales, /A free account gets one email on Tuesday/);
-  assert.match(sales, /Instant alerts are Premium/);
+  assert.match(sales, /instant alerts from saved filters/);
   const facts = sales.slice(sales.indexOf("const REQUIREMENTS"), sales.indexOf("function SearchMark"));
   const table = sales.slice(sales.indexOf("export function FactsTable"), sales.indexOf("export function FindRoleAgain"));
   assert.match(facts, /Strict Operations filter/);
@@ -345,13 +345,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const premiumAt = sales.indexOf('q: "What is Premium?"');
   const premium = sales.slice(premiumAt, sales.indexOf("] as const;", premiumAt));
   assert.match(premium, /You buy Premium for \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} a month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} a year/);
-  assert.match(premium, /the whole board and the functions you need are available/);
-  assert.match(premium, /Apply stays the company link/);
+  assert.match(premium, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
   assert.equal(premium.includes("Apply stays open"), false);
   assert.equal(premium.includes("An upgrade opens the company application"), false);
   assert.equal(premium.includes("What does Apply cost?"), false);
   assert.match(premium, /A free account gets one email on Tuesday/);
-  assert.match(premium, /Instant alerts are Premium, and they stop when the membership ends/);
   assert.equal(/paid/i.test(premium), false);
   assert.equal(/with Premium/.test(premium), false);
   assert.match(premium, /Every live role stays on the board/);
@@ -367,8 +365,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
 
   const fog = fs.readFileSync(new URL("../components/PremiumFogCards.tsx", import.meta.url), "utf8");
   assert.equal(fog.includes("72 hours"), false);
-  assert.equal(premiumFogHeadline(null, null), "Premium sends an email after each search");
-  assert.equal(premiumFogHeadline(3, "RevOps"), "Premium sends an email after each search");
+  assert.equal(premiumFogHeadline(null, null), "Premium sends instant matches from saved filters");
+  assert.equal(premiumFogHeadline(3, "RevOps"), "Premium sends instant matches from saved filters");
   assert.equal(premiumFogHeadline(4, "RevOps"), "4 roles in RevOps are on the public board");
   assert.equal(home.includes("earlyCountForCategory"), false);
   assert.equal(fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8").includes("earlyCountForCategory"), false);
@@ -380,7 +378,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /Every live role is on the board/);
   assert.match(premiumFacts, /Your membership/);
-  assert.match(premiumFacts, /Apply stays the company link/);
+  assert.match(premiumFacts, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
+  assert.equal(premiumFacts.includes("Apply stays the company link"), false);
   assert.equal(premiumFacts.includes("Apply stays open"), false);
   assert.equal(premiumFacts.includes("An upgrade opens the company application"), false);
   assert.equal(premiumFacts.includes("Most members hear back"), false);

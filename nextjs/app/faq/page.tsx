@@ -23,11 +23,11 @@ const ITEMS = [
   },
   {
     q: "When do job alerts go out?",
-    a: "Once a week, on Tuesday, after a role is public. An account is required. A free account saves one search and gets that email. Premium sends a match after each search.",
+    a: "Once a week, on Tuesday, after a role is public. An account is required. A free account saves one search and gets that email. Premium sends instant matches from saved filters, and those stop when the membership ends.",
   },
   {
     q: "What does Premium add?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It adds more than one saved search and an email after each search. Canceling keeps Premium until the end of the paid period.`,
+    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open. Canceling keeps Premium until the end of the paid period.`,
   },
   {
     q: "What does an employer pay?",

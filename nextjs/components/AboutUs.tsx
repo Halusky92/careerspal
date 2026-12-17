@@ -42,7 +42,7 @@ const AboutUs: React.FC = () => {
             <li>An account is required. A free account gets one email a week, on Tuesday, after a role is public.</li>
             <li>That email uses the one search the account saves.</li>
             <li>
-              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. It sends that search after each search and lets you save more than one.
+              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.
             </li>
           </ul>
           <PremiumPlanChoices from="about" layout="priced" className="mt-4 max-w-md" />
