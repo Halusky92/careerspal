@@ -65,12 +65,13 @@ export default function UpgradePage() {
               { q: "Is the board open without Premium?", a: "Yes. Every live role is on the board." },
               {
                 q: "What does Premium cost?",
-                a: `You buy Premium for ${monthly} a month or ${yearly} a year.`,
+                a: `You buy Premium for ${monthly} a month or ${yearly} a year. The price is in US dollars.`,
               },
+              { q: "Where is Apply?", a: "Apply is on the company site. With an upgrade, Apply opens." },
               { q: "What does a free account get?", a: "One email on Tuesday, and one saved search." },
               {
                 q: "What does Premium add?",
-                a: `Premium is ${monthly} a month or ${yearly} a year. The price is in US dollars. The company application opens, and instant matches from saved filters go out, until the membership ends. You can save more than one search. The board lists Operations roles worldwide, and it stays open.`,
+                a: `Premium is ${monthly} a month or ${yearly} a year. The price is in US dollars, and instant matches from saved filters go out until the membership ends. You can save more than one search. The board lists Operations roles worldwide, and it stays open.`,
               },
             ].map((item) => (
               <details key={item.q} className="group py-3">

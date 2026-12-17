@@ -345,7 +345,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const premiumAt = sales.indexOf('q: "What is Premium?"');
   const premium = sales.slice(premiumAt, sales.indexOf("] as const;", premiumAt));
   assert.match(premium, /You buy Premium for \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} a month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} a year/);
-  assert.match(premium, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
+  assert.match(premium, /instant alerts from saved filters go out until the membership ends/);
+  assert.match(premium, /Apply is on the company site/);
+  assert.match(premium, /With an upgrade, Apply opens/);
   assert.equal(premium.includes("Apply stays open"), false);
   assert.equal(premium.includes("An upgrade opens the company application"), false);
   assert.equal(premium.includes("What does Apply cost?"), false);
@@ -378,7 +380,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(upgrade.includes("Tue & Fri"), false);
   assert.match(upgrade, /Every live role is on the board/);
   assert.match(premiumFacts, /Your membership/);
-  assert.match(premiumFacts, /The company application opens, and instant alerts from saved filters go out, until the membership ends/);
+  assert.match(premiumFacts, /Apply is on the company site/);
+  assert.match(premiumFacts, /With an upgrade, Apply opens/);
   assert.equal(premiumFacts.includes("Apply stays the company link"), false);
   assert.equal(premiumFacts.includes("Apply stays open"), false);
   assert.equal(premiumFacts.includes("An upgrade opens the company application"), false);

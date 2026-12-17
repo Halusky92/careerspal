@@ -28,7 +28,7 @@ export default async function ScamAlertPage({
           A listing is reviewed before it is published. The check covers a salary range, a clear scope, and a working apply link. It is not a guarantee that the role is still open, that the company will reply, or that the workplace is fair.
         </p>
         <ul className="mt-6 space-y-3 text-sm leading-6 text-white/85">
-          <li>Apply on the company site. CareersPal does not ask you to pay to apply.</li>
+          <li>Apply is on the company site.</li>
           <li>We do not screen candidates and we do not send your profile to employers.</li>
           <li>A company name on a listing is not a verified badge unless that company page shows Verified.</li>
         </ul>

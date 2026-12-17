@@ -33,7 +33,7 @@ export const COMPASS_OPEN_KEY = "cp_compass_open";
 /** Google and email confirmation return here. The public board is a separate path. */
 export const COMPASS_SIGNUP_HANDOFF = COMPASS_AUTH_LANDING;
 export const COMPASS_VALUE_NOTE =
-  "Browse every role free after you register, or upgrade to Premium later and get to the job first.";
+  "Every live role is on the board. A free account saves one search.";
 export const COMPASS_FETCH_MAX = 50;
 /** Role cards on the matches step. The rest stay on the filtered board. */
 export const COMPASS_MATCH_CARDS = 3;
@@ -339,8 +339,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/benefits",
     phase: 2,
     dotted: true,
-    title: "Ready to apply",
-    description: `Browse every role for free. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.`,
+    title: "Your membership",
+    description: `Every live role is on the board. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.`,
     next: "Continue",
     skip: false,
   },
@@ -350,7 +350,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Premium",
-    description: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The company application opens, and instant alerts from saved filters go out, until the membership ends. The board itself stays open.`,
+    description: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Every live role stays on the board.`,
     next: "Continue",
     skip: false,
   },
@@ -640,8 +640,8 @@ export function compassGivenName(name: string): string {
 
 export function compassApplyHeadline(name: string): string {
   const who = compassGivenName(name);
-  if (!who) return "Ready to apply?";
-  return `Ready to apply, ${who}?`;
+  if (!who) return "Your membership";
+  return `Your membership, ${who}`;
 }
 
 export function compassWelcomeHeadline(name: string): string {
