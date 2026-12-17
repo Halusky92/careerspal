@@ -31,6 +31,10 @@ export interface Job {
   location: string;
   type: 'Full-time' | 'Contract' | 'Part-time' | 'Freelance' | 'Internship' | 'Temporary' | 'Unknown';
   salary: string;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
+  hoursPerWeek?: number | null;
   postedAt: string;
   category: string;
   description: string;

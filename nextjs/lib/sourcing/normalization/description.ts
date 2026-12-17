@@ -387,6 +387,25 @@ function liftLeadingAbout(section: { heading: string; body: string }) {
   return { heading, body };
 }
 
+/** An https link stays as text. Scripts, javascript URLs, and other attributes are dropped. */
+function keepSafeHttpsLinks(html: string): string {
+  return html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_full, attrs: string, inner: string) => {
+    const href = String(attrs || "").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const rawUrl = (href?.[1] || href?.[2] || href?.[3] || "").trim();
+    const label = String(inner || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    let safe = "";
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === "https:") safe = parsed.href;
+    } catch {
+      safe = "";
+    }
+    if (!safe) return label ? ` ${label} ` : " ";
+    if (!label || label === safe) return ` ${safe} `;
+    return ` ${label} (${safe}) `;
+  });
+}
+
 export function formatSourcedDescription(input: string, opts: FormatOpts = {}): string {
   const maxLen = typeof opts.maxLen === "number" ? opts.maxLen : 18_000;
   const raw = decodeEntities((input || "").toString());
@@ -417,6 +436,7 @@ export function formatSourcedDescription(input: string, opts: FormatOpts = {}): 
   // 2) Decode escaped HTML entities first (some sources double-escape).
   s = decodeEntities(s);
   if (s.includes("&lt;") || s.includes("&gt;")) s = decodeEntities(s);
+  s = keepSafeHttpsLinks(s);
 
   // 3) Convert common structural tags into newlines/bullets BEFORE stripping tags.
   s = s
@@ -462,7 +482,7 @@ export function formatSourcedDescription(input: string, opts: FormatOpts = {}): 
   // (Still conservative: just readable text.)
   const lineCount = out.split("\n").filter((l) => l.trim()).length;
   if (out.length > 800 && lineCount <= 2) {
-    const flat = stripHtmlToText(raw);
+    const flat = stripHtmlToText(s);
     out = explodeInlineBullets(normalizeSectionHeadings(dropSeparatorLines(repairFalseHeadings(flat)))).replace(/\n{3,}/g, "\n\n").trim();
     out = splitDenseParagraphs(out).replace(/\n{3,}/g, "\n\n").trim();
     out = dedupeRepeatedChunks(out);

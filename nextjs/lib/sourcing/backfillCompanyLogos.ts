@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enrichCompanyFromWebsite } from "../companyEnrichment";
-import { atsBoardFromApplyUrl, hostnameFromWebsite, isWeakCompanyLogo, officialWebsiteUrl, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../companyLogoUrl";
+import { atsBoardFromApplyUrl, hostnameFromWebsite, isGovernmentHost, isWeakCompanyLogo, officialWebsiteUrl, publicLogoUrlForWebsite, soleCompanyWebsiteFromText } from "../companyLogoUrl";
 import { fetchPublicBoardLogo } from "./boardLogo";
 import { NEW_BADGE_MS } from "../listingWindow";
 import { fetchAshbyBoardBrand, type AshbyBoardBrand } from "./ashbyBrand";
@@ -22,9 +22,10 @@ type LogoEnrichment = {
  * A stored company site wins. Otherwise one site named in the employer's own posting.
  * A name is never turned into a domain, and an ATS or directory address is not a site.
  */
-export function confirmedLogoWebsite(website: string | null | undefined, descriptions: string[]): string | null {
-  if (hostnameFromWebsite(website)) return String(website).trim();
-  return soleCompanyWebsiteFromText(descriptions.filter(Boolean).join("\n"));
+export function confirmedLogoWebsite(website: string | null | undefined, descriptions: string[], companyName?: string | null): string | null {
+  const host = hostnameFromWebsite(website);
+  if (host && !isGovernmentHost(host)) return officialWebsiteUrl(website);
+  return soleCompanyWebsiteFromText(descriptions.filter(Boolean).join("\n"), companyName);
 }
 
 /**

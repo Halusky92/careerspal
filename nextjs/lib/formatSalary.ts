@@ -1,4 +1,5 @@
 import {
+  chooseOfficialSalary,
   detectAndParseSalaryForGreenhouse,
   parseSalaryFromText,
   roundSalaryAmount,
@@ -108,6 +109,61 @@ export function formatSalaryDisplay(raw?: string | null, extraText?: string | nu
   return "Salary listed";
 }
 
+/** Hours the posting itself states. A missing statement stays unset. */
+export function hoursPerWeekFromText(value?: string | null): number | null {
+  const match = (value || "").match(/\b(\d{1,2})\s*(?:hours|hrs)\s*(?:a|per|\/)\s*week\b/i);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  if (!Number.isFinite(hours) || hours < 1 || hours > 60) return null;
+  return hours;
+}
+
+/**
+ * Cards, company profiles, and the job page share this text.
+ * A stored floor that is only one end of the posting's band is replaced by that band.
+ */
+export function listingSalaryText(job: {
+  salary?: string | null;
+  description?: string | null;
+  location?: string | null;
+  remotePolicy?: string | null;
+}): string {
+  const stored = (job.salary || "").trim();
+  const description = (job.description || "").trim();
+  if (!description) return stored;
+  const official = chooseOfficialSalary(description, salaryPlaceHint(job));
+  if (!official.salary_present || official.salary_amount_min == null || !official.salary_currency) return stored;
+  const next = salaryTextForSourced({
+    raw: official.salary_text_raw,
+    currency: official.salary_currency,
+    min: official.salary_amount_min,
+    max: official.salary_amount_max,
+    period: official.salary_period,
+  });
+  if (!stored) return next;
+  const storedParsed = parseSalaryFromText(stored);
+  if (storedParsed.salary_currency && storedParsed.salary_currency !== official.salary_currency) return next;
+  const storedRange =
+    storedParsed.salary_amount_min != null &&
+    storedParsed.salary_amount_max != null &&
+    storedParsed.salary_amount_min !== storedParsed.salary_amount_max;
+  return storedRange ? stored : next;
+}
+
+/** The employer's band stays intact. Part-time pay is labeled as that full-time equivalent. */
+export function annotatePartTimePay(
+  display: string,
+  job: { title?: string | null; type?: string | null; description?: string | null; hoursPerWeek?: number | null },
+): string {
+  if (!display || display === "Salary listed" || /full-time equivalent/i.test(display)) return display;
+  const source = `${job.title || ""}\n${job.type || ""}\n${job.description || ""}`;
+  const hours = job.hoursPerWeek ?? hoursPerWeekFromText(source);
+  const partTime = /\bpart[-\s]?time\b/i.test(source) || (hours != null && hours < 32);
+  if (!partTime) return display;
+  const hoursLabel = hours != null ? ` (${hours} hours a week)` : "";
+  return `${display}, full-time equivalent, prorated for part-time${hoursLabel}`;
+}
+
 /** The same place the card and the detail use, so the pay band follows that place. */
 export function salaryPlaceHint(job: {
   location?: string | null;
@@ -125,8 +181,12 @@ export function formatJobSalary(job: {
   description?: string | null;
   location?: string | null;
   remotePolicy?: string | null;
+  title?: string | null;
+  type?: string | null;
+  hoursPerWeek?: number | null;
 }) {
-  return formatSalaryDisplay(job.salary, job.description, salaryPlaceHint(job));
+  const text = listingSalaryText(job);
+  return annotatePartTimePay(formatSalaryDisplay(text, job.description, salaryPlaceHint(job)), job);
 }
 
 export function formatSalaryForStorage(raw?: string | null): string {

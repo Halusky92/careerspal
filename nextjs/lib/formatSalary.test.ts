@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, salaryTextForSourced } from "./formatSalary";
+import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, hoursPerWeekFromText, listingSalaryText, salaryTextForSourced } from "./formatSalary";
 
 test("employer salary in CAD, pounds, or euros keeps that currency", () => {
   assert.match(formatEmployerSalaryForStorage("CAD 80000-120000"), /CA\$80k/);
@@ -126,4 +126,35 @@ test("Checkr Greenhouse copy is annual even when later benefits mention months",
   assert.match(shown, /\$100k/);
   assert.match(shown, /a year/);
   assert.equal(shown.includes("/ month"), false);
+});
+
+test("a repeated compensation line stays one band on the job and the company card", () => {
+  const description =
+    "Compensation: $55,000 - $72,000 per year. Salary Range: 55,000 - 72,000 USD (gross, annually).";
+  const job = { salary: "USD 72000 a year", description, location: "Remote", remotePolicy: "Remote" };
+  const exact = listingSalaryText(job);
+  assert.match(exact, /55000/);
+  assert.match(exact, /72000/);
+  assert.equal(formatJobSalary(job), "$55k–$72k a year");
+  assert.equal(formatSalaryDisplay(exact), "$55k–$72k a year");
+});
+
+test("part-time pay keeps the full-time band and says it is prorated", () => {
+  const job = {
+    title: "Business Operations Associate",
+    type: "Part-time" as const,
+    salary: "USD 100000–140000 a year",
+    description: "This is a part-time role, about 20 hours a week. Pay is prorated from $100,000 - $140,000 USD per year.",
+  };
+  assert.equal(hoursPerWeekFromText(job.description), 20);
+  const shown = formatJobSalary(job);
+  assert.match(shown, /\$100k–\$140k a year/);
+  assert.match(shown, /full-time equivalent, prorated for part-time/);
+  assert.match(shown, /20 hours a week/);
+});
+
+test("cards round to thousands and the stored band stays exact", () => {
+  const exact = salaryTextForSourced({ currency: "USD", min: 121500, max: 130400, period: "year" });
+  assert.equal(exact, "USD 121500–130400 a year");
+  assert.equal(formatSalaryDisplay(exact), "$122k–$130k a year");
 });

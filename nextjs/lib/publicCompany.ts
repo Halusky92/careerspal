@@ -2,7 +2,7 @@ import { supabaseAdmin } from "./supabaseAdmin";
 import { omitPublicApplyUrl } from "./applyAccess";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
 import type { Company, Job } from "../types";
-import { isNotCompanyWebsiteHost, officialWebsiteUrl } from "./companyLogoUrl";
+import { acceptedCompanyWebsite, isGovernmentHost, isNotCompanyWebsiteHost, logoForCompany } from "./companyLogoUrl";
 import { isOnNicheJob } from "./nicheScope";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "./companyBoard";
@@ -37,10 +37,11 @@ const JOB_FIELDS =
   "id,title,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,views,matches,origin,companies(name,slug,logo_url,website,description)";
 
 function mapCompany(row: CompanyRow): Company & { verified?: boolean } {
+  const website = acceptedCompanyWebsite(row.name, row.website, row.slug) || "";
   return {
     name: row.name || "Unknown",
-    logo: row.logo_url || "",
-    website: officialWebsiteUrl(row.website) || "",
+    logo: logoForCompany(row.logo_url, website),
+    website,
     description: row.description || "",
     longDescription: row.long_description || row.description || "",
     verified: Boolean(row.verified),
@@ -58,7 +59,7 @@ function pickPublicWebsite(value: string | null) {
   if (!raw || raw === "#" || raw.startsWith("mailto:") || raw.startsWith("/")) return null;
   try {
     const url = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
-    if (isNotCompanyWebsiteHost(url.hostname)) return null;
+    if (isNotCompanyWebsiteHost(url.hostname) || isGovernmentHost(url.hostname)) return null;
     return `${url.protocol}//${url.hostname}`;
   } catch {
     return null;

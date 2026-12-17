@@ -13,6 +13,8 @@ import {
   boardFiltersFromUrl,
   filtersFromSearchParams,
   pageBoard,
+  exactPayBounds,
+  parseSalaryRange,
   publicBoardCacheControl,
   toBoardCard,
 } from "./boardListQuery";
@@ -20,6 +22,15 @@ import { visibleBoardToolGroups } from "./postingTools";
 import { inferWorkMode } from "./workMode";
 
 const now = Date.parse("2026-11-25T12:00:00Z");
+
+test("a salary filter uses the exact dollars, not the rounded card", () => {
+  assert.deepEqual(parseSalaryRange("USD 121500–130400 a year"), { min: 121500, max: 130400 });
+  assert.deepEqual(parseSalaryRange("$122k–$130k a year"), { min: 122000, max: 130000 });
+  assert.deepEqual(
+    exactPayBounds({ salary: "$122k–$130k a year", salaryMin: 121500, salaryMax: 130400, salaryCurrency: "USD" }),
+    { min: 121500, max: 130400 },
+  );
+});
 
 function role(partial: Partial<Job> & { id: string }): Job {
   return {

@@ -35,7 +35,22 @@ function yearlyRange(job: {
   description?: string | null;
   location?: string | null;
   remotePolicy?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
 }): { low: number; high: number; mid: number } | null {
+  const columnCurrency = (job.salaryCurrency || "USD").toUpperCase();
+  const monthly = /\b(?:month|hour|day)\b/i.test(job.salary || "");
+  if (
+    !monthly &&
+    columnCurrency === "USD" &&
+    typeof job.salaryMin === "number" &&
+    typeof job.salaryMax === "number" &&
+    job.salaryMin > 0 &&
+    job.salaryMax > job.salaryMin
+  ) {
+    return { low: job.salaryMin, high: job.salaryMax, mid: (job.salaryMin + job.salaryMax) / 2 };
+  }
   const blob = `${job.salary || ""}\n${job.description || ""}`;
   const official = detectAndParseSalaryForGreenhouse(blob, salaryPlaceHint(job));
   if (official.salary_currency && official.salary_currency !== "USD") return null;
@@ -114,6 +129,9 @@ export type SalaryListing = {
   title?: string | null;
   description?: string | null;
   salary?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
   category?: string | null;
   location?: string | null;
   remotePolicy?: string | null;
