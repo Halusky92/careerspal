@@ -18,11 +18,21 @@ type AlertsClientProps = {
   initialCategory?: string | null;
 };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+  className,
+  bodyClassName = "mt-2",
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
   return (
-    <section>
+    <section className={className}>
       <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">{title}</h2>
-      <div className="mt-2">{children}</div>
+      <div className={bodyClassName}>{children}</div>
     </section>
   );
 }
@@ -161,8 +171,8 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
   ];
 
   return (
-    <div>
-      <div className="flex items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
+    <div className={`lg:flex lg:min-h-0 lg:flex-1 lg:flex-col ${sheet === "companies" ? "lg:justify-center" : ""}`}>
+      <div className="flex shrink-0 items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
         {sheets.map((item) => {
           const active = sheet === item.id;
           return (
@@ -186,7 +196,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           );
         })}
       </div>
-    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
+    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className={`rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 ${sheet === "jobs" ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:px-6 lg:py-4" : "lg:max-h-full lg:overflow-y-auto lg:px-6 lg:py-5"}`}>
       {sheet === "companies" ? (
         <div className="space-y-6">
           <label className="block">
@@ -258,8 +268,22 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
           event.preventDefault();
           void handleSubscribe();
         }}
-        className="space-y-6"
+        className="space-y-6 lg:flex lg:min-h-0 lg:flex-1 lg:gap-8 lg:space-y-0 lg:overflow-hidden"
       >
+        <div className="lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:min-h-0">
+          <Section
+            title="Locations"
+            className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+            bodyClassName="mt-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          >
+            <p className="mb-2 shrink-0 text-xs leading-5 text-[#5F5A6B]">
+              Same places as the jobs board. Anywhere includes every location. A role matches if it is in any place you check.
+            </p>
+            <AlertPlacePicker fill selected={locations} onChange={setLocations} />
+          </Section>
+        </div>
+
+        <div className="space-y-6 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:space-y-4">
         <label className="block">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Email address</span>
           {hasSession ? (
@@ -268,13 +292,6 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             <p className="mt-2 text-sm text-[#231F33]">Create an account to get this email.</p>
           )}
         </label>
-
-        <Section title="Locations">
-          <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
-            Same places as the jobs board. Anywhere includes every location. A role matches if it is in any place you check.
-          </p>
-          <AlertPlacePicker selected={locations} onChange={setLocations} />
-        </Section>
 
         <Section title="Work mode">
           <div className="grid grid-cols-2">
@@ -315,12 +332,14 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             ))}
           </div>
         </Section>
+        </div>
 
+        <div className="space-y-6 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:space-y-3">
         <Section title="Tools">
           <p className="mb-1 text-xs text-[#5F5A6B]">
             {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
           </p>
-          <div className="grid grid-cols-1 items-start sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-start sm:grid-cols-2 lg:grid-cols-3">
             {POSTING_TOOLS.map((tool) => (
               <Check
                 key={tool}
@@ -371,6 +390,7 @@ export default function AlertsClient({ initialCategory = null }: AlertsClientPro
             <p className={`mt-3 text-center text-sm ${status === "error" ? "text-rose-700" : "text-emerald-800"}`}>{saveMsg}</p>
           ) : null}
           <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
+        </div>
         </div>
       </form>
       )}

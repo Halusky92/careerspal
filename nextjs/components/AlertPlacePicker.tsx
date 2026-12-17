@@ -5,9 +5,11 @@ import { alertPlaceChoices, normalizeAlertLocations } from "../lib/alertPrefs";
 export default function AlertPlacePicker({
   selected,
   onChange,
+  fill = false,
 }: {
   selected: string[];
   onChange: (next: string[]) => void;
+  fill?: boolean;
 }) {
   const places = alertPlaceChoices();
   const chosen = normalizeAlertLocations(selected);
@@ -25,7 +27,14 @@ export default function AlertPlacePicker({
   };
 
   return (
-    <div id="alert-locations" className="max-h-80 overflow-y-auto pr-1">
+    <div
+      id="alert-locations"
+      className={
+        fill
+          ? "max-h-80 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1"
+          : "max-h-80 overflow-y-auto pr-1"
+      }
+    >
       <PlaceCheck checked={anywhere} onChange={() => toggle("Anywhere")} label="Anywhere" depth={0} />
       {places.map((place) => (
         <PlaceCheck
