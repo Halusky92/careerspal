@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import fs from "node:fs";
+import { compassJobsHref, parseCompassAnswers } from "./compass";
 import {
   addExtraTab,
   canAddSearchTab,
   defaultSearchTabs,
   emptySearchTabFilters,
+  filtersToApplyOnOpen,
   openJobsSearch,
   saveSearchTab,
   sameSearchFilters,
@@ -124,6 +127,67 @@ test("a free account does not see a Premium tab that was stored earlier", () => 
   assert.equal(open.active, "blank");
 });
 
+test("All jobs opens clear, and Compass opens the saved search", () => {
+  const record = { ...defaultSearchTabs(), blank: remote, compass: remote };
+  const blank = openJobsSearch({
+    tier: "registered",
+    record,
+    urlTab: "blank",
+    urlFilters: emptySearchTabFilters(),
+  });
+  assert.equal(blank.active, "blank");
+  assert.deepEqual(blank.apply, emptySearchTabFilters());
+  const compass = openJobsSearch({
+    tier: "registered",
+    record,
+    urlTab: "compass",
+    urlFilters: emptySearchTabFilters(),
+  });
+  assert.equal(compass.active, "compass");
+  assert.deepEqual(compass.apply, remote);
+  const visiting = openJobsSearch({
+    tier: "registered",
+    record,
+    urlTab: null,
+    urlFilters: remote,
+  });
+  assert.equal(visiting.active, "blank");
+  assert.equal(visiting.apply, null);
+});
+
+test("a finished Compass onboard fills the Compass tab with that saved search", () => {
+  const answers = parseCompassAnswers({
+    work: ["remote", "hybrid"],
+    seniority: "senior",
+    salaryMin: 100000,
+    locations: ["United States", "Canada"],
+    roles: ["deal-desk", "sales-ops"],
+    looking: "weeks",
+    applied: null,
+  });
+  const record = writeCompassTab(defaultSearchTabs(), answers);
+  const params = new URLSearchParams(compassJobsHref(answers).split("?")[1]);
+  const urlFilters = searchFiltersFromParams(params);
+  assert.equal(params.get("tab"), "compass");
+  assert.equal(sameSearchFilters(urlFilters, record.compass), true);
+  const open = openJobsSearch({
+    tier: "registered",
+    record,
+    urlTab: params.get("tab"),
+    urlFilters,
+  });
+  assert.equal(open.active, "compass");
+  assert.deepEqual(filtersToApplyOnOpen(open, record.compass), record.compass);
+  assert.equal(filtersToApplyOnOpen(open, null), null);
+  const elsewhere = openJobsSearch({
+    tier: "registered",
+    record,
+    urlTab: "blank",
+    urlFilters: emptySearchTabFilters(),
+  });
+  assert.deepEqual(filtersToApplyOnOpen(elsewhere, record.compass), emptySearchTabFilters());
+});
+
 test("the Compass tab opens from its address when the filters are already there", () => {
   const record = writeCompassTab(defaultSearchTabs(), {
     work: ["remote"],
@@ -144,4 +208,41 @@ test("the Compass tab opens from its address when the filters are already there"
   assert.equal(open.active, "compass");
   assert.equal(open.apply, null);
   assert.equal(sameSearchFilters(searchFiltersFromParams(params), record.compass), true);
+});
+
+test("each filter column closes when a value is picked, and a set value is highlighted", () => {
+  const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const pick = \(next: Partial<CompactFilterValue>\) => \{\s*patch\(next\);\s*setOpen\(null\);\s*\}/);
+  assert.match(ui, /SELECTED_FILL = "bg-\[#ECFDF5\]"/);
+  assert.match(ui, /active \? "cp-filter-set"/);
+  assert.match(ui, /active\s*\?\s*`border-\[#0D9488\] \$\{SELECTED_FILL\}/);
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.cp-filter-panel button\[aria-expanded\]\.cp-filter-set \{\s*background-color: #ECFDF5;\s*\}/);
+  const column = (start: string, end: string) => ui.slice(ui.indexOf(start), ui.indexOf(end));
+  for (const [start, end] of [
+    ['open === "location"', 'quiet ? null'],
+    ['open === "category"', 'open === "position"'],
+    ['open === "position"', 'open === "experience"'],
+    ['open === "experience"', 'open === "salary"'],
+    ['open === "salary"', 'open === "tools"'],
+    ['open === "tools"', 'open === "posted"'],
+    ['open === "posted"', ""],
+  ] as const) {
+    const block = end ? column(start, end) : ui.slice(ui.indexOf(start));
+    assert.match(block, /pick\(/, start);
+  }
+});
+
+test("Save stays off All jobs and a finished Compass flow stores that search", () => {
+  const board = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  const hook = fs.readFileSync(new URL("../components/useJobsSearchTabs.ts", import.meta.url), "utf8");
+  const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  assert.match(board, /\{searchTabs\.canSave \? \(/);
+  assert.match(hook, /canSave: active === "compass" \|\| active === "extra"/);
+  assert.match(hook, /if \(!currentRecord \|\| !tab \|\| tab === "blank"/);
+  assert.match(hook, /id === "blank" \? emptySearchTabFilters\(\)/);
+  assert.match(hook, /filtersToApplyOnOpen\(open, committedCompass\.current\)/);
+  assert.match(screen, /markCompassSearchPending\(\)/);
+  assert.match(screen, /Browse matches/);
+  assert.match(screen, /Keep browsing for free/);
 });

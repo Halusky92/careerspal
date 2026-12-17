@@ -6,6 +6,8 @@ import {
   addExtraTab,
   canAddSearchTab,
   defaultSearchTabs,
+  emptySearchTabFilters,
+  filtersToApplyOnOpen,
   openJobsSearch,
   sameSearchFilters,
   saveSearchTab,
@@ -42,6 +44,7 @@ export function useJobsSearchTabs(opts: {
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const opened = useRef(false);
+  const committedCompass = useRef<SearchTabFilters | null>(null);
   const applyRef = useRef(apply);
   applyRef.current = apply;
   const currentRef = useRef(current);
@@ -54,6 +57,7 @@ export function useJobsSearchTabs(opts: {
   useEffect(() => {
     if (enabled) return;
     opened.current = false;
+    committedCompass.current = null;
     setReady(false);
     setRecord(null);
     setActive(null);
@@ -68,10 +72,15 @@ export function useJobsSearchTabs(opts: {
       const remote = pushed || (await fetchSearchTabs(accessToken));
       if (cancel) return;
       let next = remote || cached || defaultSearchTabs();
+      let committed: SearchTabFilters | null = pushed ? next.compass : null;
       if (!pushed) {
         const pending = readPendingCompassAnswers();
-        if (pending) next = writeCompassTab(next, pending);
+        if (pending) {
+          next = writeCompassTab(next, pending);
+          committed = next.compass;
+        }
       }
+      committedCompass.current = committed;
       writeSearchTabCache(userId, next);
       setRecord(next);
       setReady(true);
@@ -93,7 +102,9 @@ export function useJobsSearchTabs(opts: {
     });
     setActive(open.active);
     writeJobsTabParam(open.active);
-    if (open.apply) applyRef.current(open.apply);
+    const applyFilters = filtersToApplyOnOpen(open, committedCompass.current);
+    committedCompass.current = null;
+    if (applyFilters) applyRef.current(applyFilters);
   }, [enabled, ready, record, tier]);
 
   const tabs = record ? visibleSearchTabs(record, tier).map((id) => ({ id, label: SEARCH_TAB_LABEL[id] })) : [];
@@ -103,7 +114,7 @@ export function useJobsSearchTabs(opts: {
   const select = useCallback((id: SearchTabId) => {
     const currentRecord = recordRef.current;
     if (!currentRecord) return;
-    const filters = id === "extra" ? currentRecord.extra : currentRecord[id];
+    const filters = id === "blank" ? emptySearchTabFilters() : id === "extra" ? currentRecord.extra : currentRecord[id];
     if (!filters) return;
     setActive(id);
     writeJobsTabParam(id);
@@ -130,7 +141,7 @@ export function useJobsSearchTabs(opts: {
   const save = useCallback(() => {
     const currentRecord = recordRef.current;
     const tab = activeRef.current;
-    if (!currentRecord || !tab || !accessToken || !userId) return;
+    if (!currentRecord || !tab || tab === "blank" || !accessToken || !userId) return;
     const next = saveSearchTab(currentRecord, tab, currentRef.current, tier);
     if (!next) return;
     setRecord(next);
@@ -154,6 +165,7 @@ export function useJobsSearchTabs(opts: {
     tabs,
     active,
     canAdd: Boolean(record && canAddSearchTab(record, tier)),
+    canSave: active === "compass" || active === "extra",
     dirty,
     saving,
     select,
