@@ -1,6 +1,6 @@
 /**
- * Career Compass. Answers stay on the device. Job counts use the public board
- * (the same guest list as /jobs).
+ * Career Compass. Answers stay on this device until an account exists, then
+ * the Compass tab on /jobs keeps them. Job counts use the public board.
  */
 
 import type { Job } from "../types";
@@ -811,8 +811,9 @@ export function compassJobsHref(answers: CompassAnswers): string {
   const params = new URLSearchParams(boardQueryString(compassBoardFilters(answers)));
   params.delete("limit");
   params.delete("skip");
+  params.set("tab", "compass");
   const qs = params.toString();
-  return qs ? `/jobs?${qs}` : "/jobs";
+  return `/jobs?${qs}`;
 }
 
 /** The filtered board, with this role open the same way a board card opens it. */

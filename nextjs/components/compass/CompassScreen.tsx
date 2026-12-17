@@ -74,6 +74,7 @@ import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassBoard";
 import { warmPage } from "../../lib/warmPage";
+import { pushCompassSearchTab } from "../../lib/searchTabsSync";
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -528,7 +529,10 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
     };
   }, [answers, boardQuery, ready, step.id, initialBoard]);
 
-  const patch = (next: Partial<CompassAnswers>) => save({ ...answers, ...next });
+  const patch = (next: Partial<CompassAnswers>) => {
+    save({ ...answers, ...next });
+    if (accessToken) void pushCompassSearchTab(accessToken);
+  };
   const goNext = () => {
     const next = compassNeighbor(step.id, 1);
     if (next) router.push(next.path);

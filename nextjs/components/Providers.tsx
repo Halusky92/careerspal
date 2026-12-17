@@ -8,6 +8,7 @@ import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting
 import { trackFunnel } from "../lib/funnelTrack";
 import { shouldSyncSession } from "@/lib/authSession";
 import { authLandingUrl } from "@/lib/authHandoff";
+import { pushCompassSearchTab } from "../lib/searchTabsSync";
 import {
   isSessionMirrorReady,
   markSessionMirrorReady,
@@ -161,6 +162,11 @@ const Providers = ({ children }: ProvidersProps) => {
       subscription.unsubscribe();
     };
   }, [fetchProfile, maybeContinuePendingAuthFlow]);
+
+  useEffect(() => {
+    if (loading || !accessToken) return;
+    void pushCompassSearchTab(accessToken);
+  }, [accessToken, loading]);
 
   useEffect(() => {
     if (loading) return;
