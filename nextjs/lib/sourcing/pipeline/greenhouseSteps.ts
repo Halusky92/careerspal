@@ -709,7 +709,15 @@ export async function autoPublishEligibleCandidates(
   const sourceId = (args.sourceId || "").trim();
   const runId = (args.runId || "").trim();
   const candidateIds = (args.candidateIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 300);
+  const externalJobIds = (args.externalJobIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 300);
   const limit = Math.min(300, Math.max(1, Number(args.limit) || candidateIds.length || 100));
+  // A named refresh retries a row the last insert marked failed. The nightly pass does not.
+  const publishStatuses =
+    args.publishStatuses && args.publishStatuses.length > 0
+      ? args.publishStatuses
+      : externalJobIds.length > 0
+        ? ["not_published", "skipped_not_eligible", "failed"]
+        : ["not_published", "skipped_not_eligible"];
 
   let q = sb
     .from("sourcing_sourced_job_candidates")
@@ -722,14 +730,13 @@ export async function autoPublishEligibleCandidates(
     )
     .is("published_job_id", null)
     // Skipped rows stay skipped until the board listing changes or salary enrichment reopens them.
-    .in("publish_status", args.publishStatuses && args.publishStatuses.length > 0 ? args.publishStatuses : ["not_published", "skipped_not_eligible"])
+    .in("publish_status", publishStatuses)
     .order("created_at", { ascending: false })
     .limit(limit);
 
   if (sourceId) q = q.eq("source_id", sourceId);
   if (runId) q = q.eq("source_run_id", runId);
   if (candidateIds.length > 0) q = q.in("id", candidateIds);
-  const externalJobIds = (args.externalJobIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 300);
   if (externalJobIds.length > 0) q = q.in("external_job_id", externalJobIds);
 
   const { data, error } = await q;
@@ -1271,7 +1278,10 @@ export async function autoPublishEligibleCandidates(
       }
       const newJob = created.data;
       const jErr = created.error;
-      if (jErr || !newJob?.id) throw new Error("job_insert_failed");
+      if (jErr || !newJob?.id) {
+        const detail = (jErr?.message || "no id").replace(/\s+/g, " ").slice(0, 240);
+        throw new Error(`job_insert_failed: ${detail}`);
+      }
       await sb
         .from("jobs")
         .update({ origin: sourcedOriginFromSourceType(candidate.source_type) })
@@ -1317,7 +1327,11 @@ export async function autoPublishEligibleCandidates(
         .from("sourcing_sourced_job_candidates")
         .update({ publish_status: "failed", publish_notes: e instanceof Error ? e.message : "Publish failed." })
         .eq("id", candidate.id);
-      results.push({ candidateId: candidate.id, status: "failed" });
+      results.push({
+        candidateId: candidate.id,
+        status: "failed",
+        error: e instanceof Error ? e.message.slice(0, 240) : "Publish failed.",
+      });
     }
   }
 
