@@ -137,6 +137,9 @@ test("a board card stays short and the full role stays in the side panel", () =>
   assert.match(panel, /note=\{false\}/);
   assert.equal(panel.includes("Premium required"), false);
   assert.match(panel, /lg:max-w-\[34rem\]/);
+  assert.match(panel, /label: "Compensation", value: formatJobSalary\(job\), wrap: true/);
+  assert.match(panel, /wrap \? "col-span-2"/);
+  assert.match(panel, /wrap \? "mt-0\.5 text-sm font-medium leading-5 text-slate-900"/);
   assert.match(page, /min-h-dvh bg-\[#282241\]/);
   const panelText = panel.slice(panel.indexOf("<FormattedDescription"), panel.indexOf("similarJobs.length"));
   assert.match(panelText, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);

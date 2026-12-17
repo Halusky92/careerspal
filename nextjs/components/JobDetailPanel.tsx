@@ -46,11 +46,11 @@ function descriptionOpensWithAbout(text: string) {
   return /^(about\b|who we are$)/i.test(first.replace(/:$/, ""));
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, wrap = false }: { label: string; value: string; wrap?: boolean }) {
   return (
-    <div className="rounded-md border border-slate-200 px-3 py-2">
+    <div className={`rounded-md border border-slate-200 px-3 py-2 ${wrap ? "col-span-2" : ""}`}>
       <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
-      <div className="mt-0.5 truncate text-sm font-medium text-slate-900">{value}</div>
+      <div className={wrap ? "mt-0.5 text-sm font-medium leading-5 text-slate-900" : "mt-0.5 truncate text-sm font-medium text-slate-900"}>{value}</div>
     </div>
   );
 }
@@ -181,11 +181,11 @@ export default function JobDetailPanel({
   const featured = isPaidFeaturedListing(job);
   const fresh = isNewListing(job);
   const facts = [
-    formatJobSalary(job) ? { label: "Compensation", value: formatJobSalary(job) } : null,
+    formatJobSalary(job) ? { label: "Compensation", value: formatJobSalary(job), wrap: true } : null,
     mode ? { label: "Work mode", value: mode } : null,
     place ? { label: "Location", value: place } : null,
     job.type && job.type !== "Unknown" ? { label: "Job type", value: job.type } : null,
-  ].filter((fact): fact is { label: string; value: string } => Boolean(fact));
+  ].filter((fact): fact is { label: string; value: string; wrap?: boolean } => Boolean(fact));
 
   return createPortal(
     <div
@@ -279,7 +279,7 @@ export default function JobDetailPanel({
           {facts.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-2">
               {facts.map((fact) => (
-                <Fact key={fact.label} label={fact.label} value={fact.value} />
+                <Fact key={fact.label} label={fact.label} value={fact.value} wrap={fact.wrap} />
               ))}
             </div>
           ) : null}
