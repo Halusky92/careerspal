@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { officialBoardUrl } from "./atsLinks";
-import { reviewDiscoveryBatch, toPendingSourceRow, type DiscoveryFetcher, type DiscoveryLead } from "./review";
+import { reviewDiscoveryBatch, reviewDiscoveryLead, toPendingSourceRow, type DiscoveryFetcher, type DiscoveryLead } from "./review";
 
 const ROLE =
   "Revenue Operations Manager. This role owns business operations, revenue operations, and pipeline operations for the United States team. " +
@@ -255,6 +255,21 @@ test("in-person stays out, while explicit remote and US hybrid qualify", async (
   ]);
   assert.equal(reviews[0].rejectionCounts.onsite_only, 1);
   assert.equal(reviews[0].rejectionCounts.geo_unconfirmed, undefined);
+});
+
+test("a regional Lever board is read from the European API", async () => {
+  const review = await reviewDiscoveryLead(
+    { companyName: "EU Fixture", website: "https://jobs.lever.co/eufixture", atsUrl: "https://jobs.lever.co/eufixture" },
+    fetcher({
+      "https://api.eu.lever.co/v0/postings/eufixture?mode=json": {
+        body: JSON.stringify([{ id: "eu-1", text: "Account Executive", categories: { location: "London" } }]),
+      },
+    }),
+    [],
+    { apiUrl: "https://api.eu.lever.co/v0/postings/eufixture?mode=json" },
+  );
+  assert.equal(review.openJobCount, 1);
+  assert.notEqual(review.reason, "ats_unavailable");
 });
 
 test("job-board Greenhouse hosts canonicalize to the official board", () => {
