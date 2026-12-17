@@ -55,7 +55,7 @@ test("a Workable yearly salary of zero is not a posted salary", () => {
   assert.equal(row.salary_amount_max, 0);
 });
 
-test("a bare dollar sign stays unconfirmed, including when the currency field is a dollar sign", () => {
+test("a bare dollar sign in the United States is USD when Workable sends no currency code", () => {
   const bare = normalizeWorkableRawPayload({
     sourceUrl: "https://apply.workable.com/example",
     externalJobId: "BARE",
@@ -69,8 +69,11 @@ test("a bare dollar sign stays unconfirmed, including when the currency field is
       salary_to: 125000,
     },
   });
-  assert.equal(bare.salary_present, false);
-  assert.equal(bare.salary_currency, null);
+  assert.equal(bare.salary_present, true);
+  assert.equal(bare.salary_currency, "USD");
+  assert.equal(bare.salary_amount_min, 90000);
+  assert.equal(bare.salary_amount_max, 125000);
+  assert.equal(bare.salary_detected_from, "text_comp_section");
 
   const symbol = normalizeWorkableRawPayload({
     sourceUrl: "https://apply.workable.com/example",
@@ -87,8 +90,27 @@ test("a bare dollar sign stays unconfirmed, including when the currency field is
       salary_to: 125000,
     },
   });
-  assert.equal(symbol.salary_present, false);
-  assert.equal(symbol.salary_currency, null);
+  assert.equal(symbol.salary_present, true);
+  assert.equal(symbol.salary_currency, "USD");
+  assert.notEqual(symbol.salary_detected_from, "ats_structured");
+
+  const ambiguous = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "AMBIGUOUS",
+    companyName: "Example",
+    rawPayload: {
+      title: "Business Operations Manager",
+      description: "<p>Pay Range: $90,000-$125,000</p>",
+      telecommuting: true,
+      salary_currency_iso_code: "$",
+      salary_frequency: "year",
+      salary_from: 90000,
+      salary_to: 125000,
+    },
+  });
+  assert.equal(ambiguous.salary_present, false);
+  assert.equal(ambiguous.salary_currency, null);
+  assert.ok(ambiguous.salary_parse_notes.includes("currency_unconfirmed"));
 });
 
 test("an explicit USD code in the description still confirms pay when Workable sends no currency field", () => {
