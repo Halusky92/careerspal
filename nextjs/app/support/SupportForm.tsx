@@ -1,13 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import type { JobReport } from "../../lib/jobReport";
 
 const TOPICS = ["Looking for a role", "Hiring", "Billing", "Something else"] as const;
 
-export default function SupportForm() {
+export default function SupportForm({
+  initialTopic = "Looking for a role",
+  initialMessage = "",
+  report = null,
+}: {
+  initialTopic?: (typeof TOPICS)[number];
+  initialMessage?: string;
+  report?: JobReport | null;
+}) {
   const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState<(typeof TOPICS)[number]>("Looking for a role");
-  const [message, setMessage] = useState("");
+  const [topic, setTopic] = useState<(typeof TOPICS)[number]>(initialTopic);
+  const [message, setMessage] = useState(initialMessage);
   const [companyUrl, setCompanyUrl] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
@@ -20,7 +29,16 @@ export default function SupportForm() {
       const response = await fetch("/api/support", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, topic, message, companyUrl }),
+        body: JSON.stringify({
+          email,
+          topic,
+          message,
+          companyUrl,
+          jobId: report?.jobId,
+          jobUrl: report?.jobUrl,
+          company: report?.company,
+          reason: report?.reason,
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
@@ -46,6 +64,11 @@ export default function SupportForm() {
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      {report ? (
+        <p className="text-sm text-slate-700">
+          This note is about {report.company || "this listing"}. The job id, job link, company, and reason are already in the message.
+        </p>
+      ) : null}
       <label className="block text-sm text-slate-700">
         Email
         <input

@@ -119,6 +119,8 @@ export type SalaryListing = {
   remotePolicy?: string | null;
   company?: string | null;
   postedAt?: number | null;
+  /** When this listing was last written. The source post date is not this. */
+  updatedAt?: number | null;
 };
 
 export type SalarySpread = {
@@ -320,11 +322,30 @@ type Point = {
   salaryText: string;
   mid: number;
   postedAt: number | null;
+  updatedAt: number | null;
   hubSlug: CategorySlug;
   hubLabel: string;
   stem: string;
   level: SalaryExperienceRow["id"] | "unknown";
 };
+
+function instantMs(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** The later of the last write and the source post date. A 2025 source stamp is not the update. */
+export function salaryTouchMs(job: { postedAt?: number | null; updatedAt?: number | null }): number | null {
+  const posted = instantMs(job.postedAt);
+  const updated = instantMs(job.updatedAt);
+  if (posted == null) return updated;
+  if (updated == null) return posted;
+  return Math.max(posted, updated);
+}
+
+function newestTouch(values: Array<number | null>): number | null {
+  const dates = values.filter((value): value is number => value != null);
+  return dates.length ? Math.max(...dates) : null;
+}
 
 function pointsFrom(jobs: SalaryListing[]): Point[] {
   const points: Point[] = [];
@@ -341,7 +362,8 @@ function pointsFrom(jobs: SalaryListing[]): Point[] {
       company: (job.company || "").trim(),
       salaryText: (job.salary || "").trim(),
       mid: range.mid,
-      postedAt: typeof job.postedAt === "number" && Number.isFinite(job.postedAt) ? job.postedAt : null,
+      postedAt: instantMs(job.postedAt),
+      updatedAt: instantMs(job.updatedAt),
       hubSlug: hub.slug,
       hubLabel: hub.label,
       stem,
@@ -412,14 +434,14 @@ function summaryOf(role: RoleGroup): SalaryRoleSummary {
 }
 
 function payFacts(jobs: SalaryListing[]) {
-  const facts: { mid: number; company: string; postedAt: number | null }[] = [];
+  const facts: { mid: number; company: string; touchedAt: number | null }[] = [];
   for (const job of jobs) {
     const range = yearlyRange(job);
     if (!range) continue;
     facts.push({
       mid: range.mid,
       company: (job.company || "").trim(),
-      postedAt: typeof job.postedAt === "number" && Number.isFinite(job.postedAt) ? job.postedAt : null,
+      touchedAt: salaryTouchMs(job),
     });
   }
   return facts;
@@ -452,12 +474,11 @@ export function salaryIndexFromJobs(jobs: SalaryListing[]): SalaryIndex {
     });
   }
   categories.sort((a, b) => b.count - a.count);
-  const dates = facts.map((fact) => fact.postedAt).filter((value): value is number => value != null);
   return {
     postings: facts.length,
     companies: new Set(facts.map((fact) => fact.company.toLowerCase()).filter(Boolean)).size,
     median: facts.length ? median(facts.map((fact) => fact.mid)) : 0,
-    newestAt: dates.length ? Math.max(...dates) : null,
+    newestAt: newestTouch(facts.map((fact) => fact.touchedAt)),
     categories,
   };
 }
@@ -494,13 +515,13 @@ export function salaryRoleFromJobs(jobs: SalaryListing[], slug: string): SalaryR
       salaryText: point.salaryText,
       href: `/jobs/${createJobSlug({ id: point.id, title: point.title || role.label })}`,
     }));
-  const dates = role.points.map((point) => point.postedAt).filter((value): value is number => value != null);
+  const touched = role.points.map((point) => salaryTouchMs(point)).filter((value): value is number => value != null);
   return {
     ...summary,
     bins: binsFor(role.points.map((point) => point.mid)),
     experience,
     jobs: jobsOut,
-    newestAt: dates.length ? Math.max(...dates) : null,
-    oldestAt: dates.length ? Math.min(...dates) : null,
+    newestAt: touched.length ? Math.max(...touched) : null,
+    oldestAt: touched.length ? Math.min(...touched) : null,
   };
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import type { Job } from "../types";
+import { professionBySlug, professionHeading } from "./professionPages";
 import {
   REMOTE_ROLE_PAGES,
   indexableRemoteRolePages,
@@ -213,6 +214,23 @@ test("remote role pages use the jobs board, with search and filters", () => {
     const source = fs.readFileSync(new URL(`../app/${page}/page.tsx`, import.meta.url), "utf8");
     assert.match(source, /RemoteRoleScreen/);
   }
+});
+
+test("systems and business systems keep different titles and canonicals", () => {
+  const systems = remoteRolePageByPath("/remote-systems-jobs")!;
+  const business = professionBySlug("business-systems")!;
+  assert.equal(systems.path, "/remote-systems-jobs");
+  assert.equal(business.path, "/remote-jobs/business-systems");
+  assert.notEqual(systems.path, business.path);
+  assert.notEqual(systems.title, `${professionHeading(business)} — CareersPal`);
+  assert.equal(systems.title.toLowerCase().includes("business systems"), false);
+  assert.equal(systems.h1.toLowerCase().includes("business systems"), false);
+  assert.equal(systems.description.toLowerCase().includes("business systems"), false);
+  assert.match(professionHeading(business), /business systems/i);
+  const remote = fs.readFileSync(new URL("../components/RemoteRoleScreen.tsx", import.meta.url), "utf8");
+  const profession = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
+  assert.match(remote, /alternates: \{ canonical \}/);
+  assert.match(profession, /alternates: \{ canonical \}/);
 });
 
 test("salary is shown only when the listing has it", () => {

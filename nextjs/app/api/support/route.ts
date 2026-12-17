@@ -22,6 +22,10 @@ export async function POST(request: Request) {
     topic?: string;
     message?: string;
     companyUrl?: string;
+    jobId?: string;
+    jobUrl?: string;
+    company?: string;
+    reason?: string;
   };
 
   if ((body.companyUrl || "").trim()) {
@@ -31,6 +35,10 @@ export async function POST(request: Request) {
   const email = (body.email || "").trim().toLowerCase();
   const topic = TOPICS.find((item) => item === body.topic) ?? "Something else";
   const message = (body.message || "").trim();
+  const jobId = (body.jobId || "").trim().slice(0, 80);
+  const jobUrl = (body.jobUrl || "").trim().slice(0, 500);
+  const company = (body.company || "").trim().slice(0, 200);
+  const reason = (body.reason || "").trim().slice(0, 300);
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Enter a valid email." }, { status: 400 });
@@ -56,6 +64,10 @@ export async function POST(request: Request) {
       subject: `CareersPal support — ${topic}`,
       html: `<p><strong>${escapeHtml(topic)}</strong></p>
         <p>From ${escapeHtml(email)}</p>
+        ${jobId ? `<p>Job id: ${escapeHtml(jobId)}</p>` : ""}
+        ${jobUrl ? `<p>Job URL: ${escapeHtml(jobUrl)}</p>` : ""}
+        ${company ? `<p>Company: ${escapeHtml(company)}</p>` : ""}
+        ${reason ? `<p>Reason: ${escapeHtml(reason)}</p>` : ""}
         <p style="white-space:pre-wrap;">${escapeHtml(message)}</p>`,
     });
     if (sent.error) {

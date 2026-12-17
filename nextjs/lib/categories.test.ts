@@ -25,6 +25,37 @@ test("Sales Operations is RevOps", () => {
   assert.equal(publicCategoryLabel({ title: "Sales Operations Manager", category: "Unknown" }), "RevOps");
 });
 
+test("a GTM program manager in Other counts once, in RevOps", () => {
+  const titles = [
+    "GTM Enablement Program Manager",
+    "Strategic Program Manager, GTM Growth",
+    "GTM Program Manager",
+    "Program Manager -  GTM & AI Business Solutions",
+    "Principal Technical Program Manager, GTM Integration & Launch",
+    "Sr. Program Manager, GTM Programs",
+    "GTM Program Manager",
+    "Program Manager, GTM Strategic Programs",
+  ];
+  const jobs = [
+    { title: "Revenue Operations Manager", category: "Marketing & Growth Ops" },
+    ...titles.map((title) => ({ title, category: "Other" })),
+    { title: "Workflow Specialist", category: "Other" },
+    { title: "Software Engineer", category: "Other" },
+  ];
+  for (const title of titles) {
+    assert.equal(resolveCategoryHub({ title, category: "Other" })?.slug, "revops", title);
+  }
+  assert.equal(resolveCategoryHub({ title: "Workflow Specialist", category: "Other" })?.slug, "operations");
+  assert.equal(resolveCategoryHub({ title: "Software Engineer", category: "Other" }), null);
+  const counts = categoryCountsForJobs(jobs);
+  const hubs = ["operations", "systems", "automation", "revops", "product-ops", "chief-of-staff"];
+  const assigned = hubs.reduce((sum, slug) => sum + (counts[slug] || 0), 0);
+  assert.equal(counts["All Roles"], jobs.length);
+  assert.equal(assigned, jobs.length - 1);
+  assert.equal(counts.revops, titles.length + 1);
+  assert.equal(counts.operations, 1);
+});
+
 test("category counts follow the full visible board, not a short page", () => {
   const counts = categoryCountsForJobs([
     { title: "Revenue Operations Manager", category: null },
