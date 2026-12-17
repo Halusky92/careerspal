@@ -48,6 +48,21 @@ test("a contractor privacy-policy URL does not turn a full-time role into a cont
   );
 });
 
+test("accepted internship experience does not make the role an internship", () => {
+  assert.equal(
+    detectEmploymentType({
+      title: "Product Operations Analyst",
+      description: "Could include projects or internship experience. Strong organizational skills.",
+    }).type,
+    null,
+  );
+  assert.equal(detectEmploymentType({ title: "Operations Intern" }).type, "Internship");
+  assert.equal(
+    detectEmploymentType({ description: "This is an internship. You will support the operations team." }).type,
+    "Internship",
+  );
+});
+
 test("accepted freelance experience does not make the role freelance", () => {
   assert.equal(
     detectEmploymentType({

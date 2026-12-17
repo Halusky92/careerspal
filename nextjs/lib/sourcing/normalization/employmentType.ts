@@ -36,6 +36,18 @@ function explicitContract(text: string) {
   );
 }
 
+/** Prior internship experience is not the employment type of this role. */
+function explicitInternship(text: string) {
+  const body = prose(text);
+  return (
+    /\binternship\s+(?:role|position|program|opportunity)\b/.test(body) ||
+    /\b(?:this is|this role is)\s+an?\s+internship\b/.test(body) ||
+    /\b(?:work|working|hired|hiring)\s+as\s+an?\s+intern\b/.test(body) ||
+    /\bhiring\s+an?\s+intern\b/.test(body) ||
+    /\bintern\s+(?:role|position)\b/.test(body)
+  );
+}
+
 /** Prior freelance experience is not the employment type of this role. */
 function explicitFreelance(text: string) {
   const body = prose(text);
@@ -57,8 +69,10 @@ export function detectEmploymentType(args: DetectArgs): { type: EmploymentType |
   if (!t) return { type: null, confidence: "low" };
 
   // Order matters: choose the most specific first.
-  // A commercial contract, a privacy-policy URL, or accepted past freelance work is not the engagement.
-  if (hasExplicit(/\bintern(ship)?\b/, t)) return { type: "Internship", confidence: "high" };
+  // A commercial contract, a privacy-policy URL, or accepted past freelance or internship work is not the engagement.
+  if (hasExplicit(/\bintern(ship)?\b/, titleHeader) || explicitInternship(description)) {
+    return { type: "Internship", confidence: "high" };
+  }
   if (hasExplicit(/\btemporary\b|\btemp\b(?!late)\b|\bfixed[-\s]?term\b/, t)) return { type: "Temporary", confidence: "high" };
   if (hasExplicit(/\bfreelance(r)?\b/, titleHeader) || explicitFreelance(description)) return { type: "Freelance", confidence: "high" };
   if (explicitContract(titleHeader) || explicitContract(description)) return { type: "Contract", confidence: "high" };
