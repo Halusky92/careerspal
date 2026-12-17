@@ -25,9 +25,13 @@ export default function PremiumFacts({ className = "" }: { className?: string })
       icon: "link",
       title: "Your membership",
       text: "The company application opens, and instant alerts from saved filters go out, until the membership ends.",
-      price: `You buy Premium for ${monthly} a month or ${yearly} a year.`,
+      price: `You buy Premium for ${monthly} a month or ${yearly} a year. The price is in US dollars.`,
     },
-    { icon: "board", title: "The board stays open", text: "Every live role stays on the board. The board is open to everyone." },
+    {
+      icon: "board",
+      title: "The board stays open",
+      text: "The board lists Operations roles worldwide. Every live role stays on the board. The board is open to everyone.",
+    },
   ];
 
   return (

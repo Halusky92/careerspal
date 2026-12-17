@@ -98,6 +98,34 @@ test("paging reads the whole board, not the first page", () => {
   }
 });
 
+test("default order leads with a US role when no location is chosen, and a chosen place keeps that place", () => {
+  const germany = role({
+    id: "berlin",
+    title: "Revenue Operations Manager",
+    location: "Remote - Germany",
+    remotePolicy: "Remote",
+    salary: "$140,000",
+    timestamp: now - 60 * 60 * 1000,
+  });
+  const unitedStates = role({
+    id: "austin",
+    title: "Revenue Operations Manager",
+    location: "Remote • United States",
+    remotePolicy: "Remote",
+    salary: "$120,000",
+    timestamp: now - 10 * 24 * 60 * 60 * 1000,
+  });
+  assert.deepEqual(filterAndSortBoard([germany, unitedStates], EMPTY_BOARD_FILTERS, now).map((job) => job.id), ["austin", "berlin"]);
+  assert.deepEqual(
+    filterAndSortBoard([germany, unitedStates], { ...EMPTY_BOARD_FILTERS, sort: "newest" }, now).map((job) => job.id),
+    ["berlin", "austin"],
+  );
+  assert.deepEqual(
+    filterAndSortBoard([germany, unitedStates], { ...EMPTY_BOARD_FILTERS, location: "Germany" }, now).map((job) => job.id),
+    ["berlin"],
+  );
+});
+
 test("default order shows one role from a company before its next role", () => {
   const tekionA = role({
     id: "tekion-a",

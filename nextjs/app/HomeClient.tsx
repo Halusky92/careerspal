@@ -22,6 +22,7 @@ import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSea
 import { homeRoleBoardHref, homeRoleTapHref } from "../lib/homeCardOpen";
 import { warmPages } from "../lib/warmPage";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
+import { jobListsUnitedStates, preferUnitedStates } from "../lib/locationFilter";
 import type { HiringEmployer } from "../lib/companyBoard";
 import type { StoredLocationMenu } from "../lib/homeBoardCounts";
 import { emptyExperienceCounts } from "../lib/experienceLevel";
@@ -219,6 +220,8 @@ export default function HomeClient({
         [...jobs]
           .filter((job) => isOnNicheJob(job))
           .sort((a, b) => {
+            const country = Number(jobListsUnitedStates(b)) - Number(jobListsUnitedStates(a));
+            if (country !== 0) return country;
             const priority = Number(isPriorityListing(b)) - Number(isPriorityListing(a));
             if (priority !== 0) return priority;
             return (b.timestamp ?? 0) - (a.timestamp ?? 0);
@@ -281,7 +284,8 @@ export default function HomeClient({
     const featured = sortFeaturedJobs(source.filter(isPaidFeaturedListing));
     const featuredIds = new Set(featured.map((job) => job.id));
     const rest = source.filter((job) => !featuredIds.has(job.id));
-    return [...featured, ...rest].slice(0, HOME_STACK_COUNT);
+    const stacked = [...featured, ...rest].slice(0, HOME_STACK_COUNT);
+    return filters.location.trim() ? stacked : preferUnitedStates(stacked);
   }, [filters, filtersActive, liveJobs, searchPool]);
 
   const openCategory = (slug: string) => {

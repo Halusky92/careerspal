@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jobMatchesLocationQuery, locationFilterOptions, workModeFromPlaceLabel } from "./locationFilter";
+import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
 import { BROWSE_REGIONS } from "./placeCatalog";
+
+test("anywhere keeps every country and the default order leads with the United States", () => {
+  const germany = { id: "de", location: "Remote - Germany", remotePolicy: "Remote" };
+  const unitedStates = { id: "us", location: "Remote • United States", remotePolicy: "Remote" };
+  const anywhere = { id: "open", location: "Remote", remotePolicy: "Remote" };
+  assert.equal(jobListsUnitedStates(unitedStates), true);
+  assert.equal(jobListsUnitedStates(germany), false);
+  assert.equal(jobListsUnitedStates(anywhere), false);
+  assert.deepEqual(
+    preferUnitedStates([germany, anywhere, unitedStates]).map((job) => job.id),
+    ["us", "de", "open"],
+  );
+  assert.equal(jobMatchesLocationQuery(germany, "Germany"), true);
+  assert.equal(jobMatchesLocationQuery(anywhere, "Germany"), false);
+});
 
 test("place options keep countries and cities, and leave remote to work mode", () => {
   const options = locationFilterOptions([

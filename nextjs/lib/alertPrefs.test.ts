@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alertPlaceChoices, isWeeklySendDay, jobMatchesRegion, jobMatchesSavedSearch, normalizeAlertLocations, parseSavedSearch, savedSearchFromAlertBody, savedSearchLabel, serializeSavedSearch } from "./alertPrefs";
+import { alertLocations, alertPlaceChoices, isWeeklySendDay, jobMatchesRegion, jobMatchesSavedSearch, normalizeAlertLocations, parseSavedSearch, savedSearchFromAlertBody, savedSearchLabel, serializeSavedSearch } from "./alertPrefs";
 
 const role = {
   title: "Revenue Operations Manager",
@@ -18,6 +18,14 @@ test("a free account mail goes out on Tuesday", () => {
   assert.equal(isWeeklySendDay(new Date("2026-11-17T08:00:00.000Z")), true);
   assert.equal(isWeeklySendDay(new Date("2026-11-20T08:00:00.000Z")), false);
   assert.equal(isWeeklySendDay(new Date("2026-11-18T08:00:00.000Z")), false);
+});
+
+test("an empty place list is anywhere, and a chosen country stays that country", () => {
+  assert.deepEqual(alertLocations(parseSavedSearch("revops")), []);
+  const germany = parseSavedSearch(JSON.stringify({ categories: "revops", locations: ["Germany"] }));
+  assert.deepEqual(alertLocations(germany), ["Germany"]);
+  assert.equal(jobMatchesSavedSearch({ ...role, location: "Remote - Germany" }, germany), true);
+  assert.equal(jobMatchesSavedSearch(role, germany), false);
 });
 
 test("a legacy category string still matches that category", () => {

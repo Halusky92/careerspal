@@ -1,5 +1,6 @@
 import { tierForPublicList } from "./boardAccess";
-import { jobMatchesSavedSearch, parseSavedSearch } from "./alertPrefs";
+import { alertLocations, jobMatchesSavedSearch, parseSavedSearch } from "./alertPrefs";
+import { preferUnitedStates } from "./locationFilter";
 import { isEarlyAccessListing, listedAtMs } from "./listingWindow";
 import { jobsForCompanyWatch, type CompanyWatch } from "./alerts/companyAlert";
 
@@ -247,7 +248,17 @@ export function newAlertRoles(input: {
   );
   for (const job of companyHits) remember(job, found.get(job.id)?.source || "company");
 
-  return [...found.values()].sort((a, b) => b.atMs - a.atMs).slice(0, limit);
+  const ranked = [...found.values()].sort((a, b) => b.atMs - a.atMs);
+  const placed = input.alerts.some((alert) => alert.query && alertLocations(parseSavedSearch(alert.query)).length > 0);
+  if (placed) return ranked.slice(0, limit);
+  const byId = new Map(visible.map((job) => [job.id, job]));
+  return preferUnitedStates(
+    ranked.map((role) => ({
+      ...role,
+      location: byId.get(role.id)?.location,
+      remote_policy: byId.get(role.id)?.remote_policy,
+    })),
+  ).slice(0, limit);
 }
 
 /** Stored once the account has opened the bell, including when the list was empty. */
