@@ -92,7 +92,7 @@ test("EUR 0–0 from SmartRecruiters is not pay, even when the posting names oth
   assert.ok(row.salary_parse_notes.includes("zero_not_pay"));
 });
 
-test("a dollar sign without a currency code is not a salary", () => {
+test("a bare dollar range in the United States is USD when SmartRecruiters sends no currency code", () => {
   const row = normalizeSmartRecruitersRawPayload({
     sourceUrl: "https://jobs.smartrecruiters.com/Example",
     externalJobId: "1",
@@ -102,8 +102,12 @@ test("a dollar sign without a currency code is not a salary", () => {
       jobAd: { sections: { jobDescription: { text: "<p>Salary: $100,000 - $115,000 based on experience. Remote role with product operations workflows.</p>" } } },
     },
   });
-  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_currency, "USD");
+  assert.equal(row.salary_amount_min, 100000);
+  assert.equal(row.salary_amount_max, 115000);
   assert.equal(row.remote_policy, "Remote");
+  assert.equal(row.salary_detected_from, "text_comp_section");
 });
 
 test("hybrid in France stays hybrid and is not dropped for the country", () => {

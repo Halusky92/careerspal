@@ -72,15 +72,58 @@ test("a dollar sign without a named currency stays unconfirmed", () => {
   assert.equal(parsed.salary_present, false);
   assert.equal(parsed.salary_currency, null);
   assert.ok(parsed.salary_parse_notes.includes("currency_unconfirmed"));
+  assert.equal(parsed.salary_parse_notes.includes("no_salary_pattern_match"), false);
 });
 
-test("a US or Canada location does not turn a dollar sign into a confirmed currency", () => {
-  for (const location of ["Remote - US", "United States", "Canada", "Remote - USA or Canada"]) {
+test("a bare dollar range uses a clear United States or Canada location", () => {
+  const unitedStates = chooseOfficialSalary("$150,000 - $180,000 a year", "United States");
+  assert.equal(unitedStates.salary_present, true);
+  assert.equal(unitedStates.salary_currency, "USD");
+  assert.equal(unitedStates.salary_amount_min, 150000);
+  assert.equal(unitedStates.salary_amount_max, 180000);
+  const remoteUs = chooseOfficialSalary("$75,000 - $90,000 a year", "Remote, United States");
+  assert.equal(remoteUs.salary_present, true);
+  assert.equal(remoteUs.salary_currency, "USD");
+  const canada = chooseOfficialSalary("$150,500 - $215,000 a year", "Toronto, Canada");
+  assert.equal(canada.salary_present, true);
+  assert.equal(canada.salary_currency, "CAD");
+  assert.equal(canada.salary_amount_min, 150500);
+  assert.equal(canada.salary_amount_max, 215000);
+});
+
+test("a bare dollar sign stays unconfirmed when the location is not one country", () => {
+  for (const location of ["Remote", "Remote - USA or Canada", "London, United Kingdom", ""]) {
     const parsed = chooseOfficialSalary("$108,500 - $155,000 a year", location);
     assert.equal(parsed.salary_present, false, location);
     assert.equal(parsed.salary_currency, null);
     assert.ok(parsed.salary_parse_notes.includes("currency_unconfirmed"));
   }
+});
+
+test("a posting with no pay stays missing pay when the location is the United States", () => {
+  const parsed = chooseOfficialSalary("Revenue operations and Salesforce.", "Remote, United States");
+  assert.equal(parsed.salary_present, false);
+  assert.equal(parsed.salary_currency, null);
+  assert.equal(parsed.salary_amount_min, null);
+  assert.ok(parsed.salary_parse_notes.includes("no_salary_pattern_match"));
+  assert.equal(parsed.salary_parse_notes.includes("currency_unconfirmed"), false);
+});
+
+test("pound, euro, US$, and C$ do not depend on the location", () => {
+  const pounds = chooseOfficialSalary("Base salary £91,400 - £123,600 a year.", "United States");
+  assert.equal(pounds.salary_present, true);
+  assert.equal(pounds.salary_currency, "GBP");
+  const euros = chooseOfficialSalary("Pay range €93,500 - €126,500 a year.", "Canada");
+  assert.equal(euros.salary_present, true);
+  assert.equal(euros.salary_currency, "EUR");
+  const us = chooseOfficialSalary("Base pay US$108,500 - US$155,000 a year.", "Canada");
+  assert.equal(us.salary_present, true);
+  assert.equal(us.salary_currency, "USD");
+  const canadian = chooseOfficialSalary("Base pay C$150,500 - C$215,000 a year.", "United States");
+  assert.equal(canadian.salary_present, true);
+  assert.equal(canadian.salary_currency, "CAD");
+  assert.equal(canadian.salary_amount_min, 150500);
+  assert.equal(canadian.salary_amount_max, 215000);
 });
 
 test("an explicit USD code confirms the dollar range", () => {
