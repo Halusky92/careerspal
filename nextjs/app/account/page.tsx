@@ -489,8 +489,8 @@ const AccountPageInner = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-[#282241]">
-      <div className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="min-h-[calc(100vh-3.5rem)] bg-[#282241] px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-[860px]">
           <div className="space-y-4">
             <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33] sm:p-5">
               <div className="flex items-center gap-4">
