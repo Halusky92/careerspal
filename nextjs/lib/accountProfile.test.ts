@@ -29,6 +29,8 @@ test("the account page lists the four Premium lines with a mint lift", () => {
   assert.match(account, /id: "jobs"/);
   assert.match(account, /id: "companies"/);
   assert.match(account, /account-alert-tab-\$\{item\.id\}/);
+  assert.match(account, /mx-auto w-full max-w-\[860px\]/);
+  assert.equal(account.includes("max-w-xl"), false);
   assert.match(account, /BOARD_PREMIUM_PRICE/);
   assert.match(account, /BOARD_PREMIUM_YEARLY_PRICE/);
   assert.equal(account.includes("Loading profile"), false);
