@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import BrandMark from "../BrandMark";
@@ -26,6 +26,7 @@ import {
   COMPASS_EVERYWHERE,
   COMPASS_FLOW,
   COMPASS_MATCH_CARDS,
+  COMPASS_STORAGE_KEY,
   COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
   COMPASS_SIGNUP_HANDOFF,
@@ -44,6 +45,7 @@ import {
   compassPersonMatchLine,
   compassOpenRoleLine,
   compassMatchJobs,
+  parseCompassAnswers,
   compassMoreLabel,
   compassNeighbor,
   compassPayCount,
@@ -70,10 +72,25 @@ import {
 } from "../../lib/compass";
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
-import { loadCompassBoard, peekCompassBoard } from "./compassBoard";
+import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassBoard";
 import { warmPage } from "../../lib/warmPage";
 
 let stopCompassAuto: (() => void) | null = null;
+
+const MatchSearchContext = createContext<(searching: boolean) => void>(() => {});
+
+function readCompassAnswers() {
+  try {
+    return localStorage.getItem(COMPASS_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function subscribeCompassAnswers(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
 
 function HomeBrand() {
   return (
@@ -119,7 +136,7 @@ function boatPct(stepId: CompassStepId, index: number, total: number) {
   return trackPct(index, total);
 }
 
-function LaserMark({ stepId, chestOpen = false }: { stepId: CompassStepId; chestOpen?: boolean }) {
+function LaserMark({ stepId, chestOpen = false, searching = false }: { stepId: CompassStepId; chestOpen?: boolean; searching?: boolean }) {
   const index = Math.max(0, COMPASS_FLOW.findIndex((item) => item.id === stepId));
   const total = COMPASS_FLOW.length;
   const current = COMPASS_FLOW[index];
@@ -135,8 +152,9 @@ function LaserMark({ stepId, chestOpen = false }: { stepId: CompassStepId; chest
       aria-valuenow={index + 1}
       aria-valuetext={current?.title || ""}
       aria-label={`Step ${index + 1} of ${total}`}
+      aria-busy={searching || undefined}
     >
-      <Compass className="mb-0.5 h-7 w-7 shrink-0 text-[#5eead4]" />
+      <Compass className="mb-0.5 h-7 w-7 shrink-0 text-[#5eead4]" spinning={searching} />
       <span className="relative h-8 min-w-0 flex-1 overflow-visible">
         <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/20" />
         <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" aria-hidden="true">
@@ -191,6 +209,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/onboard";
   const step = COMPASS_FLOW.find((item) => item.path === pathname) || COMPASS_FLOW[0];
   const [welcomeReady, setWelcomeReady] = useState(false);
+  const [matching, setMatching] = useState(step.id === "matches");
   useEffect(() => {
     const onReady = () => {
       if (window.location.pathname === "/onboard/welcome") setWelcomeReady(true);
@@ -205,6 +224,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
   }, []);
   const pitch = step.id === "benefits" || step.id === "welcome";
   return (
+    <MatchSearchContext.Provider value={setMatching}>
     <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="cp-onboard-frame relative z-[120] min-h-[100dvh] overflow-visible bg-[#1D1935] text-white">
       <div className="cp-onboard-globe" aria-hidden="true">
         <div className="cp-onboard-globe-spin">
@@ -216,7 +236,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
-            <LaserMark stepId={step.id} chestOpen={welcomeReady} />
+            <LaserMark stepId={step.id} chestOpen={welcomeReady} searching={step.id === "matches" && matching} />
           </div>
           <div className="cp-onboard-scroll mt-8">
             <OnboardCrossfade path={pathname}>
@@ -226,6 +246,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
     </div>
+    </MatchSearchContext.Provider>
   );
 }
 
@@ -347,11 +368,14 @@ async function startMonthCheckout(jobId: string, token: string) {
   }
 }
 
-export default function CompassScreen({ step: stepId }: { step: CompassStepId }) {
+export default function CompassScreen({ step: stepId, initialBoard }: { step: CompassStepId; initialBoard?: Job[] | null }) {
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
+  const setMatching = useContext(MatchSearchContext);
   const { profile, accessToken, loading: authLoading, refreshProfile, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
   const { answers, ready, save } = useCompassAnswers(accessToken);
+  const storedRaw = useSyncExternalStore(subscribeCompassAnswers, readCompassAnswers, () => "");
+  const matchAnswers = step.id === "matches" && !ready && storedRaw ? parseCompassAnswers(storedRaw) : answers;
   const [email, setEmail] = useState("");
   const [givenName, setGivenName] = useState("");
   const [finding, setFinding] = useState(false);
@@ -361,7 +385,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
   const [total, setTotal] = useState<number | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [places, setPlaces] = useState<Array<CompassPlace & { count?: number }> | null>(null);
-  const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? null);
+  const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? (Array.isArray(initialBoard) ? initialBoard : null));
   const [boardFailed, setBoardFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -411,6 +435,14 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     step.id === "location" ? "places" : step.id === "pay" ? `pay:${answers.salaryMin ?? ""}` : compassSearchParams(answers).toString();
 
   useEffect(() => {
+    if (Array.isArray(initialBoard) || initialBoard === null) {
+      if (Array.isArray(initialBoard)) {
+        seedCompassBoard(initialBoard);
+        setBoardJobs(initialBoard);
+        setBoardFailed(false);
+      }
+      return;
+    }
     let live = true;
     void loadCompassBoard().then((result) => {
       if (!live) return;
@@ -420,12 +452,46 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     return () => {
       live = false;
     };
-  }, []);
+  }, [initialBoard]);
+
+  const appliedMatch = useRef("");
+  useEffect(() => {
+    if (step.id !== "matches") {
+      setMatching(false);
+      return;
+    }
+    if (initialBoard === null) {
+      setLoading(true);
+      setMatching(true);
+      return;
+    }
+    if (!Array.isArray(initialBoard)) {
+      setMatching(!failed && total == null);
+      return;
+    }
+    if (!ready && storedRaw === "") {
+      setMatching(true);
+      return;
+    }
+    const source = ready ? answers : parseCompassAnswers(storedRaw);
+    const key = `${initialBoard.length}:${ready ? "ready" : "stored"}:${ready ? JSON.stringify(answers) : storedRaw}`;
+    if (appliedMatch.current !== key) {
+      appliedMatch.current = key;
+      const matched = compassMatchJobs(initialBoard, source);
+      setBoardJobs(initialBoard);
+      setFailed(false);
+      setLoading(false);
+      setJobs(matched.slice(0, COMPASS_MATCH_CARDS));
+      setTotal(matched.length);
+    }
+    setMatching(false);
+  }, [answers, failed, initialBoard, ready, setMatching, step.id, storedRaw, total]);
 
   useEffect(() => {
     if (!ready) return;
     const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account";
     if (!needsBoard) return;
+    if (step.id === "matches" && (Array.isArray(initialBoard) || initialBoard === null)) return;
     let cancelled = false;
     const apply = (catalog: Job[]) => {
       if (cancelled) return;
@@ -460,7 +526,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     return () => {
       cancelled = true;
     };
-  }, [answers, boardQuery, ready, step.id]);
+  }, [answers, boardQuery, ready, step.id, initialBoard]);
 
   const patch = (next: Partial<CompassAnswers>) => save({ ...answers, ...next });
   const goNext = () => {
@@ -580,7 +646,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
     patch({ roles: answers.roles.includes(id) ? without : [...without, id] });
   };
 
-  const jobsHref = compassJobsHref(answers);
+  const jobsHref = compassJobsHref(matchAnswers);
   useEffect(() => {
     if (step.id !== "matches") return;
     warmPage(router, jobsHref);
@@ -854,7 +920,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
               <div>
                 {failed ? (
                   <h1 className="font-semibold tracking-tight text-white">The matching roles are unavailable right now.</h1>
-                ) : !ready || loading || total == null ? (
+                ) : loading || total == null ? (
                   <h1 className="font-semibold tracking-tight text-white">Matching roles</h1>
                 ) : total === 0 ? (
                   <h1 className="font-semibold tracking-tight text-white">No exact matches yet</h1>
@@ -868,7 +934,7 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                     ) : null}
                   </>
                 )}
-                <FilterChips answers={answers} />
+                <FilterChips answers={matchAnswers} />
                 <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="mt-3 inline-flex text-sm font-semibold text-[#5eead4]">
                   Edit filters
                 </Link>
@@ -876,6 +942,9 @@ export default function CompassScreen({ step: stepId }: { step: CompassStepId })
                   <button type="button" onClick={() => void findMatches()} className="mt-3 block text-sm font-semibold text-white">
                     Retry
                   </button>
+                ) : null}
+                {step.id === "matches" && !failed && total == null ? (
+                  <Compass className="mx-auto mt-10 h-16 w-16 text-[#5eead4]" spinning />
                 ) : null}
               </div>
             ) : null}

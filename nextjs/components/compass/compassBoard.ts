@@ -9,6 +9,12 @@ export function peekCompassBoard(): CompassBoard | null {
   return board;
 }
 
+/** Keep the embedded matches board for later steps so they do not download the catalog again. */
+export function seedCompassBoard(jobs: Job[]) {
+  if (board || jobs.length === 0) return;
+  board = { jobs, failed: false };
+}
+
 /** One public-board read for the whole Compass visit. Later steps filter it on the device. */
 export function loadCompassBoard(): Promise<CompassBoard> {
   if (board) return Promise.resolve(board);
