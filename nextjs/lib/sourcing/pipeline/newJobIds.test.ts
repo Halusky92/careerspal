@@ -1,10 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { idsToFetch } from "./newJobIds";
+import { idsToFetch, rawRowNeedsNormalize } from "./newJobIds";
 
 test("a daily board diff fetches only ids the source has not stored", () => {
   const known = new Set(["10", "11", " 12 "]);
   assert.deepEqual(idsToFetch(["10", "11", "13", "13", "", "14"], known), ["13", "14"]);
   assert.deepEqual(idsToFetch(["10", "11"], known), []);
   assert.deepEqual(idsToFetch([], known), []);
+});
+
+test("a refresh id is fetched again and an unchanged unpublished row is parsed again", () => {
+  const known = new Set(["10", "11"]);
+  const refresh = new Set(["11"]);
+  assert.deepEqual(idsToFetch(["10", "11", "13"], known, refresh), ["11", "13"]);
+  assert.equal(
+    rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: false, reparse: true }),
+    true,
+  );
+  assert.equal(
+    rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: true, reparse: true }),
+    false,
+  );
+  assert.equal(
+    rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: false, reparse: false }),
+    false,
+  );
+  assert.equal(
+    rawRowNeedsNormalize({ hasExisting: false, previousHash: null, nextHash: "a", published: false, reparse: false }),
+    true,
+  );
 });

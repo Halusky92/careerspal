@@ -43,20 +43,24 @@ async function main() {
 
   const skipIngest = process.env.SOURCING_SKIP_INGEST === "1";
   const batch = Math.min(500, Math.max(80, Number(process.env.SOURCING_LIMIT) || 250));
+  const refreshIds = (process.env.SOURCING_EXTERNAL_IDS || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
 
   for (const s of eligible) {
     const type = (s.source_type || "").toLowerCase();
     const ingest = skipIngest
       ? { ran: 0, results: [] as Array<{ fetchedCount?: number; insertedCount?: number }> }
       : type === "ashby"
-        ? await ingestAshbyRawJobs(supabaseAdmin, { sourceId: s.id })
+        ? await ingestAshbyRawJobs(supabaseAdmin, { sourceId: s.id, refreshExternalIds: refreshIds })
         : type === "lever"
           ? await ingestLeverRawJobs(supabaseAdmin, { sourceId: s.id })
           : type === "smartrecruiters"
             ? await ingestSmartRecruitersRawJobs(supabaseAdmin, { sourceId: s.id })
             : type === "workable"
               ? await ingestWorkableRawJobs(supabaseAdmin, { sourceId: s.id })
-              : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id });
+              : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id, refreshExternalIds: refreshIds });
     const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
     const ev = await evaluateCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
     const sal = await enrichCandidatesSalaryBulk(supabaseAdmin, {
@@ -67,15 +71,46 @@ async function main() {
       scanLimit: 120,
     });
     const pub = await autoPublishEligibleCandidates(supabaseAdmin, { actorId: null, sourceId: s.id, limit: batch });
+    const reparsed =
+      refreshIds.length === 0
+        ? null
+        : {
+            norm: await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, {
+              sourceId: s.id,
+              limit: batch,
+              reparseExternalIds: refreshIds,
+            }),
+            ev: await evaluateCandidates(supabaseAdmin, { sourceId: s.id, limit: batch, externalJobIds: refreshIds }),
+            pub: await autoPublishEligibleCandidates(supabaseAdmin, {
+              actorId: null,
+              sourceId: s.id,
+              limit: batch,
+              externalJobIds: refreshIds,
+            }),
+          };
     console.log(
       JSON.stringify({
         id: s.id,
+        identifier: s.ats_identifier,
         type,
         ingest: { ran: ingest.ran, fetched: ingest.results?.[0]?.fetchedCount, inserted: ingest.results?.[0]?.insertedCount },
         norm,
         ev,
         sal: { updated: sal.updated, attempted: sal.attempted },
-        pub: { processed: pub.processed, published: pub.published, skipped: pub.skipped, failed: pub.failed },
+        pub: { processed: pub.processed, published: pub.published, skipped: pub.skipped, failed: pub.failed, results: pub.results },
+        reparsed: reparsed
+          ? {
+              norm: reparsed.norm,
+              ev: reparsed.ev,
+              pub: {
+                processed: reparsed.pub.processed,
+                published: reparsed.pub.published,
+                skipped: reparsed.pub.skipped,
+                failed: reparsed.pub.failed,
+                results: reparsed.pub.results,
+              },
+            }
+          : null,
       }),
     );
   }

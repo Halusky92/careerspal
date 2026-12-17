@@ -37,7 +37,7 @@ import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPu
 import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
-import { idsToFetch, loadKnownExternalIds } from "./newJobIds";
+import { idsToFetch, loadKnownExternalIds, rawRowNeedsNormalize } from "./newJobIds";
 import { sourcedOriginFromSourceType } from "../origin";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -53,7 +53,10 @@ function resumeLater(message: string) {
   return isUpstreamFetchError(message) || /aborted|timeout/i.test(message);
 }
 
-export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: string | null; deadline?: number | null }) {
+export async function ingestGreenhouseRawJobs(
+  sb: AdminSb,
+  args: { sourceId?: string | null; deadline?: number | null; refreshExternalIds?: readonly string[] },
+) {
   const sourceId = (args.sourceId || "").trim() || null;
 
   let query = sb
@@ -109,7 +112,8 @@ export async function ingestGreenhouseRawJobs(sb: AdminSb, args: { sourceId?: st
     try {
       const list = await fetchGreenhouseJobsList(boardToken);
       const known = await loadKnownExternalIds(sb, s.id);
-      const freshIds = new Set(idsToFetch(list.map((job) => String(job.id)), known));
+      const refresh = new Set((args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean));
+      const freshIds = new Set(idsToFetch(list.map((job) => String(job.id)), known, refresh));
       const fresh = list.filter((job) => freshIds.has(String(job.id)) && titleNeedsBoardDetail(job.title));
       const fetchedAt = new Date().toISOString();
       let detailFailures = 0;
@@ -243,6 +247,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     limit?: number;
     deadline?: number | null;
     scanLimit?: number;
+    reparseExternalIds?: readonly string[];
   },
 ) {
   const sourceId = (args.sourceId || "").trim();
@@ -260,6 +265,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   let exhausted = false;
   const errors: Array<{ rawId: string; error: string }> = [];
   let offset = 0;
+  const reparse = new Set((args.reparseExternalIds || []).map((id) => id.trim()).filter(Boolean));
 
   while (processed < scanLimit && !stopped && !exhausted) {
     let q = sb
@@ -272,6 +278,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
 
     if (sourceId) q = q.eq("source_id", sourceId);
     if (runId) q = q.eq("source_run_id", runId);
+    if (reparse.size > 0) q = q.in("external_job_id", [...reparse]);
 
     const { data, error } = await q;
     if (error) throw new Error("Unable to load raw jobs.");
@@ -302,7 +309,15 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     try {
       const existing = existingByRaw.get(row.id) || null;
 
-      if (existing?.id && existing.payload_hash && row.payload_hash && existing.payload_hash === row.payload_hash) {
+      if (
+        !rawRowNeedsNormalize({
+          hasExisting: Boolean(existing?.id),
+          previousHash: existing?.payload_hash || null,
+          nextHash: row.payload_hash,
+          published: Boolean(existing?.published_job_id),
+          reparse: reparse.has(String(row.external_job_id || "").trim()),
+        })
+      ) {
         skipped += 1;
         continue;
       }
@@ -476,7 +491,13 @@ type SourceTrustRow = { id: string; validation_state: string; enabled: boolean; 
 
 export async function evaluateCandidates(
   sb: AdminSb,
-  args: { sourceId?: string | null; runId?: string | null; limit?: number; publishStatuses?: string[] | null },
+  args: {
+    sourceId?: string | null;
+    runId?: string | null;
+    limit?: number;
+    publishStatuses?: string[] | null;
+    externalJobIds?: readonly string[] | null;
+  },
 ) {
   const sourceId = (args.sourceId || "").trim();
   const runId = (args.runId || "").trim();
@@ -492,6 +513,8 @@ export async function evaluateCandidates(
   if (sourceId) q = q.eq("source_id", sourceId);
   if (runId) q = q.eq("source_run_id", runId);
   if (args.publishStatuses && args.publishStatuses.length > 0) q = q.in("publish_status", args.publishStatuses);
+  const externalJobIds = (args.externalJobIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 300);
+  if (externalJobIds.length > 0) q = q.in("external_job_id", externalJobIds);
 
   const { data: candidates, error: candErr } = await q;
   if (candErr) throw new Error("Unable to load candidates.");
@@ -675,6 +698,7 @@ export async function autoPublishEligibleCandidates(
     limit?: number;
     publishStatuses?: string[] | null;
     candidateIds?: string[] | null;
+    externalJobIds?: readonly string[] | null;
     deadline?: number | null;
   },
 ) {
@@ -705,6 +729,8 @@ export async function autoPublishEligibleCandidates(
   if (sourceId) q = q.eq("source_id", sourceId);
   if (runId) q = q.eq("source_run_id", runId);
   if (candidateIds.length > 0) q = q.in("id", candidateIds);
+  const externalJobIds = (args.externalJobIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 300);
+  if (externalJobIds.length > 0) q = q.in("external_job_id", externalJobIds);
 
   const { data, error } = await q;
   if (error) throw new Error("Unable to load candidates.");
