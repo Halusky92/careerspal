@@ -136,8 +136,8 @@ async function JobsBoard() {
       </noscript>
       <JobsClient
         initialJobs={visibleJobs}
-        filterIndex={index}
         indexMode={indexMode}
+        indexDelivery="prefetch"
         initialLocked={[]}
         initialPremiumEarly={premiumEarly}
         initialCompanies={liveCounts.companies}

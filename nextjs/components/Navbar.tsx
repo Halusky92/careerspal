@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BOARD_PREFETCH_HREFS, HEADER_PREFETCH_HREFS, warmPages } from "../lib/warmPage";
 import { beginJobsNavigation, finishJobsNavigation, jobsNavWait, subscribeJobsNavWait } from "../lib/jobsNavWait";
+import { loadBoardIndex } from "../lib/boardIndexCache";
 import Compass from "./Compass";
 import { useSupabaseAuth } from "./Providers";
 import BrandMark from "./BrandMark";
@@ -234,6 +235,10 @@ const Navbar: React.FC = () => {
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  useEffect(() => {
+    void loadBoardIndex();
   }, []);
 
   useEffect(() => {
