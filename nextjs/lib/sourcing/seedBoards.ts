@@ -2684,6 +2684,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/Cape",
     website: null,
   },
+  {
+    displayName: "Blend",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "blend",
+    baseUrl: "https://boards.greenhouse.io/blend",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
