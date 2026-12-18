@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { boardQueryIndexing } from "./boardIndexing";
+import { jobsDocumentShouldIndex } from "./jobsQueryIndex";
 
 const siteUrl = "https://www.careerspal.com";
 
@@ -39,8 +40,30 @@ test("an unknown jobId is not indexed as a role", () => {
   assert.equal(decision.index, false);
 });
 
-test("the jobs board reads the query when it chooses a canonical", () => {
-  const source = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
-  assert.match(source, /boardQueryIndexing/);
-  assert.match(source, /await searchParams/);
+test("the jobs board is one cached page and a filtered address stays out of the index", () => {
+  const page = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
+  const middleware = fs.readFileSync(new URL("../middleware.ts", import.meta.url), "utf8");
+  const pending = fs.readFileSync(new URL("../components/JobsBoardPending.tsx", import.meta.url), "utf8");
+  const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  assert.match(page, /boardQueryIndexing/);
+  assert.match(page, /loadCachedBoardCatalog/);
+  assert.match(page, /export const revalidate = 300/);
+  assert.equal(page.includes("await searchParams"), false);
+  assert.equal(page.includes("getBoardCatalog"), false);
+  assert.equal(page.includes("cookies("), false);
+  assert.match(middleware, /jobsDocumentShouldIndex/);
+  assert.match(middleware, /X-Robots-Tag", "noindex, follow"/);
+  assert.equal(jobsDocumentShouldIndex("/jobs", new URLSearchParams()), true);
+  assert.equal(jobsDocumentShouldIndex("/jobs", new URLSearchParams("location=Singapore")), false);
+  assert.equal(jobsDocumentShouldIndex("/jobs", new URLSearchParams("jobId=abc")), false);
+  assert.equal(jobsDocumentShouldIndex("/jobs", new URLSearchParams("workMode=Remote")), false);
+  assert.equal(jobsDocumentShouldIndex("/pricing", new URLSearchParams("q=ops")), true);
+  assert.equal(boardQueryIndexing({ search: { tools: "Salesforce" }, siteUrl }).index, false);
+  assert.match(pending, /h-32 w-32/);
+  assert.equal(pending.includes("Try fewer"), false);
+  assert.match(pending, /\{seconds\}s/);
+  assert.match(find, /filteredAndSorted\.length === 0 && catalogSettled &&/);
+  assert.match(nav, /jobsLabel/);
+  assert.match(nav, /beginJobsNavigation/);
 });

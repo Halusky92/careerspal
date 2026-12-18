@@ -497,18 +497,6 @@ button.bg-teal-600:hover,
   }
 }
 
-/* Stay fully hidden through a fast paint, then appear for a longer wait. */
-.cp-jobs-wait {
-  opacity: 0;
-  animation: cp-jobs-wait-in 1ms linear 300ms forwards;
-}
-
-@keyframes cp-jobs-wait-in {
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes cp-open-fill {
   from {
     width: 0%;

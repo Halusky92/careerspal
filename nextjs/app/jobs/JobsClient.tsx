@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { finishJobsNavigation } from "../../lib/jobsNavWait";
 import { useRouter } from "next/navigation";
 import FindJobs, { type BoardListIntro } from "../../components/FindJobs";
 import { Job, UserSession } from "../../types";
@@ -128,6 +129,11 @@ export default function JobsClient({
     setNewThisWeek(stats.newThisWeek);
     return true;
   }, [mergeFacets]);
+
+  useLayoutEffect(() => {
+    if ((boardPath || "/jobs") !== "/jobs") return;
+    finishJobsNavigation();
+  }, [boardPath]);
 
   useLayoutEffect(() => {
     const apply = () => {
