@@ -2656,6 +2656,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/Intellistack",
     website: null,
   },
+  {
+    displayName: "Nebius",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "nebius",
+    baseUrl: "https://boards.greenhouse.io/nebius",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {

@@ -42,6 +42,7 @@ test("the six CareersPal categories pass from the title, including strategy and 
     ["Director, Business Operations", "operations"],
     ["GTM Systems Engineer", "systems"],
     ["Senior Salesforce Administrator", "systems"],
+    ["Senior Manager, Salesforce Administration", "systems"],
     ["Salesforce Developer", "systems"],
   ];
   for (const [title, category] of cases) {
@@ -156,6 +157,21 @@ test("a business operations team label does not make denials work on-niche", () 
   );
   assert.equal(teamPlusSystem.result, "pass");
   assert.equal(teamPlusSystem.category, "revops");
+});
+
+test("enterprise applications passes only when the posting is that systems work", () => {
+  const clear = assessContentNiche(
+    "Senior Enterprise Applications Engineer",
+    "The role: own the enterprise application portfolio, including Slack, from procurement through renewal.",
+  );
+  assert.equal(clear.result, "pass");
+  assert.equal(clear.category, "systems");
+  const product = assessContentNiche(
+    "Senior Enterprise Applications Engineer",
+    "The role: build the customer-facing API and the frontend for the product.",
+  );
+  assert.equal(product.result, "fail");
+  assert.equal(product.reason, "off_title");
 });
 
 test("a GTM Engineer posting passes only when the work is GTM systems or process automation", () => {
