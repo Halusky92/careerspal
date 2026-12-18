@@ -2544,6 +2544,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/brandlight",
     website: null,
   },
+  {
+    displayName: "Riverside Insights",
+    sourceType: "workable" as const,
+    atsIdentifier: "riverside-insights",
+    baseUrl: "https://apply.workable.com/riverside-insights",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
