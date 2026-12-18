@@ -30,6 +30,8 @@ const FAMILY: Array<[RegExp, CategorySlug]> = [
   [/\b(revops|revenue operations|sales operations|sales ops|marketing operations|marketing ops|gtm operations|gtm ops|go-to-market operations|customer operations|customer success operations|\bcs ops\b|deal desk)\b/i, "revops"],
   [/\b(product ops|product operations)\b/i, "product-ops"],
   [/\bchief of staff\b/i, "chief-of-staff"],
+  [/\bfounder'?s associate\b/i, "chief-of-staff"],
+  [/\bceo office\b/i, "chief-of-staff"],
   [/\b(workflow automation|process automation|marketing automation|internal tools)\b/i, "automation"],
   [/\bautomation\s+(engineer|specialist|manager|lead|ops)\b/i, "automation"],
   [/\b(business systems|gtm systems|systems analyst|systems architect)\b/i, "systems"],

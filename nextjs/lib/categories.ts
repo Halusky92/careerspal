@@ -84,7 +84,7 @@ export const CATEGORY_HUBS: CategoryHub[] = [
     slug: "chief-of-staff",
     label: "Chief of Staff",
     dbCategories: ["Executive & Staff"],
-    titlePatterns: [/\bchief of staff\b/i],
+    titlePatterns: [/\bchief of staff\b/i, /\bfounder'?s associate\b/i, /\bceo office\b/i],
     intro: "Chief of Staff and office-of-the-CEO execution roles.",
   },
 ];

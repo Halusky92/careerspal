@@ -51,6 +51,12 @@ test("a clinical title or customer success role does not pass on the word operat
   assert.equal(isOnNicheJob({ title: "Customer Success Operations Manager" }), true);
 });
 
+test("a founder's associate or CEO office title stays in the niche", () => {
+  assert.equal(isOnNicheJob({ title: "Founder's Associate" }), true);
+  assert.equal(isOnNicheJob({ title: "Founder's Associate GTM" }), true);
+  assert.equal(isOnNicheJob({ title: "Operating Principal, CEO Office" }), true);
+});
+
 test("GTM systems, business systems, and Salesforce admin or developer titles stay in the niche", () => {
   assert.equal(isOnNicheJob({ title: "GTM Systems Engineer" }), true);
   assert.equal(isOnNicheJob({ title: "Staff GTM Systems Engineer" }), true);
