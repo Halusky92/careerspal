@@ -2292,6 +2292,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/mavenclinic",
     website: null,
   },
+  {
+    displayName: "ShipBob",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "shipbobinc",
+    baseUrl: "https://boards.greenhouse.io/shipbobinc",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
