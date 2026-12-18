@@ -2488,6 +2488,20 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/sodali_co",
     website: null,
   },
+  {
+    displayName: "Justworks",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "justworks",
+    baseUrl: "https://boards.greenhouse.io/justworks",
+    website: null,
+  },
+  {
+    displayName: "Vultr",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Vultr",
+    baseUrl: "https://jobs.ashbyhq.com/Vultr",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
