@@ -9,6 +9,7 @@ import type { LockedBoardPreview } from "../../lib/boardAccess";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
 import { paintBoardCatalog, type BoardIndexMode } from "../../lib/boardFilterIndex";
+import { loadBoardIndex, peekBoardIndex } from "../../lib/boardIndexCache";
 import { rememberBoardCache, peekBoardCache } from "../../lib/jobsBoardCache";
 import { JOBS_RETURN_KEY, readJobsReturnPlace } from "../../lib/jobsReturn";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, filtersFromSearchParams, matchPublicBoard, type BoardFacets, type BoardListFilters } from "../../lib/boardListQuery";
@@ -49,8 +50,9 @@ export default function JobsClient({
   initialCategory = "All Roles",
   initialAccess = "guest",
   initialFilterKey = "",
-  filterIndex,
+  filterIndex = [],
   indexMode = "card",
+  indexDelivery = "embedded",
   lockedCategory = "",
   hideCategory = false,
   freezeCatalog = false,
@@ -59,7 +61,9 @@ export default function JobsClient({
   initialSort = "relevant",
 }: {
   initialJobs: Job[];
-  filterIndex: Job[];
+  filterIndex?: Job[];
+  /** The jobs page paints first, then reads the catalog that was prefetched off the click. */
+  indexDelivery?: "embedded" | "prefetch";
   indexMode?: BoardIndexMode;
   lockedCategory?: string;
   hideCategory?: boolean;
@@ -106,10 +110,12 @@ export default function JobsClient({
   const requestSeq = useRef(0);
   const loadedKey = useRef(initialFilterKey);
   const catalogRef = useRef<Job[] | null>(null);
-  const [roleCatalog, setRoleCatalog] = useState<Job[]>(() => paintBoardCatalog(filterIndex, initialJobs));
+  const seededIndex = indexDelivery === "prefetch" ? (peekBoardIndex()?.index ?? initialJobs) : filterIndex;
+  const [roleCatalog, setRoleCatalog] = useState<Job[]>(() => paintBoardCatalog(seededIndex, initialJobs));
+  const [indexReady, setIndexReady] = useState(() => indexDelivery !== "prefetch" || peekBoardIndex() != null);
   const descriptionIds = useRef<Set<string>>(new Set());
   const fillCardsRef = useRef<(list: Job[]) => void>(() => {});
-  if (catalogRef.current == null) catalogRef.current = paintBoardCatalog(filterIndex, initialJobs);
+  if (catalogRef.current == null) catalogRef.current = paintBoardCatalog(seededIndex, initialJobs);
 
   const mergeFacets = useCallback((next: BoardFacets) => {
     setFacets(next);
@@ -249,29 +255,73 @@ export default function JobsClient({
       }
     };
     loadSaved();
-  }, [accessToken, authLoading, lockedCategory, freezeCatalog]);
+  }, [accessToken, authLoading, lockedCategory, freezeCatalog, indexReady]);
+
+  useEffect(() => {
+    if (indexDelivery !== "prefetch") return;
+    let cancelled = false;
+    const arm = (index: Job[]) => {
+      if (cancelled) return;
+      catalogRef.current = paintBoardCatalog(index, initialJobs);
+      setRoleCatalog(catalogRef.current);
+      setIndexReady(true);
+    };
+    const ready = peekBoardIndex();
+    if (ready) {
+      arm(ready.index);
+      return () => {
+        cancelled = true;
+      };
+    }
+    void loadBoardIndex().then((payload) => {
+      if (cancelled) return;
+      if (payload) arm(payload.index);
+      else setCatalogSettled(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [indexDelivery, initialJobs]);
 
   useEffect(() => {
     if (authLoading || accessToken) return;
-    const base = paintBoardCatalog(filterIndex, initialJobs);
-    catalogRef.current = base;
-    setRoleCatalog(base);
-    const filtered = matchPublicBoard(base, filtersRef.current, undefined, descriptionIds.current);
-    // Premium rows live only in the signed-in catalog. Sign-out drops them here, before the next paint.
-    /* eslint-disable react-hooks/set-state-in-effect */
-    setBoardAccess("guest");
-    setSourceJobs(base);
-    setJobs(filtered);
-    setBoardTotal(filtered.length);
-    const nextFacets = boardFacets(base, filtersRef.current);
-    setFacets(nextFacets);
-    setCategoryTotals(nextFacets.categories);
-    const stats = publicBoardHeaderStats(base);
-    setCompanyCount(stats.companies);
-    setNewThisWeek(stats.newThisWeek);
-    setCatalogSettled(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [accessToken, authLoading, filterIndex, initialJobs]);
+    if (indexDelivery === "prefetch" && !indexReady) return;
+    let cancelled = false;
+    const apply = () => {
+      if (cancelled) return;
+      const index = indexDelivery === "prefetch" ? (catalogRef.current ?? initialJobs) : filterIndex;
+      const base = paintBoardCatalog(index, initialJobs);
+      catalogRef.current = base;
+      const filtered = matchPublicBoard(base, filtersRef.current, undefined, descriptionIds.current);
+      // Premium rows live only in the signed-in catalog. Sign-out drops them here, before the next paint.
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setRoleCatalog(base);
+      setBoardAccess("guest");
+      setSourceJobs(base);
+      setJobs(filtered);
+      setBoardTotal(filtered.length);
+      const nextFacets = boardFacets(base, filtersRef.current);
+      setFacets(nextFacets);
+      setCategoryTotals(nextFacets.categories);
+      const stats = publicBoardHeaderStats(base);
+      setCompanyCount(stats.companies);
+      setNewThisWeek(stats.newThisWeek);
+      setCatalogSettled(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    };
+    // Let the first screen paint before the full catalog is scanned.
+    if (indexDelivery === "prefetch") {
+      const id = window.setTimeout(apply, 0);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(id);
+      };
+    }
+    apply();
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, authLoading, filterIndex, initialJobs, indexDelivery, indexReady]);
 
   const user = useMemo<UserSession>(
     () => ({
