@@ -2691,6 +2691,27 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/blend",
     website: null,
   },
+  {
+    displayName: "LlamaIndex",
+    sourceType: "ashby" as const,
+    atsIdentifier: "llamaindex",
+    baseUrl: "https://jobs.ashbyhq.com/llamaindex",
+    website: null,
+  },
+  {
+    displayName: "Fireworks AI",
+    sourceType: "ashby" as const,
+    atsIdentifier: "fireworks",
+    baseUrl: "https://jobs.ashbyhq.com/fireworks",
+    website: null,
+  },
+  {
+    displayName: "Wealth.com",
+    sourceType: "ashby" as const,
+    atsIdentifier: "wealth-com",
+    baseUrl: "https://jobs.ashbyhq.com/wealth-com",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
