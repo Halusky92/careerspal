@@ -2334,6 +2334,55 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://apply.workable.com/evidence-action",
     website: null,
   },
+  {
+    displayName: "Aboon",
+    sourceType: "ashby" as const,
+    atsIdentifier: "aboon",
+    baseUrl: "https://jobs.ashbyhq.com/aboon",
+    website: null,
+  },
+  {
+    displayName: "Numeral",
+    sourceType: "ashby" as const,
+    atsIdentifier: "numeral",
+    baseUrl: "https://jobs.ashbyhq.com/numeral",
+    website: null,
+  },
+  {
+    displayName: "CodeRabbit",
+    sourceType: "ashby" as const,
+    atsIdentifier: "coderabbit",
+    baseUrl: "https://jobs.ashbyhq.com/coderabbit",
+    website: null,
+  },
+  {
+    displayName: "Socure",
+    sourceType: "ashby" as const,
+    atsIdentifier: "socure",
+    baseUrl: "https://jobs.ashbyhq.com/socure",
+    website: null,
+  },
+  {
+    displayName: "C-4 Analytics",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "c4analytics",
+    baseUrl: "https://boards.greenhouse.io/c4analytics",
+    website: null,
+  },
+  {
+    displayName: "Anduril Industries",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "andurilindustries",
+    baseUrl: "https://boards.greenhouse.io/andurilindustries",
+    website: null,
+  },
+  {
+    displayName: "TerraClear",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "terraclear",
+    baseUrl: "https://boards.greenhouse.io/terraclear",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {

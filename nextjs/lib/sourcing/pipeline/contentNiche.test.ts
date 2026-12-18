@@ -40,6 +40,9 @@ test("the six CareersPal categories pass from the title, including strategy and 
     ["Strategy & Ops Lead, Applied AI", "operations"],
     ["Enablement Operations Manager", "operations"],
     ["Director, Business Operations", "operations"],
+    ["GTM Systems Engineer", "systems"],
+    ["Senior Salesforce Administrator", "systems"],
+    ["Salesforce Developer", "systems"],
   ];
   for (const [title, category] of cases) {
     const result = assessContentNiche(title, "The team owns the operating process.");

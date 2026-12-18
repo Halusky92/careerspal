@@ -34,7 +34,8 @@ const FAMILY: Array<[RegExp, CategorySlug]> = [
   [/\bceo office\b/i, "chief-of-staff"],
   [/\b(workflow automation|process automation|marketing automation|internal tools)\b/i, "automation"],
   [/\bautomation\s+(engineer|specialist|manager|lead|ops)\b/i, "automation"],
-  [/\b(business systems|systems analyst|systems architect)\b/i, "systems"],
+  [/\b(business systems|gtm systems|systems analyst|systems architect)\b/i, "systems"],
+  [/\bsalesforce\s+(?:admin(?:istrator)?|developer)s?\b/i, "systems"],
   [/\b(integrations?|integration)\s+(engineer|specialist|manager|lead)\b/i, "systems"],
   [/\b(business operations|biz\s?ops|strategy\s*(?:&|and|,)\s*(?:ops|operations)|enablement operations)\b/i, "operations"],
 ];
