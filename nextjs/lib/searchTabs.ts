@@ -5,7 +5,15 @@
  */
 
 import type { BoardTier } from "./boardAccess";
-import { normalizeBoardWorkMode, type BoardListFilters, type BoardWorkMode, type SalaryMode } from "./boardListQuery";
+import {
+  EMPTY_BOARD_FILTERS,
+  normalizeBoardWorkMode,
+  normalizeEmploymentList,
+  type BoardListFilters,
+  type BoardToolsMatch,
+  type BoardWorkMode,
+  type SalaryMode,
+} from "./boardListQuery";
 import { normalizeBoardCategory } from "./categories";
 import { compassBoardFilters, parseCompassAnswers } from "./compass";
 import { isExperienceLevel, type ExperienceFilter } from "./experienceLevel";
@@ -30,6 +38,10 @@ export type SearchTabFilters = {
   salaryMax: number;
   salaryMode?: SalaryMode;
   tools: string[];
+  /** Employment types kept on the tab. One type is applied as the menu choice. */
+  employment: string[];
+  /** Compass tool searches stay "any" when the tool list is edited. Other tabs stay "all". */
+  toolsMatch: BoardToolsMatch;
   posted: "any" | "1" | "3" | "7";
 };
 
@@ -52,6 +64,8 @@ export function emptySearchTabFilters(): SearchTabFilters {
     salaryMax: 0,
     salaryMode: "floor",
     tools: [],
+    employment: [],
+    toolsMatch: "all",
     posted: "any",
   };
 }
@@ -101,11 +115,18 @@ export function parseSearchTabFilters(raw: unknown): SearchTabFilters {
     salaryMax: clampMoney(record.salaryMax),
     salaryMode: record.salaryMode === "reaches" ? "reaches" : "floor",
     tools: nextTools,
+    employment: normalizeEmploymentList(record.employment),
+    toolsMatch: record.toolsMatch === "any" ? "any" : "all",
     posted: POSTED.has(posted) ? (posted as SearchTabFilters["posted"]) : "any",
   };
 }
 
 export function searchFiltersFromBoard(filters: BoardListFilters): SearchTabFilters {
+  const listed = filters.employment?.length
+    ? filters.employment
+    : filters.type && filters.type !== "All"
+      ? [filters.type]
+      : [];
   return parseSearchTabFilters({
     query: filters.query,
     location: filters.location,
@@ -116,8 +137,32 @@ export function searchFiltersFromBoard(filters: BoardListFilters): SearchTabFilt
     salaryMax: filters.salaryMax,
     salaryMode: filters.salaryMode,
     tools: filters.tools,
+    employment: listed,
+    toolsMatch: filters.toolsMatch === "any" ? "any" : "all",
     posted: filters.posted,
   });
+}
+
+/** The Compass tab stores every chosen employment type. The board uses `type` for exactly one. */
+export function boardFiltersFromSearchTab(filters: SearchTabFilters): BoardListFilters {
+  const parsed = parseSearchTabFilters(filters);
+  const one = parsed.employment.length === 1;
+  return {
+    ...EMPTY_BOARD_FILTERS,
+    query: parsed.query,
+    location: parsed.location,
+    category: parsed.category,
+    workMode: parsed.workMode,
+    seniority: parsed.seniority,
+    salaryMin: parsed.salaryMin,
+    salaryMax: parsed.salaryMax,
+    salaryMode: parsed.salaryMode || "floor",
+    tools: parsed.tools,
+    toolsMatch: parsed.toolsMatch,
+    posted: parsed.posted,
+    type: one ? parsed.employment[0] : "All",
+    employment: one ? [] : parsed.employment,
+  };
 }
 
 export function searchFiltersFromParams(params: URLSearchParams): SearchTabFilters {
@@ -131,12 +176,15 @@ export function searchFiltersFromParams(params: URLSearchParams): SearchTabFilte
     salaryMax: params.get("salaryMax") || 0,
     salaryMode: params.get("salaryMode") || "floor",
     tools: (params.get("tools") || "").split(",").map((item) => item.trim()).filter(Boolean),
+    employment: params.get("employment") || (params.get("type") && params.get("type") !== "All" ? params.get("type") : ""),
+    toolsMatch: params.get("toolsMatch") || "all",
     posted: params.get("posted") || "any",
   });
 }
 
 export function sameSearchFilters(a: SearchTabFilters, b: SearchTabFilters): boolean {
   const tools = (list: string[]) => list.map((item) => item.toLowerCase()).sort().join("\0");
+  const employment = (list: string[]) => [...list].sort().join("\0");
   return (
     a.query.trim() === b.query.trim() &&
     a.location.trim() === b.location.trim() &&
@@ -147,7 +195,9 @@ export function sameSearchFilters(a: SearchTabFilters, b: SearchTabFilters): boo
     a.salaryMax === b.salaryMax &&
     (a.salaryMode || "floor") === (b.salaryMode || "floor") &&
     a.posted === b.posted &&
-    tools(a.tools) === tools(b.tools)
+    tools(a.tools) === tools(b.tools) &&
+    employment(a.employment || []) === employment(b.employment || []) &&
+    (a.toolsMatch || "all") === (b.toolsMatch || "all")
   );
 }
 

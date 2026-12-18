@@ -9,6 +9,7 @@ import {
   BOARD_PAGE_SIZE,
   EMPTY_BOARD_FILTERS,
   boardFacets,
+  boardQueryString,
   filterAndSortBoard,
   boardFiltersFromUrl,
   filtersFromSearchParams,
@@ -56,6 +57,7 @@ function role(partial: Partial<Job> & { id: string }): Job {
     status: "published",
     companyVerified: partial.companyVerified,
     keywords: partial.keywords,
+    hoursPerWeek: partial.hoursPerWeek,
     boardTz: partial.boardTz,
     preview: partial.preview,
   };
@@ -477,4 +479,62 @@ test("several work modes, places, and role phrases stay applied together", () =>
   ];
   const matched = filterAndSortBoard(jobs, filters, now).map((job) => job.id);
   assert.deepEqual(matched.sort(), ["hybrid-ca", "remote-us"]);
+});
+
+test("part-time includes stated hours under 32, and the other types stay on their label", () => {
+  const jobs = [
+    role({ id: "pt", type: "Part-time" }),
+    role({ id: "short-full", type: "Full-time", hoursPerWeek: 20 }),
+    role({ id: "short-contract", type: "Contract", hoursPerWeek: 20 }),
+    role({ id: "full", type: "Full-time" }),
+    role({ id: "contract", type: "Contract" }),
+    role({ id: "full-32", type: "Full-time", hoursPerWeek: 32 }),
+  ];
+  const ids = (filters: Parameters<typeof filterAndSortBoard>[1]) =>
+    filterAndSortBoard(jobs, filters, now).map((job) => job.id).sort();
+  assert.deepEqual(ids({ ...EMPTY_BOARD_FILTERS, type: "Part-time" }), ["pt", "short-contract", "short-full"]);
+  const fullTime = ids({ ...EMPTY_BOARD_FILTERS, type: "Full-time" });
+  assert.deepEqual(fullTime, ["full", "full-32", "short-full"]);
+  assert.equal(fullTime.includes("short-contract"), false);
+  assert.equal(fullTime.includes("contract"), false);
+  assert.equal(fullTime.includes("pt"), false);
+});
+
+test("tools match any listed name and still require every name by default", () => {
+  const jobs = [
+    role({ id: "sf", tools: ["Salesforce"], description: "" }),
+    role({ id: "hs", tools: ["HubSpot"], description: "" }),
+    role({ id: "both", tools: ["Salesforce", "HubSpot"], description: "" }),
+    role({ id: "prose", tools: [], tags: [], keywords: "", description: "We use Salesforce across the company" }),
+    role({ id: "kw", tools: [], keywords: "HubSpot|other" }),
+  ];
+  const selected = { ...EMPTY_BOARD_FILTERS, tools: ["Salesforce", "HubSpot"] };
+  const ids = (filters: Parameters<typeof filterAndSortBoard>[1]) =>
+    filterAndSortBoard(jobs, filters, now).map((job) => job.id).sort();
+  assert.deepEqual(ids(selected), ["both"]);
+  assert.deepEqual(ids({ ...selected, toolsMatch: "any" }), ["both", "hs", "kw", "sf"]);
+  assert.equal(ids({ ...selected, toolsMatch: "any" }).includes("prose"), false);
+});
+
+test("the address keeps employment and toolsMatch and an older address stays the same", () => {
+  const filters = {
+    ...EMPTY_BOARD_FILTERS,
+    tools: ["Salesforce", "HubSpot"],
+    toolsMatch: "any" as const,
+    employment: ["Full-time", "Contract"],
+    type: "All",
+  };
+  const again = filtersFromSearchParams(new URLSearchParams(boardQueryString(filters)));
+  assert.deepEqual(again.tools, ["Salesforce", "HubSpot"]);
+  assert.equal(again.toolsMatch, "any");
+  assert.deepEqual(again.employment, ["Full-time", "Contract"]);
+  assert.equal(again.type, "All");
+  const today = filtersFromSearchParams(new URLSearchParams("query=deal+desk&workMode=Remote&seniority=senior&type=Full-time"));
+  assert.equal(today.query, "deal desk");
+  assert.equal(today.workMode, "Remote");
+  assert.equal(today.seniority, "senior");
+  assert.equal(today.type, "Full-time");
+  assert.deepEqual(today.tools, []);
+  assert.equal(today.toolsMatch, "all");
+  assert.deepEqual(today.employment, []);
 });

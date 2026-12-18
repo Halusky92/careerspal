@@ -36,6 +36,7 @@ import {
   COMPASS_ROLES,
   COMPASS_SALARY_BANDS,
   COMPASS_SENIORITY,
+  COMPASS_EMPLOYMENT,
   COMPASS_WORK,
   compassCheckedTitleIds,
   compassCompanyCallsLine,
@@ -48,7 +49,10 @@ import {
   compassGivenName,
   compassPersonMatchLine,
   compassOpenRoleLine,
+  compassEmploymentRowCounts,
   compassMatchJobs,
+  compassRefineLine,
+  compassToolRowCounts,
   parseCompassAnswers,
   compassMoreLabel,
   compassNeighbor,
@@ -77,6 +81,7 @@ import {
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassBoard";
+import { BOARD_TOOL_GROUPS } from "../../lib/postingTools";
 import { warmPage } from "../../lib/warmPage";
 import { markCompassSearchPending, pushCompassSearchTab } from "../../lib/searchTabsSync";
 
@@ -395,6 +400,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [logos, setLogos] = useState<{ name: string; logo: string; website: string }[]>([]);
+  const [refineOpen, setRefineOpen] = useState(false);
 
   useEffect(() => {
     if (step.id !== "open") return;
@@ -535,6 +541,10 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   const patch = (next: Partial<CompassAnswers>) => {
     save({ ...answers, ...next });
+    if (accessToken) void pushCompassSearchTab(accessToken);
+  };
+  const patchMatches = (next: Partial<CompassAnswers>) => {
+    save({ ...matchAnswers, ...next });
     if (accessToken) void pushCompassSearchTab(accessToken);
   };
   const goNext = () => {
@@ -986,9 +996,22 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                   </>
                 )}
                 <FilterChips answers={matchAnswers} />
-                <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="mt-3 inline-flex text-sm font-semibold text-[#5eead4]">
-                  Edit filters
-                </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="inline-flex text-sm font-semibold text-[#5eead4]">
+                    Edit filters
+                  </Link>
+                  <button
+                    type="button"
+                    aria-expanded={refineOpen}
+                    onClick={() => setRefineOpen((open) => !open)}
+                    className="text-sm font-semibold text-[#5eead4]"
+                  >
+                    Refine your matches
+                  </button>
+                </div>
+                {refineOpen ? (
+                  <RefineMatches jobs={boardJobs} answers={matchAnswers} onChange={patchMatches} />
+                ) : null}
                 {failed ? (
                   <button type="button" onClick={() => void findMatches()} className="mt-3 block text-sm font-semibold text-white">
                     Retry
@@ -1464,21 +1487,116 @@ function sampleMatch(jobs: Job[] | null, answers: CompassAnswers): Job | null {
 
 function FilterChips({ answers }: { answers: CompassAnswers }) {
   const chips = [
-    ...answers.roles.filter((id) => id !== "unsure").map((id) => COMPASS_ROLES.find((item) => item.id === id)?.label || ""),
-    ...answers.work.map((id) => (id === "remote" ? "Remote" : "Hybrid")),
-    answers.seniority ? COMPASS_SENIORITY.find((item) => item.id === answers.seniority)?.label || "" : "",
-    answers.salaryMin ? `Min $${Math.round(answers.salaryMin / 1000)}k` : "",
-    ...compassSpecificLocations(answers.locations),
-  ].filter(Boolean);
+    ...answers.roles.filter((id) => id !== "unsure").map((id) => ({ key: `role:${id}`, label: COMPASS_ROLES.find((item) => item.id === id)?.label || "" })),
+    ...answers.work.map((id) => ({ key: `work:${id}`, label: id === "remote" ? "Remote" : "Hybrid" })),
+    answers.seniority
+      ? { key: `seniority:${answers.seniority}`, label: COMPASS_SENIORITY.find((item) => item.id === answers.seniority)?.label || "" }
+      : { key: "", label: "" },
+    answers.salaryMin ? { key: `salary:${answers.salaryMin}`, label: `Min $${Math.round(answers.salaryMin / 1000)}k` } : { key: "", label: "" },
+    ...compassSpecificLocations(answers.locations).map((label) => ({ key: `place:${label}`, label })),
+    ...answers.tools.map((label) => ({ key: `tool:${label}`, label })),
+    ...answers.employment.map((label) => ({ key: `employment:${label}`, label })),
+  ].filter((chip) => chip.label);
   if (chips.length === 0) return null;
   return (
     <ul className="mt-3 flex flex-wrap gap-2">
       {chips.map((chip) => (
-        <li key={chip} className="rounded-full bg-[#E9E6F1] px-3 py-1 text-xs font-medium text-[#191629]">
-          {chip}
+        <li key={chip.key} className="rounded-full bg-[#E9E6F1] px-3 py-1 text-xs font-medium text-[#191629]">
+          {chip.label}
         </li>
       ))}
     </ul>
+  );
+}
+
+const TOOL_CAP = 8;
+
+function RefineMatches({
+  jobs,
+  answers,
+  onChange,
+}: {
+  jobs: Job[] | null;
+  answers: CompassAnswers;
+  onChange: (next: Partial<CompassAnswers>) => void;
+}) {
+  if (!jobs) return null;
+  const remaining = compassMatchJobs(jobs, answers).length;
+  const toolCounts = compassToolRowCounts(jobs, answers);
+  const employmentCounts = compassEmploymentRowCounts(jobs, answers);
+  const liveTools = BOARD_TOOL_GROUPS.flatMap((group) => group.tools.filter((name) => (toolCounts[name] || 0) > 0));
+  const liveEmployment = COMPASS_EMPLOYMENT.filter((type) => (employmentCounts[type] || 0) > 0);
+  const showClear = answers.tools.length > 0 || answers.employment.length > 0;
+  const toggleTool = (name: string) => {
+    if (answers.tools.includes(name)) {
+      onChange({ tools: answers.tools.filter((item) => item !== name) });
+      return;
+    }
+    if (answers.tools.length >= TOOL_CAP) return;
+    onChange({ tools: [...answers.tools, name] });
+  };
+  const toggleEmployment = (type: string) => {
+    const next = answers.employment.includes(type)
+      ? answers.employment.filter((item) => item !== type)
+      : [...answers.employment, type];
+    onChange({ employment: next });
+  };
+  return (
+    <div className="mt-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-semibold text-white">{compassRefineLine(remaining)}</p>
+        {showClear ? (
+          <button
+            type="button"
+            onClick={() => onChange({ tools: [], employment: [] })}
+            className="text-sm font-medium text-white/70 hover:text-white"
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+      {liveTools.length === 0 ? (
+        <p className="mt-4 text-sm text-[#D6CDEA]">None of the remaining roles name a tool from this list.</p>
+      ) : (
+        <div className="mt-5">
+          <Question title="Tools the listing names" hint="Optional. A role stays when the listing names at least one tool you turn on.">
+            {liveTools.map((name) => (
+              <Choice
+                key={name}
+                mark="•"
+                count={String(toolCounts[name] || 0)}
+                pressed={answers.tools.includes(name)}
+                onClick={() => toggleTool(name)}
+              >
+                {name}
+              </Choice>
+            ))}
+          </Question>
+          {answers.tools.length >= TOOL_CAP ? <p className="mt-2 text-sm text-[#D6CDEA]">You can keep up to 8 tools.</p> : null}
+        </div>
+      )}
+      {liveEmployment.length > 0 ? (
+        <div className="mt-6">
+          <Question
+            title="Employment type"
+            hint="Optional. Taken from the employment type on the listing."
+            note="Part-time also includes a listing that states fewer than 32 hours a week."
+          >
+            {liveEmployment.map((type) => (
+              <Choice
+                key={type}
+                mark="•"
+                count={String(employmentCounts[type] || 0)}
+                pressed={answers.employment.includes(type)}
+                onClick={() => toggleEmployment(type)}
+              >
+                {type}
+              </Choice>
+            ))}
+          </Question>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -1718,11 +1836,24 @@ function CompanyMarks({ logos }: { logos: { name: string; logo: string; website:
   );
 }
 
-function Question({ title, hint, children, fill = false }: { title: string; hint?: string; children: ReactNode; fill?: boolean }) {
+function Question({
+  title,
+  hint,
+  note,
+  children,
+  fill = false,
+}: {
+  title: string;
+  hint?: string;
+  note?: string;
+  children: ReactNode;
+  fill?: boolean;
+}) {
   return (
     <div className={fill ? "cp-compass-question flex min-h-0 flex-1 flex-col" : ""}>
       <h1 className="font-semibold tracking-tight text-white">{title}</h1>
       {hint ? <p className="mt-2 shrink-0 text-sm text-[#D6CDEA]">{hint}</p> : null}
+      {note ? <p className="mt-2 shrink-0 text-sm text-[#D6CDEA]">{note}</p> : null}
       <div className={fill ? "mt-3 flex min-h-0 flex-1 flex-col" : "mt-5 space-y-2"}>{children}</div>
     </div>
   );

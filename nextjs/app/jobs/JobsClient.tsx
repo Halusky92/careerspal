@@ -146,7 +146,7 @@ export default function JobsClient({
   useLayoutEffect(() => {
     const apply = () => {
       const params = new URLSearchParams(window.location.search);
-      const hasFilter = ["query", "q", "location", "category", "workMode", "salaryMin", "salaryMode", "seniority", "tools", "type", "sort", "tz", "posted", "verified", "saved"].some(
+      const hasFilter = ["query", "q", "location", "category", "workMode", "salaryMin", "salaryMode", "seniority", "tools", "toolsMatch", "employment", "type", "sort", "tz", "posted", "verified", "saved"].some(
         (key) => (params.get(key) || "").trim(),
       );
       if (!hasFilter && !lockedCategory) return;

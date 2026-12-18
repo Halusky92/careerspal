@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
-import { compassJobsHref, parseCompassAnswers } from "./compass";
+import type { Job } from "../types";
+import { boardQueryString, filtersFromSearchParams, matchPublicBoard } from "./boardListQuery";
+import { compassBoardFilters, compassJobsHref, compassMatchJobs, parseCompassAnswers } from "./compass";
 import {
   addExtraTab,
+  boardFiltersFromSearchTab,
   canAddSearchTab,
   defaultSearchTabs,
   emptySearchTabFilters,
   filtersToApplyOnOpen,
   openJobsSearch,
+  parseSearchTabFilters,
   saveSearchTab,
   sameSearchFilters,
   searchFiltersFromParams,
@@ -264,4 +268,99 @@ test("the jobs board puts sort and saved on the tab row", () => {
   assert.match(board, /cp-job-stack min-w-0 \[overflow-anchor:none\]\$\{jobsBoardRow \? "" : " mt-1\.5"\}/);
   const pending = fs.readFileSync(new URL("../components/JobsBoardPending.tsx", import.meta.url), "utf8");
   assert.match(pending, /Compass className="h-32 w-32 text-\[#5eead4\]" spinning/);
+});
+
+test("a compass tab keeps tools and employment and an older row stays today's board", () => {
+  const hand = saveSearchTab(defaultSearchTabs(), "blank", remote, "registered");
+  assert.ok(hand);
+  const withExtra = addExtraTab(hand, "paid");
+  assert.ok(withExtra?.extra);
+  const custom = saveSearchTab(withExtra, "extra", { ...emptySearchTabFilters(), query: "systems" }, "paid");
+  assert.ok(custom?.extra);
+  const next = writeCompassTab(custom, {
+    work: ["remote"],
+    seniority: "senior",
+    salaryMin: 100000,
+    locations: ["United States"],
+    roles: ["deal-desk"],
+    tools: ["Salesforce", "HubSpot"],
+    employment: ["Full-time", "Contract"],
+  });
+  assert.deepEqual(next.compass.tools, ["Salesforce", "HubSpot"]);
+  assert.equal(next.compass.toolsMatch, "any");
+  assert.deepEqual(next.compass.employment, ["Full-time", "Contract"]);
+  assert.deepEqual(next.blank, remote);
+  assert.equal(next.extra?.query, "systems");
+
+  const older = parseSearchTabFilters({
+    query: "deal desk",
+    location: "United States",
+    category: "revops",
+    workMode: "Remote",
+    seniority: "senior",
+    salaryMin: 100000,
+    tools: [],
+    posted: "any",
+  });
+  assert.deepEqual(older.employment, []);
+  assert.equal(older.toolsMatch, "all");
+  assert.equal(sameSearchFilters(emptySearchTabFilters(), { ...emptySearchTabFilters(), toolsMatch: "any" }), false);
+  assert.equal(sameSearchFilters(emptySearchTabFilters(), { ...emptySearchTabFilters(), employment: ["Part-time"] }), false);
+  assert.equal(
+    sameSearchFilters(
+      { ...emptySearchTabFilters(), employment: ["Contract", "Full-time"] },
+      { ...emptySearchTabFilters(), employment: ["Full-time", "Contract"] },
+    ),
+    true,
+  );
+  assert.equal(parseSearchTabFilters({ tools: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] }).tools.length, 8);
+});
+
+test("a compass tab matches the address and the board for the same answers", () => {
+  const now = Date.parse("2026-12-14T16:00:00.000Z");
+  const card = (partial: Partial<Job> & Pick<Job, "id">): Job => ({
+    id: partial.id,
+    title: partial.title || "Revenue Operations Manager",
+    company: "Acme",
+    logo: "",
+    location: "Remote • United States",
+    type: partial.type || "Full-time",
+    salary: "$120k–$150k",
+    postedAt: "",
+    category: "Operations",
+    description: partial.description || "",
+    tags: partial.tags || [],
+    tools: partial.tools || [],
+    keywords: partial.keywords,
+    hoursPerWeek: partial.hoursPerWeek,
+    remotePolicy: "Remote",
+    applyUrl: `https://example.com/jobs/${partial.id}`,
+    origin: "greenhouse",
+    publishedAt: "2026-11-01T00:00:00.000Z",
+    timestamp: Date.parse("2026-11-01T00:00:00.000Z"),
+    status: "published",
+  });
+  const cards = [
+    card({ id: "sf", tools: ["Salesforce"], type: "Full-time" }),
+    card({ id: "hs", tools: ["HubSpot"], type: "Contract" }),
+    card({ id: "both", tools: ["Salesforce", "HubSpot"], type: "Part-time" }),
+    card({ id: "prose", tools: [], description: "We use Salesforce across the company", type: "Full-time" }),
+  ];
+  const answers = parseCompassAnswers({
+    roles: ["revops"],
+    tools: ["Salesforce", "HubSpot"],
+    employment: ["Full-time", "Contract"],
+  });
+  const ids = (jobs: Job[]) => jobs.map((job) => job.id);
+  const fromAnswers = ids(compassMatchJobs(cards, answers, now));
+  const fromFilters = ids(matchPublicBoard(cards, compassBoardFilters(answers), now));
+  const fromAddress = ids(
+    matchPublicBoard(cards, filtersFromSearchParams(new URLSearchParams(boardQueryString(compassBoardFilters(answers)))), now),
+  );
+  const tab = writeCompassTab(defaultSearchTabs(), answers).compass;
+  const fromTab = ids(matchPublicBoard(cards, boardFiltersFromSearchTab(tab), now));
+  assert.deepEqual(fromFilters, fromAnswers);
+  assert.deepEqual(fromAddress, fromAnswers);
+  assert.deepEqual(fromTab, fromAnswers);
+  assert.deepEqual([...fromAnswers].sort(), ["hs", "sf"]);
 });

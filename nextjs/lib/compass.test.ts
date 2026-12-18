@@ -4,16 +4,22 @@ import test from "node:test";
 import type { Job } from "../types";
 import { placeOnboardMenu } from "../components/compass/onboardMenu";
 import { publicBoardHeaderStats } from "./boardStrip";
-import { EMPTY_BOARD_FILTERS, boardFacets, boardFiltersFromUrl } from "./boardListQuery";
+import { EMPTY_BOARD_FILTERS, boardFacets, boardFiltersFromUrl, boardQueryString, filtersFromSearchParams, matchPublicBoard } from "./boardListQuery";
+import { BOARD_TOOL_NAMES } from "./postingTools";
 import { locationFacet } from "./locationFilter";
 import { publicMatchBoard } from "./boardFilterIndex";
 import { placeKindLabel } from "./placeCatalog";
 import { professionBySlug } from "./professionPages";
 import { parseSearchTabFilters, writeCompassTab, defaultSearchTabs } from "./searchTabs";
 import {
+  COMPASS_DUTIES,
+  COMPASS_EMPLOYMENT,
   COMPASS_FLOW,
   COMPASS_MATCH_CARDS,
+  COMPASS_OWNERSHIP,
+  COMPASS_SKILLS,
   COMPASS_WORK,
+  COMPASS_WORK_NATURE,
   COMPASS_SALARY_BANDS,
   compassBoardFilters,
   compassCheckedTitleIds,
@@ -44,6 +50,7 @@ import {
   compassPlacesFromJobs,
   compassPlaceChoices,
   compassSpecificLocations,
+  emptyCompassAnswers,
   jobMatchesCompassRole,
   parseCompassAnswers,
   serializeCompassAnswers,
@@ -158,6 +165,12 @@ test("answers round-trip and drop unknown values", () => {
     looking: "weeks",
     applied: "none",
     blockers: [],
+    tools: [],
+    employment: [],
+    duties: [],
+    skills: [],
+    workNature: [],
+    ownership: [],
   });
   assert.deepEqual(parseCompassAnswers('{"work":["office","remote"]}').work, ["remote"]);
   assert.deepEqual(parseCompassAnswers('{"salaryMin":70000,"seniority":"forever","roles":["unsure","revops"]}'), {
@@ -169,6 +182,12 @@ test("answers round-trip and drop unknown values", () => {
     looking: null,
     applied: null,
     blockers: [],
+    tools: [],
+    employment: [],
+    duties: [],
+    skills: [],
+    workNature: [],
+    ownership: [],
   });
   assert.equal(compassPayLine(12, 80000).includes("%"), false);
   assert.equal(parseCompassAnswers('{"seniority":"5-10"}').seniority, "senior");
@@ -836,4 +855,142 @@ test("operations keeps its own roles and adds the other titles beside them", () 
   assert.equal(compassCompanyCallsLine(ops, answers), "");
   assert.equal(compassCompanyCallsLine(revenue, answers), "The company calls this Revenue Operations.");
   assert.equal(compassCompanyCallsLine(deal, answers), "The company calls this Deal Desk.");
+});
+
+test("refine stays on the matches step", () => {
+  assert.deepEqual(
+    COMPASS_FLOW.map((step) => step.id),
+    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "account", "name", "matches", "benefits", "premium", "welcome"],
+  );
+  assert.match(COMPASS_FLOW.find((step) => step.id === "start")?.description || "", /Takes about 2 minutes\./);
+  const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  const marker = "Refine your matches";
+  assert.equal(screen.split(marker).length - 1, 1);
+  const at = screen.indexOf(marker);
+  const matches = screen.lastIndexOf('step.id === "matches"', at);
+  const account = screen.indexOf('step.id === "account"', at);
+  assert.ok(matches >= 0 && matches < at);
+  assert.ok(account > at);
+});
+
+test("saved compass answers keep tools and employment and ignore the reserved axes", () => {
+  const legacy = parseCompassAnswers('{"v":1}');
+  assert.deepEqual(legacy.tools, []);
+  assert.deepEqual(legacy.employment, []);
+  assert.deepEqual(legacy.duties, []);
+  assert.deepEqual(legacy.skills, []);
+  assert.deepEqual(legacy.workNature, []);
+  assert.deepEqual(legacy.ownership, []);
+  const filters = compassBoardFilters(legacy);
+  assert.deepEqual(filters, compassBoardFilters(emptyCompassAnswers()));
+  assert.equal(filters.workMode, "All");
+  assert.equal(filters.type, "All");
+  assert.deepEqual(filters.tools, []);
+  assert.equal(filters.toolsMatch, "all");
+  assert.deepEqual(filters.employment, []);
+  assert.equal(filters.seniority, "any");
+
+  const known = '{"v":1,"roles":["deal-desk"],"salaryMin":100000,"work":["remote"]}';
+  const once = parseCompassAnswers(known);
+  const twice = parseCompassAnswers(serializeCompassAnswers(once));
+  assert.equal(JSON.parse(serializeCompassAnswers(once)).v, 2);
+  assert.deepEqual(compassBoardFilters(once), compassBoardFilters(twice));
+  assert.equal(parseCompassAnswers('{"v":1,"seniority":"5-10"}').seniority, "senior");
+
+  const parsed = parseCompassAnswers({
+    v: 9,
+    tools: ["hubspot", "Not a tool", "Salesforce", "Salesforce"],
+    employment: ["Seasonal", "Part-time", "Part-time"],
+    duties: ["forecast", "mind-reading"],
+    skills: ["sql", "charisma"],
+    workNature: ["strategic", "boss"],
+    ownership: ["executes", "owner"],
+  });
+  assert.deepEqual(parsed.tools, ["HubSpot", "Salesforce"]);
+  assert.deepEqual(parsed.employment, ["Part-time"]);
+  assert.deepEqual(parsed.duties, ["forecast"]);
+  assert.deepEqual(parsed.skills, ["sql"]);
+  assert.deepEqual(parsed.workNature, ["strategic"]);
+  assert.deepEqual(parsed.ownership, ["executes"]);
+  assert.equal(parseCompassAnswers({ tools: BOARD_TOOL_NAMES.slice(0, 9) }).tools.length, 8);
+
+  const roles = [
+    job({ id: "open", title: "Revenue Operations Manager" }),
+    job({ id: "deal", title: "Deal Desk Analyst" }),
+  ];
+  assert.deepEqual(
+    compassMatchJobs(roles, parseCompassAnswers({ duties: ["forecast"], tools: [], employment: [] }), now).map((item) => item.id),
+    compassMatchJobs(roles, parseCompassAnswers({}), now).map((item) => item.id),
+  );
+
+  const withTools = compassBoardFilters(parseCompassAnswers({ tools: ["Salesforce"] }));
+  assert.equal(withTools.toolsMatch, "any");
+  assert.deepEqual(withTools.tools, ["Salesforce"]);
+  assert.match(boardQueryString(withTools), /toolsMatch=any/);
+  assert.equal(boardQueryString(compassBoardFilters(emptyCompassAnswers())).includes("toolsMatch"), false);
+
+  const oneType = compassBoardFilters(parseCompassAnswers({ employment: ["Part-time"] }));
+  assert.equal(oneType.type, "Part-time");
+  assert.deepEqual(oneType.employment, []);
+  const twoTypes = compassBoardFilters(parseCompassAnswers({ employment: ["Full-time", "Contract"] }));
+  assert.equal(twoTypes.type, "All");
+  assert.deepEqual(twoTypes.employment, ["Full-time", "Contract"]);
+  const twoParams = new URLSearchParams(boardQueryString(twoTypes));
+  assert.equal(twoParams.get("employment"), "Full-time,Contract");
+  assert.equal(twoParams.has("type"), false);
+
+  const pay = [
+    job({ id: "pt", title: "Revenue Operations Manager", type: "Part-time" }),
+    job({ id: "hours", title: "Revenue Operations Manager", type: "Full-time", hoursPerWeek: 20 }),
+    job({ id: "full", title: "Revenue Operations Manager", type: "Full-time" }),
+    job({ id: "contract", title: "Revenue Operations Manager", type: "Contract" }),
+  ];
+  assert.deepEqual(
+    compassMatchJobs(pay, parseCompassAnswers({ employment: ["Part-time"] }), now).map((item) => item.id).sort(),
+    ["hours", "pt"],
+  );
+
+  const tools = [
+    job({ id: "named", title: "Revenue Operations Manager", tools: ["Salesforce"] }),
+    job({ id: "prose", title: "Revenue Operations Manager", tools: [], description: "We use Salesforce across the company" }),
+    job({ id: "hub", title: "Revenue Operations Manager", tools: ["HubSpot"] }),
+  ];
+  assert.deepEqual(
+    compassMatchJobs(tools, parseCompassAnswers({ tools: ["Salesforce", "HubSpot"] }), now).map((item) => item.id).sort(),
+    ["hub", "named"],
+  );
+  assert.deepEqual(
+    compassMatchJobs(tools, parseCompassAnswers({ tools: ["Salesforce", "HubSpot"] }), now).map((item) => item.id).sort(),
+    matchPublicBoard(tools, filtersFromSearchParams(new URLSearchParams(boardQueryString(compassBoardFilters(parseCompassAnswers({ tools: ["Salesforce", "HubSpot"] }))))), now)
+      .map((item) => item.id)
+      .sort(),
+  );
+
+  const ranked = [
+    job({ id: "senior", title: "Senior Revenue Operations Manager" }),
+    job({ id: "junior", title: "Junior Operations Analyst" }),
+  ];
+  const unsure = { ...parseCompassAnswers(null), roles: ["unsure" as const] };
+  assert.deepEqual(
+    compassMatchJobs(ranked, unsure, now).map((item) => item.id),
+    compassMatchJobs(ranked, { ...unsure, tools: [], employment: [] }, now).map((item) => item.id),
+  );
+
+  const full = parseCompassAnswers({
+    work: ["remote", "hybrid"],
+    seniority: "director",
+    salaryMin: 120000,
+    locations: Array.from({ length: 12 }, (_, index) => `City ${index}`.padEnd(80, "x")),
+    roles: ["revops", "operations", "deal-desk"],
+    looking: "longer",
+    applied: "many",
+    blockers: ["scope", "pay", "place", "fresh"],
+    tools: BOARD_TOOL_NAMES.slice(0, 8),
+    employment: [...COMPASS_EMPLOYMENT],
+    duties: [...COMPASS_DUTIES],
+    skills: [...COMPASS_SKILLS],
+    workNature: [...COMPASS_WORK_NATURE],
+    ownership: [...COMPASS_OWNERSHIP],
+  });
+  assert.ok(serializeCompassAnswers(full).length < 8000);
 });
