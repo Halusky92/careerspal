@@ -9,6 +9,7 @@ import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/c
 import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import AlertPlacePicker from "../../components/AlertPlacePicker";
+import { useAlertsSheet } from "../../components/AlertsSheet";
 import { tierForPublicList } from "../../lib/boardAccess";
 import { companyFollowPitch, FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
 
@@ -97,6 +98,11 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
   const [sheet, setSheet] = useState<"jobs" | "companies">(initialSheet);
   const [authReturn, setAuthReturn] = useState(false);
+  const alertsSheet = useAlertsSheet();
+
+  useLayoutEffect(() => {
+    alertsSheet?.setSheet(sheet);
+  }, [sheet, alertsSheet]);
 
   useLayoutEffect(() => {
     if (authGrantInUrl()) setAuthReturn(true);
