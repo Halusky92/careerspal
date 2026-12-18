@@ -12,6 +12,42 @@ test("board detail is fetched for niche titles and skipped for the rest", () => 
   assert.equal(titleNeedsBoardDetail("GTM Engineer, Advisor Recruiting"), false);
 });
 
+test("Salesforce administration is the same systems title as Salesforce administrator", () => {
+  assert.equal(isOnNicheJob({ title: "Senior Manager, Salesforce Administration" }), true);
+  assert.equal(isOnNicheJob({ title: "Senior Salesforce Administrator" }), true);
+  assert.equal(titleNeedsBoardDetail("Senior Manager, Salesforce Administration"), true);
+});
+
+test("an enterprise applications title is on-niche only when the posting is that systems work", () => {
+  assert.equal(titleNeedsBoardDetail("Senior Enterprise Applications Engineer"), true);
+  assert.equal(titleNeedsBoardDetail("Integrations Architect, Enterprise Applications"), true);
+  assert.equal(titleNeedsBoardDetail("Software Engineer, Enterprise Applications"), false);
+  assert.equal(titleNeedsBoardDetail("Enterprise Applications Recruiter"), false);
+  assert.equal(isOnNicheJob({ title: "Senior Enterprise Applications Engineer" }), false);
+  assert.equal(
+    isOnNicheJob({
+      title: "Senior Enterprise Applications Engineer",
+      description: "Build the customer-facing API and the frontend for the product.",
+    }),
+    false,
+  );
+  assert.equal(
+    isOnNicheJob({
+      title: "Senior Enterprise Applications Engineer",
+      description: "Own the enterprise application portfolio, including Slack and Microsoft 365, from procurement through renewal.",
+    }),
+    true,
+  );
+  assert.equal(
+    isOnNicheJob({
+      title: "Manager, Enterprise Applications",
+      description: "Lead SaaS and ServiceNow administrators and the workflow automation across those platforms.",
+    }),
+    true,
+  );
+  assert.equal(isOnNicheJob({ title: "Manager, Service Operations Systems", description: "Own SAP plant maintenance and field service." }), false);
+});
+
 test("a generic GTM Engineer title is on-niche only when the posting is GTM or process automation", () => {
   assert.equal(isOnNicheJob({ title: "GTM Engineer" }), false);
   assert.equal(isOnNicheJob({ title: "Founding GTM Engineer", description: "Build the product API and the frontend." }), false);

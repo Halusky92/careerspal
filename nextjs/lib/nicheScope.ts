@@ -38,7 +38,7 @@ const TITLE_ON_NICHE = [
   /\bdeal desk\b/i,
   /\bbusiness systems\b/i,
   /\bgtm systems\b/i,
-  /\bsalesforce\s+(?:admin(?:istrator)?|developer)s?\b/i,
+  /\bsalesforce\s+(?:admin(?:istrat(?:or|ion))?|developer)s?\b/i,
   /\bsystems analyst\b/i,
   /\bworkflow automation\b/i,
   /\boperations (manager|lead|director|analyst|specialist|coordinator|partner|program|engineer)\b/i,
@@ -182,6 +182,28 @@ export function gtmEngineerPostingIsClear(title?: string | null, description?: s
   return CLEAR_GTM_OR_PROCESS.test(body) && GTM_BUILD_SIGNAL.test(body);
 }
 
+const ENTERPRISE_APPLICATIONS_TITLE = /\benterprise applications?\b/i;
+/** Internal enterprise systems, not a customer product that happens to use the words. */
+const ENTERPRISE_SYSTEM =
+  /\b(salesforce|servicenow|netsuite|workday|workato|coupa|successfactors|business systems|enterprise applications?)\b/i;
+const ENTERPRISE_PRACTICE = /\b(administrat|integrations?|workflows?|saas|procurement|business process)\b/i;
+
+/** Enterprise-applications titles are fetched so the posting can be read. Software-engineering and recruiting titles are not. */
+export function enterpriseApplicationsTitleNeedsPosting(title?: string | null): boolean {
+  const name = (title || "").trim();
+  if (!ENTERPRISE_APPLICATIONS_TITLE.test(name)) return false;
+  if (TITLE_FALSE_FRIENDS.some((re) => re.test(name))) return false;
+  if (TITLE_OFF_NICHE.some((re) => re.test(name))) return false;
+  return true;
+}
+
+/** On-niche only when this enterprise-applications posting is that systems work. */
+export function enterpriseApplicationsPostingIsClear(title?: string | null, description?: string | null): boolean {
+  if (!enterpriseApplicationsTitleNeedsPosting(title)) return false;
+  const body = description || "";
+  return ENTERPRISE_SYSTEM.test(body) && ENTERPRISE_PRACTICE.test(body);
+}
+
 const OFF_NICHE_CATEGORIES = new Set(["Engineering & AI", "Finance & Admin", "Other", "Operations, Engineering"]);
 
 export type NicheJobInput = {
@@ -200,7 +222,7 @@ function countsAsSystemsTitle(title: string) {
   return (
     /\bgtm systems\b/i.test(title) ||
     /\bbusiness systems\b/i.test(title) ||
-    /\bsalesforce\s+(?:admin(?:istrator)?|developer)s?\b/i.test(title) ||
+    /\bsalesforce\s+(?:admin(?:istrat(?:or|ion))?|developer)s?\b/i.test(title) ||
     /\bdeal desk\b/i.test(title)
   );
 }
@@ -221,6 +243,7 @@ export function titleNeedsBoardDetail(title?: string | null): boolean {
   const value = (title || "").trim();
   if (!value) return true;
   if (gtmEngineerTitleNeedsPosting(value)) return true;
+  if (enterpriseApplicationsTitleNeedsPosting(value)) return true;
   return isOnNicheJob({ title: value, category: null, description: null });
 }
 
@@ -228,6 +251,7 @@ export function isOnNicheJob(job: NicheJobInput): boolean {
   const title = (job.title || "").trim();
   if (!title) return false;
   if (gtmEngineerPostingIsClear(title, job.description)) return true;
+  if (enterpriseApplicationsPostingIsClear(title, job.description)) return true;
   if (isOffNicheTitle(title)) return false;
   if (OFF_NICHE_CATEGORIES.has((job.category || "").trim()) && !hasPositiveNicheTitle(title)) return false;
   return hasPositiveNicheTitle(title);
@@ -237,6 +261,7 @@ export function offNicheReason(job: NicheJobInput): string {
   const title = (job.title || "").trim();
   if (!title) return "missing_title";
   if (gtmEngineerPostingIsClear(title, job.description)) return "on_niche";
+  if (enterpriseApplicationsPostingIsClear(title, job.description)) return "on_niche";
   if (isOffNicheTitle(title)) return "off_niche_title";
   if (!hasPositiveNicheTitle(title)) return "off_niche_no_title_signal";
   if (!isOnNicheJob(job)) return "off_niche_mapping";

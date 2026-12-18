@@ -1,5 +1,5 @@
 import type { CategorySlug } from "../../categories";
-import { isOnNicheJob } from "../../nicheScope";
+import { enterpriseApplicationsPostingIsClear, isOnNicheJob } from "../../nicheScope";
 
 export type ContentNicheResult = "pass" | "fail" | "uncertain";
 
@@ -35,7 +35,7 @@ const FAMILY: Array<[RegExp, CategorySlug]> = [
   [/\b(workflow automation|process automation|marketing automation|internal tools)\b/i, "automation"],
   [/\bautomation\s+(engineer|specialist|manager|lead|ops)\b/i, "automation"],
   [/\b(business systems|gtm systems|systems analyst|systems architect)\b/i, "systems"],
-  [/\bsalesforce\s+(?:admin(?:istrator)?|developer)s?\b/i, "systems"],
+  [/\bsalesforce\s+(?:admin(?:istrat(?:or|ion))?|developer)s?\b/i, "systems"],
   [/\b(integrations?|integration)\s+(engineer|specialist|manager|lead)\b/i, "systems"],
   [/\b(business operations|biz\s?ops|strategy\s*(?:&|and|,)\s*(?:ops|operations)|enablement operations)\b/i, "operations"],
 ];
@@ -88,6 +88,9 @@ export function assessContentNiche(title: string | null | undefined, description
   const nicheDuty = NICHE_DUTY.test(duty);
   if (IT_ADMIN.test(name) || (/\b(systems?|system)\s+administrat/i.test(name) && IT_ADMIN.test(duty))) {
     return { result: "fail", reason: "it_administration", category: null };
+  }
+  if (enterpriseApplicationsPostingIsClear(name, description || "")) {
+    return { result: "pass", reason: "enterprise_applications", category: "systems" };
   }
   const family = familyCategory(name);
   const off = TITLE_OFF.find(([pattern]) => pattern.test(name));
