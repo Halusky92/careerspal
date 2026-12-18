@@ -31,7 +31,7 @@ export default function AlertPlacePicker({
       id="alert-locations"
       className={
         fill
-          ? "max-h-80 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1"
+          ? "max-h-80 overflow-y-auto overscroll-contain pr-1 lg:max-h-[26rem]"
           : "max-h-80 overflow-y-auto pr-1"
       }
     >
