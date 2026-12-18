@@ -332,6 +332,60 @@ button.bg-teal-600:hover,
   color: #0F766E;
 }
 
+/* Jobs filter: light rounded card on the dark board. Selection stays green. */
+.cp-filter-panel.cp-filter-card {
+  background-color: #FFFFFF;
+  border-color: #E5E7EB;
+  color: #231F33;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(8, 6, 18, 0.28);
+}
+
+.cp-filter-panel.cp-filter-card input:not([type="checkbox"]):not([type="radio"]),
+.cp-filter-panel.cp-filter-card select,
+.cp-filter-panel.cp-filter-card textarea,
+.cp-filter-panel.cp-filter-card button[aria-expanded],
+.cp-filter-panel.cp-filter-card .cp-field {
+  background-color: #FFFFFF;
+  border-color: #E5E7EB;
+  color: #231F33;
+  border-radius: 10px;
+}
+
+.cp-filter-panel.cp-filter-card button[aria-expanded="false"]:hover:not(.cp-filter-set) {
+  background-color: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+.cp-filter-panel.cp-filter-card button[aria-expanded="true"]:not(.cp-filter-set) {
+  background-color: #F3F4F6;
+  border-color: #D1D5DB;
+  box-shadow: none;
+}
+
+.cp-filter-panel.cp-filter-card button[aria-expanded].cp-filter-set {
+  background-color: #ECFDF5;
+  border-color: #0D9488;
+  box-shadow: 0 0 0 1px #0D9488;
+}
+
+.cp-filter-panel.cp-filter-card input::placeholder,
+.cp-filter-panel.cp-filter-card textarea::placeholder {
+  color: #6B7280;
+}
+
+.cp-filter-panel.cp-filter-card .bg-white,
+.cp-filter-panel.cp-filter-card .bg-slate-50,
+.cp-filter-panel.cp-filter-card .bg-slate-100 {
+  background-color: #FFFFFF;
+}
+
+.cp-filter-panel.cp-filter-card .border-slate-200,
+.cp-filter-panel.cp-filter-card .border-slate-300,
+.cp-filter-panel.cp-filter-card .border-slate-100 {
+  border-color: #E5E7EB;
+}
+
 .cp-home-ground {
   background-color: #282241;
 }
