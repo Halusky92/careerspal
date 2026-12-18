@@ -2621,6 +2621,41 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/ninedotholdingsinc",
     website: null,
   },
+  {
+    displayName: "8090 Solutions",
+    sourceType: "ashby" as const,
+    atsIdentifier: "8090 Solutions Inc",
+    baseUrl: "https://jobs.ashbyhq.com/8090%20Solutions%20Inc",
+    website: null,
+  },
+  {
+    displayName: "Nymbus",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "nymbusinc",
+    baseUrl: "https://boards.greenhouse.io/nymbusinc",
+    website: null,
+  },
+  {
+    displayName: "Cutover",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "cutover",
+    baseUrl: "https://boards.greenhouse.io/cutover",
+    website: null,
+  },
+  {
+    displayName: "Databento",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "databento",
+    baseUrl: "https://boards.greenhouse.io/databento",
+    website: null,
+  },
+  {
+    displayName: "Intellistack",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Intellistack",
+    baseUrl: "https://jobs.ashbyhq.com/Intellistack",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
