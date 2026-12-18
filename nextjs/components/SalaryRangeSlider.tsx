@@ -150,7 +150,7 @@ export default function SalaryRangeSlider({
           }}
           onLostPointerCapture={endDrag}
           onKeyDown={onThumbKey("min")}
-          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#F8F7FC] bg-[#0D9488] shadow-[0_0_0_1px_#D5CDE3]"
+          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#0D9488] shadow-[0_0_0_1px_#E5E7EB]"
           style={{ left: `${leftPct}%`, zIndex: dragRef.current === "min" ? 2 : 1 }}
         />
         <button
@@ -168,7 +168,7 @@ export default function SalaryRangeSlider({
           }}
           onLostPointerCapture={endDrag}
           onKeyDown={onThumbKey("max")}
-          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#F8F7FC] bg-[#0D9488] shadow-[0_0_0_1px_#D5CDE3]"
+          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#0D9488] shadow-[0_0_0_1px_#E5E7EB]"
           style={{ left: `${rightPct}%`, zIndex: dragRef.current === "max" ? 2 : 1 }}
         />
       </div>
