@@ -179,7 +179,7 @@ export function scoreCandidate(c: CandidateForScoring): {
   // Niche relevance 0-30
   let niche = 0;
 
-  if (!isOnNicheJob({ title: c.title, category: null, description: null })) {
+  if (!isOnNicheJob({ title: c.title, category: null, description: c.description_clean })) {
     return {
       total: 0,
       breakdown: {

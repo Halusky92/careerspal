@@ -158,6 +158,21 @@ test("a business operations team label does not make denials work on-niche", () 
   assert.equal(teamPlusSystem.category, "revops");
 });
 
+test("a GTM Engineer posting passes only when the work is GTM systems or process automation", () => {
+  const clear = assessContentNiche(
+    "Founding GTM Engineer",
+    "The role: design the go-to-market systems and the automations across HubSpot, Clay, and internal tools.",
+  );
+  assert.equal(clear.result, "pass");
+  assert.equal(clear.category, "revops");
+  const content = assessContentNiche(
+    "GTM Engineer, Content",
+    "About the role: build the content machine, programmatic SEO, and the pages that turn search demand into signups.",
+  );
+  assert.equal(content.result, "fail");
+  assert.equal(content.reason, "off_title");
+});
+
 test("an operations analyst whose main work is fraud review fails, and a generic operations title stays unconfirmed", () => {
   const fraud = assessContentNiche(
     "Operations Analyst",

@@ -362,7 +362,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
         !isOnNicheJob({
           title: normalized.title,
           category: null,
-          description: null,
+          description: normalized.description_clean,
         })
       ) {
         skipped += 1;

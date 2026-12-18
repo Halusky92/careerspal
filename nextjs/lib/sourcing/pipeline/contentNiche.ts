@@ -100,7 +100,7 @@ export function assessContentNiche(title: string | null | undefined, description
     if (casework || !nicheDuty) return { result: "fail", reason: "risk_function", category: null };
   }
   if (off) return { result: "fail", reason: off[1], category: null };
-  if (!isOnNicheJob({ title: name })) return { result: "fail", reason: "off_title", category: null };
+  if (!isOnNicheJob({ title: name, description })) return { result: "fail", reason: "off_title", category: null };
   if (casework && !nicheDuty) return { result: "fail", reason: "duty_casework", category: null };
   if (nicheDuty && !IT_ADMIN.test(duty)) {
     return { result: "pass", reason: "niche_duties", category: dutyCategory(duty) || "operations" };

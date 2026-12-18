@@ -7,6 +7,36 @@ test("board detail is fetched for niche titles and skipped for the rest", () => 
   assert.equal(titleNeedsBoardDetail("  "), true);
   assert.equal(titleNeedsBoardDetail(null), true);
   assert.equal(titleNeedsBoardDetail("Software Engineer"), false);
+  assert.equal(titleNeedsBoardDetail("GTM Engineer"), true);
+  assert.equal(titleNeedsBoardDetail("Founding GTM Engineer"), true);
+  assert.equal(titleNeedsBoardDetail("GTM Engineer, Advisor Recruiting"), false);
+});
+
+test("a generic GTM Engineer title is on-niche only when the posting is GTM or process automation", () => {
+  assert.equal(isOnNicheJob({ title: "GTM Engineer" }), false);
+  assert.equal(isOnNicheJob({ title: "Founding GTM Engineer", description: "Build the product API and the frontend." }), false);
+  assert.equal(
+    isOnNicheJob({
+      title: "Founding GTM Engineer",
+      description: "You design go-to-market systems and automations across HubSpot and internal tools.",
+    }),
+    true,
+  );
+  assert.equal(
+    isOnNicheJob({
+      title: "GTM Engineer",
+      description: "Sit on the Revenue Operations team and automate workflows across the GTM systems.",
+    }),
+    true,
+  );
+  assert.equal(
+    isOnNicheJob({
+      title: "GTM Engineer, Advisor Recruiting",
+      description: "Build go-to-market systems and automations for advisor recruiting.",
+    }),
+    false,
+  );
+  assert.equal(isOnNicheJob({ title: "Senior AI Enablement Engineer", description: "Build internal workflow automations for every team." }), false);
 });
 
 test("marketing operations and campaign delivery on that team stay in the niche", () => {

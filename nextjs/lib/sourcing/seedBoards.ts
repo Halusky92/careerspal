@@ -2460,6 +2460,20 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/finni-health",
     website: null,
   },
+  {
+    displayName: "Evergrid",
+    sourceType: "ashby" as const,
+    atsIdentifier: "evergrid",
+    baseUrl: "https://jobs.ashbyhq.com/evergrid",
+    website: null,
+  },
+  {
+    displayName: "Drata",
+    sourceType: "ashby" as const,
+    atsIdentifier: "drata",
+    baseUrl: "https://jobs.ashbyhq.com/drata",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
