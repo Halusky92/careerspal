@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AlertsClient from "./AlertsClient";
+import { AlertsCornerBoat, AlertsSheetProvider } from "../../components/AlertsSheet";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 
 type AlertsPageProps = {
@@ -35,11 +36,14 @@ export default async function AlertsPage({ searchParams }: AlertsPageProps) {
     <div
       data-hide-site-footer
       data-alerts-fit
-      className="bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-col lg:overflow-hidden lg:px-4"
+      className="relative bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-col lg:overflow-hidden lg:px-4"
     >
-      <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:m-auto lg:max-h-full lg:min-h-0 lg:overflow-y-auto lg:px-0 lg:py-0">
-        <AlertsClient initialSheet={initialSheet} />
-      </div>
+      <AlertsSheetProvider initialSheet={initialSheet}>
+        <AlertsCornerBoat />
+        <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:m-auto lg:max-h-full lg:min-h-0 lg:overflow-y-auto lg:px-0 lg:py-0">
+          <AlertsClient initialSheet={initialSheet} />
+        </div>
+      </AlertsSheetProvider>
     </div>
   );
 }

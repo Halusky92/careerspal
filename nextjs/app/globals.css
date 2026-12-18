@@ -1137,6 +1137,80 @@ body:has([data-compass-fit]) nav {
   animation: nav-loop 18s linear infinite;
 }
 
+/* Moored homepage boat. The craft bobs; the waves stay put. */
+.cp-floating-boat-craft {
+  transform-box: fill-box;
+  transform-origin: 74% 80%;
+  animation: cp-boat-float 5s ease-in-out infinite;
+}
+
+.cp-floating-boat-wave {
+  transform-box: fill-box;
+  animation: cp-wave-drift 7.5s ease-in-out infinite;
+}
+
+.cp-floating-boat-wave-soft {
+  animation-duration: 9.5s;
+  animation-direction: reverse;
+}
+
+.cp-floating-boat-label {
+  animation: cp-flag-label 320ms ease;
+}
+
+@keyframes cp-boat-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(4px) rotate(1.15deg);
+  }
+}
+
+@keyframes cp-wave-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-7px);
+  }
+}
+
+@keyframes cp-flag-label {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Top-right gutter beside the 860px alerts column. Hidden when that gutter is too narrow to stay off the card. */
+.cp-alerts-boat {
+  position: absolute;
+  z-index: 20;
+  top: 0.4rem;
+  right: 0.75rem;
+  display: none;
+  width: min(16.5rem, calc((100vw - 860px) / 2 - 1.65rem));
+}
+
+@media (min-width: 1200px) {
+  .cp-alerts-boat {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-floating-boat-craft,
+  .cp-floating-boat-wave,
+  .cp-floating-boat-label {
+    animation: none;
+  }
+}
+
 @media (min-width: 1024px) {
   body:has([data-alerts-fit]) {
     overflow: hidden;
