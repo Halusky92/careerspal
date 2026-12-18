@@ -2481,6 +2481,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/newtonx",
     website: null,
   },
+  {
+    displayName: "Sodali & Co",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "sodali_co",
+    baseUrl: "https://boards.greenhouse.io/sodali_co",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
