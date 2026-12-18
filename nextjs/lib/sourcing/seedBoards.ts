@@ -2502,6 +2502,41 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/Vultr",
     website: null,
   },
+  {
+    displayName: "Tiberius Aerospace",
+    sourceType: "lever" as const,
+    atsIdentifier: "tiberius",
+    baseUrl: "https://jobs.lever.co/tiberius",
+    website: null,
+  },
+  {
+    displayName: "Revive Media",
+    sourceType: "workable" as const,
+    atsIdentifier: "revive-media",
+    baseUrl: "https://apply.workable.com/revive-media",
+    website: null,
+  },
+  {
+    displayName: "Zip",
+    sourceType: "ashby" as const,
+    atsIdentifier: "zip",
+    baseUrl: "https://jobs.ashbyhq.com/zip",
+    website: null,
+  },
+  {
+    displayName: "Vaxcyte",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "vaxcyte",
+    baseUrl: "https://boards.greenhouse.io/vaxcyte",
+    website: null,
+  },
+  {
+    displayName: "OneStream",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "onestream",
+    baseUrl: "https://boards.greenhouse.io/onestream",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
