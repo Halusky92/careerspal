@@ -42,7 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const catalog = await getBoardCatalog().catch(() => []);
   // Every live role is listed. The board only paints the first screen and keeps the rest behind Show more.
-  // A crawler opens /jobs/[slug] from this file. A stale source date keeps that date. Dead roles stay out.
+  // A crawler opens /jobs/[slug] from this file. lastmod is the source date, even after a nightly touch. Dead roles stay out.
   const live = jobsForPublicSitemap(catalog);
 
   for (const job of live) {

@@ -5,7 +5,7 @@ import React, { startTransition, useState, useMemo, useRef, useEffect, useLayout
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Job, UserSession } from '../types';
-import { createCompanySlug } from '../lib/jobs';
+import { createCompanySlug, createJobSlug } from '../lib/jobs';
 import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
 import { isOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
@@ -38,6 +38,10 @@ import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workMode
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type BoardTier, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
+
+function rolePageHref(job: Job) {
+  return `/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`;
+}
 
 function boardQueryMatches(job: Job, query: string) {
   const parts = query
@@ -1935,6 +1939,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                         job={job}
                         layout="phone"
                         note={companyCalls(job)}
+                        href={rolePageHref(job)}
                         isSaved={Boolean(isSaved)}
                         selected={job.id === selectedJobId}
                         onToggleSave={() => onToggleBookmark(job.id)}
@@ -1976,6 +1981,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     job={job}
                     layout="phone"
                     note={companyCalls(job)}
+                    href={rolePageHref(job)}
                     isSaved={Boolean(isSaved)}
                     selected={job.id === selectedJobId}
                     onToggleSave={() => onToggleBookmark(job.id)}

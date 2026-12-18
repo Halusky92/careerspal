@@ -58,11 +58,14 @@ export default function PublicRoleCard({
   job,
   tight = false,
   onOpen,
+  href,
   selected = false,
 }: {
   job: Job;
   tight?: boolean;
   onOpen?: () => void;
+  /** Role page on /jobs. Other boards leave this empty and keep the panel button. */
+  href?: string;
   selected?: boolean;
 }) {
   const saved = useSavedJobs();
@@ -72,6 +75,7 @@ export default function PublicRoleCard({
       job={job}
       layout="phone"
       tight={tight}
+      href={href}
       isSaved={saved.isSaved(job.id)}
       onToggleSave={() => saved.toggle(job.id)}
       onOpen={onOpen}

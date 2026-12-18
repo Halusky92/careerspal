@@ -37,26 +37,40 @@ test("the sitemap lists every live role and leaves out a dead one", () => {
   assert.deepEqual(listed.map((job) => job.id), ["live", "early", "remote"]);
 });
 
-test("a stale role keeps its source date in the sitemap", () => {
+test("lastmod stays the source date when the nightly sync touches a role", () => {
   const posted = Date.parse("2025-05-03T00:00:00.000Z");
   const stale = sitemapLastModified(
     {
       timestamp: posted,
-      updatedAt: "2026-12-17T08:00:00.000Z",
+      updatedAt: "2026-12-18T00:30:00.000Z",
       origin: "greenhouse",
     },
     now,
   );
   assert.equal(stale?.toISOString(), new Date(posted).toISOString());
+  assert.notEqual(stale?.toISOString().slice(0, 10), "2026-12-18");
+
   const freshPosted = now - 5 * 24 * 60 * 60 * 1000;
-  const fresh = sitemapLastModified(
+  const touched = sitemapLastModified(
     {
       timestamp: freshPosted,
-      updatedAt: new Date(freshPosted + 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now).toISOString(),
     },
     now,
   );
-  assert.equal(fresh?.toISOString(), new Date(freshPosted + 60 * 60 * 1000).toISOString());
+  assert.equal(touched?.toISOString(), new Date(freshPosted).toISOString());
+  assert.notEqual(touched?.toISOString(), new Date(now).toISOString());
+
+  const newToday = sitemapLastModified(
+    {
+      timestamp: now,
+      updatedAt: new Date(now).toISOString(),
+      publishedAt: new Date(now).toISOString(),
+    },
+    now,
+  );
+  assert.equal(newToday?.toISOString(), new Date(now).toISOString());
+  assert.equal(sitemapLastModified({ updatedAt: new Date(now).toISOString() }, now), undefined);
 });
 
 test("roles past the first screen are still sitemap URLs", () => {
