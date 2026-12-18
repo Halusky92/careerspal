@@ -2551,6 +2551,35 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://apply.workable.com/riverside-insights",
     website: null,
   },
+
+  {
+    displayName: "Manifest",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "manifest",
+    baseUrl: "https://boards.greenhouse.io/manifest",
+    website: null,
+  },
+  {
+    displayName: "Tanium",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "tanium",
+    baseUrl: "https://boards.greenhouse.io/tanium",
+    website: null,
+  },
+  {
+    displayName: "Addepar",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "addepar1",
+    baseUrl: "https://boards.greenhouse.io/addepar1",
+    website: null,
+  },
+  {
+    displayName: "Ping Identity",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "pingidentity",
+    baseUrl: "https://boards.greenhouse.io/pingidentity",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
