@@ -2383,6 +2383,41 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/terraclear",
     website: null,
   },
+  {
+    displayName: "Angi",
+    sourceType: "ashby" as const,
+    atsIdentifier: "angi",
+    baseUrl: "https://jobs.ashbyhq.com/angi",
+    website: null,
+  },
+  {
+    displayName: "Patch My PC",
+    sourceType: "lever" as const,
+    atsIdentifier: "patchmypc",
+    baseUrl: "https://jobs.lever.co/patchmypc",
+    website: null,
+  },
+  {
+    displayName: "BKF Engineers",
+    sourceType: "workable" as const,
+    atsIdentifier: "bkfengineers",
+    baseUrl: "https://apply.workable.com/bkfengineers",
+    website: null,
+  },
+  {
+    displayName: "Chowbus",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "chowbus",
+    baseUrl: "https://boards.greenhouse.io/chowbus",
+    website: null,
+  },
+  {
+    displayName: "Zip Co",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "zipcolimited",
+    baseUrl: "https://boards.greenhouse.io/zipcolimited",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
