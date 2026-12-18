@@ -20,8 +20,8 @@ import SearchTabsBar from "./SearchTabsBar";
 import { useJobsSearchTabs } from "./useJobsSearchTabs";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
-import type { BoardFacets, BoardListFilters, BoardWorkMode } from "../lib/boardListQuery";
-import { BOARD_OR_SPLIT, jobMatchesBoardPlaces, normalizeBoardWorkMode, preserveBoardCategoryOr, salaryMeetsMinimum, salaryModeLabel, visibleBoardQuery } from "../lib/boardListQuery";
+import type { BoardFacets, BoardListFilters, BoardToolsMatch, BoardWorkMode } from "../lib/boardListQuery";
+import { BOARD_OR_SPLIT, jobHasSelectedTools, jobListsAnySelectedTool, jobMatchesBoardPlaces, jobMatchesEmployment, normalizeBoardWorkMode, normalizeEmploymentList, preserveBoardCategoryOr, salaryMeetsMinimum, salaryModeLabel, visibleBoardQuery } from "../lib/boardListQuery";
 import { COMPASS_STORAGE_KEY, compassCompanyCallsLine, parseCompassAnswers } from "../lib/compass";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
 import {
@@ -35,7 +35,6 @@ import { spreadCompanies } from "../lib/companySpread";
 import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
-import { roleMentionsBoardTool } from "../lib/postingTools";
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type BoardTier, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
@@ -157,11 +156,6 @@ const getToolSignals = (job: Job) => {
   return new Set(normalized);
 };
 
-const jobHasSelectedTools = (job: Job, tools: string[]) => {
-  if (tools.length === 0) return true;
-  return tools.every((tool) => roleMentionsBoardTool(tool, job));
-};
-
 /** Place counts ignore the selected place. Other filters change them, so those still scan the catalog. */
 function serverPlaceMenuIsCurrent(filters: BoardListFilters, facets: BoardFacets, catalogLength: number, catalogComplete: boolean) {
   const narrowed =
@@ -169,6 +163,7 @@ function serverPlaceMenuIsCurrent(filters: BoardListFilters, facets: BoardFacets
     (Boolean(filters.category) && filters.category !== "All Roles") ||
     filters.workMode !== "All" ||
     filters.type !== "All" ||
+    (filters.employment?.length || 0) > 0 ||
     filters.salaryMin > 0 ||
     filters.salaryMax > 0 ||
     filters.tools.length > 0 ||
@@ -245,6 +240,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [category, setCategory] = useState(lockedCategory || initialCategory);
   const [workMode, setWorkMode] = useState<BoardWorkMode>('All');
   const [employmentType, setEmploymentType] = useState<'All' | Job['type']>('All');
+  const [employment, setEmployment] = useState<string[]>([]);
+  const [toolsMatch, setToolsMatch] = useState<BoardToolsMatch>("all");
   const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [salaryMin, setSalaryMin] = useState(0);
   const [salaryMax, setSalaryMax] = useState(0);
@@ -410,6 +407,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     const parsedWork = normalizeBoardWorkMode(urlWorkMode);
     if (parsedWork !== "All") setWorkMode(parsedWork);
     if (urlType && employmentTypes.includes(urlType as any)) setEmploymentType(urlType as any);
+    setEmployment(normalizeEmploymentList(params.get("employment") || ""));
+    setToolsMatch(params.get("toolsMatch") === "any" ? "any" : "all");
     if (urlSort && (urlSort === "newest" || urlSort === "salary" || urlSort === "relevant")) setSortBy(urlSort);
     setSalaryMin(Math.max(0, parseNumberParam(urlSalaryMin, 0)));
     setSalaryMax(Math.max(0, parseNumberParam(urlSalaryMax, 0)));
@@ -543,6 +542,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     else setOrDelete("category", urlCategory !== "All Roles" ? urlCategory : null);
     setOrDelete("workMode", urlWorkMode !== "All" ? urlWorkMode : null);
     setOrDelete("type", employmentType !== "All" ? employmentType : null);
+    setOrDelete("employment", employmentType === "All" && employment.length ? employment.join(",") : null);
+    setOrDelete("toolsMatch", toolsMatch === "any" ? "any" : null);
     setOrDelete("sort", sortBy !== "relevant" ? sortBy : null);
     setOrDelete("salaryMin", urlSalaryMin > 0 ? String(urlSalaryMin) : null);
     setOrDelete("salaryMode", urlSalaryMin > 0 ? urlSalaryMode : null);
@@ -613,6 +614,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     category,
     workMode,
     employmentType,
+    employment,
+    toolsMatch,
     sortBy,
     salaryMin,
     salaryMax,
@@ -651,6 +654,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     listLocation.trim() !== "" ||
     listWorkMode !== "All" ||
     employmentType !== "All" ||
+    employment.length > 0 ||
     listSalaryMin > 0 ||
     listSalaryMax > 0 ||
     listTools.length > 0 ||
@@ -672,6 +676,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     sortBy,
     listWorkMode,
     employmentType,
+    employment,
     listSalaryMin,
     listSalaryMax,
     listTools,
@@ -848,11 +853,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
       category,
       workMode,
       type: employmentType,
+      employment: employmentType === "All" ? employment : [],
       sort: sortBy,
       salaryMin,
       salaryMax,
       salaryMode,
       tools: selectedTools,
+      toolsMatch,
       tz: timezone,
       seniority,
       posted,
@@ -866,6 +873,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
       category,
       workMode,
       employmentType,
+      employment,
+      toolsMatch,
       sortBy,
       salaryMin,
       salaryMax,
@@ -894,7 +903,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const draftMatchCount = useMemo(() => {
     if (!serverFiltered) return null;
     const serverCounts = serverFacets?.categories;
-    const toolsMatch = [...appliedPanel.tools].sort().join("\0") === [...selectedTools].sort().join("\0");
+    const sameTools = [...appliedPanel.tools].sort().join("\0") === [...selectedTools].sort().join("\0");
     const categoryOnly =
       serverCounts &&
       appliedPanel.category !== category &&
@@ -903,7 +912,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       appliedPanel.salaryMin === salaryMin &&
       appliedPanel.salaryMax === salaryMax &&
       appliedPanel.seniority === seniority &&
-      toolsMatch;
+      sameTools;
     if (categoryOnly && serverCounts) {
       const slugs = boardCategorySlugs(category);
       if (slugs.length === 0) return serverCounts["All Roles"] || 0;
@@ -970,11 +979,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
         category: appliedPanel.category,
         workMode: appliedPanel.workMode,
         type: employmentType,
+        employment: employmentType === "All" ? employment : [],
         sort: sortBy,
         salaryMin: appliedPanel.salaryMin,
         salaryMax: appliedPanel.salaryMax,
         salaryMode: appliedPanel.salaryMode,
         tools: appliedPanel.tools,
+        toolsMatch,
         tz: timezone,
         seniority: appliedPanel.seniority,
         posted,
@@ -990,6 +1001,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     query,
     appliedPanel,
     employmentType,
+    employment,
+    toolsMatch,
     sortBy,
     timezone,
     posted,
@@ -1006,7 +1019,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const matchesLocation = jobMatchesBoardPlaces(j, locationQuery);
       const matchesCat = jobMatchesBoardCategory(j, category);
       const matchesWorkMode = boardWorkMatches(j, workMode);
-      const matchesEmployment = employmentType === 'All' || j.type === employmentType;
+      const matchesEmployment =
+        (employmentType === "All" || jobMatchesEmployment(j, [employmentType])) &&
+        (employment.length === 0 || jobMatchesEmployment(j, employment));
       const salaryRange = parseSalaryRange(j.salary);
       const matchesSaved = !showSavedOnly || savedIds.has(j.id);
       const useSalaryMin = advancedOk ? salaryMin : 0;
@@ -1017,7 +1032,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       const useVerified = advancedOk && verifiedOnly;
       const matchesSalaryMin = salaryMeetsMinimum(j.salary, useSalaryMin, salaryMode);
       const matchesSalaryMax = useSalaryMax === 0 || salaryRange.min <= useSalaryMax;
-      const matchesTools = jobHasSelectedTools(j, useTools);
+      const matchesTools = toolsMatch === "any" ? jobListsAnySelectedTool(j, useTools) : jobHasSelectedTools(j, useTools);
       const bucket = inferTimezoneBucket(j);
       const matchesTz = useTz === "any" ? true : bucket === useTz || bucket === "unknown";
       const inferredSeniority = experienceLevelOf(j);
@@ -1090,6 +1105,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     sortBy,
     workMode,
     employmentType,
+    employment,
+    toolsMatch,
     salaryMin,
     salaryMax,
     salaryMode,
@@ -1302,7 +1319,23 @@ const FindJobs: React.FC<FindJobsProps> = ({
         chips.push({ label: labels.join(", "), onClear: () => setCategory('All Roles') });
       }
       if (workMode !== 'All') chips.push({ label: workMode === "Remote,Hybrid" ? "Remote, Hybrid" : workMode, onClear: () => setWorkMode('All') });
-      if (employmentType !== 'All') chips.push({ label: employmentType, onClear: () => setEmploymentType('All') });
+      if (employmentType !== "All") chips.push({ label: employmentType, onClear: () => setEmploymentType("All") });
+      else {
+        for (const label of employment) {
+          chips.push({
+            label,
+            onClear: () => {
+              const next = employment.filter((item) => item !== label);
+              if (next.length === 1) {
+                setEmploymentType(next[0] as Job["type"]);
+                setEmployment([]);
+                return;
+              }
+              setEmployment(next);
+            },
+          });
+        }
+      }
       if (salaryMin > 0) chips.push({ label: salaryModeLabel(salaryMin, salaryMode), onClear: () => { setSalaryMin(0); setSalaryMode("floor"); } });
       if (salaryMax > 0) chips.push({ label: `Max ${formatSalaryFloor(salaryMax)}`, onClear: () => setSalaryMax(0) });
       if (selectedTools.length > 0) chips.push({ label: `Tools: ${selectedTools.join(", ")}`, onClear: () => setSelectedTools([]) });
@@ -1316,7 +1349,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (showSavedOnly) chips.push({ label: 'Saved', onClear: () => setShowSavedOnly(false) });
       return chips;
     },
-    [query, locationQuery, category, lockedCategory, workMode, employmentType, salaryMin, salaryMax, salaryMode, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
+    [query, locationQuery, category, lockedCategory, workMode, employmentType, employment, salaryMin, salaryMax, salaryMode, selectedTools, timezone, seniority, posted, verifiedOnly, showSavedOnly],
   );
 
   const scrollToJob = (jobId: string, behavior: ScrollBehavior = "smooth") => {
@@ -1566,9 +1599,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
       if (skip !== "location" && !jobMatchesBoardPlaces(job, locationQuery)) return false;
       if (skip !== "category" && !jobMatchesBoardCategory(job, category)) return false;
       if (skip !== "work" && !boardWorkMatches(job, workMode)) return false;
-      if (employmentType !== "All" && job.type !== employmentType) return false;
+      if (employmentType !== "All" && !jobMatchesEmployment(job, [employmentType])) return false;
+      if (employment.length > 0 && !jobMatchesEmployment(job, employment)) return false;
       if (showSavedOnly && !savedIds.has(job.id)) return false;
-      if (advancedOk && selectedTools.length > 0 && !jobHasSelectedTools(job, selectedTools)) return false;
+      if (advancedOk && selectedTools.length > 0 && !(toolsMatch === "any" ? jobListsAnySelectedTool(job, selectedTools) : jobHasSelectedTools(job, selectedTools))) return false;
       return true;
     };
     const categoryPool = jobs.filter((job) => match(job, "category"));
@@ -1619,6 +1653,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     category,
     workMode,
     employmentType,
+    employment,
+    toolsMatch,
     showSavedOnly,
     savedIds,
     advancedOk,
@@ -1661,6 +1697,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     salaryMax,
     salaryMode,
     tools: selectedTools,
+    employment: employmentType !== "All" ? [employmentType] : employment,
+    toolsMatch,
     posted,
   };
 
@@ -1718,6 +1756,18 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setSalaryMax(filters.salaryMax);
     setSalaryMode(filters.salaryMode || "floor");
     setSelectedTools(filters.tools.slice(0, 8));
+    const listed = normalizeEmploymentList(filters.employment || []);
+    if (listed.length === 1) {
+      setEmploymentType(listed[0] as Job["type"]);
+      setEmployment([]);
+    } else if (listed.length > 1) {
+      setEmploymentType("All");
+      setEmployment(listed);
+    } else {
+      setEmploymentType("All");
+      setEmployment([]);
+    }
+    setToolsMatch(filters.toolsMatch === "any" ? "any" : "all");
     setPosted(filters.posted);
     if (serverFiltered) {
       setAppliedPanel({

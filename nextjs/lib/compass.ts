@@ -6,15 +6,20 @@
 import type { Job } from "../types";
 import {
   BOARD_CATEGORY_OR,
+  BOARD_EMPLOYMENT_TYPES,
   BOARD_OR_SPLIT,
   EMPTY_BOARD_FILTERS,
   boardQueryString,
+  jobListsAnySelectedTool,
   jobMatchesBoardListFilters,
+  jobMatchesEmployment,
   matchPublicBoard,
+  normalizeEmploymentList,
   salaryMeetsMinimum,
   type BoardListFilters,
   type BoardWorkMode,
 } from "./boardListQuery";
+import { BOARD_TOOL_NAMES, canonicalBoardTool } from "./postingTools";
 import { boardCategorySlugs, normalizeBoardCategory, resolveCategoryHub, type CategorySlug } from "./categories";
 import { PROFESSION_PAGES } from "./professionPages";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
@@ -242,6 +247,38 @@ export function compassSpecificLocations(locations: string[]): string[] {
   return locations.filter((label) => label !== COMPASS_EVERYWHERE);
 }
 
+/** Same six employment labels as the jobs board. Unknown is not a choice. */
+export const COMPASS_EMPLOYMENT = BOARD_EMPLOYMENT_TYPES;
+
+/** Stored for a later phase. Phase one does not filter on these. */
+export const COMPASS_DUTIES = [
+  "forecast",
+  "crm-hygiene",
+  "enablement",
+  "tooling",
+  "process-design",
+  "stakeholder-writing",
+  "reporting",
+] as const;
+
+export const COMPASS_SKILLS = [
+  "process-design",
+  "stakeholder-spec",
+  "forecast",
+  "enablement",
+  "data-hygiene",
+  "sql",
+] as const;
+
+export const COMPASS_WORK_NATURE = ["strategic", "managerial", "technical", "operational"] as const;
+
+export const COMPASS_OWNERSHIP = ["owns-function", "owns-process", "executes", "supports"] as const;
+
+export type CompassDuty = (typeof COMPASS_DUTIES)[number];
+export type CompassSkill = (typeof COMPASS_SKILLS)[number];
+export type CompassWorkNature = (typeof COMPASS_WORK_NATURE)[number];
+export type CompassOwnership = (typeof COMPASS_OWNERSHIP)[number];
+
 export type CompassAnswers = {
   work: CompassWork[];
   seniority: CompassSeniority | null;
@@ -253,6 +290,15 @@ export type CompassAnswers = {
   looking: CompassLooking | null;
   applied: CompassApplied | null;
   blockers: CompassBlocker[];
+  /** Canonical tool names. Empty leaves today's results unchanged. At most eight. */
+  tools: string[];
+  /** Employment types from the listing. Empty leaves today's results unchanged. */
+  employment: string[];
+  /** Reserved. Stored and ignored by the filter until a later phase. */
+  duties: CompassDuty[];
+  skills: CompassSkill[];
+  workNature: CompassWorkNature[];
+  ownership: CompassOwnership[];
 };
 
 export type CompassStepId =
@@ -504,6 +550,12 @@ const LOOKING_IDS = new Set<string>(COMPASS_LOOKING.map((item) => item.id));
 const APPLIED_IDS = new Set<string>(COMPASS_APPLIED.map((item) => item.id));
 const BLOCKER_IDS = new Set<string>(COMPASS_BLOCKERS.map((item) => item.id));
 const SALARY_IDS = new Set<number>(COMPASS_SALARY_BANDS);
+const DUTY_IDS = new Set<string>(COMPASS_DUTIES);
+const SKILL_IDS = new Set<string>(COMPASS_SKILLS);
+const WORK_NATURE_IDS = new Set<string>(COMPASS_WORK_NATURE);
+const OWNERSHIP_IDS = new Set<string>(COMPASS_OWNERSHIP);
+const TOOL_NAMES = new Set<string>(BOARD_TOOL_NAMES);
+const TOOL_CAP = 8;
 
 const ROLE_QUERY: Partial<Record<CompassRole, string>> = {
   "deal-desk": "deal desk",
@@ -524,6 +576,12 @@ export function emptyCompassAnswers(): CompassAnswers {
     looking: null,
     applied: null,
     blockers: [],
+    tools: [],
+    employment: [],
+    duties: [],
+    skills: [],
+    workNature: [],
+    ownership: [],
   };
 }
 
@@ -599,14 +657,47 @@ export function parseCompassAnswers(raw: unknown): CompassAnswers {
   const appliedRaw = typeof record.applied === "string" ? record.applied : "";
   const applied = APPLIED_IDS.has(appliedRaw) ? (appliedRaw as CompassApplied) : null;
   const blockers = unique(asIdList(record.blockers) as CompassBlocker[], BLOCKER_IDS);
-  const parsed: CompassAnswers = { work, seniority, salaryMin, locations, roles, looking, applied, blockers };
+  const tools = parseCompassTools(record.tools);
+  const employment = normalizeEmploymentList(asIdList(record.employment));
+  const duties = unique(asIdList(record.duties) as CompassDuty[], DUTY_IDS);
+  const skills = unique(asIdList(record.skills) as CompassSkill[], SKILL_IDS);
+  const workNature = unique(asIdList(record.workNature) as CompassWorkNature[], WORK_NATURE_IDS);
+  const ownership = unique(asIdList(record.ownership) as CompassOwnership[], OWNERSHIP_IDS);
+  const parsed: CompassAnswers = {
+    work,
+    seniority,
+    salaryMin,
+    locations,
+    roles,
+    looking,
+    applied,
+    blockers,
+    tools,
+    employment,
+    duties,
+    skills,
+    workNature,
+    ownership,
+  };
   if ("titles" in record && record.titles != null) parsed.titles = unique(asIdList(record.titles), TITLE_IDS).slice(0, 24);
   return parsed;
 }
 
-export function serializeCompassAnswers(answers: CompassAnswers): string {
+function parseCompassTools(value: unknown): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of asIdList(value)) {
+    const name = canonicalBoardTool(raw);
+    if (!TOOL_NAMES.has(name) || seen.has(name.toLowerCase()) || out.length >= TOOL_CAP) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
+}
+
+export function serializeCompassAnswers(answers: unknown): string {
   const parsed = parseCompassAnswers(answers);
-  return JSON.stringify({ v: 1, ...parsed });
+  return JSON.stringify({ v: 2, ...parsed });
 }
 
 export function compassAnswersFromParams(params: URLSearchParams): CompassAnswers {
@@ -618,6 +709,8 @@ export function compassAnswersFromParams(params: URLSearchParams): CompassAnswer
     roles: params.get("roles") || "",
     looking: params.get("looking") || "",
     applied: params.get("applied") || "",
+    tools: params.get("tools") || "",
+    employment: params.get("employment") || "",
   };
   if (params.has("titles")) raw.titles = params.get("titles") || "";
   return parseCompassAnswers(raw);
@@ -667,7 +760,7 @@ export function compassPatchFromHomeFilters(
   };
 }
 
-export function compassSearchParams(answers: CompassAnswers): URLSearchParams {
+export function compassSearchParams(answers: unknown): URLSearchParams {
   const parsed = parseCompassAnswers(answers);
   const params = new URLSearchParams();
   if (parsed.work.length) params.set("work", parsed.work.join(","));
@@ -676,6 +769,8 @@ export function compassSearchParams(answers: CompassAnswers): URLSearchParams {
   if (parsed.locations.length) params.set("locations", parsed.locations.join(","));
   if (parsed.roles.length) params.set("roles", parsed.roles.join(","));
   if (parsed.titles) params.set("titles", parsed.titles.join(","));
+  if (parsed.tools.length) params.set("tools", parsed.tools.join(","));
+  if (parsed.employment.length) params.set("employment", parsed.employment.join(","));
   return params;
 }
 
@@ -801,11 +896,37 @@ function startingRank(job: Job): number {
 }
 
 /** Same active public rows, filters, and order as /jobs. */
-export function compassMatchJobs(jobs: Job[], answers: CompassAnswers, now = Date.now()): Job[] {
+export function compassMatchJobs(jobs: Job[], answers: unknown, now = Date.now()): Job[] {
   const parsed = parseCompassAnswers(answers);
   const matched = matchPublicBoard(listingsForViewer(jobs, "guest", now), compassBoardFilters(parsed), now);
   if (!parsed.roles.includes("unsure")) return matched;
   return [...matched].sort((a, b) => startingRank(a) - startingRank(b));
+}
+
+export function compassRefineLine(count: number): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  if (safe === 1) return "1 role still matches.";
+  return `${safe.toLocaleString("en-US")} roles still match.`;
+}
+
+/** Tool rows ignore the tool axis and keep employment and the earlier filters. */
+export function compassToolRowCounts(jobs: Job[], answers: CompassAnswers, now = Date.now()): Record<string, number> {
+  const relaxed = compassMatchJobs(jobs, { ...parseCompassAnswers(answers), tools: [] }, now);
+  const counts: Record<string, number> = {};
+  for (const name of BOARD_TOOL_NAMES) {
+    counts[name] = relaxed.filter((job) => jobListsAnySelectedTool(job, [name])).length;
+  }
+  return counts;
+}
+
+/** Employment rows ignore the employment axis and keep tools and the earlier filters. */
+export function compassEmploymentRowCounts(jobs: Job[], answers: CompassAnswers, now = Date.now()): Record<string, number> {
+  const relaxed = compassMatchJobs(jobs, { ...parseCompassAnswers(answers), employment: [] }, now);
+  const counts: Record<string, number> = {};
+  for (const type of COMPASS_EMPLOYMENT) {
+    counts[type] = relaxed.filter((job) => jobMatchesEmployment(job, [type])).length;
+  }
+  return counts;
 }
 
 export function compassPayCount(jobs: Job[], salaryMin: number | null, now = Date.now()): number {
@@ -896,7 +1017,7 @@ export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<Compas
     .filter((place) => place.count > 0);
 }
 
-export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
+export function compassBoardFilters(answers: unknown): BoardListFilters {
   const parsed = parseCompassAnswers(answers);
   const filters: BoardListFilters = { ...EMPTY_BOARD_FILTERS, tools: [], savedIds: [], salaryMode: "floor" };
   if (parsed.salaryMin) filters.salaryMin = parsed.salaryMin;
@@ -912,6 +1033,17 @@ export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
   }
   const places = compassSpecificLocations(parsed.locations);
   if (places.length) filters.location = places.join(BOARD_OR_SPLIT);
+  if (parsed.tools.length) {
+    filters.tools = parsed.tools;
+    filters.toolsMatch = "any";
+  }
+  if (parsed.employment.length === 1) {
+    filters.type = parsed.employment[0];
+    filters.employment = [];
+  } else if (parsed.employment.length >= 2) {
+    filters.type = "All";
+    filters.employment = parsed.employment;
+  }
   const roles = parsed.roles.filter((role) => role !== "unsure");
   if (roles.length && !parsed.roles.includes("unsure")) {
     if (parsed.titles == null) {
@@ -967,7 +1099,7 @@ export function compassCompanyCallsLine(
   return "";
 }
 
-export function compassJobsHref(answers: CompassAnswers): string {
+export function compassJobsHref(answers: unknown): string {
   const params = new URLSearchParams(boardQueryString(compassBoardFilters(answers)));
   params.delete("limit");
   params.delete("skip");
@@ -977,7 +1109,7 @@ export function compassJobsHref(answers: CompassAnswers): string {
 }
 
 /** The filtered board, with this role open the same way a board card opens it. */
-export function compassRoleHref(answers: CompassAnswers, jobId: string): string {
+export function compassRoleHref(answers: unknown, jobId: string): string {
   const href = compassJobsHref(answers);
   const id = jobId.trim();
   if (!id) return href;

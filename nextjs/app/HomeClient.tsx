@@ -37,6 +37,8 @@ const EMPTY_HOME_FILTERS: CompactFilterValue = {
   salaryMin: 0,
   salaryMax: 0,
   tools: [],
+  employment: [],
+  toolsMatch: "all",
   posted: "any",
 };
 

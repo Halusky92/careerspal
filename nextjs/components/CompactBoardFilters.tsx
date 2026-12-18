@@ -10,7 +10,7 @@ import {
   type ExperienceFilter,
 } from "../lib/experienceLevel";
 import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
-import { BOARD_OR_SPLIT, salaryModeLabel, type BoardWorkMode, type SalaryMode } from "../lib/boardListQuery";
+import { BOARD_OR_SPLIT, salaryModeLabel, type BoardToolsMatch, type BoardWorkMode, type SalaryMode } from "../lib/boardListQuery";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 const LOCATION_MENU_ROWS = 6;
@@ -62,6 +62,8 @@ export type CompactFilterValue = {
   salaryMax: number;
   salaryMode?: SalaryMode;
   tools: string[];
+  employment: string[];
+  toolsMatch: BoardToolsMatch;
   posted: PostedWindow;
 };
 

@@ -58,17 +58,29 @@ export function preserveBoardCategoryOr(previous: string, next: string): string 
   return [BOARD_CATEGORY_OR, ...parts].join(BOARD_OR_SPLIT);
 }
 
+/** The employment menu on /jobs. Unknown is not a choice. */
+export const BOARD_EMPLOYMENT_TYPES = ["Full-time", "Contract", "Part-time", "Freelance", "Internship", "Temporary"] as const;
+
+export type BoardEmploymentType = (typeof BOARD_EMPLOYMENT_TYPES)[number];
+
+/** Tools on a Compass search match any selected name. The jobs menu stays an intersection. */
+export type BoardToolsMatch = "any" | "all";
+
 export type BoardListFilters = {
   query: string;
   location: string;
   category: string;
   workMode: BoardWorkMode;
   type: string;
+  /** Several employment types. Empty leaves this axis off. A single menu choice stays in `type`. */
+  employment: string[];
   sort: "newest" | "salary" | "relevant";
   salaryMin: number;
   salaryMax: number;
   salaryMode: SalaryMode;
   tools: string[];
+  /** Missing or "all" keeps the jobs-menu intersection. "any" is not written when it is the default. */
+  toolsMatch: BoardToolsMatch;
   tz: "any" | "eu" | "us";
   seniority: ExperienceFilter;
   posted: "any" | "1" | "3" | "7";
@@ -83,11 +95,13 @@ export const EMPTY_BOARD_FILTERS: BoardListFilters = {
   category: "All Roles",
   workMode: "All",
   type: "All",
+  employment: [],
   sort: "relevant",
   salaryMin: 0,
   salaryMax: 0,
   salaryMode: "floor",
   tools: [],
+  toolsMatch: "all",
   tz: "any",
   seniority: "any",
   posted: "any",
@@ -106,6 +120,20 @@ export function normalizeBoardWorkMode(raw?: string | null): BoardWorkMode {
   if (remote) return "Remote";
   if (hybrid) return "Hybrid";
   return "All";
+}
+
+const EMPLOYMENT_TYPES = new Set<string>(BOARD_EMPLOYMENT_TYPES);
+
+/** Known employment labels, in the order given. Anything else is dropped. */
+export function normalizeEmploymentList(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
+  const out: string[] = [];
+  for (const item of raw) {
+    const label = String(item || "").trim();
+    if (!EMPLOYMENT_TYPES.has(label) || out.includes(label)) continue;
+    out.push(label);
+  }
+  return out;
 }
 
 export function boardWorkModeList(value: BoardWorkMode): Array<"Remote" | "Hybrid"> {
@@ -142,6 +170,8 @@ export const URL_FILTER_KEYS = [
   "salaryMax",
   "salaryMode",
   "tools",
+  "toolsMatch",
+  "employment",
   "tz",
   "seniority",
   "posted",
@@ -154,7 +184,13 @@ export function boardFiltersFromUrl(base: BoardListFilters, search: string, lock
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   if (!URL_FILTER_KEYS.some((key) => (params.get(key) || "").trim())) return null;
   const fromUrl = filtersFromSearchParams(params);
-  const next: BoardListFilters = { ...base, tools: [...base.tools], savedIds: [...base.savedIds] };
+  const next: BoardListFilters = {
+    ...base,
+    tools: [...base.tools],
+    employment: [...(base.employment || [])],
+    toolsMatch: base.toolsMatch === "any" ? "any" : "all",
+    savedIds: [...base.savedIds],
+  };
   if ((params.get("query") || params.get("q") || "").trim()) next.query = fromUrl.query;
   if ((params.get("location") || "").trim()) next.location = fromUrl.location;
   if ((params.get("workMode") || "").trim() || ((params.get("location") || "").trim() && fromUrl.workMode !== "All")) {
@@ -171,6 +207,8 @@ export function boardFiltersFromUrl(base: BoardListFilters, search: string, lock
   if ((params.get("salaryMode") || "").trim()) next.salaryMode = fromUrl.salaryMode;
   if ((params.get("salaryMax") || "").trim()) next.salaryMax = fromUrl.salaryMax;
   if ((params.get("tools") || "").trim()) next.tools = fromUrl.tools;
+  if ((params.get("toolsMatch") || "").trim()) next.toolsMatch = fromUrl.toolsMatch;
+  if ((params.get("employment") || "").trim()) next.employment = fromUrl.employment;
   if ((params.get("tz") || "").trim()) next.tz = fromUrl.tz;
   if ((params.get("seniority") || "").trim()) next.seniority = fromUrl.seniority;
   if ((params.get("posted") || "").trim()) next.posted = fromUrl.posted;
@@ -183,7 +221,13 @@ export function filtersFromSearchParams(
   params: Record<string, string | string[] | undefined> | URLSearchParams,
 ): BoardListFilters {
   const get = (key: string) => {
-    const firstOnly = key === "salaryMin" || key === "salaryMax" || key === "seniority" || key === "salaryMode" || key === "sort";
+    const firstOnly =
+      key === "salaryMin" ||
+      key === "salaryMax" ||
+      key === "seniority" ||
+      key === "salaryMode" ||
+      key === "sort" ||
+      key === "toolsMatch";
     if (params instanceof URLSearchParams) {
       const all = params.getAll(key).map((item) => item.trim()).filter(Boolean);
       if (firstOnly) return all[0] || "";
@@ -226,6 +270,7 @@ export function filtersFromSearchParams(
     category: normalizeBoardCategory(get("category")),
     workMode,
     type: get("type") || "All",
+    employment: normalizeEmploymentList(get("employment")),
     sort: sortRaw === "newest" || sortRaw === "salary" || sortRaw === "relevant" ? sortRaw : "relevant",
     salaryMin: Number.isFinite(salaryMin) && salaryMin > 0 ? salaryMin : 0,
     salaryMax: Number.isFinite(salaryMax) && salaryMax > 0 ? salaryMax : 0,
@@ -235,6 +280,7 @@ export function filtersFromSearchParams(
       .map((tool) => tool.trim())
       .filter(Boolean)
       .slice(0, 8),
+    toolsMatch: get("toolsMatch") === "any" ? "any" : "all",
     tz: tzRaw === "eu" || tzRaw === "us" ? tzRaw : "any",
     seniority: isExperienceLevel(seniorityRaw) ? seniorityRaw : "any",
     posted: postedRaw === "1" || postedRaw === "3" || postedRaw === "7" ? postedRaw : "any",
@@ -250,6 +296,8 @@ export function boardFilterKey(filters: BoardListFilters): string {
     query: filters.query.trim(),
     location: filters.location.trim(),
     tools: [...filters.tools].sort(),
+    employment: [...(filters.employment || [])].sort(),
+    toolsMatch: filters.toolsMatch === "any" ? "any" : "all",
     savedIds: filters.saved ? [...filters.savedIds].sort() : [],
   });
 }
@@ -263,6 +311,7 @@ export function boardQueryString(filters: BoardListFilters, skip = 0, limit = BO
   if (filters.category && filters.category !== "All Roles") params.set("category", filters.category);
   if (filters.workMode !== "All") params.set("workMode", filters.workMode);
   if (filters.type && filters.type !== "All") params.set("type", filters.type);
+  if (filters.employment?.length) params.set("employment", filters.employment.join(","));
   if (filters.sort && filters.sort !== "relevant") params.set("sort", filters.sort);
   if (filters.salaryMin > 0) {
     params.set("salaryMin", String(filters.salaryMin));
@@ -270,6 +319,7 @@ export function boardQueryString(filters: BoardListFilters, skip = 0, limit = BO
   }
   if (filters.salaryMax > 0) params.set("salaryMax", String(filters.salaryMax));
   if (filters.tools.length) params.set("tools", filters.tools.join(","));
+  if (filters.toolsMatch === "any") params.set("toolsMatch", "any");
   if (filters.tz !== "any") params.set("tz", filters.tz);
   if (filters.seniority !== "any") params.set("seniority", filters.seniority);
   if (filters.posted !== "any") params.set("posted", filters.posted);
@@ -360,10 +410,45 @@ const inferTimezoneBucket = (job: Job): "eu" | "us" | "unknown" => {
   return "unknown";
 };
 
-const jobHasSelectedTools = (job: Job, tools: string[]) => {
+export function jobHasSelectedTools(job: Job, tools: string[]) {
   if (tools.length === 0) return true;
   return tools.every((tool) => roleMentionsBoardTool(tool, job));
-};
+}
+
+/**
+ * One selected tool, from the names already stored on the card.
+ * Title and description are not read. Alerts use the same stored tokens.
+ */
+export function jobListsAnySelectedTool(
+  job: { tools?: string[] | null; tags?: string[] | null; keywords?: string | null },
+  tools: string[],
+): boolean {
+  if (tools.length === 0) return true;
+  const tokens = new Set<string>();
+  const add = (value: string) => {
+    const token = value.trim().toLowerCase();
+    if (token) tokens.add(token);
+  };
+  for (const value of job.tools || []) add(value);
+  for (const value of job.tags || []) add(value);
+  for (const part of String(job.keywords || "").split(/[,|]/)) add(part);
+  return tools.some((tool) => tokens.has(tool.trim().toLowerCase()));
+}
+
+/**
+ * Empty types leave the axis off.
+ * Part-time also includes a listing whose stated hours are under 32 a week.
+ * That line is the same threshold annotatePartTimePay uses. The word in the title is not read.
+ */
+export function jobMatchesEmployment(
+  job: { type?: string | null; hoursPerWeek?: number | null },
+  types: readonly string[],
+): boolean {
+  if (types.length === 0) return true;
+  if (job.type && types.includes(job.type)) return true;
+  if (types.includes("Part-time") && typeof job.hoursPerWeek === "number" && job.hoursPerWeek < 32) return true;
+  return false;
+}
 
 /** Facet menus ignore their own dimension; everything else still applies. */
 export type BoardFacetRelax = {
@@ -409,7 +494,8 @@ export function jobMatchesBoardListFilters(
   if (!categoryOr && !relax.category && !jobMatchesBoardCategory(job, filters.category)) return false;
   const workModes = boardWorkModeList(filters.workMode);
   if (!relax.workMode && workModes.length && !workModes.includes(inferWorkMode(job) as "Remote" | "Hybrid")) return false;
-  if (filters.type !== "All" && job.type !== filters.type) return false;
+  if (filters.type !== "All" && !jobMatchesEmployment(job, [filters.type])) return false;
+  if ((filters.employment || []).length > 0 && !jobMatchesEmployment(job, filters.employment)) return false;
   const salary = exactPayBounds(job);
   if (!relax.salary) {
     if (filters.salaryMin > 0) {
@@ -420,7 +506,14 @@ export function jobMatchesBoardListFilters(
   }
   const saved = new Set(filters.savedIds);
   if (filters.saved && !saved.has(job.id)) return false;
-  if (!relax.tools && !jobHasSelectedTools(job, filters.tools)) return false;
+  if (!relax.tools) {
+    const selected = filters.tools || [];
+    const listed =
+      (filters.toolsMatch || "all") === "any"
+        ? jobListsAnySelectedTool(job, selected)
+        : jobHasSelectedTools(job, selected);
+    if (!listed) return false;
+  }
   const bucket = inferTimezoneBucket(job);
   if (filters.tz !== "any" && bucket !== filters.tz && bucket !== "unknown") return false;
   const seniority = experienceLevelOf(job);
