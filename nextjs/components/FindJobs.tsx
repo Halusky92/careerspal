@@ -2002,7 +2002,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
               </div>
             ) : null}
 
-            {filteredAndSorted.length === 0 && (
+            {filteredAndSorted.length === 0 && catalogSettled && (
               <div className="bg-[#E9E5F0] py-8 rounded-xl text-center border border-dashed border-[#D5CDE3]">
                 <p className="text-sm font-medium text-[#5F5A6B]">No matches</p>
                 <p className="mt-2 text-base font-semibold text-[#231F33]">

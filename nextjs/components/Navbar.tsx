@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BOARD_PREFETCH_HREFS, HEADER_PREFETCH_HREFS, warmPages } from "../lib/warmPage";
+import { beginJobsNavigation, finishJobsNavigation, jobsNavWait, subscribeJobsNavWait } from "../lib/jobsNavWait";
+import Compass from "./Compass";
 import { useSupabaseAuth } from "./Providers";
 import BrandMark from "./BrandMark";
 import HeaderBell from "./HeaderBell";
@@ -191,6 +193,9 @@ const Navbar: React.FC = () => {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const jobsWait = useSyncExternalStore(subscribeJobsNavWait, jobsNavWait, jobsNavWait);
+  const [jobsCountShown, setJobsCountShown] = useState(false);
+  const jobsLabel = jobsCountShown && jobsWait.pending ? `${jobsWait.seconds}s` : "Jobs";
   const [menuPath, setMenuPath] = useState(pathname);
   const { profile, signOut, loading: authLoading } = useSupabaseAuth();
   const accountRef = useRef<HTMLDivElement>(null);
@@ -204,6 +209,32 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? "hidden" : "unset";
   }, [isMenuOpen]);
+
+  useEffect(() => {
+    if (!jobsWait.pending) {
+      setJobsCountShown(false);
+      return;
+    }
+    const delay = Math.max(0, 200 - (Date.now() - jobsWait.startedAt));
+    const id = window.setTimeout(() => setJobsCountShown(true), delay);
+    return () => window.clearTimeout(id);
+  }, [jobsWait.pending, jobsWait.startedAt]);
+
+  useEffect(() => {
+    if (pathname !== "/jobs") finishJobsNavigation();
+  }, [pathname]);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!link) return;
+      if ((link.getAttribute("href") || "") !== "/jobs") return;
+      beginJobsNavigation();
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   useEffect(() => {
     warmPages(
@@ -248,6 +279,8 @@ const Navbar: React.FC = () => {
         ]
       : [];
 
+  const jobsWaiting = jobsCountShown && jobsWait.pending;
+
   return (
     <>
       <nav className="sticky top-0 z-[100] border-b border-white/10 bg-[#191629]">
@@ -290,8 +323,9 @@ const Navbar: React.FC = () => {
                 href="/jobs"
                 prefetch
                 className={`rounded-md px-2.5 py-1.5 text-sm text-white hover:bg-teal-400/20 hover:text-teal-100 ${pathname === "/jobs" || pathname.startsWith("/jobs/") ? "bg-teal-400/20 font-medium text-teal-100" : ""}`}
+                aria-label={jobsWaiting ? "Jobs" : undefined}
               >
-                Jobs
+                {jobsLabel}
               </Link>
               <Link
                 href="/categories"
@@ -461,9 +495,9 @@ const Navbar: React.FC = () => {
           ].map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/pricing" && pathname.startsWith("/post-a-job"));
             return (
-            <Link key={item.href} href={item.href} prefetch onClick={closeMobile} className={`flex items-center gap-3 border-b border-white/10 py-3 ${active ? "text-[#5eead4]" : "text-white"}`}>
+            <Link key={item.href} href={item.href} prefetch onClick={closeMobile} aria-label={item.href === "/jobs" && jobsWaiting ? "Jobs" : undefined} className={`flex items-center gap-3 border-b border-white/10 py-3 ${active ? "text-[#5eead4]" : "text-white"}`}>
               <span className={active ? "text-[#5eead4]" : "text-white/60"}><NavIcon name={item.icon} /></span>
-              {item.label}
+              {item.href === "/jobs" ? jobsLabel : item.label}
             </Link>
             );
           })}
@@ -515,6 +549,12 @@ const Navbar: React.FC = () => {
           </div>
         ) : null}
       </div>
+      {jobsWaiting ? (
+        <div className="fixed inset-x-0 bottom-0 top-14 z-[90] flex items-center justify-center bg-[#282241]" role="status">
+          <span className="sr-only">Loading jobs</span>
+          <Compass className="h-32 w-32 text-[#5eead4]" spinning />
+        </div>
+      ) : null}
     </>
   );
 };

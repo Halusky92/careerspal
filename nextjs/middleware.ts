@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { supabaseAdmin } from "./lib/supabaseAdmin";
 import { hasPostedEmployerJob } from "./lib/postedJob";
+import { jobsDocumentShouldIndex } from "./lib/jobsQueryIndex";
 
 const adminPaths = ["/dashboard/admin"];
 // Note: /post-a-job and /checkout are intentionally public.
@@ -37,7 +38,11 @@ export async function middleware(_request: NextRequest) {
 
   // Only enforce auth on protected areas. Public pages should never require a token.
   if (!matchesPath(pathname, protectedPaths)) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    if (!jobsDocumentShouldIndex(pathname, request.nextUrl.searchParams)) {
+      response.headers.set("X-Robots-Tag", "noindex, follow");
+    }
+    return response;
   }
 
   const token = request.cookies.get("cp_access_token")?.value;

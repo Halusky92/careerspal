@@ -1,45 +1,27 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import JobsClient from "../JobsClient";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
-import { boardQueryIndexing, type BoardQuery } from "../../../lib/boardIndexing";
+import { boardQueryIndexing } from "../../../lib/boardIndexing";
 import { Job } from "../../../types";
 import PublicRoleCard from "../../../components/PublicRoleCard";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
 import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
-import JobsBoardPending from "../../../components/JobsBoardPending";
-import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, matchPublicBoard } from "../../../lib/boardListQuery";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 
 export const revalidate = 300;
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams?: Promise<BoardQuery>;
-}): Promise<Metadata> {
-  const query = (await searchParams) || {};
+export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getCanonicalSiteUrl();
   const title = "Ops jobs with salary — CareersPal";
   const description =
     "Browse live Operations, Systems, Automation, RevOps, Product Ops, and Chief of Staff roles. A listing shows the pay the employer included.";
-  let job: { id: string; title?: string | null } | null = null;
-  const jobId = Array.isArray(query.jobId) ? query.jobId[0] : query.jobId;
-  if ((jobId || "").trim()) {
-    try {
-      const catalog = await getBoardCatalog();
-      const found = catalog.find((item) => item.id === (jobId || "").trim());
-      if (found) job = { id: found.id, title: found.title };
-    } catch {
-      job = null;
-    }
-  }
-  const decision = boardQueryIndexing({ search: query, job, siteUrl });
+  // One cached document for every query. Filtered addresses are noindex at the edge.
+  const decision = boardQueryIndexing({ search: {}, siteUrl });
   return {
     title,
     description,
@@ -113,13 +95,11 @@ async function JobsBoard() {
   let headerReady = false;
   let headerStats: BoardStripStats | null = null;
   try {
-    if (supabaseAdmin) {
-      const catalog = await getBoardCatalog();
-      model = publicBoardModel(catalog);
-      premiumEarly = categoryAvailability(catalog, "guest").early;
-      headerStats = publicBoardHeaderStats(catalog);
-      headerReady = true;
-    }
+    const catalog = await loadCachedBoardCatalog();
+    model = publicBoardModel(catalog);
+    premiumEarly = categoryAvailability(catalog, "guest").early;
+    headerStats = publicBoardHeaderStats(catalog);
+    headerReady = true;
   } catch {
     model = publicBoardModel([]);
     headerReady = false;
@@ -176,21 +156,7 @@ async function JobsBoard() {
   );
 }
 
-async function BoardQueryHead({
-  searchParams,
-}: {
-  searchParams?: Promise<BoardQuery>;
-}) {
-  // The list stays the full board. Reading the query here keeps the head on this request.
-  await searchParams;
-  return null;
-}
-
-export default function JobsPage({
-  searchParams,
-}: {
-  searchParams?: Promise<BoardQuery>;
-}) {
+export default function JobsPage() {
   return (
     <div>
       <style>{`html.cp-restore-jobs body{visibility:hidden}`}</style>
@@ -199,10 +165,7 @@ export default function JobsPage({
           __html: `try{var p=JSON.parse(sessionStorage.getItem("cp_jobs_return")||"null");if(p&&p.scrollY>0)document.documentElement.classList.add("cp-restore-jobs")}catch(e){}`,
         }}
       />
-      <Suspense fallback={<JobsBoardPending />}>
-        <BoardQueryHead searchParams={searchParams} />
-        <JobsBoard />
-      </Suspense>
+      <JobsBoard />
     </div>
   );
 }
