@@ -1,5 +1,4 @@
 import { isLiveBoardJob } from "./liveBoard";
-import { isFreshSourcePosting } from "./jobPostingLd";
 
 type SitemapJob = {
   status?: string | null;
@@ -28,20 +27,11 @@ function lastmodFromTimestamp(timestamp?: number | null): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
-function lastmodFromIso(value?: string | null): Date | undefined {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
 /**
- * The sitemap date for a role.
- * A source posting outside the Google offer window keeps its source date, so an old role is not listed as new.
+ * The sitemap date for a role is the source posting date.
+ * The nightly sync rewrites updatedAt on roles that were already listed. That touch is not a new posting, so lastmod stays the source date.
+ * A source older than 30 days stays that source date. It is not marked fresh.
  */
-export function sitemapLastModified(job: SitemapJob, now = Date.now()): Date | undefined {
-  const posted = lastmodFromTimestamp(job.timestamp);
-  if (posted && !isFreshSourcePosting(job, now)) return posted;
-  const updated = lastmodFromIso(job.updatedAt || job.updated_at || null);
-  if (posted && updated) return updated.getTime() > posted.getTime() ? updated : posted;
-  return updated || posted;
+export function sitemapLastModified(job: SitemapJob): Date | undefined {
+  return lastmodFromTimestamp(job.timestamp);
 }

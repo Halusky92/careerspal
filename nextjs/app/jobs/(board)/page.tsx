@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import JobsClient from "../JobsClient";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
+import { createJobSlug } from "../../../lib/jobs";
 import { boardQueryIndexing } from "../../../lib/boardIndexing";
 import { Job } from "../../../types";
 import PublicRoleCard from "../../../components/PublicRoleCard";
@@ -73,7 +74,11 @@ function StaticJobsList({
 
         <div className="cp-job-stack mt-4">
           {preview.map((job) => (
-            <PublicRoleCard key={job.id} job={job} />
+            <PublicRoleCard
+              key={job.id}
+              job={job}
+              href={`/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`}
+            />
           ))}
         </div>
 

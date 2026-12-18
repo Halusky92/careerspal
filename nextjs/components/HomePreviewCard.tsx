@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import HoverLink from "./HoverLink";
 import type { Job } from "../types";
 import CompanyLogo from "./CompanyLogo";
@@ -29,7 +30,7 @@ export default function HomePreviewCard({
   onOpen?: () => void;
   /** Compass Apply starts the monthly payment for this role. */
   onApply?: () => void;
-  /** Where a click on the card goes. Compass sends the saved filters with the role. */
+  /** Address in the card link. The jobs board passes the role page. Compass passes its own. */
   href?: string;
   selected?: boolean;
   /** Phone, home, and compass all use the same roomy card. */
@@ -44,10 +45,17 @@ export default function HomePreviewCard({
   const isNew = isNewListing(job);
   const title = displayJobTitle(job.title);
   const facts = jobCardFacts(job);
+  const openInPlace = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen?.();
+  };
 
   return (
     <div className={`cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:px-4 sm:py-4 ${selected ? "is-selected" : ""}`}>
-      {onOpen ? (
+      {onOpen && hrefOverride ? (
+        <a href={href} onClick={openInPlace} className="absolute inset-0 z-0 rounded-xl" aria-label={title} aria-current={selected ? "true" : undefined} />
+      ) : onOpen ? (
         <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-xl" aria-label={title} aria-current={selected ? "true" : undefined} />
       ) : (
         <HoverLink href={href} className="absolute inset-0 z-0 rounded-xl" aria-label={title} />
