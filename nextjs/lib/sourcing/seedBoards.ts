@@ -2250,6 +2250,48 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/evio",
     website: null,
   },
+  {
+    displayName: "ClickUp",
+    sourceType: "ashby" as const,
+    atsIdentifier: "clickup",
+    baseUrl: "https://jobs.ashbyhq.com/clickup",
+    website: null,
+  },
+  {
+    displayName: "Deducta",
+    sourceType: "ashby" as const,
+    atsIdentifier: "deducta",
+    baseUrl: "https://jobs.ashbyhq.com/deducta",
+    website: null,
+  },
+  {
+    displayName: "Genius AI",
+    sourceType: "ashby" as const,
+    atsIdentifier: "geniusai",
+    baseUrl: "https://jobs.ashbyhq.com/geniusai",
+    website: null,
+  },
+  {
+    displayName: "Appian",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "appian",
+    baseUrl: "https://boards.greenhouse.io/appian",
+    website: null,
+  },
+  {
+    displayName: "Precision Medicine Group",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "precisionmedicinegroup",
+    baseUrl: "https://boards.greenhouse.io/precisionmedicinegroup",
+    website: null,
+  },
+  {
+    displayName: "Maven Clinic",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "mavenclinic",
+    baseUrl: "https://boards.greenhouse.io/mavenclinic",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
