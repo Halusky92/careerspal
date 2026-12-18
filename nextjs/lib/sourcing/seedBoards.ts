@@ -2670,6 +2670,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.smartrecruiters.com/ProcessProConsulting",
     website: null,
   },
+  {
+    displayName: "Qumulo",
+    sourceType: "ashby" as const,
+    atsIdentifier: "qumulo",
+    baseUrl: "https://jobs.ashbyhq.com/qumulo",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
