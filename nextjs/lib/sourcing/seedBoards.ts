@@ -2502,6 +2502,48 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/Vultr",
     website: null,
   },
+  {
+    displayName: "Ethos Life",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "ethoslife",
+    baseUrl: "https://boards.greenhouse.io/ethoslife",
+    website: null,
+  },
+  {
+    displayName: "Dragos",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "dragos",
+    baseUrl: "https://boards.greenhouse.io/dragos",
+    website: null,
+  },
+  {
+    displayName: "Trilogy Federal",
+    sourceType: "lever" as const,
+    atsIdentifier: "TrilogyFederal",
+    baseUrl: "https://jobs.lever.co/TrilogyFederal",
+    website: null,
+  },
+  {
+    displayName: "M9 Solutions",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "m9solutions",
+    baseUrl: "https://boards.greenhouse.io/m9solutions",
+    website: null,
+  },
+  {
+    displayName: "CyberMedia Technologies",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "cybermediatechnologies",
+    baseUrl: "https://boards.greenhouse.io/cybermediatechnologies",
+    website: null,
+  },
+  {
+    displayName: "NineDot Energy",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "ninedotholdingsinc",
+    baseUrl: "https://boards.greenhouse.io/ninedotholdingsinc",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
