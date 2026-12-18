@@ -37,6 +37,27 @@ export type SalaryMode = "floor" | "reaches";
 /** Joins several places or role phrases. A single value has no separator. */
 export const BOARD_OR_SPLIT = " || ";
 
+/**
+ * One query part that matches the selected categories, as well as the other phrases.
+ * Career Compass uses it when the chosen role is a whole category, so other titles can sit beside it.
+ */
+export const BOARD_CATEGORY_OR = "cp-role";
+
+export function visibleBoardQuery(query: string): string {
+  return boardOrParts(query)
+    .filter((part) => part.toLowerCase() !== BOARD_CATEGORY_OR)
+    .join(BOARD_OR_SPLIT);
+}
+
+/** Keeps the category match when the search box edits the phrases around it. Clearing the box removes it. */
+export function preserveBoardCategoryOr(previous: string, next: string): string {
+  const had = boardOrParts(previous).some((part) => part.toLowerCase() === BOARD_CATEGORY_OR);
+  if (!had) return next;
+  if (!next.trim()) return "";
+  const parts = boardOrParts(next).filter((part) => part.toLowerCase() !== BOARD_CATEGORY_OR);
+  return [BOARD_CATEGORY_OR, ...parts].join(BOARD_OR_SPLIT);
+}
+
 export type BoardListFilters = {
   query: string;
   location: string;
@@ -354,6 +375,17 @@ export type BoardFacetRelax = {
   salary?: boolean;
 };
 
+function jobHasQueryPhrase(job: Job, phrase: string): boolean {
+  const q = phrase.toLowerCase();
+  return (
+    job.title.toLowerCase().includes(q) ||
+    job.company.toLowerCase().includes(q) ||
+    (job.keywords || "").toLowerCase().includes(q) ||
+    (job.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
+    (job.tools || []).some((tool) => tool.toLowerCase().includes(q))
+  );
+}
+
 export function jobMatchesBoardListFilters(
   job: Job,
   filters: BoardListFilters,
@@ -364,20 +396,17 @@ export function jobMatchesBoardListFilters(
   if (job.status && job.status !== "published") return false;
   if (!isOnNicheJob(job)) return false;
   const queries = boardOrParts(filters.query).map((item) => item.toLowerCase());
-  const matchesQuery =
-    queries.length === 0 ||
-    descriptionIds?.has(job.id) ||
-    queries.some(
-      (q) =>
-        job.title.toLowerCase().includes(q) ||
-        job.company.toLowerCase().includes(q) ||
-        (job.keywords || "").toLowerCase().includes(q) ||
-        (job.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
-        (job.tools || []).some((tool) => tool.toLowerCase().includes(q)),
-    );
-  if (!matchesQuery) return false;
+  const categoryOr = queries.includes(BOARD_CATEGORY_OR);
+  const phrases = queries.filter((item) => item !== BOARD_CATEGORY_OR);
+  const phraseHit = Boolean(descriptionIds?.has(job.id)) || phrases.some((phrase) => jobHasQueryPhrase(job, phrase));
+  if (categoryOr) {
+    const inCategory = relax.category || jobMatchesBoardCategory(job, filters.category);
+    if (!inCategory && !phraseHit) return false;
+  } else if (!(queries.length === 0 || phraseHit)) {
+    return false;
+  }
   if (!relax.location && !jobMatchesBoardPlaces(job, filters.location)) return false;
-  if (!relax.category && !jobMatchesBoardCategory(job, filters.category)) return false;
+  if (!categoryOr && !relax.category && !jobMatchesBoardCategory(job, filters.category)) return false;
   const workModes = boardWorkModeList(filters.workMode);
   if (!relax.workMode && workModes.length && !workModes.includes(inferWorkMode(job) as "Remote" | "Hybrid")) return false;
   if (filters.type !== "All" && job.type !== filters.type) return false;

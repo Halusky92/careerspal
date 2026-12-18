@@ -8,13 +8,19 @@ import { EMPTY_BOARD_FILTERS, boardFacets, boardFiltersFromUrl } from "./boardLi
 import { locationFacet } from "./locationFilter";
 import { publicMatchBoard } from "./boardFilterIndex";
 import { placeKindLabel } from "./placeCatalog";
+import { professionBySlug } from "./professionPages";
+import { parseSearchTabFilters, writeCompassTab, defaultSearchTabs } from "./searchTabs";
 import {
   COMPASS_FLOW,
   COMPASS_MATCH_CARDS,
   COMPASS_WORK,
   COMPASS_SALARY_BANDS,
   compassBoardFilters,
+  compassCheckedTitleIds,
+  compassCompanyCallsLine,
   compassPatchFromHomeFilters,
+  compassTitlesAfterRoleChange,
+  compassTitlesForRoles,
   compassRoleForCategory,
   compassJobsHref,
   compassRoleHref,
@@ -703,4 +709,126 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(home.includes("You apply first"), false);
   assert.equal(home.includes("Then a short list of Operations roles, with pay."), false);
   assert.equal(home.includes("You see"), false);
+});
+
+test("other titles are the families already on the board and start on", () => {
+  const roles = [
+    "revops",
+    "operations",
+    "product-ops",
+    "bizops",
+    "sales-ops",
+    "marketing-ops",
+    "business-systems",
+    "automation",
+    "deal-desk",
+    "chief-of-staff",
+    "strategy-and-operations",
+  ] as const;
+  for (const role of roles) {
+    const titles = compassTitlesForRoles([role]);
+    assert.ok(titles.length >= 4 && titles.length <= 6, `${role} has ${titles.length}`);
+  }
+  assert.deepEqual(
+    compassTitlesForRoles(["revops"]).slice(0, 4).map((item) => item.label),
+    ["Deal Desk", "GTM Operations", "Sales Operations", "Business Systems"],
+  );
+  assert.equal(compassTitlesForRoles(["unsure"]).length, 0);
+  assert.equal(compassTitlesForRoles(["revops", "sales-ops"]).some((item) => item.label === "Sales Operations"), false);
+  const deal = compassTitlesForRoles(["revops"]).find((item) => item.id === "deal-desk");
+  assert.equal(deal?.pattern.source, professionBySlug("deal-desk")?.titlePattern.source);
+  assert.equal(compassTitlesForRoles(["revops"]).find((item) => item.id === "gtm-operations")?.pattern.source, professionBySlug("gtm-operations")?.titlePattern.source);
+  const fresh = { ...parseCompassAnswers(null), roles: ["revops"] };
+  assert.deepEqual(compassCheckedTitleIds(fresh), compassTitlesForRoles(["revops"]).map((item) => item.id));
+  const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  assert.match(screen, /Companies also call this work:/);
+  assert.match(screen, /type="checkbox"/);
+  assert.match(screen, /h-3\.5 w-3\.5 accent-\[#0D9488\]/);
+  assert.match(screen, /flex cursor-pointer items-center gap-2 px-3 py-1\.5 text-sm/);
+  const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  assert.match(filters, /h-3\.5 w-3\.5 accent-\[#0D9488\]/);
+  assert.match(screen, /compassCompanyCallsLine\(job, matchAnswers\)/);
+});
+
+test("saved titles stay in the compass search and name the company's title", () => {
+  const titles = compassTitlesForRoles(["revops"]).map((item) => item.id);
+  const base = {
+    ...parseCompassAnswers(null),
+    roles: ["revops"],
+    titles,
+  };
+  const filters = compassBoardFilters(base);
+  assert.equal(filters.category.split(",").includes("revops"), true);
+  assert.equal(filters.category.split(",").includes("systems"), true);
+  assert.match(filters.query, /deal desk/);
+  assert.match(filters.query, /business systems/);
+  assert.equal(filters.query.includes("cp-role"), false);
+  const jobs = [
+    job({ id: "rev", title: "Revenue Operations Manager" }),
+    job({ id: "revops", title: "RevOps Manager" }),
+    job({ id: "both", title: "RevOps Deal Desk Analyst" }),
+    job({ id: "deal", title: "Deal Desk Analyst" }),
+    job({ id: "sales", title: "Sales Operations Manager" }),
+    job({ id: "systems", title: "Business Systems Analyst" }),
+    job({ id: "analyst", title: "Systems Analyst" }),
+  ];
+  assert.deepEqual(
+    compassMatchJobs(jobs, base, now).map((item) => item.id).sort(),
+    ["both", "deal", "rev", "revops", "sales", "systems"],
+  );
+  assert.equal(compassCompanyCallsLine(jobs[0], base), "");
+  assert.equal(compassCompanyCallsLine(jobs[1], base), "");
+  assert.equal(compassCompanyCallsLine(jobs[2], base), "");
+  assert.equal(compassCompanyCallsLine(jobs[3], base), "The company calls this Deal Desk.");
+  assert.equal(compassCompanyCallsLine(jobs[5], base), "The company calls this Business Systems.");
+  const dropped = { ...base, titles: titles.filter((id) => id !== "deal-desk") };
+  const withoutDeal = compassMatchJobs(jobs, dropped, now).map((item) => item.id);
+  assert.equal(withoutDeal.includes("deal"), false);
+  assert.equal(withoutDeal.includes("rev"), true);
+  assert.equal(compassCompanyCallsLine(jobs[3], dropped), "");
+  const legacy = compassBoardFilters({ ...base, titles: undefined });
+  assert.equal(legacy.query, "");
+  assert.equal(legacy.category, "revops");
+  const stored = writeCompassTab(defaultSearchTabs(), base).compass;
+  assert.equal(parseSearchTabFilters(stored).query, filters.query);
+  assert.ok(filters.query.length <= 2000);
+  const again = parseCompassAnswers(serializeCompassAnswers(base));
+  assert.deepEqual(again.titles, titles);
+  assert.deepEqual(parseCompassAnswers('{"titles":["deal-desk","made-up"]}').titles, ["deal-desk"]);
+  const empty = parseCompassAnswers(null);
+  assert.deepEqual(
+    compassTitlesAfterRoleChange(empty, ["revops"]),
+    titles,
+  );
+  const kept = compassTitlesAfterRoleChange({ ...empty, roles: ["revops"], titles: ["gtm-operations"] }, ["revops", "operations"]);
+  assert.equal(kept.includes("gtm-operations"), true);
+  assert.equal(kept.includes("deal-desk"), false);
+  assert.equal(kept.includes("product-operations"), true);
+  assert.equal(kept.includes("workflow-automation"), true);
+  assert.equal(kept.includes("sales-operations"), false);
+});
+
+test("operations keeps its own roles and adds the other titles beside them", () => {
+  const titles = compassTitlesForRoles(["operations"]).map((item) => item.id);
+  const answers = { ...parseCompassAnswers(null), roles: ["operations"], titles };
+  const filters = compassBoardFilters(answers);
+  assert.equal(filters.category, "operations");
+  assert.match(filters.query, /^cp-role \|\| /);
+  const ops = job({ id: "ops", title: "Operations Manager" });
+  const revenue = job({ id: "rev", title: "Revenue Operations Manager" });
+  const deal = job({ id: "deal", title: "Deal Desk Analyst" });
+  const sales = job({ id: "sales", title: "Sales Operations Manager" });
+  assert.deepEqual(
+    compassMatchJobs([ops, revenue, deal, sales], answers, now).map((item) => item.id).sort(),
+    ["deal", "ops", "rev"],
+  );
+  const off = compassMatchJobs(
+    [ops, revenue, deal, sales],
+    { ...answers, titles: titles.filter((id) => id !== "deal-desk" && id !== "revenue-operations") },
+    now,
+  ).map((item) => item.id);
+  assert.deepEqual(off, ["ops"]);
+  assert.equal(compassCompanyCallsLine(ops, answers), "");
+  assert.equal(compassCompanyCallsLine(revenue, answers), "The company calls this Revenue Operations.");
+  assert.equal(compassCompanyCallsLine(deal, answers), "The company calls this Deal Desk.");
 });

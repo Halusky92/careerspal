@@ -20,6 +20,7 @@ export default function HomePreviewCard({
   selected = false,
   layout = "home",
   tight = false,
+  note = "",
 }: {
   job: Job;
   isSaved?: boolean;
@@ -35,6 +36,8 @@ export default function HomePreviewCard({
   layout?: "home" | "phone" | "compass";
   /** Smaller type for the three similar-role cards. */
   tight?: boolean;
+  /** One line under the title when the company uses another name for the same work. */
+  note?: string;
 }) {
   const compass = layout === "compass";
   const href = hrefOverride || `/jobs?jobId=${encodeURIComponent(job.id)}`;
@@ -82,6 +85,7 @@ export default function HomePreviewCard({
             </div>
           </div>
           <h3 className={`mt-0.5 font-semibold text-[#231F33] ${tight ? "line-clamp-2 text-xs leading-4" : compass ? "text-base leading-5" : "text-sm leading-5"}`}>{title}</h3>
+          {note ? <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">{note}</p> : null}
           <JobCardFacts job={job} compact={!compass} />
           <div className="pointer-events-none relative z-10 mt-2 flex items-end justify-between gap-2">
             {facts.pay ? (

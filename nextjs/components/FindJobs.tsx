@@ -21,7 +21,8 @@ import { useJobsSearchTabs } from "./useJobsSearchTabs";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters, BoardWorkMode } from "../lib/boardListQuery";
-import { BOARD_OR_SPLIT, jobMatchesBoardPlaces, normalizeBoardWorkMode, salaryMeetsMinimum, salaryModeLabel } from "../lib/boardListQuery";
+import { BOARD_OR_SPLIT, jobMatchesBoardPlaces, normalizeBoardWorkMode, preserveBoardCategoryOr, salaryMeetsMinimum, salaryModeLabel, visibleBoardQuery } from "../lib/boardListQuery";
+import { COMPASS_STORAGE_KEY, compassCompanyCallsLine, parseCompassAnswers } from "../lib/compass";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
 import {
   emptyExperienceCounts,
@@ -214,6 +215,19 @@ const FindJobs: React.FC<FindJobsProps> = ({
 }) => {
   const router = useRouter();
   const { accessToken, profile, user: authUser, loading: authLoading } = useSupabaseAuth();
+  useEffect(() => {
+    const read = () => {
+      try {
+        setCompassRaw(localStorage.getItem(COMPASS_STORAGE_KEY) || "");
+      } catch {
+        setCompassRaw("");
+      }
+      setPageTab(new URLSearchParams(window.location.search).get("tab"));
+    };
+    read();
+    window.addEventListener("storage", read);
+    return () => window.removeEventListener("storage", read);
+  }, []);
   const advancedOk = true;
   const searchCap = boardAccess ? boardCap(boardAccess) : null;
   const goCompany = (companyName: string) => {
@@ -225,6 +239,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
     router.push(href);
   };
   const [query, setQuery] = useState(initialQuery);
+  const [compassRaw, setCompassRaw] = useState("");
+  const [pageTab, setPageTab] = useState<string | null>(null);
   const [locationQuery, setLocationQuery] = useState(initialLocationQuery);
   const [category, setCategory] = useState(lockedCategory || initialCategory);
   const [workMode, setWorkMode] = useState<BoardWorkMode>('All');
@@ -1271,8 +1287,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const activeFilterChips = useMemo(
     () => {
       const chips: Array<{ label: string; onClear: () => void }> = [];
-      if (query.trim()) {
-        const pretty = query.split(BOARD_OR_SPLIT).map((item) => item.trim()).filter(Boolean).join(", ");
+      if (visibleBoardQuery(query).trim()) {
+        const pretty = visibleBoardQuery(query).split(BOARD_OR_SPLIT).map((item) => item.trim()).filter(Boolean).join(", ");
         const display = pretty.length > 26 ? `${pretty.slice(0, 26)}…` : pretty;
         chips.push({ label: `Search: ${display}`, onClear: () => setQuery('') });
       }
@@ -1636,7 +1652,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     : null;
 
   const compactValue: CompactFilterValue = {
-    query,
+    query: visibleBoardQuery(query),
     location: locationQuery,
     category,
     workMode,
@@ -1651,7 +1667,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const applyCompact = (next: CompactFilterValue) => {
     // The search field is controlled. A transition leaves it on the previous
     // value while the next key is typed, so the query has to update immediately.
-    setQuery(next.query);
+    setQuery(preserveBoardCategoryOr(query, next.query));
     setSelectedTools(next.tools.slice(0, 8));
     preserveFilterPosition(() => {
       const nextCategory = lockedCategory || normalizeBoardCategory(next.category);
@@ -1722,9 +1738,12 @@ const FindJobs: React.FC<FindJobsProps> = ({
     tier: accountTier,
     accessToken,
     userId: authUser?.id || null,
-    current: compactValue,
+    current: { ...compactValue, query },
     apply: applySearchFilters,
   });
+  const compassAnswers = useMemo(() => (compassRaw ? parseCompassAnswers(compassRaw) : null), [compassRaw]);
+  const compassTab = searchTabs.active != null ? searchTabs.active === "compass" : pageTab === "compass";
+  const companyCalls = (job: Job) => (compassTab && compassAnswers ? compassCompanyCallsLine(job, compassAnswers) : "");
 
   const matchingCount = filteredAndSorted.length;
   const listedCount = serverFiltered && typeof boardTotal === "number" ? boardTotal : matchingCount;
@@ -1844,6 +1863,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       <HomePreviewCard
                         job={job}
                         layout="phone"
+                        note={companyCalls(job)}
                         isSaved={Boolean(isSaved)}
                         selected={job.id === selectedJobId}
                         onToggleSave={() => onToggleBookmark(job.id)}
@@ -1884,6 +1904,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   <HomePreviewCard
                     job={job}
                     layout="phone"
+                    note={companyCalls(job)}
                     isSaved={Boolean(isSaved)}
                     selected={job.id === selectedJobId}
                     onToggleSave={() => onToggleBookmark(job.id)}

@@ -92,7 +92,7 @@ export function parseSearchTabFilters(raw: unknown): SearchTabFilters {
     nextTools.push(label);
   }
   return {
-    query: String(record.query || "").trim().slice(0, 120),
+    query: String(record.query || "").trim().slice(0, 2000),
     location: String(record.location || "").trim().slice(0, 200),
     category: normalizeBoardCategory(typeof record.category === "string" ? record.category : "All Roles"),
     workMode: normalizeBoardWorkMode(typeof record.workMode === "string" ? record.workMode : "All"),

@@ -5,6 +5,7 @@
 
 import type { Job } from "../types";
 import {
+  BOARD_CATEGORY_OR,
   BOARD_OR_SPLIT,
   EMPTY_BOARD_FILTERS,
   boardQueryString,
@@ -14,7 +15,8 @@ import {
   type BoardListFilters,
   type BoardWorkMode,
 } from "./boardListQuery";
-import { boardCategorySlugs, resolveCategoryHub, type CategorySlug } from "./categories";
+import { boardCategorySlugs, normalizeBoardCategory, resolveCategoryHub, type CategorySlug } from "./categories";
+import { PROFESSION_PAGES } from "./professionPages";
 import { EXPERIENCE_LABEL, EXPERIENCE_LEVELS, experienceLevelOf, isExperienceLevel, type ExperienceLevel } from "./experienceLevel";
 import { isOnNicheJob } from "./nicheScope";
 import { COMPASS_AUTH_LANDING } from "./authHandoff";
@@ -93,6 +95,118 @@ export const COMPASS_ROLES = [
 
 export type CompassRole = (typeof COMPASS_ROLES)[number]["id"];
 
+/**
+ * Title families already on CareersPal. Profession pages supply the pattern
+ * when the family has one. The rest use the same wording as the Compass roles.
+ */
+export type CompassTitle = {
+  id: string;
+  label: string;
+  queries: readonly string[];
+  pattern: RegExp;
+  hub: CategorySlug;
+};
+
+function professionPattern(slug: string): RegExp {
+  const pattern = PROFESSION_PAGES.find((item) => item.slug === slug)?.titlePattern;
+  if (!pattern) throw new Error(`Missing profession page ${slug}`);
+  return pattern;
+}
+
+export const COMPASS_TITLES: readonly CompassTitle[] = [
+  { id: "revenue-operations", label: "Revenue Operations", queries: ["revenue operations", "revops"], pattern: professionPattern("revenue-operations"), hub: "revops" },
+  { id: "sales-operations", label: "Sales Operations", queries: ["sales operations", "sales ops"], pattern: professionPattern("sales-operations"), hub: "revops" },
+  { id: "marketing-operations", label: "Marketing Operations", queries: ["marketing operations", "marketing ops"], pattern: professionPattern("marketing-operations"), hub: "revops" },
+  { id: "deal-desk", label: "Deal Desk", queries: ["deal desk"], pattern: professionPattern("deal-desk"), hub: "revops" },
+  { id: "gtm-operations", label: "GTM Operations", queries: ["gtm operations", "gtm ops", "go-to-market operations"], pattern: professionPattern("gtm-operations"), hub: "revops" },
+  { id: "customer-operations", label: "Customer Operations", queries: ["customer operations", "customer success operations", "cs ops"], pattern: professionPattern("customer-operations"), hub: "revops" },
+  { id: "business-systems", label: "Business Systems", queries: ["business systems"], pattern: professionPattern("business-systems"), hub: "systems" },
+  { id: "systems-analyst", label: "Systems Analyst", queries: ["systems analyst", "systems architect"], pattern: /\b(systems analyst|systems architect)\b/i, hub: "systems" },
+  { id: "business-operations", label: "Business Operations", queries: ["business operations", "bizops", "biz ops", "business ops"], pattern: /\b(bizops|biz ops|business ops|business operations)\b/i, hub: "operations" },
+  { id: "strategy-and-operations", label: "Strategy and Operations", queries: ["strategy and operations", "strategy & operations", "strategy operations"], pattern: professionPattern("strategy-and-operations"), hub: "operations" },
+  { id: "partner-operations", label: "Partner Operations", queries: ["partner operations"], pattern: professionPattern("partner-operations"), hub: "operations" },
+  { id: "product-operations", label: "Product Operations", queries: ["product operations", "product ops"], pattern: /\b(product ops|product operations)\b/i, hub: "product-ops" },
+  { id: "workflow-automation", label: "Workflow Automation", queries: ["workflow automation", "internal tools"], pattern: /\b(workflow automation|internal tools)\b/i, hub: "automation" },
+  { id: "chief-of-staff", label: "Chief of Staff", queries: ["chief of staff"], pattern: /\bchief of staff\b/i, hub: "chief-of-staff" },
+];
+
+/** Phrases for the role the person picked. Operations is the whole category, so it has none. */
+const ROLE_PHRASES: Partial<Record<CompassRole, readonly string[]>> = {
+  revops: ["revenue operations", "revops"],
+  "sales-ops": ["sales operations", "sales ops"],
+  "marketing-ops": ["marketing operations", "marketing ops"],
+  "deal-desk": ["deal desk"],
+  "product-ops": ["product operations", "product ops"],
+  bizops: ["business operations", "bizops", "biz ops", "business ops"],
+  "business-systems": ["business systems", "systems analyst", "systems architect"],
+  automation: ["workflow automation", "internal tools", "automation engineer", "automation specialist", "automation manager", "automation lead", "automation ops"],
+  "chief-of-staff": ["chief of staff"],
+  "strategy-and-operations": ["strategy and operations", "strategy & operations", "strategy operations"],
+};
+
+/** Other names for the same work. Each list is a family already used on the board. */
+const ROLE_ALSO: Record<CompassRole, readonly string[]> = {
+  revops: ["deal-desk", "gtm-operations", "sales-operations", "business-systems", "marketing-operations", "customer-operations"],
+  "sales-ops": ["revenue-operations", "deal-desk", "gtm-operations", "business-systems", "marketing-operations", "customer-operations"],
+  "marketing-ops": ["revenue-operations", "gtm-operations", "sales-operations", "customer-operations", "deal-desk", "business-systems"],
+  "deal-desk": ["revenue-operations", "sales-operations", "gtm-operations", "business-systems", "marketing-operations", "customer-operations"],
+  "business-systems": ["workflow-automation", "revenue-operations", "gtm-operations", "sales-operations", "deal-desk", "product-operations"],
+  operations: ["revenue-operations", "product-operations", "deal-desk", "gtm-operations", "business-systems", "workflow-automation"],
+  bizops: ["strategy-and-operations", "partner-operations", "product-operations", "revenue-operations", "gtm-operations", "deal-desk"],
+  "product-ops": ["business-operations", "revenue-operations", "gtm-operations", "strategy-and-operations", "workflow-automation", "business-systems"],
+  "strategy-and-operations": ["business-operations", "partner-operations", "revenue-operations", "product-operations", "gtm-operations", "deal-desk"],
+  automation: ["business-systems", "systems-analyst", "marketing-operations", "revenue-operations", "gtm-operations", "product-operations"],
+  "chief-of-staff": ["strategy-and-operations", "business-operations", "revenue-operations", "product-operations", "partner-operations", "gtm-operations"],
+  unsure: [],
+};
+
+/** A title that is the role they picked, not another name for it. */
+const ROLE_SELF: Partial<Record<CompassRole, readonly string[]>> = {
+  revops: ["revenue-operations"],
+  "sales-ops": ["sales-operations"],
+  "marketing-ops": ["marketing-operations"],
+  "deal-desk": ["deal-desk"],
+  "product-ops": ["product-operations"],
+  bizops: ["business-operations"],
+  "business-systems": ["business-systems", "systems-analyst"],
+  automation: ["workflow-automation"],
+  "chief-of-staff": ["chief-of-staff"],
+  "strategy-and-operations": ["strategy-and-operations"],
+};
+
+const TITLE_BY_ID = new Map(COMPASS_TITLES.map((item) => [item.id, item]));
+
+/** Other titles for the roles they picked, in checkbox order. The picked name is left out. */
+export function compassTitlesForRoles(roles: readonly CompassRole[]): CompassTitle[] {
+  const self = new Set(roles.flatMap((role) => ROLE_SELF[role] || []));
+  const ids: string[] = [];
+  for (const role of roles) {
+    if (role === "unsure") continue;
+    for (const id of ROLE_ALSO[role] || []) {
+      if (self.has(id) || ids.includes(id)) continue;
+      ids.push(id);
+    }
+  }
+  return ids.map((id) => TITLE_BY_ID.get(id)).filter((item): item is CompassTitle => Boolean(item));
+}
+
+/** Checked title ids. A missing list means every offered title, which is the default. */
+export function compassCheckedTitleIds(answers: CompassAnswers): string[] {
+  const offered = compassTitlesForRoles(answers.roles).map((item) => item.id);
+  if (answers.titles == null) return offered;
+  return offered.filter((id) => answers.titles!.includes(id));
+}
+
+/** Keep a title they turned off, and turn on titles that belong to a role they just added. */
+export function compassTitlesAfterRoleChange(previous: CompassAnswers, roles: readonly CompassRole[]): string[] {
+  const nextOffered = compassTitlesForRoles(roles).map((item) => item.id);
+  const prevOffered = compassTitlesForRoles(previous.roles).map((item) => item.id);
+  const prevChecked = previous.titles == null ? prevOffered : previous.titles.filter((id) => prevOffered.includes(id));
+  const kept = prevChecked.filter((id) => nextOffered.includes(id));
+  const added = nextOffered.filter((id) => !prevOffered.includes(id));
+  return [...kept, ...added];
+}
+
 export const COMPASS_LOOKING = [
   { id: "started", label: "Just started", mark: "🌱" },
   { id: "weeks", label: "A few weeks", mark: "📅" },
@@ -134,6 +248,8 @@ export type CompassAnswers = {
   salaryMin: CompassSalary | null;
   locations: string[];
   roles: CompassRole[];
+  /** Other titles left on. Absent means they have not been saved, so every offered title stays on. */
+  titles?: string[];
   looking: CompassLooking | null;
   applied: CompassApplied | null;
   blockers: CompassBlocker[];
@@ -383,6 +499,7 @@ const LEGACY_SENIORITY: Record<string, CompassSeniority> = {
   "20-plus": "director",
 };
 const ROLE_IDS = new Set<string>(COMPASS_ROLES.map((item) => item.id));
+const TITLE_IDS = new Set<string>(COMPASS_TITLES.map((item) => item.id));
 const LOOKING_IDS = new Set<string>(COMPASS_LOOKING.map((item) => item.id));
 const APPLIED_IDS = new Set<string>(COMPASS_APPLIED.map((item) => item.id));
 const BLOCKER_IDS = new Set<string>(COMPASS_BLOCKERS.map((item) => item.id));
@@ -482,8 +599,9 @@ export function parseCompassAnswers(raw: unknown): CompassAnswers {
   const appliedRaw = typeof record.applied === "string" ? record.applied : "";
   const applied = APPLIED_IDS.has(appliedRaw) ? (appliedRaw as CompassApplied) : null;
   const blockers = unique(asIdList(record.blockers) as CompassBlocker[], BLOCKER_IDS);
-
-  return { work, seniority, salaryMin, locations, roles, looking, applied, blockers };
+  const parsed: CompassAnswers = { work, seniority, salaryMin, locations, roles, looking, applied, blockers };
+  if ("titles" in record && record.titles != null) parsed.titles = unique(asIdList(record.titles), TITLE_IDS).slice(0, 24);
+  return parsed;
 }
 
 export function serializeCompassAnswers(answers: CompassAnswers): string {
@@ -492,7 +610,7 @@ export function serializeCompassAnswers(answers: CompassAnswers): string {
 }
 
 export function compassAnswersFromParams(params: URLSearchParams): CompassAnswers {
-  return parseCompassAnswers({
+  const raw: Record<string, unknown> = {
     work: params.get("work") || "",
     seniority: params.get("seniority") || "",
     salaryMin: params.get("salaryMin") || "",
@@ -500,7 +618,9 @@ export function compassAnswersFromParams(params: URLSearchParams): CompassAnswer
     roles: params.get("roles") || "",
     looking: params.get("looking") || "",
     applied: params.get("applied") || "",
-  });
+  };
+  if (params.has("titles")) raw.titles = params.get("titles") || "";
+  return parseCompassAnswers(raw);
 }
 
 /** One Compass role for a homepage category chip. Automation has no matching title, so it starts the search unset. */
@@ -555,6 +675,7 @@ export function compassSearchParams(answers: CompassAnswers): URLSearchParams {
   if (parsed.salaryMin) params.set("salaryMin", String(parsed.salaryMin));
   if (parsed.locations.length) params.set("locations", parsed.locations.join(","));
   if (parsed.roles.length) params.set("roles", parsed.roles.join(","));
+  if (parsed.titles) params.set("titles", parsed.titles.join(","));
   return params;
 }
 
@@ -793,18 +914,57 @@ export function compassBoardFilters(answers: CompassAnswers): BoardListFilters {
   if (places.length) filters.location = places.join(BOARD_OR_SPLIT);
   const roles = parsed.roles.filter((role) => role !== "unsure");
   if (roles.length && !parsed.roles.includes("unsure")) {
-    const hubs = new Set<CategorySlug>();
-    const queries: string[] = [];
-    for (const role of roles) {
-      const hub = COMPASS_ROLES.find((item) => item.id === role)?.hub;
-      if (hub) hubs.add(hub);
-      const query = ROLE_QUERY[role];
-      if (query) queries.push(query);
+    if (parsed.titles == null) {
+      const hubs = new Set<CategorySlug>();
+      const queries: string[] = [];
+      for (const role of roles) {
+        const hub = COMPASS_ROLES.find((item) => item.id === role)?.hub;
+        if (hub) hubs.add(hub);
+        const query = ROLE_QUERY[role];
+        if (query) queries.push(query);
+      }
+      if (hubs.size) filters.category = [...hubs].join(",");
+      if (queries.length === roles.length && queries.length) filters.query = queries.join(BOARD_OR_SPLIT);
+    } else {
+      const chosen = new Set(parsed.titles);
+      const phrases: string[] = [];
+      const hubs = new Set<CategorySlug>();
+      const roleWide = roles.includes("operations");
+      const pushPhrase = (phrase: string) => {
+        if (!phrases.some((item) => item.toLowerCase() === phrase.toLowerCase())) phrases.push(phrase);
+      };
+      for (const role of roles) {
+        const hub = COMPASS_ROLES.find((item) => item.id === role)?.hub;
+        if (hub && (roleWide ? role === "operations" : true)) hubs.add(hub);
+        for (const phrase of ROLE_PHRASES[role] || []) pushPhrase(phrase);
+      }
+      for (const title of compassTitlesForRoles(roles)) {
+        if (!chosen.has(title.id)) continue;
+        for (const phrase of title.queries) pushPhrase(phrase);
+        if (!roleWide) hubs.add(title.hub);
+      }
+      if (roleWide) phrases.unshift(BOARD_CATEGORY_OR);
+      if (hubs.size) filters.category = normalizeBoardCategory([...hubs].join(","));
+      if (phrases.length) filters.query = phrases.join(BOARD_OR_SPLIT);
     }
-    if (hubs.size) filters.category = [...hubs].join(",");
-    if (queries.length === roles.length && queries.length) filters.query = queries.join(BOARD_OR_SPLIT);
   }
   return filters;
+}
+
+/** One line when the company uses another saved name. The role they picked stays unlabeled. */
+export function compassCompanyCallsLine(
+  job: { title?: string | null; category?: string | null },
+  answers: CompassAnswers,
+): string {
+  const roles = answers.roles.filter((role) => role !== "unsure");
+  if (roles.length === 0) return "";
+  if (roles.some((role) => jobMatchesCompassRole(job, role))) return "";
+  const checked = new Set(compassCheckedTitleIds(answers));
+  for (const title of compassTitlesForRoles(roles)) {
+    if (!checked.has(title.id)) continue;
+    if (title.pattern.test(job.title || "")) return `The company calls this ${title.label}.`;
+  }
+  return "";
 }
 
 export function compassJobsHref(answers: CompassAnswers): string {
