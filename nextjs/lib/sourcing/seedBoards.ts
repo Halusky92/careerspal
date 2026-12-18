@@ -2537,6 +2537,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/onestream",
     website: null,
   },
+  {
+    displayName: "Brandlight",
+    sourceType: "ashby" as const,
+    atsIdentifier: "brandlight",
+    baseUrl: "https://jobs.ashbyhq.com/brandlight",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
