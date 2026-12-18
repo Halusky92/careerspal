@@ -303,9 +303,9 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           event.preventDefault();
           void handleSubscribe();
         }}
-        className="space-y-5 lg:flex lg:min-h-0 lg:flex-1 lg:gap-6 lg:space-y-0 lg:overflow-hidden"
+        className="space-y-5 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-6 lg:space-y-0 lg:overflow-hidden"
       >
-        <div className="lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:min-h-0">
+        <div className="lg:order-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
           <Section
             title="Locations"
             className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
@@ -318,7 +318,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           </Section>
         </div>
 
-        <div className="space-y-5 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:space-y-3 lg:overflow-y-auto">
+        <div className="space-y-5 lg:order-1 lg:min-h-0 lg:min-w-0 lg:space-y-3 lg:overflow-y-auto">
         {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
 
         <Section title="Work mode">
@@ -362,7 +362,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
         </Section>
         </div>
 
-        <div className="space-y-6 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:space-y-3">
+        <div className="space-y-6 lg:order-3 lg:min-h-0 lg:min-w-0 lg:space-y-3">
         <Section title="Tools">
           <p className="mb-1 text-xs text-[#5F5A6B]">
             {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
