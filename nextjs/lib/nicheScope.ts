@@ -1,11 +1,14 @@
 /**
  * CareersPal public niche: Ops / Systems / Automation / RevOps / Product Ops / Chief of Staff.
+ * Founder's Associate and CEO Office titles are in that family.
  * Title is the gate. Description must not rescue an off-niche role.
  * Default is reject: a job is on-niche only with a positive title match.
  */
 
 const TITLE_ON_NICHE = [
   /\bchief of staff\b/i,
+  /\bfounder'?s associate\b/i,
+  /\bceo office\b/i,
   /\brevops\b/i,
   /\brevenue operations\b/i,
   /\bsales operations\b/i,

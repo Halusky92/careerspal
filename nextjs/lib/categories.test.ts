@@ -56,6 +56,11 @@ test("a GTM program manager in Other counts once, in RevOps", () => {
   assert.equal(counts.operations, 1);
 });
 
+test("a founder's associate and a CEO office title sit with chief of staff", () => {
+  assert.equal(resolveCategoryHub({ title: "Founder's Associate", category: null })?.slug, "chief-of-staff");
+  assert.equal(resolveCategoryHub({ title: "Operating Principal, CEO Office", category: null })?.slug, "chief-of-staff");
+});
+
 test("category counts follow the full visible board, not a short page", () => {
   const counts = categoryCountsForJobs([
     { title: "Revenue Operations Manager", category: null },

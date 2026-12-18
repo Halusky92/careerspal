@@ -2299,6 +2299,41 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/shipbobinc",
     website: null,
   },
+  {
+    displayName: "Windsor Advantage",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "windsoradvantage",
+    baseUrl: "https://boards.greenhouse.io/windsoradvantage",
+    website: null,
+  },
+  {
+    displayName: "Sapience AI",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "sapienceaicorporation",
+    baseUrl: "https://boards.greenhouse.io/sapienceaicorporation",
+    website: null,
+  },
+  {
+    displayName: "Altana",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "altanaai",
+    baseUrl: "https://boards.greenhouse.io/altanaai",
+    website: null,
+  },
+  {
+    displayName: "Ampersand",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Ampersand",
+    baseUrl: "https://jobs.ashbyhq.com/Ampersand",
+    website: null,
+  },
+  {
+    displayName: "Evidence Action",
+    sourceType: "workable" as const,
+    atsIdentifier: "evidence-action",
+    baseUrl: "https://apply.workable.com/evidence-action",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
