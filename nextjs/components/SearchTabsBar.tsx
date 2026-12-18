@@ -8,16 +8,19 @@ export default function SearchTabsBar({
   canAdd,
   onSelect,
   onAdd,
+  embedded = false,
 }: {
   tabs: { id: SearchTabId; label: string }[];
   active: SearchTabId | null;
   canAdd: boolean;
   onSelect: (id: SearchTabId) => void;
   onAdd: () => void;
+  /** Share a row with the sort controls. That row owns the space under the tabs. */
+  embedded?: boolean;
 }) {
   if (tabs.length === 0) return null;
   return (
-    <div className="mb-3 flex items-end gap-1 overflow-x-auto">
+    <div className={`${embedded ? "max-w-full shrink-0 lg:min-w-0 lg:flex-1" : "mb-3"} flex items-end gap-1 overflow-x-auto`}>
       <div className="flex items-end gap-1" role="tablist" aria-label="Searches">
       {tabs.map((tab) => {
         const selected = tab.id === active;
