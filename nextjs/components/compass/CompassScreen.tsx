@@ -868,22 +868,31 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
               onRemove={(id) => toggleRole(id as CompassRole)}
             />
             {titleOptions.length > 0 ? (
-              <div className="cp-filter-panel mt-4 rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-2.5 text-[#231F33]">
-                <p className="px-3 pb-1 pt-1 text-sm text-[#231F33]">Companies also call this work:</p>
-                {titleOptions.map((item) => {
-                  const active = checkedTitles.has(item.id);
-                  return (
-                    <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
-                      <input
-                        type="checkbox"
-                        checked={active}
-                        onChange={() => toggleTitle(item.id)}
-                        className="h-3.5 w-3.5 accent-[#0D9488]"
-                      />
-                      <span className="min-w-0 flex-1">{item.label}</span>
-                    </label>
-                  );
-                })}
+              <div className="mt-4">
+                <p className="text-sm text-[#D6CDEA]">Companies also call this work:</p>
+                <div className="mt-2 space-y-2">
+                  {titleOptions.map((item) => {
+                    const active = checkedTitles.has(item.id);
+                    return (
+                      <label
+                        key={item.id}
+                        className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-4 text-left text-base font-medium text-white transition-colors duration-200 ${
+                          active ? "border-[#5eead4]/70 bg-[#0F766E]/35" : "border-white/15 bg-white/5 hover:border-[#5eead4]/50"
+                        }`}
+                      >
+                        <span className="flex w-6 shrink-0 items-center justify-center">
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            onChange={() => toggleTitle(item.id)}
+                            className="h-3.5 w-3.5 accent-[#0D9488]"
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">{item.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             ) : null}
           </Question>

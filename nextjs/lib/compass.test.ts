@@ -744,7 +744,12 @@ test("other titles are the families already on the board and start on", () => {
   assert.match(screen, /Companies also call this work:/);
   assert.match(screen, /type="checkbox"/);
   assert.match(screen, /h-3\.5 w-3\.5 accent-\[#0D9488\]/);
-  assert.match(screen, /flex cursor-pointer items-center gap-2 px-3 py-1\.5 text-sm/);
+  const titleList = screen.slice(screen.indexOf("Companies also call this work:"), screen.indexOf("Companies also call this work:") + 1400);
+  assert.match(titleList, /min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-4 text-left text-base font-medium text-white/);
+  assert.match(titleList, /border-\[#5eead4\]\/70 bg-\[#0F766E\]\/35/);
+  assert.match(titleList, /border-white\/15 bg-white\/5 hover:border-\[#5eead4\]\/50/);
+  assert.equal(titleList.includes("cp-filter-panel"), false);
+  assert.equal(titleList.includes("#F1EEF7"), false);
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.match(filters, /h-3\.5 w-3\.5 accent-\[#0D9488\]/);
   assert.match(screen, /compassCompanyCallsLine\(job, matchAnswers\)/);
