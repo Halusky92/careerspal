@@ -110,6 +110,8 @@ export default function JobsClient({
   const requestSeq = useRef(0);
   const loadedKey = useRef(initialFilterKey);
   const catalogRef = useRef<Job[] | null>(null);
+  const filterIndexRef = useRef(filterIndex);
+  filterIndexRef.current = filterIndex;
   const seededIndex = indexDelivery === "prefetch" ? (peekBoardIndex()?.index ?? initialJobs) : filterIndex;
   const [roleCatalog, setRoleCatalog] = useState<Job[]>(() => paintBoardCatalog(seededIndex, initialJobs));
   const [indexReady, setIndexReady] = useState(() => indexDelivery !== "prefetch" || peekBoardIndex() != null);
@@ -289,10 +291,22 @@ export default function JobsClient({
     let cancelled = false;
     const apply = () => {
       if (cancelled) return;
-      const index = indexDelivery === "prefetch" ? (catalogRef.current ?? initialJobs) : filterIndex;
+      const index = indexDelivery === "prefetch" ? (catalogRef.current ?? initialJobs) : filterIndexRef.current;
       const base = paintBoardCatalog(index, initialJobs);
       catalogRef.current = base;
-      const filtered = matchPublicBoard(base, filtersRef.current, undefined, descriptionIds.current);
+      const filters = filtersRef.current;
+      const openBoard = boardFilterKey(filters) === boardFilterKey(EMPTY_BOARD_FILTERS);
+      // The open jobs page already painted its first screen and its counts.
+      // Scanning the whole catalog here only repeats that work on the click.
+      if (indexDelivery === "prefetch" && openBoard) {
+        /* eslint-disable react-hooks/set-state-in-effect */
+        setRoleCatalog(base);
+        setSourceJobs(base);
+        setCatalogSettled(true);
+        /* eslint-enable react-hooks/set-state-in-effect */
+        return;
+      }
+      const filtered = matchPublicBoard(base, filters, undefined, descriptionIds.current);
       // Premium rows live only in the signed-in catalog. Sign-out drops them here, before the next paint.
       /* eslint-disable react-hooks/set-state-in-effect */
       setRoleCatalog(base);
@@ -300,7 +314,7 @@ export default function JobsClient({
       setSourceJobs(base);
       setJobs(filtered);
       setBoardTotal(filtered.length);
-      const nextFacets = boardFacets(base, filtersRef.current);
+      const nextFacets = boardFacets(base, filters);
       setFacets(nextFacets);
       setCategoryTotals(nextFacets.categories);
       const stats = publicBoardHeaderStats(base);
@@ -321,7 +335,7 @@ export default function JobsClient({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, authLoading, filterIndex, initialJobs, indexDelivery, indexReady]);
+  }, [accessToken, authLoading, initialJobs, indexDelivery, indexReady]);
 
   const user = useMemo<UserSession>(
     () => ({
