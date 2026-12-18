@@ -9,6 +9,7 @@ import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess
 import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
+import JobsBoardPending from "../../../components/JobsBoardPending";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
@@ -99,21 +100,6 @@ function StaticJobsList({
             <div className="text-xs font-bold text-slate-500">{headline}</div>
           </div>
         )}
-      </div>
-    </section>
-  );
-}
-
-function JobsFirstScreen() {
-  return (
-    <section className="cp-jobs-board cp-dark-board min-h-[100dvh] bg-[#282241] py-4">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-white/70">Jobs</div>
-          <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
-            Reviewed before publish
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -213,7 +199,7 @@ export default function JobsPage({
           __html: `try{var p=JSON.parse(sessionStorage.getItem("cp_jobs_return")||"null");if(p&&p.scrollY>0)document.documentElement.classList.add("cp-restore-jobs")}catch(e){}`,
         }}
       />
-      <Suspense fallback={<JobsFirstScreen />}>
+      <Suspense fallback={<JobsBoardPending />}>
         <BoardQueryHead searchParams={searchParams} />
         <JobsBoard />
       </Suspense>
