@@ -20,8 +20,8 @@ export default function SearchTabsBar({
 }) {
   if (tabs.length === 0) return null;
   return (
-    <div className={`${embedded ? "max-w-full shrink-0 lg:min-w-0 lg:flex-1" : "mb-3"} flex items-end gap-1 overflow-x-auto`}>
-      <div className="flex items-end gap-1" role="tablist" aria-label="Searches">
+    <div className={`${embedded ? "max-w-full shrink-0 lg:min-w-0 lg:flex-1" : "mb-3"} flex items-center gap-1.5 overflow-x-auto`}>
+      <div className="flex items-center gap-1.5" role="tablist" aria-label="Searches">
       {tabs.map((tab) => {
         const selected = tab.id === active;
         return (
@@ -34,8 +34,8 @@ export default function SearchTabsBar({
             onClick={() => onSelect(tab.id)}
             className={
               selected
-                ? "h-9 shrink-0 rounded-t-lg border border-b-0 border-[#D5CDE3] bg-[#F1EEF7] px-3 text-sm font-medium text-[#231F33]"
-                : "h-9 shrink-0 rounded-t-lg border border-transparent px-3 text-sm font-medium text-white/70 hover:text-white"
+                ? "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#D5CDE3] bg-[#F1EEF7] px-3.5 text-sm font-medium text-[#231F33]"
+                : "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3.5 text-sm font-medium text-white/80 hover:border-white/40 hover:bg-white/15 hover:text-white"
             }
           >
             {tab.label}
@@ -48,7 +48,7 @@ export default function SearchTabsBar({
           type="button"
           aria-label="Add a search"
           onClick={onAdd}
-          className="mb-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/20 text-lg leading-none text-white hover:border-teal-300"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg leading-none text-white hover:border-white/40 hover:bg-white/15"
         >
           +
         </button>
