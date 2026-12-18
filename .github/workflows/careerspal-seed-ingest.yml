@@ -4,6 +4,7 @@ name: CareersPal - Seed board ingest
 # Ensures those companies and sources, then runs the same Greenhouse, Ashby, Lever, SmartRecruiters, and Workable pipeline as a local pass.
 # SOURCING_ONLY limits the run to the identifiers passed in. An empty value ingests every enabled board.
 # A push of this file or seedBoards.ts runs the default identifier. The integration token cannot dispatch this workflow.
+# Re-ran the systems boards after checkout failed before publish.
 on:
   workflow_dispatch:
     inputs:
