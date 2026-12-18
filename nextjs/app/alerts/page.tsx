@@ -34,7 +34,7 @@ export default async function AlertsPage({ searchParams }: AlertsPageProps) {
     <div
       data-hide-site-footer
       data-alerts-fit
-      className="bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:overflow-hidden lg:px-4 lg:pt-1"
+      className="bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:justify-center lg:overflow-hidden lg:px-4 lg:pt-1"
     >
       <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:min-h-0 lg:flex-1 lg:px-0 lg:py-0">
         <AlertsClient initialSheet={initialSheet} />
