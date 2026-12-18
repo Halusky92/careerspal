@@ -2293,6 +2293,13 @@ export const SOURCING_SEED_BOARDS = [
     website: null,
   },
   {
+    displayName: "ShipBob",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "shipbobinc",
+    baseUrl: "https://boards.greenhouse.io/shipbobinc",
+    website: null,
+  },
+  {
     displayName: "Aboon",
     sourceType: "ashby" as const,
     atsIdentifier: "aboon",
