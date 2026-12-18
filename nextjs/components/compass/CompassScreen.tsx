@@ -37,8 +37,12 @@ import {
   COMPASS_SALARY_BANDS,
   COMPASS_SENIORITY,
   COMPASS_WORK,
+  compassCheckedTitleIds,
+  compassCompanyCallsLine,
   compassJobsHref,
   compassSpecificLocations,
+  compassTitlesAfterRoleChange,
+  compassTitlesForRoles,
   compassRoleHref,
   compassBoardOpenLine,
   compassGivenName,
@@ -643,11 +647,17 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   const toggleRole = (id: CompassRole) => {
     if (id === "unsure") {
-      patch({ roles: answers.roles.includes("unsure") ? [] : ["unsure"] });
+      patch({ roles: answers.roles.includes("unsure") ? [] : ["unsure"], titles: [] });
       return;
     }
     const without = answers.roles.filter((item) => item !== "unsure" && item !== id);
-    patch({ roles: answers.roles.includes(id) ? without : [...without, id] });
+    const roles = answers.roles.includes(id) ? without : [...without, id];
+    patch({ roles, titles: compassTitlesAfterRoleChange(answers, roles) });
+  };
+  const toggleTitle = (id: string) => {
+    const current = compassCheckedTitleIds(answers);
+    const titles = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+    patch({ titles });
   };
 
   const jobsHref = compassJobsHref(matchAnswers);
@@ -692,6 +702,8 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
   const seniorityOptions = seniorityCounts ? COMPASS_SENIORITY.filter((item) => seniorityCounts[item.id] > 0) : COMPASS_SENIORITY;
   const salaryOptions = salaryCounts ? COMPASS_SALARY_BANDS.filter((amount) => salaryCounts[amount] > 0) : COMPASS_SALARY_BANDS;
   const roleOptions = COMPASS_ROLES.filter((item) => item.id === "unsure" || !roleCounts || (roleCounts[item.id] || 0) > 0);
+  const titleOptions = compassTitlesForRoles(answers.roles);
+  const checkedTitles = new Set(compassCheckedTitleIds(answers));
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} />;
@@ -855,6 +867,25 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
               }}
               onRemove={(id) => toggleRole(id as CompassRole)}
             />
+            {titleOptions.length > 0 ? (
+              <div className="cp-filter-panel mt-4 rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-2.5 text-[#231F33]">
+                <p className="px-3 pb-1 pt-1 text-sm text-[#231F33]">Companies also call this work:</p>
+                {titleOptions.map((item) => {
+                  const active = checkedTitles.has(item.id);
+                  return (
+                    <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F1EEF7]">
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        onChange={() => toggleTitle(item.id)}
+                        className="h-3.5 w-3.5 accent-[#0D9488]"
+                      />
+                      <span className="min-w-0 flex-1">{item.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
           </Question>
         ) : null}
 
@@ -984,6 +1015,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                     <HomePreviewCard
                       job={job}
                       layout="compass"
+                      note={compassCompanyCallsLine(job, matchAnswers)}
                       href={compassRoleHref(answers, job.id)}
                       onOpen={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
                       onApply={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
@@ -1085,13 +1117,15 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
             onNext={
               step.id === "location" && specificPlaces.length === 0
                 ? () => save({ ...answers, locations: [COMPASS_EVERYWHERE] })
-                : undefined
+                : step.id === "role" && answers.roles.some((id) => id !== "unsure") && answers.titles == null
+                  ? () => save({ ...answers, titles: compassTitlesForRoles(answers.roles).map((item) => item.id) })
+                  : undefined
             }
             onSkip={
               step.id === "location"
                 ? () => save({ ...answers, locations: [COMPASS_EVERYWHERE] })
                 : step.id === "role"
-                  ? () => save({ ...answers, roles: [] })
+                  ? () => save({ ...answers, roles: [], titles: [] })
                   : step.id === "board"
                     ? () => save({ ...answers, blockers: [] })
                     : step.id === "work"
