@@ -48,6 +48,7 @@ const NicheCore = {
   ],
   systems: [
     "business systems",
+    "gtm systems",
     "internal tooling",
     "internal tools",
     "tooling",

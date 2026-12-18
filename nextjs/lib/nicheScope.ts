@@ -32,6 +32,8 @@ const TITLE_ON_NICHE = [
   /\brevenue operations\b/i,
   /\bdeal desk\b/i,
   /\bbusiness systems\b/i,
+  /\bgtm systems\b/i,
+  /\bsalesforce\s+(?:admin(?:istrator)?|developer)s?\b/i,
   /\bsystems analyst\b/i,
   /\bworkflow automation\b/i,
   /\boperations (manager|lead|director|analyst|specialist|coordinator|partner|program|engineer)\b/i,
@@ -169,10 +171,21 @@ const hasPositiveNicheTitle = (title: string) => {
   return TITLE_ON_NICHE_COMBO.some((rule) => rule.need.test(title) && rule.with.test(title));
 };
 
+/** GTM systems, business systems, Salesforce admin/developer, and deal desk stay in the niche. */
+function countsAsSystemsTitle(title: string) {
+  return (
+    /\bgtm systems\b/i.test(title) ||
+    /\bbusiness systems\b/i.test(title) ||
+    /\bsalesforce\s+(?:admin(?:istrator)?|developer)s?\b/i.test(title) ||
+    /\bdeal desk\b/i.test(title)
+  );
+}
+
 export function isOffNicheTitle(title?: string | null): boolean {
   const t = (title || "").trim();
   if (!t) return true;
   if (TITLE_FALSE_FRIENDS.some((re) => re.test(t))) return true;
+  if (countsAsSystemsTitle(t)) return false;
   if (TITLE_OFF_NICHE.some((re) => re.test(t))) return true;
   if (TITLE_ENGINEER_GENERIC.test(t) && !TITLE_ENGINEER_ALLOWED.test(t)) return true;
   if (/\bsales\b/i.test(t) && !/\b(sales ops|sales operations|revops|revenue operations)\b/i.test(t)) return true;

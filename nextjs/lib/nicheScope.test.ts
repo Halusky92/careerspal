@@ -51,6 +51,24 @@ test("a clinical title or customer success role does not pass on the word operat
   assert.equal(isOnNicheJob({ title: "Customer Success Operations Manager" }), true);
 });
 
+test("GTM systems, business systems, and Salesforce admin or developer titles stay in the niche", () => {
+  assert.equal(isOnNicheJob({ title: "GTM Systems Engineer" }), true);
+  assert.equal(isOnNicheJob({ title: "Staff GTM Systems Engineer" }), true);
+  assert.equal(isOnNicheJob({ title: "GTM Systems Developer" }), true);
+  assert.equal(isOnNicheJob({ title: "Senior Business Systems Engineer – Product & Engineering Platforms" }), true);
+  assert.equal(isOnNicheJob({ title: "AI Business Systems Engineer (HYBRID)" }), true);
+  assert.equal(isOnNicheJob({ title: "Senior Software Engineer, Business Systems" }), true);
+  assert.equal(isOnNicheJob({ title: "Business Systems Engineer" }), true);
+  assert.equal(isOnNicheJob({ title: "Senior Salesforce Administrator" }), true);
+  assert.equal(isOnNicheJob({ title: "Junior Salesforce Administrator (temporary position)" }), true);
+  assert.equal(isOnNicheJob({ title: "Salesforce Admin" }), true);
+  assert.equal(isOnNicheJob({ title: "Senior Salesforce Developer" }), true);
+  assert.equal(isOnNicheJob({ title: "Salesforce Developer" }), true);
+  assert.equal(isOnNicheJob({ title: "Deal Desk Specialist" }), true);
+  assert.equal(isOnNicheJob({ title: "Business Analyst - Salesforce" }), false);
+  assert.equal(isOnNicheJob({ title: "Software Engineer" }), false);
+});
+
 test("revenue, sales, product and GTM operations stay in the niche", () => {
   assert.equal(isOnNicheJob({ title: "Revenue Operations Manager" }), true);
   assert.equal(isOnNicheJob({ title: "Senior Manager, Sales Operations" }), true);
