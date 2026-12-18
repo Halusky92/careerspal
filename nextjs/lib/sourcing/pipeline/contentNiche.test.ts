@@ -32,6 +32,8 @@ test("the six CareersPal categories pass from the title, including strategy and 
     ["GTM - Strategy, Operations and Analytics, Lead", "revops"],
     ["Product Operations Manager", "product-ops"],
     ["Chief of Staff", "chief-of-staff"],
+    ["Founder's Associate", "chief-of-staff"],
+    ["Operating Principal, CEO Office", "chief-of-staff"],
     ["Workflow Automation Engineer", "automation"],
     ["Marketing Automation Specialist", "automation"],
     ["Sr. Systems Analyst, Finance, Enterprise Apps", "systems"],
