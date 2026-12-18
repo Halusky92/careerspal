@@ -247,3 +247,21 @@ test("Save stays off All jobs and a finished Compass flow stores that search", (
   assert.match(screen, /Browse matches/);
   assert.match(screen, /Keep browsing for free/);
 });
+
+test("the jobs board puts sort and saved on the tab row", () => {
+  const board = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  const tabs = fs.readFileSync(new URL("../components/SearchTabsBar.tsx", import.meta.url), "utf8");
+  const row = board.slice(board.indexOf("jobsBoardRow ? ("), board.indexOf(") : searchTabs.show ?"));
+  assert.match(row, /flex max-w-xl flex-wrap items-end gap-x-3 gap-y-2 lg:max-w-\[calc\(13\.75rem\+1rem\+36rem\)\] lg:flex-nowrap/);
+  assert.match(row, /<SearchTabsBar/);
+  assert.match(row, /embedded/);
+  assert.match(row, /\{sortControls\}/);
+  assert.equal(row.includes(">Jobs</h2>"), false);
+  assert.match(tabs, /embedded \? "max-w-full shrink-0 lg:min-w-0 lg:flex-1" : "mb-3"/);
+  const listStart = board.indexOf("{jobsBoardRow ? null : (");
+  const list = board.slice(listStart, board.indexOf("activeSummary", listStart));
+  assert.match(list, /text-lg font-semibold text-white">Jobs</);
+  assert.match(board, /cp-job-stack min-w-0 \[overflow-anchor:none\]\$\{jobsBoardRow \? "" : " mt-1\.5"\}/);
+  const pending = fs.readFileSync(new URL("../components/JobsBoardPending.tsx", import.meta.url), "utf8");
+  assert.match(pending, /Compass className="h-32 w-32 text-\[#5eead4\]" spinning/);
+});

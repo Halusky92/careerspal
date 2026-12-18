@@ -1763,11 +1763,51 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const activeSummary = activeFilterChips
     .map((chip) => chip.label.replace(/^Search: |^Location: |^Tools: |^Seniority: /, ""))
     .join(" · ");
+  // On /jobs the sort shares the tab row, so the filter card starts with the first job card.
+  const jobsBoardRow = (boardPath || "/jobs") === "/jobs" && !boardIntro;
+  const sortControls = (
+    <div className="flex shrink-0 items-center gap-2">
+      <label className="sr-only" htmlFor="board-sort">Sort</label>
+      <select
+        id="board-sort"
+        value={sortBy}
+        onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
+        className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
+      >
+        <option value="relevant">Most relevant</option>
+        <option value="newest">Newest</option>
+        <option value="salary">Highest salary</option>
+      </select>
+      <button
+        type="button"
+        onClick={() => setShowSavedOnly((prev) => !prev)}
+        disabled={savedCount === 0}
+        aria-pressed={showSavedOnly}
+        className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
+      >
+        {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
+      </button>
+    </div>
+  );
 
   return (
     <div className="cp-jobs-board cp-dark-board overflow-x-clip bg-[#282241]">
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
-        {searchTabs.show ? (
+        {jobsBoardRow ? (
+          <div className="mb-3 flex max-w-xl flex-wrap items-end gap-x-3 gap-y-2 lg:max-w-[calc(13.75rem+1rem+36rem)] lg:flex-nowrap">
+            {searchTabs.show ? (
+              <SearchTabsBar
+                embedded
+                tabs={searchTabs.tabs}
+                active={searchTabs.active}
+                canAdd={searchTabs.canAdd}
+                onSelect={searchTabs.select}
+                onAdd={searchTabs.add}
+              />
+            ) : null}
+            <div className="ml-auto">{sortControls}</div>
+          </div>
+        ) : searchTabs.show ? (
           <SearchTabsBar
             tabs={searchTabs.tabs}
             active={searchTabs.active}
@@ -1804,50 +1844,31 @@ const FindJobs: React.FC<FindJobsProps> = ({
           ) : null}
         </aside>
         <div className="min-w-0 max-w-xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {boardIntro ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {jobsBoardRow ? null : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {boardIntro ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold text-white">Jobs</h2>
+                  <Link
+                    href={boardIntro.actionHref}
+                    className={
+                      boardIntro.actionTone === "solid"
+                        ? "inline-flex h-9 shrink-0 items-center rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]"
+                        : "inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:border-slate-300"
+                    }
+                  >
+                    {boardIntro.actionLabel}
+                  </Link>
+                </div>
+              ) : (
                 <h2 className="text-lg font-semibold text-white">Jobs</h2>
-                <Link
-                  href={boardIntro.actionHref}
-                  className={
-                    boardIntro.actionTone === "solid"
-                      ? "inline-flex h-9 shrink-0 items-center rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]"
-                      : "inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:border-slate-300"
-                  }
-                >
-                  {boardIntro.actionLabel}
-                </Link>
-              </div>
-            ) : (
-              <h2 className="text-lg font-semibold text-white">Jobs</h2>
-            )}
-            <div className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="board-sort">Sort</label>
-              <select
-                id="board-sort"
-                value={sortBy}
-                onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
-                className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
-              >
-                <option value="relevant">Most relevant</option>
-                <option value="newest">Newest</option>
-                <option value="salary">Highest salary</option>
-              </select>
-              <button
-                type="button"
-                onClick={() => setShowSavedOnly((prev) => !prev)}
-                disabled={savedCount === 0}
-                aria-pressed={showSavedOnly}
-                className={`inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium ${showSavedOnly ? "border-teal-700 bg-teal-600 text-white" : "border-white/20 bg-[#191629] text-white hover:border-teal-300"} ${savedCount === 0 ? "cursor-not-allowed opacity-50" : ""}`}
-              >
-                {showSavedOnly ? "Saved" : `Saved (${savedCount})`}
-              </button>
+              )}
+              {sortControls}
             </div>
-          </div>
+          )}
           {activeSummary ? <p className="mt-1 truncate text-xs text-white/70 lg:hidden">{activeSummary}</p> : null}
 
-          <div className="cp-job-stack mt-1.5 min-w-0 [overflow-anchor:none]">
+          <div className={`cp-job-stack min-w-0 [overflow-anchor:none]${jobsBoardRow ? "" : " mt-1.5"}`}>
             <FeaturedBoardZone count={featuredJobs.length}>
                 {visibleFeatured.map((job) => {
                   const isSaved = user?.savedJobIds?.includes(job.id);
