@@ -2,6 +2,8 @@
  * CareersPal public niche: Ops / Systems / Automation / RevOps / Product Ops / Chief of Staff.
  * Founder's Associate and CEO Office titles are in that family.
  * Title is the gate. Description must not rescue an off-niche role.
+ * A generic "GTM Engineer" title is the exception: it is on-niche only when
+ * the posting itself is go-to-market systems or internal-process automation.
  * Default is reject: a job is on-niche only with a positive title match.
  */
 
@@ -160,6 +162,25 @@ const TITLE_OFF_NICHE = [
 
 const TITLE_ENGINEER_GENERIC = /\bengineer(s|ing)?\b/i;
 const TITLE_ENGINEER_ALLOWED = /\b(automation|operations|sales ops|revenue|workflow|revops|technical operations)\b/i;
+const GTM_ENGINEER_TITLE = /\bgtm engineer\b/i;
+/** The work, not the title. A product-engineering or content posting does not match. */
+const CLEAR_GTM_OR_PROCESS =
+  /\b(go-to-market|gtm systems|gtm operations|revenue operations|revops|workflow automation|process automation|internal tools|business systems)\b/i;
+const GTM_BUILD_SIGNAL = /\b(automations?|workflows?|internal tools|systems)\b/i;
+
+/** Generic GTM Engineer titles are fetched so the posting can be read. Recruiting titles are not. */
+export function gtmEngineerTitleNeedsPosting(title?: string | null): boolean {
+  const name = (title || "").trim();
+  if (!GTM_ENGINEER_TITLE.test(name)) return false;
+  return !TITLE_FALSE_FRIENDS.some((re) => re.test(name));
+}
+
+/** On-niche only when this GTM Engineer posting is GTM systems or internal-process automation. */
+export function gtmEngineerPostingIsClear(title?: string | null, description?: string | null): boolean {
+  if (!gtmEngineerTitleNeedsPosting(title)) return false;
+  const body = description || "";
+  return CLEAR_GTM_OR_PROCESS.test(body) && GTM_BUILD_SIGNAL.test(body);
+}
 
 const OFF_NICHE_CATEGORIES = new Set(["Engineering & AI", "Finance & Admin", "Other", "Operations, Engineering"]);
 
@@ -195,16 +216,18 @@ export function isOffNicheTitle(title?: string | null): boolean {
   return false;
 }
 
-/** A blank title still needs the posting. A title outside the niche does not. */
+/** A blank title still needs the posting. A generic GTM Engineer title does too. A title outside the niche does not. */
 export function titleNeedsBoardDetail(title?: string | null): boolean {
   const value = (title || "").trim();
   if (!value) return true;
+  if (gtmEngineerTitleNeedsPosting(value)) return true;
   return isOnNicheJob({ title: value, category: null, description: null });
 }
 
 export function isOnNicheJob(job: NicheJobInput): boolean {
   const title = (job.title || "").trim();
   if (!title) return false;
+  if (gtmEngineerPostingIsClear(title, job.description)) return true;
   if (isOffNicheTitle(title)) return false;
   if (OFF_NICHE_CATEGORIES.has((job.category || "").trim()) && !hasPositiveNicheTitle(title)) return false;
   return hasPositiveNicheTitle(title);
@@ -213,6 +236,7 @@ export function isOnNicheJob(job: NicheJobInput): boolean {
 export function offNicheReason(job: NicheJobInput): string {
   const title = (job.title || "").trim();
   if (!title) return "missing_title";
+  if (gtmEngineerPostingIsClear(title, job.description)) return "on_niche";
   if (isOffNicheTitle(title)) return "off_niche_title";
   if (!hasPositiveNicheTitle(title)) return "off_niche_no_title_signal";
   if (!isOnNicheJob(job)) return "off_niche_mapping";
