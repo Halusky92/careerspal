@@ -1187,14 +1187,16 @@ body:has([data-compass-fit]) nav {
   }
 }
 
-/* Top-right gutter beside the 860px alerts column. Hidden when that gutter is too narrow to stay off the card. */
+/* Top-right of the alerts column, in the band above the card.
+   Width keeps the hull at the homepage boat size (38.45px on a wide desktop) and leaves the pennant wide enough for 13px COMPANIES.
+   The 4px lift keeps the float from dipping onto the card. */
 .cp-alerts-boat {
   position: absolute;
   z-index: 20;
-  top: 0.4rem;
-  right: 0.75rem;
+  top: 3.25rem;
+  right: 0;
   display: none;
-  width: min(16.5rem, calc((100vw - 860px) / 2 - 1.65rem));
+  width: 10.25rem;
 }
 
 @media (min-width: 1200px) {
