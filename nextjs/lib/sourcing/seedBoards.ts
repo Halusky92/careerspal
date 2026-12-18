@@ -2418,6 +2418,48 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/zipcolimited",
     website: null,
   },
+  {
+    displayName: "CentralReach",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "centralreach",
+    baseUrl: "https://boards.greenhouse.io/centralreach",
+    website: null,
+  },
+  {
+    displayName: "Madhive",
+    sourceType: "ashby" as const,
+    atsIdentifier: "madhive",
+    baseUrl: "https://jobs.ashbyhq.com/madhive",
+    website: null,
+  },
+  {
+    displayName: "Synthesia",
+    sourceType: "ashby" as const,
+    atsIdentifier: "synthesia",
+    baseUrl: "https://jobs.ashbyhq.com/synthesia",
+    website: null,
+  },
+  {
+    displayName: "LiveRamp",
+    sourceType: "ashby" as const,
+    atsIdentifier: "liveramp-inc",
+    baseUrl: "https://jobs.ashbyhq.com/liveramp-inc",
+    website: null,
+  },
+  {
+    displayName: "Meter",
+    sourceType: "ashby" as const,
+    atsIdentifier: "meter",
+    baseUrl: "https://jobs.ashbyhq.com/meter",
+    website: null,
+  },
+  {
+    displayName: "Finni Health",
+    sourceType: "ashby" as const,
+    atsIdentifier: "finni-health",
+    baseUrl: "https://jobs.ashbyhq.com/finni-health",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
