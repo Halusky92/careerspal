@@ -39,8 +39,8 @@ export default async function AlertsPage({ searchParams }: AlertsPageProps) {
       className="relative bg-[#282241] lg:flex lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-col lg:overflow-hidden lg:px-4"
     >
       <AlertsSheetProvider initialSheet={initialSheet}>
-        <AlertsCornerBoat />
-        <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:m-auto lg:max-h-full lg:min-h-0 lg:overflow-y-auto lg:px-0 lg:py-0">
+        <div className="relative mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:m-auto lg:max-h-full lg:min-h-0 lg:overflow-y-auto lg:px-0 lg:py-0">
+          <AlertsCornerBoat />
           <AlertsClient initialSheet={initialSheet} />
         </div>
       </AlertsSheetProvider>
