@@ -211,7 +211,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
   const showSave = hasSession || authReturn;
 
   return (
-    <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+    <div className="lg:flex lg:flex-col">
       <header className="shrink-0 pb-1 text-center text-white">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{HEADLINES[sheet]}</h1>
       </header>
@@ -239,7 +239,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           );
         })}
       </div>
-    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className={`rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 ${sheet === "jobs" ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:px-6 lg:py-4" : "lg:max-h-full lg:overflow-y-auto lg:px-6 lg:py-5"}`}>
+    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className={`rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 lg:px-6 ${sheet === "jobs" ? "lg:py-4" : "lg:py-5"}`}>
       {sheet === "companies" ? (
         <div className="space-y-6">
           <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
@@ -303,14 +303,10 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           event.preventDefault();
           void handleSubscribe();
         }}
-        className="space-y-5 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-6 lg:space-y-0 lg:overflow-hidden"
+        className="space-y-5 lg:flex lg:items-start lg:gap-6 lg:space-y-0"
       >
-        <div className="lg:order-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
-          <Section
-            title="Locations"
-            className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
-            bodyClassName="mt-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
-          >
+        <div className="lg:w-64 lg:shrink-0 lg:pl-3">
+          <Section title="Locations">
             <p className="mb-2 shrink-0 text-xs leading-5 text-[#5F5A6B]">
               Same places as the jobs board. Anywhere includes every location. A role matches if it is in any place you check.
             </p>
@@ -318,7 +314,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           </Section>
         </div>
 
-        <div className="space-y-5 lg:order-1 lg:min-h-0 lg:min-w-0 lg:space-y-3 lg:overflow-y-auto">
+        <div className="space-y-5 lg:min-w-0 lg:flex-1 lg:space-y-3">
         {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
 
         <Section title="Work mode">
@@ -362,7 +358,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
         </Section>
         </div>
 
-        <div className="space-y-6 lg:order-3 lg:min-h-0 lg:min-w-0 lg:space-y-3">
+        <div className="space-y-6 lg:min-w-0 lg:flex-1 lg:space-y-3">
         <Section title="Tools">
           <p className="mb-1 text-xs text-[#5F5A6B]">
             {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
