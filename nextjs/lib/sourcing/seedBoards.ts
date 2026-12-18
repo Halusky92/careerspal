@@ -2474,6 +2474,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/drata",
     website: null,
   },
+  {
+    displayName: "NewtonX",
+    sourceType: "ashby" as const,
+    atsIdentifier: "newtonx",
+    baseUrl: "https://jobs.ashbyhq.com/newtonx",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
