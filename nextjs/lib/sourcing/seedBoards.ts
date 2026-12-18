@@ -2663,6 +2663,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://boards.greenhouse.io/nebius",
     website: null,
   },
+  {
+    displayName: "Process Pro Consulting",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "ProcessProConsulting",
+    baseUrl: "https://jobs.smartrecruiters.com/ProcessProConsulting",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
