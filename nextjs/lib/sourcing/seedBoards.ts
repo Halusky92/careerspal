@@ -2677,6 +2677,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/qumulo",
     website: null,
   },
+  {
+    displayName: "Cape",
+    sourceType: "ashby" as const,
+    atsIdentifier: "Cape",
+    baseUrl: "https://jobs.ashbyhq.com/Cape",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
