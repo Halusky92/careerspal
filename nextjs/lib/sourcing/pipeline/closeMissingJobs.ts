@@ -12,7 +12,9 @@ import { isSourcedJobOrigin } from "../origin";
 import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { fetchGreenhouseJobDetail, inferGreenhouseBoardTokenFromUrl } from "../connectors/greenhouse";
+import { fetchLeverPosting, inferLeverBoardTokenFromUrl } from "../connectors/lever";
 import { fetchSmartRecruitersPosting, inferSmartRecruitersBoardTokenFromUrl } from "../connectors/smartrecruiters";
+import { EVENING_AUDIT_UNPUBLISH } from "./listingHolds";
 
 /** Statuses a nightly ATS refresh may publish again. pending_review and rejected stay put. */
 export const SOURCED_REOPEN_STATUSES = ["closed", "archived", "paused"] as const;
@@ -307,7 +309,7 @@ export function smartRecruitersMissingPostingIsGone(args: {
   return Boolean(applyId && applyId !== args.externalId && args.liveIds.has(applyId));
 }
 
-function greenhouseDetailGone(error: unknown) {
+function atsDetailErrorIsGone(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
   return /\((404|410)\)/.test(message);
 }
@@ -331,6 +333,7 @@ export async function closeConfirmedGoneJobs(sb: AdminSb, ingest: IngestCloseSig
     storedToken ||
     (sourceType === "smartrecruiters" ? inferSmartRecruitersBoardTokenFromUrl(sourceUrl) : "") ||
     (sourceType === "greenhouse" ? inferGreenhouseBoardTokenFromUrl(sourceUrl) : "") ||
+    (sourceType === "lever" ? inferLeverBoardTokenFromUrl(sourceUrl) : "") ||
     "";
 
   const { data: candidates, error } = await sb
@@ -381,8 +384,14 @@ export async function closeConfirmedGoneJobs(sb: AdminSb, ingest: IngestCloseSig
         try {
           await fetchGreenhouseJobDetail(boardToken, jobId);
         } catch (error) {
-          gone = greenhouseDetailGone(error);
+          gone = atsDetailErrorIsGone(error);
         }
+      }
+    } else if (sourceType === "lever" && boardToken) {
+      try {
+        await fetchLeverPosting(boardToken, String(row.external_job_id));
+      } catch (error) {
+        gone = atsDetailErrorIsGone(error);
       }
     } else {
       const applyUrl = (row.apply_url || jobRow.apply_url || "").trim();
@@ -406,6 +415,38 @@ export async function closeConfirmedGoneJobs(sb: AdminSb, ingest: IngestCloseSig
   }
   if (removedUrls.length > 0) await notifyIndexNow(removedUrls);
   return { closed };
+}
+
+/** Same status write as a freshness hold. A published sourced card becomes pending review and leaves the public URL. */
+export async function unpublishSourcedListing(sb: AdminSb, jobId: string, note: string) {
+  const { data: job } = await sb
+    .from("jobs")
+    .select("id,title,status,origin,apply_url,plan_price,stripe_payment_status")
+    .eq("id", jobId)
+    .maybeSingle();
+  const jobRow = job as (BoardJobRow & { title?: string | null }) | null;
+  if (!jobRow?.id || jobRow.status !== "published") return false;
+  if (boardCloseProtectsEmployer(jobRow, "auto_published")) return false;
+  const now = new Date().toISOString();
+  await writeSourcedJobStatus(sb, jobRow.id, { status: "pending_review", unpublished_at: now }, "published");
+  await sb
+    .from("sourcing_sourced_job_candidates")
+    .update({
+      publish_status: "skipped_not_eligible",
+      publish_notes: note,
+    })
+    .eq("published_job_id", jobRow.id);
+  await notifyIndexNow([jobRemovalUrl({ id: jobRow.id, title: jobRow.title })]);
+  return true;
+}
+
+/** Hide the approved evening-audit cards. Tiberius and the named newer sources are not in the list. */
+export async function applyEveningAuditHolds(sb: AdminSb) {
+  let held = 0;
+  for (const item of EVENING_AUDIT_UNPUBLISH) {
+    if (await unpublishSourcedListing(sb, item.jobId, item.note)) held += 1;
+  }
+  return { held };
 }
 
 async function reopenBlockers(sb: AdminSb, candidate: Partial<CandidateRow> & { id: string }, jobId: string) {

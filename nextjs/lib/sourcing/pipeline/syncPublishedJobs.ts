@@ -15,6 +15,7 @@ import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHeal
 import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
+import { salaryIsOteOnlyExternalId } from "./listingHolds";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -38,6 +39,7 @@ export type CandidateRow = {
   salary_period: string | null;
   salary_present: boolean;
   publish_status: string | null;
+  external_job_id?: string | null;
   sourcing_candidate_scores?: { score_total?: number } | null;
   sourcing_candidate_decisions?: { decision?: string; blocking_reason_codes?: string[] } | null;
   provenance?: unknown;
@@ -135,6 +137,7 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
   if (decision && decision !== "auto_publish_candidate") reasons.push(`decision=${decision}`);
   if (!(scoreTotal >= minScore)) reasons.push(`score_below_min(${scoreTotal}<${minScore})`);
   if (candidate.salary_present !== true) reasons.push("salary_missing");
+  if (salaryIsOteOnlyExternalId(candidate.external_job_id)) reasons.push("salary_ote_only");
   if (candidate.salary_amount_min == null && candidate.salary_amount_max == null) reasons.push("salary_range_missing");
   if (!String(candidate.salary_currency || "").trim()) reasons.push("salary_currency_unconfirmed");
   if (payBelowBoard(candidate)) reasons.push("salary_below_board");
@@ -241,7 +244,7 @@ export async function syncPublishedSourcedJobs(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_type,payload_hash,published_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status," +
+      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status," +
         "sourcing_candidate_scores(score_total)," +
         "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
     )

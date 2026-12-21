@@ -781,7 +781,7 @@ export const SOURCING_SEED_BOARDS = [
     website: "https://oscilar.com",
   },
   {
-    displayName: "Augurai",
+    displayName: "Augur",
     sourceType: "ashby" as const,
     atsIdentifier: "augurai",
     baseUrl: "https://jobs.ashbyhq.com/augurai",
@@ -2824,13 +2824,45 @@ function faviconForWebsite(website: string | null) {
 type SeedWrite = { name: string; action: "inserted" | "updated" | "unchanged"; id: string };
 
 async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SEED_BOARDS)[number]): Promise<SeedWrite> {
-  const { data: companyRow } = await sb
-    .from("companies")
-    .select("id,website,logo_url")
-    .eq("name", board.displayName)
+  const normalizedUrl = seedBoardUrl(board.baseUrl);
+  const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id,display_name";
+  const { data: byToken } = await sb
+    .from("sourcing_sources")
+    .select(sourceColumns)
+    .eq("ats_identifier", board.atsIdentifier)
+    .limit(1)
     .maybeSingle();
+  const { data: byUrl } = byToken?.id
+    ? { data: byToken }
+    : await sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle();
+  const existing = byToken?.id ? byToken : byUrl;
 
-  let companyId = companyRow?.id || null;
+  let companyRow: { id: string; website?: string | null; logo_url?: string | null; name?: string | null } | null = null;
+  let companyId: string | null = null;
+  if (existing?.company_id) {
+    const { data: linked } = await sb
+      .from("companies")
+      .select("id,name,website,logo_url,slug")
+      .eq("id", existing.company_id)
+      .maybeSingle();
+    if (linked?.id) {
+      if ((linked.name || "") !== board.displayName) {
+        const { error } = await sb.from("companies").update({ name: board.displayName }).eq("id", linked.id);
+        if (error) throw new Error(`Unable to rename ${linked.name || "company"} to ${board.displayName}: ${error.message}`);
+      }
+      companyId = linked.id;
+      companyRow = linked;
+    }
+  }
+  if (!companyId) {
+    const { data: named } = await sb
+      .from("companies")
+      .select("id,website,logo_url")
+      .eq("name", board.displayName)
+      .maybeSingle();
+    companyId = named?.id || null;
+    companyRow = named;
+  }
   if (!companyId) {
     const { data: created } = await sb
       .from("companies")
@@ -2854,19 +2886,6 @@ async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SE
       await sb.from("companies").update(patch).eq("id", companyId);
     }
   }
-
-  const normalizedUrl = seedBoardUrl(board.baseUrl);
-  const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id";
-  const { data: byToken } = await sb
-    .from("sourcing_sources")
-    .select(sourceColumns)
-    .eq("ats_identifier", board.atsIdentifier)
-    .limit(1)
-    .maybeSingle();
-  const { data: byUrl } = byToken?.id
-    ? { data: byToken }
-    : await sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle();
-  const existing = byToken?.id ? byToken : byUrl;
 
   const payload = {
     display_name: board.displayName,
@@ -2894,12 +2913,14 @@ async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SE
     return { name: board.displayName, action: "inserted", id: inserted.id };
   }
 
+  const storedDisplay = (existing.display_name || "").trim();
   const needsUpdate =
     existing.enabled !== true ||
     existing.validation_state !== "allowed" ||
     existing.source_type !== board.sourceType ||
     existing.ats_identifier !== board.atsIdentifier ||
-    (!existing.company_id && Boolean(companyId));
+    (!existing.company_id && Boolean(companyId)) ||
+    (storedDisplay.length > 0 && storedDisplay !== board.displayName);
 
   if (needsUpdate) {
     const { error } = await sb.from("sourcing_sources").update(payload).eq("id", existing.id);

@@ -15,7 +15,7 @@ async function main() {
     autoPublishEligibleCandidates,
   } = await import("../lib/sourcing/pipeline/greenhouseSteps");
   const { enrichCandidatesSalaryBulk } = await import("../lib/sourcing/pipeline/salaryEnrichment");
-  const { closeConfirmedGoneJobs, closeJobsMissingFromBoard } = await import("../lib/sourcing/pipeline/closeMissingJobs");
+  const { applyEveningAuditHolds, closeConfirmedGoneJobs, closeJobsMissingFromBoard } = await import("../lib/sourcing/pipeline/closeMissingJobs");
   const { syncPublishedSourcedJobs } = await import("../lib/sourcing/pipeline/syncPublishedJobs");
   const { backfillMissingCompanyLogos, backfillRecentPublishedLogos } = await import("../lib/sourcing/backfillCompanyLogos");
 
@@ -121,6 +121,9 @@ async function main() {
       }),
     );
   }
+
+  const holds = await applyEveningAuditHolds(supabaseAdmin);
+  console.log("eveningAuditHolds", holds);
 
   const logos = await backfillMissingCompanyLogos(supabaseAdmin, 80);
   const marks = await backfillRecentPublishedLogos(supabaseAdmin, { fetchLimit: 40 });
