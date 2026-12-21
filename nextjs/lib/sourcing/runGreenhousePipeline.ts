@@ -9,7 +9,7 @@ import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, i
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
 import { ensureSeedSlice } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
-import { closeConfirmedGoneJobs, closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
+import { applyEveningAuditHolds, closeConfirmedGoneJobs, closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
 import { backfillMissingCompanyLogos } from "./backfillCompanyLogos";
 import {
@@ -370,6 +370,12 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
         failed: Number((pub as any).failed || 0) || 0,
       },
     });
+  }
+
+  try {
+    (pipeSummary as any).evening_audit_holds = await applyEveningAuditHolds(supabaseAdmin);
+  } catch {
+    (pipeSummary as any).evening_audit_holds = { error: true };
   }
 
   pipeSummary.auto_publish.skipped_total = pipeSummary.auto_publish.skipped_duplicates + pipeSummary.auto_publish.skipped_not_eligible;

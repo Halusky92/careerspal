@@ -38,6 +38,27 @@ test("a still-eligible sourced job has no freshness blockers", () => {
   assert.deepEqual(sourcedPublishBlockers(base, 90, "auto_publish_candidate"), []);
 });
 
+test("the two PermitFlow OTE-only postings are held and a labeled base band is not", () => {
+  const midwest = sourcedPublishBlockers(
+    { ...base, external_job_id: "8a4f2835-e2f1-4d7b-8f92-6f4bf639be7e", title: "Operations Lead (Midwest Remote)" },
+    90,
+    "auto_publish_candidate",
+  );
+  const remote = sourcedPublishBlockers(
+    { ...base, external_job_id: "88554acb-8afe-4804-81bb-dc981ea37819" },
+    90,
+    "auto_publish_candidate",
+  );
+  const baseBand = sourcedPublishBlockers(
+    { ...base, external_job_id: "a0d6ecf0-b113-472e-af77-95a535fc4f9d", title: "Senior Revenue Operations Analyst, Marketing Ops" },
+    90,
+    "auto_publish_candidate",
+  );
+  assert.ok(midwest.includes("salary_ote_only"));
+  assert.ok(remote.includes("salary_ote_only"));
+  assert.equal(baseBand.includes("salary_ote_only"), false);
+});
+
 test("a salary without a currency does not auto-publish", () => {
   const reasons = sourcedPublishBlockers(
     { ...base, salary_currency: null },

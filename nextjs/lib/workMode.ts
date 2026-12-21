@@ -14,9 +14,9 @@ const officeSchedule =
 const basedInOffice = /\bbased in (our |the )?[a-z0-9 .,'-]{2,40} office\b/i;
 const requiredHybrid =
   /\bhybrid (schedule|positions?)\b|\bpartially remote\b|\b[1-3]\s*[-–]\s*[2-4]\s+days\b|\b(?:one|two|three|[1-3])\s+days\s+(?:a|per)\s+week\b|\bminimum of [1-3]\s+days\b/i;
-/** Four or five days in the office is the full week, not a hybrid schedule. */
+/** Four or five days in the office, or 3+ days a week, is the full week, not a hybrid schedule. */
 const onsiteWeek =
-  /\b(?:4|5|four|five)\s+days?\s+(?:a|per)\s+week\s+in[-\s]?(?:the\s+|our\s+)?office\b/i;
+  /\b(?:4|5|four|five)\s+days?\s+(?:a|per)\s+week\s+in[-\s]?(?:the\s+|our\s+)?office\b|\b3\s*\+\s*days?\s+(?:a|per)\s+week\b/i;
 /** "Hybrid role" counts only when that sentence is about the office, not a mix of duties. */
 const hybridRoleIsOffice =
   /[^.?\n]*\bhybrid role\b[^.?\n]*\b(?:office|on-?site|on site|in-office|days?\s+(?:a|per)\s+week)\b|[^.?\n]*\b(?:office|on-?site|on site|in-office)\b[^.?\n]*\bhybrid role\b/i;

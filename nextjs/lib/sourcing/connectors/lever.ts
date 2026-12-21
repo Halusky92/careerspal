@@ -23,6 +23,20 @@ export type LeverJob = {
   workplaceType?: string | null;
 };
 
+export async function fetchLeverPosting(boardToken: string, postingId: string): Promise<LeverJob> {
+  const token = (boardToken || "").trim();
+  const id = (postingId || "").trim();
+  const url = `https://api.lever.co/v0/postings/${encodeURIComponent(token)}/${encodeURIComponent(id)}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: { Accept: "application/json", "User-Agent": "CareersPalSourcing/1.0" },
+    signal: AbortSignal.timeout(15_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Lever detail failed (${res.status})`);
+  return (await res.json()) as LeverJob;
+}
+
 export async function fetchLeverPostings(boardToken: string): Promise<LeverJob[]> {
   const token = (boardToken || "").trim();
   if (!token) return [];

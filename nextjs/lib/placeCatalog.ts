@@ -247,6 +247,11 @@ export function parsePlaceText(raw: string): ParsedPlace {
       const region = pair[2].trim();
       const state = STATE_BY_NAME.get(region.toLowerCase().replace(/\./g, ""));
       if (!cityName || !state || JUNK.test(cityName)) continue;
+      const known = CITY_BY_NAME.get(cityName.toLowerCase());
+      if (known) {
+        if (known.country === state.country) addCity(known.label, known.country);
+        continue;
+      }
       addCity(titleCity(cityName), state.country);
     }
   }

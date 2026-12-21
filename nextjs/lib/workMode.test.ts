@@ -243,6 +243,11 @@ test("unspecified remote geography is Not specified and a named country is kept"
   assert.equal(cardPlaceLabel({ location: "United States, Texas" }), "Texas, United States");
   assert.equal(cardPlaceLabel({ location: "Office - San Diego, CA" }), "San Diego, United States");
   assert.equal(cardPlaceLabel({ location: "Austin, TX" }), "Austin, United States");
+  assert.equal(cardPlaceLabel({ location: "New York City, NY" }), "New York, United States");
+  assert.equal(
+    cardPlaceLabel({ location: "New York City, NY; United States - Remote" }),
+    "New York, United States",
+  );
   assert.equal(cardPlaceLabel({ location: "Seattle, WA" }), "Seattle, United States");
   assert.equal(cardPlaceLabel({ location: "Remote - USA or Canada" }), "United States or Canada");
   assert.equal(
@@ -266,6 +271,14 @@ test("unspecified remote geography is Not specified and a named country is kept"
       location: "San Francisco Office",
       description: "This is an on-site role based in our San Francisco Office 5 days a week.",
     }).mode,
+    "Onsite",
+  );
+  assert.equal(
+    inferWorkMode({
+      location: "Denver, Colorado, United States",
+      description:
+        "Individuals are expected to work from the office 3+ days a week. In-office perks are provided, such as lunch five times a week.",
+    }),
     "Onsite",
   );
   assert.equal(shownWorkMode({ location: "Austin", remotePolicy: "Remote" }), "Remote");
