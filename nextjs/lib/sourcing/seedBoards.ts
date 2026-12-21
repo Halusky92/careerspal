@@ -2803,6 +2803,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.smartrecruiters.com/TheWonderfulCompany",
     website: null,
   },
+  {
+    displayName: "Daisy",
+    sourceType: "ashby" as const,
+    atsIdentifier: "daisy-inc",
+    baseUrl: "https://jobs.ashbyhq.com/daisy-inc",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
