@@ -7,7 +7,7 @@ export const PREMIUM_CHECKOUT_SUMMARY_COLOR = "#1D1935";
  * Soft card fill from `.cp-job-card` in app/globals.css.
  * Hosted Checkout has no field for the payment panel, so this color is not sent.
  */
-export const PREMIUM_CHECKOUT_CARD_COLOR = "#E9E5F0";
+export const PREMIUM_CHECKOUT_CARD_COLOR = "#353050";
 
 export const PREMIUM_CHECKOUT_NAME = "CareersPal";
 
