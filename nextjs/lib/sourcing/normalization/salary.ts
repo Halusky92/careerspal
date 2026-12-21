@@ -131,7 +131,7 @@ const NAMED_CURRENCY = CURRENCY_CODES.join("|");
 /** "239,000 SGD" becomes "SGD 239,000". Amounts that already have $, £, or € are left for the range parser. */
 function nameSalaryCurrencies(text: string) {
   return text.replace(
-    new RegExp(`(?<![0-9,$€£¥A-Za-z])([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(${NAMED_CURRENCY})\\b`, "gi"),
+    new RegExp(`(?<![0-9,$€£¥A-Za-z-])([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(${NAMED_CURRENCY})\\b`, "gi"),
     (_match, amount: string, code: string) => `${code.toUpperCase()} ${amount}`,
   );
 }
@@ -509,7 +509,7 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
   );
   if (!clean) return parseSalaryFromText("");
   const salaryRe = new RegExp(
-    `(?:^|[\\s(>])\\s*(${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(?:(?:[-–]|to|through)\\s*(?:(?:\\1|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?[km]?))?`,
+    `(?:^|[\\s(>])\\s*(${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(?:(?:[-–]|to|through)\\s*(?:(?:\\1|${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?[km]?))?`,
     "gi",
   );
   const matches = [...clean.matchAll(salaryRe)];

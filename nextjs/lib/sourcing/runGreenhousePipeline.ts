@@ -9,7 +9,7 @@ import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, i
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
 import { ensureSeedSlice } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
-import { closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
+import { closeConfirmedGoneJobs, closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
 import { backfillMissingCompanyLogos } from "./backfillCompanyLogos";
 import {
@@ -235,7 +235,8 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   for (const result of pipeSummary.ingestion.results) {
     try {
       const closed = await closeJobsMissingFromBoard(supabaseAdmin, result);
-      (pipeSummary as any).close_from_board.closed += Number(closed.closed || 0);
+      const gone = await closeConfirmedGoneJobs(supabaseAdmin, result);
+      (pipeSummary as any).close_from_board.closed += Number(closed.closed || 0) + Number(gone.closed || 0);
       (pipeSummary as any).close_from_board.reopened += Number(closed.reopened || 0);
       (pipeSummary as any).close_from_board.missed += Number(closed.missed || 0);
       (pipeSummary as any).close_from_board.seen += Number(closed.seen || 0);
@@ -261,8 +262,8 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     if (mode !== "salary") {
       const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, {
         sourceId: sid,
-        limit: perSourceRawLimit,
-        scanLimit: mode === "full" ? Math.max(perSourceRawLimit, 400) : 4000,
+        limit: Math.max(perSourceRawLimit, 250),
+        scanLimit: 4000,
         deadline,
       });
       pipeSummary.normalization.processed += Number(norm.processed || 0) || 0;
@@ -284,7 +285,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
 
     if (mode !== "salary" && !sliceExpired(deadline)) {
       try {
-        const synced = await syncPublishedSourcedJobs(supabaseAdmin, { sourceId: sid, limit: 80 });
+        const synced = await syncPublishedSourcedJobs(supabaseAdmin, { sourceId: sid, limit: 200 });
         (pipeSummary as any).freshness = {
           processed: Number((pipeSummary as any).freshness?.processed || 0) + Number(synced.processed || 0),
           updated: Number((pipeSummary as any).freshness?.updated || 0) + Number(synced.updated || 0),

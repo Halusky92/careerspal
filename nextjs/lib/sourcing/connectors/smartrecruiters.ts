@@ -18,6 +18,9 @@ export type SmartRecruitersLocation = {
 
 export type SmartRecruitersPosting = {
   id?: string;
+  uuid?: string | null;
+  jobId?: string | null;
+  active?: boolean | null;
   name?: string | null;
   releasedDate?: string | null;
   applyUrl?: string | null;

@@ -10,7 +10,7 @@ import {
 import { fetchWorkableJobDetail, fetchWorkableJobList, inferWorkableBoardTokenFromUrl, mergeWorkableDetail } from "../connectors/workable";
 import { sha256Json } from "../connectors/greenhouse";
 import { titleNeedsBoardDetail } from "../../nicheScope";
-import { idsToFetch, loadKnownExternalIds } from "./newJobIds";
+import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds } from "./newJobIds";
 import { upsertRawJobsByHash } from "./rawIngest";
 import { forEachBatch } from "./slice";
 
@@ -59,8 +59,9 @@ export async function ingestAshbyRawJobs(
     sourceId: args.sourceId,
     deadline: args.deadline,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferAshbyBoardTokenFromUrl(s.normalized_url) || null,
-    fetchBoard: async (token, known, ctx) => {
+    fetchBoard: async (token, known, ctx, published) => {
       const jobs = await fetchAshbyJobBoard(token);
+      const refreshIds = new Set([...refresh, ...published]);
       const fresh = keepFresh(
         jobs.map((job) => ({
           externalId: String(job.id),
@@ -70,7 +71,7 @@ export async function ingestAshbyRawJobs(
         })),
         known,
         jobs.map((job) => String(job.id)),
-        refresh,
+        refreshIds,
       );
       if (fresh.jobs.length > 0) await ctx.onJobs(fresh.jobs);
       return { listedIds: fresh.listedIds, detailFailures: 0, incomplete: false };
@@ -84,10 +85,10 @@ export async function ingestSmartRecruitersRawJobs(sb: AdminSb, args: { sourceId
     sourceId: args.sourceId,
     deadline: args.deadline,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferSmartRecruitersBoardTokenFromUrl(s.normalized_url) || null,
-    fetchBoard: async (token, known, ctx) => {
+    fetchBoard: async (token, known, ctx, published) => {
       const listed = await listSmartRecruitersBoard(token);
       const listedIds = listed.map((job) => job.id);
-      const freshIds = new Set(idsToFetch(listedIds, known));
+      const freshIds = new Set(idsToFetch(listedIds, known, published));
       const fresh = listed.filter((job) => freshIds.has(job.id) && titleNeedsBoardDetail(job.name));
       let detailFailures = 0;
       const batch = await forEachBatch(fresh, 4, ctx.deadline, async (jobs) => {
@@ -105,6 +106,7 @@ export async function ingestSmartRecruitersRawJobs(sb: AdminSb, args: { sourceId
         const rows: ListedJob[] = [];
         for (const item of detailed) {
           if (!item.ok || !item.posting) continue;
+          if (item.posting.active === false) continue;
           const id = String(item.posting.id || item.job.id).trim();
           if (!id) continue;
           rows.push({
@@ -127,7 +129,7 @@ export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string 
     sourceId: args.sourceId,
     deadline: args.deadline,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferLeverBoardTokenFromUrl(s.normalized_url) || null,
-    fetchBoard: async (token, known, ctx) => {
+    fetchBoard: async (token, known, ctx, published) => {
       const jobs = await fetchLeverPostings(token);
       const fresh = keepFresh(
         jobs.map((job) => ({
@@ -138,6 +140,7 @@ export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string 
         })),
         known,
         jobs.map((job) => String(job.id)),
+        published,
       );
       if (fresh.jobs.length > 0) await ctx.onJobs(fresh.jobs);
       return { listedIds: fresh.listedIds, detailFailures: 0, incomplete: false };
@@ -151,10 +154,10 @@ export async function ingestWorkableRawJobs(sb: AdminSb, args: { sourceId?: stri
     sourceId: args.sourceId,
     deadline: args.deadline,
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferWorkableBoardTokenFromUrl(s.normalized_url) || null,
-    fetchBoard: async (token, known, ctx) => {
+    fetchBoard: async (token, known, ctx, published) => {
       const listed = await fetchWorkableJobList(token);
       const listedIds = listed.map((job) => String(job.shortcode || "").trim()).filter(Boolean);
-      const freshIds = new Set(idsToFetch(listedIds, known));
+      const freshIds = new Set(idsToFetch(listedIds, known, published));
       const fresh = listed.filter((job) => freshIds.has(String(job.shortcode || "").trim()) && titleNeedsBoardDetail(job.title));
       let detailFailures = 0;
       const batch = await forEachBatch(fresh, 4, ctx.deadline, async (jobs) => {
@@ -201,6 +204,7 @@ async function ingestBoardList(
       token: string,
       known: Set<string>,
       ctx: FetchContext,
+      published: Set<string>,
     ) => Promise<{ listedIds: string[]; detailFailures: number; incomplete: boolean }>;
   },
 ) {
@@ -248,6 +252,7 @@ async function ingestBoardList(
 
     try {
       const known = await loadKnownExternalIds(sb, s.id);
+      const published = await loadPublishedExternalIds(sb, s.id);
       let insertedCount = 0;
       let skippedCount = 0;
       const board = await args.fetchBoard(token, known, {
@@ -270,7 +275,7 @@ async function ingestBoardList(
           insertedCount += hashWrite.inserted + hashWrite.updated;
           skippedCount += hashWrite.unchanged;
         },
-      });
+      }, published);
       const status = board.incomplete ? "partial" : "success";
 
       if (runId) {

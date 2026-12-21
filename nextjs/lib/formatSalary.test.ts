@@ -178,6 +178,32 @@ test("part-time pay keeps the full-time band and says it is prorated", () => {
   assert.match(shown, /20 hours a week/);
 });
 
+test("a stored floor uses the Credo.AI dollar range that names USD after the ceiling", () => {
+  const job = {
+    salary: "USD 160000 a year",
+    description: "The expected base salary range for this position is $160,000-180,000 USD.",
+    location: "USA Remote (Pacific Time Zone Preferred)",
+    remotePolicy: "Remote",
+  };
+  assert.equal(formatJobSalary(job), "$160k–$180k a year");
+});
+
+test("regional Ashby bands stay labeled, and OTE stays on the stored band", () => {
+  const regional = salaryTextForSourced({
+    raw: "San Francisco, NYC & Seattle: USD 120000–148000; Everywhere else in the U.S.: USD 110000–137000",
+    currency: "USD",
+    min: 110000,
+    max: 148000,
+    period: "year",
+  });
+  assert.match(regional, /San Francisco, NYC & Seattle/);
+  assert.match(regional, /Everywhere else in the U.S./);
+  assert.match(formatSalaryDisplay(regional), /\$120k–\$148k/);
+  assert.match(formatSalaryDisplay(regional), /\$110k–\$137k/);
+  assert.equal(salaryTextForSourced({ raw: "$70K – $100K OTE", currency: "USD", min: 70000, max: 100000, period: "year" }), "USD 70000–100000 a year OTE");
+  assert.equal(formatSalaryDisplay("USD 70000–100000 a year OTE"), "$70k–$100k a year OTE");
+});
+
 test("cards round to thousands and the stored band stays exact", () => {
   const exact = salaryTextForSourced({ currency: "USD", min: 121500, max: 130400, period: "year" });
   assert.equal(exact, "USD 121500–130400 a year");

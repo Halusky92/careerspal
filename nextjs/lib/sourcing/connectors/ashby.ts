@@ -5,6 +5,7 @@ export type AshbyJob = {
   teamName?: string | null;
   locationName?: string | null;
   location?: string | null;
+  secondaryLocations?: Array<{ location?: string | null } | string> | null;
   workplaceType?: string | null;
   employmentType?: string | null;
   isRemote?: boolean;
@@ -20,12 +21,14 @@ export type AshbyJob = {
       title?: string | null;
       tierName?: string | null;
       name?: string | null;
+      tierSummary?: string | null;
       components?: Array<{
         compensationType?: string | null;
         minValue?: number | null;
         maxValue?: number | null;
         currencyCode?: string | null;
         interval?: string | null;
+        summary?: string | null;
       }>;
     }>;
   } | null;

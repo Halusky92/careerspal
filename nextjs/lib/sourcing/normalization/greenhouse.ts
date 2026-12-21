@@ -51,6 +51,25 @@ function parseIsoMaybe(value: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+/** Prefer the cities the posting names as the work base when the ATS header lists a different office. */
+function greenhouseWorkLocation(listed: string | null, description: string | null): string | null {
+  const text = description || "";
+  const match = text.match(
+    /(?:position is flexible to be based in|flexible to be based in)\s+([^.]{3,120}?)(?:\.|$)/i,
+  );
+  if (!match) return listed;
+  const stated = match[1]
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!stated || stated.length > 90) return listed;
+  if (!/\bor\b/i.test(stated) && !/,/.test(stated)) return listed;
+  const listedLower = (listed || "").toLowerCase();
+  const statedCity = stated.split(/\s+or\s+/i)[0]?.split(",")[0]?.trim().toLowerCase() || "";
+  if (statedCity && listedLower.includes(statedCity) && /\bor\b/i.test(stated)) return stated;
+  return listed;
+}
+
 function inferRemotePolicy(locationText: string | null): string | null {
   const t = (locationText || "").toLowerCase();
   if (!t) return null;
@@ -164,12 +183,13 @@ export function normalizeGreenhouseRawPayload(args: {
   // Greenhouse "apply" is typically via the posting page; treat absolute_url as job_url and apply_url for now.
   const applyUrl = jobUrl;
 
-  const locationText = coalesceString(payload.location?.name as string | null);
+  const listedLocation = coalesceString(payload.location?.name as string | null);
 
   const postedAt = parseIsoMaybe(payload.created_at) || parseIsoMaybe(payload.updated_at);
 
   const descriptionHtml = coalesceString(payload.content);
   const descriptionClean = descriptionHtml ? stripHtmlToText(descriptionHtml) : null;
+  const locationText = greenhouseWorkLocation(listedLocation, descriptionClean);
   const workplace = greenhouseWorkplace(payload);
   const decision = workModeDecision({
     title,

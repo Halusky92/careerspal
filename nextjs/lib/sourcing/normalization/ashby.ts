@@ -10,6 +10,35 @@ import type { AshbyJob } from "../connectors/ashby";
 import { selectUnambiguousAshbyBand } from "./ashbySalaryBand";
 import type { NormalizedCandidate } from "./greenhouse";
 
+function regionalAshbyBands(
+  tiers: NonNullable<AshbyJob["compensation"]>["compensationTiers"],
+): { text: string; currency: string; min: number; max: number; period: string } | null {
+  const rows = (tiers || [])
+    .map((tier) => {
+      const label = String(tier.title || tier.tierName || tier.name || "").trim();
+      const component = (tier.components || []).find((item) => {
+        const type = (item.compensationType || "").toLowerCase();
+        return (!type || type.includes("salary") || type.includes("base")) && (item.minValue != null || item.maxValue != null);
+      });
+      const min = typeof component?.minValue === "number" ? component.minValue : component?.maxValue;
+      const max = typeof component?.maxValue === "number" ? component.maxValue : component?.minValue;
+      const currency = String(component?.currencyCode || "").trim().toUpperCase();
+      if (!label || !currency || typeof min !== "number" || typeof max !== "number") return null;
+      return { label, currency, min, max, period: String(component?.interval || "1 YEAR") };
+    })
+    .filter((row): row is { label: string; currency: string; min: number; max: number; period: string } => Boolean(row));
+  if (rows.length < 2) return null;
+  const currencies = new Set(rows.map((row) => row.currency));
+  if (currencies.size !== 1) return null;
+  return {
+    text: rows.map((row) => `${row.label}: ${row.currency} ${row.min}–${row.max}`).join("; "),
+    currency: rows[0].currency,
+    min: Math.min(...rows.map((row) => row.min)),
+    max: Math.max(...rows.map((row) => row.max)),
+    period: rows[0].period,
+  };
+}
+
 function firstSalaryComponent(job: AshbyJob) {
   const tiers = job.compensation?.compensationTiers || [];
   for (const tier of tiers) {
@@ -32,7 +61,10 @@ export function normalizeAshbyRawPayload(args: {
   const plain = (job.descriptionPlain || "").trim() || (html ? stripHtmlToText(html) : null);
   const namedLocation = (job.locationName || "").trim();
   const postedLocation = typeof job.location === "string" ? job.location.trim() : "";
-  const location = namedLocation || postedLocation || null;
+  const secondary = (job.secondaryLocations || [])
+    .map((item) => (typeof item === "string" ? item : item?.location || "").trim())
+    .filter(Boolean);
+  const location = [namedLocation || postedLocation, ...secondary].filter(Boolean).join("; ") || null;
   const workplace = String(job.workplaceType || "");
   const structured = /hybrid/i.test(workplace)
     ? "Hybrid"
@@ -60,6 +92,9 @@ export function normalizeAshbyRawPayload(args: {
         .map((component) => `${component.currencyCode || ""}:${component.minValue ?? ""}:${component.maxValue ?? ""}`),
     ),
   );
+  const ote = /on[-\s]?target earnings|\bOTE\b/i.test(
+    `${summary || ""} ${job.compensation?.compensationTiers?.[0]?.tierSummary || ""} ${component?.summary || ""}`,
+  );
   let salary: ParsedSalary = parsedSalaryFromStructured({
     min: component?.minValue ?? null,
     max: component?.maxValue ?? null,
@@ -79,19 +114,37 @@ export function normalizeAshbyRawPayload(args: {
       });
       salary = { ...salary, salary_parse_notes: [...salary.salary_parse_notes, "matched_zone_band"] };
     } else {
-      salary = {
-        ...salary,
-        salary_text_raw: null,
-        salary_amount_min: null,
-        salary_amount_max: null,
-        salary_present: false,
-        salary_confidence: "low",
-        salary_parse_notes: ["multiple_salary_bands"],
-      };
+      const bands = regionalAshbyBands(job.compensation?.compensationTiers || []);
+      if (bands) {
+        salary = {
+          ...parsedSalaryFromStructured({
+            min: bands.min,
+            max: bands.max,
+            currency: bands.currency,
+            period: bands.period,
+            rawText: bands.text,
+          }),
+          salary_text_raw: bands.text,
+          salary_parse_notes: ["regional_salary_bands"],
+        };
+      } else {
+        salary = {
+          ...salary,
+          salary_text_raw: null,
+          salary_amount_min: null,
+          salary_amount_max: null,
+          salary_present: false,
+          salary_confidence: "low",
+          salary_parse_notes: ["multiple_salary_bands"],
+        };
+      }
     }
   } else if (!salary.salary_present && plain) {
     const fromText = detectAndParseSalaryForGreenhouse(plain, location);
     if (fromText.salary_present) salary = fromText;
+  }
+  if (ote && salary.salary_present && salary.salary_text_raw && !/\bOTE\b/i.test(salary.salary_text_raw)) {
+    salary = { ...salary, salary_text_raw: `${salary.salary_text_raw} OTE` };
   }
 
   return {

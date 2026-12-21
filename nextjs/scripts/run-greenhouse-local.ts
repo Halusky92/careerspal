@@ -15,6 +15,8 @@ async function main() {
     autoPublishEligibleCandidates,
   } = await import("../lib/sourcing/pipeline/greenhouseSteps");
   const { enrichCandidatesSalaryBulk } = await import("../lib/sourcing/pipeline/salaryEnrichment");
+  const { closeConfirmedGoneJobs, closeJobsMissingFromBoard } = await import("../lib/sourcing/pipeline/closeMissingJobs");
+  const { syncPublishedSourcedJobs } = await import("../lib/sourcing/pipeline/syncPublishedJobs");
   const { backfillMissingCompanyLogos, backfillRecentPublishedLogos } = await import("../lib/sourcing/backfillCompanyLogos");
 
   if (!supabaseAdmin) throw new Error("Supabase not configured.");
@@ -61,7 +63,12 @@ async function main() {
             : type === "workable"
               ? await ingestWorkableRawJobs(supabaseAdmin, { sourceId: s.id })
               : await ingestGreenhouseRawJobs(supabaseAdmin, { sourceId: s.id, refreshExternalIds: refreshIds });
-    const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
+    for (const result of ingest.results || []) {
+      await closeJobsMissingFromBoard(supabaseAdmin, result);
+      await closeConfirmedGoneJobs(supabaseAdmin, result);
+    }
+    const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, { sourceId: s.id, limit: batch, scanLimit: 4000 });
+    await syncPublishedSourcedJobs(supabaseAdmin, { sourceId: s.id, limit: 200 });
     const ev = await evaluateCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
     const sal = await enrichCandidatesSalaryBulk(supabaseAdmin, {
       sourceId: s.id,

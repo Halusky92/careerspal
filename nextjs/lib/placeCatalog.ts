@@ -237,6 +237,20 @@ export function parsePlaceText(raw: string): ParsedPlace {
     if (city.names.some((name) => word(lower, name))) addCity(city.label, city.country);
   }
 
+  for (const segment of text.split(/\s*;\s*/)) {
+    for (const part of segment.split(/\s+or\s+/i)) {
+      const pair = part.match(
+        /^\s*([A-Za-z][A-Za-z .'-]{1,40}?),\s*([A-Za-z]{2}|[A-Za-z][A-Za-z ]{2,20})(?:,|\s|\(|$)/,
+      );
+      if (!pair) continue;
+      const cityName = pair[1].replace(/\b(hq|office|hybrid|remote)\b/gi, " ").replace(/\s+/g, " ").trim();
+      const region = pair[2].trim();
+      const state = STATE_BY_NAME.get(region.toLowerCase().replace(/\./g, ""));
+      if (!cityName || !state || JUNK.test(cityName)) continue;
+      addCity(titleCity(cityName), state.country);
+    }
+  }
+
   const leftovers: string[] = [];
   let stateCountry = "";
   for (const token of tokensOf(text)) {
@@ -259,12 +273,13 @@ export function parsePlaceText(raw: string): ParsedPlace {
     leftovers.push(token);
   }
   const regionWord = /^(north america|south america|europe|asia|oceania|americas|america|amer|emea|apac|latam|noram)$/i;
-  const cityToken = leftovers.find((token) => {
+  const cityTokens = leftovers.filter((token) => {
     const key = token.toLowerCase();
     if (regionWord.test(key) || JUNK.test(token) || /^[A-Z]{2,5}$/.test(token) || /\bonly\b/i.test(token)) return false;
     if (COUNTRIES.some((country) => key === country.label.toLowerCase() || key.startsWith(`${country.label.toLowerCase()} `))) return false;
     return true;
   });
+  const cityToken = cityTokens[0];
   if (stateCountry && cityToken && cities.length === 0) addCity(titleCity(cityToken), stateCountry);
   return { ids, countries, states, cities };
 }

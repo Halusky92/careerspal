@@ -181,6 +181,14 @@ test("Singapore dollars stay SGD when the amount is written after the code or th
   }
 });
 
+test("a dollar range with USD only after the ceiling keeps both bounds", () => {
+  const parsed = chooseOfficialSalary("The expected base salary range for this position is $160,000-180,000 USD.");
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_amount_min, 160000);
+  assert.equal(parsed.salary_amount_max, 180000);
+  assert.equal(parsed.salary_currency, "USD");
+});
+
 test("PandaDoc OTE is not a guaranteed base salary", () => {
   const parsed = chooseOfficialSalary("The annual OTE is up to $255,000.");
   assert.equal(parsed.salary_present, false);

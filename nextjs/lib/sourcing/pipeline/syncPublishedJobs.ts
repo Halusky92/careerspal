@@ -291,12 +291,9 @@ export async function syncPublishedSourcedJobs(
 
     const applyUrl = (candidate.apply_url || "").trim();
     const nextPatch = buildSourcedJobContentPatch(candidate, { applyUrl, lastSeenAt: now });
-    if (jobRow.content_hash && nextPatch.content_hash && jobRow.content_hash === nextPatch.content_hash) {
-      await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
-      await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
-      unchanged += 1;
-      continue;
-    }
+    const unchangedContent = Boolean(
+      jobRow.content_hash && nextPatch.content_hash && jobRow.content_hash === nextPatch.content_hash,
+    );
 
     const scoreTotal = Number(candidate.sourcing_candidate_scores?.score_total ?? 0);
     const decision = candidate.sourcing_candidate_decisions?.decision || null;
@@ -310,9 +307,16 @@ export async function syncPublishedSourcedJobs(
         blockers.push("duplicate_apply_url");
       }
     }
-    if (applyUrl && applyUrl !== "#") {
+    if (!unchangedContent && applyUrl && applyUrl !== "#") {
       const probe = await probeApplyUrl(applyUrl);
       if (probe.dead) blockers.push(`apply_dead:${probe.reason}`);
+    }
+
+    if (unchangedContent && blockers.length === 0) {
+      await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
+      await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
+      unchanged += 1;
+      continue;
     }
 
     if (blockers.length > 0) {

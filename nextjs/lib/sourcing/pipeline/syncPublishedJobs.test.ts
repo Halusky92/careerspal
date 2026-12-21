@@ -71,6 +71,21 @@ test("onsite-only remote change is held", () => {
   assert.ok(onsite.includes("onsite_only"));
 });
 
+test("an on-site Deal Desk posting is held even when the ATS workplace field is empty", () => {
+  const onsite = sourcedPublishBlockers(
+    {
+      ...base,
+      title: "Deal Desk Lead",
+      remote_policy: "Onsite",
+      location_text: "San Francisco Office",
+      description_clean: `${desc} This is an on-site role based in our San Francisco Office 5 days a week.`,
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  assert.ok(onsite.includes("onsite_only"));
+});
+
 test("missing apply URL is held", () => {
   const missing = sourcedPublishBlockers({ ...base, apply_url: "#" }, 90, "auto_publish_candidate");
   assert.ok(missing.includes("apply_missing"));

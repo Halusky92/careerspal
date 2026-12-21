@@ -7,6 +7,10 @@ export type LeverJob = {
   descriptionPlain?: string | null;
   description?: string | null;
   descriptionBody?: string | null;
+  descriptionBodyPlain?: string | null;
+  additionalPlain?: string | null;
+  additional?: string | null;
+  lists?: Array<{ text?: string | null; content?: string | null }> | null;
   categories?: {
     location?: string | null;
     commitment?: string | null;
