@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SOURCING_SEED_BOARDS } from "../seedBoards";
+import { seedCompanyRename, SOURCING_SEED_BOARDS } from "../seedBoards";
 import {
   EVENING_AUDIT_KEEP,
   EVENING_AUDIT_UNPUBLISH,
@@ -34,4 +34,7 @@ test("the Ashby board still uses the augurai slug and the public name is Augur",
   const board = SOURCING_SEED_BOARDS.find((item) => item.atsIdentifier === "augurai");
   assert.equal(board?.displayName, "Augur");
   assert.equal(board?.baseUrl, "https://jobs.ashbyhq.com/augurai");
+  assert.equal(seedCompanyRename("augurai", "Augurai", "Augur"), "Augur");
+  assert.equal(seedCompanyRename("instructure", "Instructure, Inc.", "Instructure"), null);
+  assert.equal(seedCompanyRename("checkr", "Checkr", "Checkr"), null);
 });
