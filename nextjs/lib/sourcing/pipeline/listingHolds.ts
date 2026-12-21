@@ -36,6 +36,12 @@ export const EVENING_AUDIT_KEEP = [
   "5a9b486f-9eaf-4558-b629-418f51bca292",
 ] as const;
 
+const KEEP_IDS = new Set<string>(EVENING_AUDIT_KEEP);
+
+export function eveningAuditKeepsJob(jobId?: string | null) {
+  return KEEP_IDS.has(String(jobId || "").trim());
+}
+
 /** Ashby postings whose only figure is OTE. Other PermitFlow bands stay. */
 export const OTE_ONLY_EXTERNAL_IDS = [
   "8a4f2835-e2f1-4d7b-8f92-6f4bf639be7e",

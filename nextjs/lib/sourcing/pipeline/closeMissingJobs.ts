@@ -14,7 +14,7 @@ import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { fetchGreenhouseJobDetail, inferGreenhouseBoardTokenFromUrl } from "../connectors/greenhouse";
 import { fetchLeverPosting, inferLeverBoardTokenFromUrl } from "../connectors/lever";
 import { fetchSmartRecruitersPosting, inferSmartRecruitersBoardTokenFromUrl } from "../connectors/smartrecruiters";
-import { EVENING_AUDIT_UNPUBLISH } from "./listingHolds";
+import { EVENING_AUDIT_KEEP, EVENING_AUDIT_UNPUBLISH } from "./listingHolds";
 
 /** Statuses a nightly ATS refresh may publish again. pending_review and rejected stay put. */
 export const SOURCED_REOPEN_STATUSES = ["closed", "archived", "paused"] as const;
@@ -440,13 +440,39 @@ export async function unpublishSourcedListing(sb: AdminSb, jobId: string, note: 
   return true;
 }
 
-/** Hide the approved evening-audit cards. Tiberius and the named newer sources are not in the list. */
+/** The freshness sync can hide a keeper when the posting no longer meets the auto-publish score. Put it back. */
+async function republishEveningAuditKeeper(sb: AdminSb, jobId: string) {
+  const { data: job } = await sb
+    .from("jobs")
+    .select("id,status,origin,apply_url,plan_price,stripe_payment_status")
+    .eq("id", jobId)
+    .maybeSingle();
+  const jobRow = job as BoardJobRow | null;
+  if (!jobRow?.id || jobRow.status === "published") return false;
+  if (jobRow.status !== "pending_review" && jobRow.status !== "closed" && jobRow.status !== "paused") return false;
+  if (boardCloseProtectsEmployer(jobRow, "auto_published")) return false;
+  await writeSourcedJobStatus(sb, jobRow.id, { status: "published" }, jobRow.status);
+  await sb
+    .from("sourcing_sourced_job_candidates")
+    .update({
+      publish_status: "auto_published",
+      publish_notes: "Kept by the evening audit.",
+    })
+    .eq("published_job_id", jobRow.id);
+  return true;
+}
+
+/** Hide the approved evening-audit cards. Tiberius and the named newer sources stay public. */
 export async function applyEveningAuditHolds(sb: AdminSb) {
   let held = 0;
   for (const item of EVENING_AUDIT_UNPUBLISH) {
     if (await unpublishSourcedListing(sb, item.jobId, item.note)) held += 1;
   }
-  return { held };
+  let restored = 0;
+  for (const jobId of EVENING_AUDIT_KEEP) {
+    if (await republishEveningAuditKeeper(sb, jobId)) restored += 1;
+  }
+  return { held, restored };
 }
 
 async function reopenBlockers(sb: AdminSb, candidate: Partial<CandidateRow> & { id: string }, jobId: string) {
