@@ -34,8 +34,8 @@ export default function SearchTabsBar({
             onClick={() => onSelect(tab.id)}
             className={
               selected
-                ? "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#D5CDE3] bg-[#F1EEF7] px-3.5 text-sm font-medium text-[#231F33]"
-                : "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3.5 text-sm font-medium text-white/80 hover:border-white/40 hover:bg-white/15 hover:text-white"
+                ? "cp-search-tab inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#0D9488] bg-[#0F766E] px-3.5 text-sm font-medium text-[#F4F1FA]"
+                : "cp-search-tab inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3.5 text-sm font-medium text-white/80 hover:border-white/40 hover:bg-white/15 hover:text-white"
             }
           >
             {tab.label}

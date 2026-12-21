@@ -29,7 +29,7 @@ export default function FilterMenu({
         </svg>
       </button>
       {open ? (
-        <div className="mt-1 rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] py-1">
+        <div className="cp-choice-menu mt-1 rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] py-1">
           {options.map((option) => (
             <button
               key={option.label}
@@ -40,7 +40,7 @@ export default function FilterMenu({
               }}
               className={[
                 "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-[#F1EEF7]",
-                value === option.label ? "bg-[#E9E5F0] font-medium text-[#0F766E]" : "text-[#231F33]",
+                value === option.label ? "cp-choice-on bg-[#E9E5F0] font-medium text-[#0F766E]" : "text-[#231F33]",
               ].join(" ")}
             >
               <span className={option.depth === 2 ? "pl-6" : option.depth === 1 ? "pl-3" : ""}>{option.label}</span>

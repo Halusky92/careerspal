@@ -138,14 +138,14 @@ const CompaniesClient = ({ companies }: Props) => {
             </span>
           </button>
           {open === "category" && (
-            <div className="mt-2 overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+            <div className="cp-choice-menu mt-2 overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
               <button
                 type="button"
                 onClick={() => {
                   setHub("all");
                   setOpen(null);
                 }}
-                className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === "all" ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
+                className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === "all" ? "cp-choice-on bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
               >
                 Any category
               </button>
@@ -158,7 +158,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     setOpen(null);
                     setIsFilterOpen(false);
                   }}
-                  className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === item.slug ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
+                  className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === item.slug ? "cp-choice-on bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
                 >
                   {item.label}
                 </button>
@@ -200,7 +200,7 @@ const CompaniesClient = ({ companies }: Props) => {
             ) : null}
           </div>
           {open === "location" && (
-            <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+            <div className="cp-choice-menu absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
               <div className="border-b border-[#D5CDE3] p-2">
                 <input
                   value={locationPick}
@@ -232,7 +232,7 @@ const CompaniesClient = ({ companies }: Props) => {
                         setOpen(null);
                         setIsFilterOpen(false);
                       }}
-                      className={`w-full py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
+                      className={`w-full py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "cp-choice-on bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
                     >
                       {item.label}
                     </button>
