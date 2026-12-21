@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
+import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, locationSelectionLabel, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
 import { BROWSE_REGIONS } from "./placeCatalog";
 
 test("anywhere keeps every country and the default order leads with the United States", () => {
@@ -101,4 +101,11 @@ test("place options keep countries and cities, and leave remote to work mode", (
   assert.equal(jobMatchesLocationQuery({ location: "Remote, LATAM", remotePolicy: "Remote" }, "Latin America"), true);
   assert.equal(jobMatchesLocationQuery({ location: "New Mexico", remotePolicy: "" }, "Latin America"), false);
   assert.equal(jobMatchesLocationQuery({ location: "Austin, United States", remotePolicy: "" }, "Latin America"), false);
+});
+
+test("several selected places keep a short label and one place keeps its name", () => {
+  assert.equal(locationSelectionLabel([]), "Location");
+  assert.equal(locationSelectionLabel(["United States"]), "United States");
+  assert.equal(locationSelectionLabel(["United States", "Canada"]), "United States + 1");
+  assert.equal(locationSelectionLabel(["United States", "Canada", "Germany"]), "United States + 2");
 });

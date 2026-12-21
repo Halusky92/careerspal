@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { Job } from "../types";
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
+import AlertJobsBell from "./AlertJobsBell";
 import {
   alertBellTarget,
   mergeBellSeen,
@@ -64,8 +66,10 @@ export default function HeaderBell() {
   const [seenPayments, setSeenPayments] = useState<string[]>([]);
   const [snapshot, setSnapshot] = useState<{ items: GatewayPayment[]; emptyNotice: boolean } | null>(null);
   const [roles, setRoles] = useState<AlertRole[]>([]);
+  const [cards, setCards] = useState<Job[] | null>(null);
   const [alertOn, setAlertOn] = useState(false);
   const [seenRoles, setSeenRoles] = useState<string[]>([]);
+  const [alertHeld, setAlertHeld] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const armed = useRef(false);
   const admin = profile?.role === "admin";
@@ -97,12 +101,16 @@ export default function HeaderBell() {
     }
     void authFetch("/api/alerts/inbox", { cache: "no-store" }, accessToken)
       .then(async (response) => {
-        if (!response.ok) return;
-        const data = (await response.json()) as { alertOn?: boolean; roles?: AlertRole[] };
+        if (!response.ok) {
+          setCards([]);
+          return;
+        }
+        const data = (await response.json()) as { alertOn?: boolean; roles?: AlertRole[]; jobs?: Job[] };
         setAlertOn(Boolean(data.alertOn));
         setRoles(data.roles || []);
+        setCards(Array.isArray(data.jobs) ? data.jobs : []);
       })
-      .catch(() => undefined);
+      .catch(() => setCards([]));
   }, [accessToken, admin, email, loading]);
 
   useEffect(() => {
@@ -211,20 +219,18 @@ export default function HeaderBell() {
   }
 
   const bell = alertBellTarget({ alertOn, roles, seenIds: seenRoles });
-  if (!bell.show || !bell.href) return null;
+  if (!alertHeld && (!bell.show || !bell.href)) return null;
+  const markRolesSeen = () => {
+    const ids = Array.from(new Set([...seenRoles, ...roles.map((role) => role.id)]));
+    setSeenRoles(ids);
+    writeIds(ALERT_SEEN_KEY, ids);
+  };
   return (
-    <Link
-      href={bell.href}
-      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white hover:bg-white/10"
-      aria-label={`${bell.count} new roles`}
-      onClick={() => {
-        const ids = [...seenRoles, ...roles.map((role) => role.id)];
-        setSeenRoles(ids);
-        writeIds(ALERT_SEEN_KEY, ids);
-      }}
-    >
-      <BellIcon />
-      <Count value={bell.count} />
-    </Link>
+    <AlertJobsBell
+      count={bell.count}
+      jobs={cards}
+      onActive={setAlertHeld}
+      onReveal={markRolesSeen}
+    />
   );
 }

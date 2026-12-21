@@ -172,6 +172,18 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
   const bellSource = readFileSync(new URL("../components/HeaderBell.tsx", import.meta.url), "utf8");
   assert.match(bellSource, /seenIdsAfterBellOpen/);
   assert.match(bellSource, /Open Pricing/);
+  assert.match(bellSource, /AlertJobsBell/);
+  const menu = readFileSync(new URL("../components/AlertJobsBell.tsx", import.meta.url), "utf8");
+  assert.match(menu, /See new jobs/);
+  assert.match(menu, /role="menu"/);
+  assert.equal(menu.includes("href="), false);
+  const table = readFileSync(new URL("../components/NewJobsTable.tsx", import.meta.url), "utf8");
+  assert.match(table, /aria-label="Close"/);
+  assert.match(table, /CompactBoardFilters/);
+  assert.match(table, /cp-dark-board/);
+  const filters = readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
+  assert.match(filters, /locationSelectionLabel\(pickedPlaces\)/);
+  assert.match(filters, /togglePlace\(value\.location, label\)/);
 });
 
 function memoryBell(missing = false) {

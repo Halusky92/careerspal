@@ -34,7 +34,7 @@ import {
 import { spreadCompanies } from "../lib/companySpread";
 import { displayJobTitle } from "../lib/displayTitle";
 import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
-import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, workModeFromPlaceLabel } from "../lib/locationFilter";
+import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, locationSelectionLabel, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type BoardTier, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
@@ -1314,8 +1314,8 @@ const FindJobs: React.FC<FindJobsProps> = ({
         chips.push({ label: `Search: ${display}`, onClear: () => setQuery('') });
       }
       if (locationQuery.trim()) {
-        const pretty = locationQuery.split(BOARD_OR_SPLIT).map((item) => item.trim()).filter(Boolean).join(", ");
-        const display = pretty.length > 22 ? `${pretty.slice(0, 22)}…` : pretty;
+        const places = locationQuery.split(BOARD_OR_SPLIT).map((item) => item.trim()).filter(Boolean);
+        const display = places.length > 1 ? locationSelectionLabel(places) : places[0] || locationQuery.trim();
         chips.push({ label: `Location: ${display}`, onClear: () => setLocationQuery('') });
       }
       if (!lockedCategory && category !== 'All Roles') {
