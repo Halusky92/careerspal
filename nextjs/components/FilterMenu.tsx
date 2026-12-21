@@ -21,7 +21,7 @@ export default function FilterMenu({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className={`flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-[#F8F7FC] px-3 text-left text-sm ${open || value ? "border-[#0D9488] ring-1 ring-[#0D9488]" : "border-[#D5CDE3]"}`}
+        className={`flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-[#F8F7FC] px-3 text-left text-sm ${value ? "cp-filter-set border-[#0D9488]" : "border-[#D5CDE3]"}`}
       >
         <span className={`min-w-0 truncate ${value ? "text-[#0F766E]" : "text-[#231F33]"}`}>{value || label}</span>
         <svg className={`h-3.5 w-3.5 shrink-0 text-[#5F5A6B] ${open ? "rotate-180" : ""}`} viewBox="0 0 16 16" fill="none" aria-hidden="true">
