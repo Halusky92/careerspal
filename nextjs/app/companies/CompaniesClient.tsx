@@ -131,7 +131,7 @@ const CompaniesClient = ({ companies }: Props) => {
             type="button"
             aria-expanded={open === "category"}
             onClick={() => setOpen((prev) => (prev === "category" ? null : "category"))}
-            className={`mt-2 font-medium ${fieldClass} ${open === "category" || hub !== "all" ? "border-[#0D9488] ring-1 ring-[#0D9488]" : ""}`}
+            className={`mt-2 font-medium ${fieldClass} ${hub !== "all" ? "cp-filter-set border-[#0D9488]" : ""}`}
           >
             <span className={hub === "all" ? "text-[#5F5A6B]" : ""}>
               {hub === "all" ? "Any category" : getCategoryHub(hub)?.label || hub}
@@ -177,7 +177,7 @@ const CompaniesClient = ({ companies }: Props) => {
                 setOpen((prev) => (prev === "location" ? null : "location"));
                 setLocationPick("");
               }}
-              className={`pr-9 font-medium ${fieldClass} ${open === "location" || locationQuery.trim() ? "border-[#0D9488] ring-1 ring-[#0D9488]" : ""}`}
+              className={`pr-9 font-medium ${fieldClass} ${locationQuery.trim() ? "cp-filter-set border-[#0D9488]" : ""}`}
             >
               <span className={locationQuery.trim() ? "" : "text-[#5F5A6B]"}>{locationQuery.trim() || "Any location"}</span>
             </button>
