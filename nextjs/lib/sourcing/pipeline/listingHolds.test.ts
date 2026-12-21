@@ -4,6 +4,7 @@ import { seedCompanyRename, SOURCING_SEED_BOARDS } from "../seedBoards";
 import {
   EVENING_AUDIT_KEEP,
   EVENING_AUDIT_UNPUBLISH,
+  eveningAuditKeepsJob,
   salaryIsOteOnlyExternalId,
 } from "./listingHolds";
 
@@ -21,6 +22,8 @@ test("the evening audit unpublishes the six named cards and keeps both Tiberius 
   for (const id of EVENING_AUDIT_KEEP) assert.equal(dropped.has(id), false);
   assert.ok(EVENING_AUDIT_KEEP.includes("976c1a2f-074b-4417-be3f-2129b77be54a"));
   assert.ok(EVENING_AUDIT_KEEP.includes("5a9b486f-9eaf-4558-b629-418f51bca292"));
+  assert.equal(eveningAuditKeepsJob("060f6e02-17bb-44b2-8a75-73ba9a1c8922"), true);
+  assert.equal(eveningAuditKeepsJob("c24ef5d9-0600-4445-a5be-ef44f135b0ab"), false);
 });
 
 test("only the two PermitFlow OTE postings count as having no separate base", () => {

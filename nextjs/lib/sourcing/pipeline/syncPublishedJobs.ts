@@ -15,7 +15,7 @@ import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHeal
 import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
-import { salaryIsOteOnlyExternalId } from "./listingHolds";
+import { eveningAuditKeepsJob, salaryIsOteOnlyExternalId } from "./listingHolds";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -318,6 +318,14 @@ export async function syncPublishedSourcedJobs(
     if (unchangedContent && blockers.length === 0) {
       await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
       await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
+      unchanged += 1;
+      continue;
+    }
+
+    if (blockers.length > 0 && eveningAuditKeepsJob(jobId)) {
+      if (!unchangedContent) await patchJob(sb, jobRow.id, nextPatch, "published");
+      else await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
+      await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now, publish_status: "auto_published" }).eq("id", candidate.id);
       unchanged += 1;
       continue;
     }

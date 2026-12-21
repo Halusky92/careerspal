@@ -11,6 +11,7 @@ name: CareersPal - Seed board ingest
 # Seed the thirteen 20 Dec delta boards.
 # Seed Daisy. The LlamaIndex, Fireworks AI, and Wealth.com run was cancelled while it waited, so this pass includes those three.
 # Unpublish the 21 Dec evening-audit cards and rename Augur. The script holds those job ids after ingest.
+# The Zensurance keeper was hidden by the freshness sync. This pass publishes that card again.
 on:
   workflow_dispatch:
     inputs:
