@@ -409,7 +409,7 @@ export default function HomeClient({
               <ul
                 id="home-search-suggestions"
                 role="listbox"
-                className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-[0_12px_32px_rgba(35,31,51,0.18)]"
+                className="cp-choice-menu absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] py-1 shadow-[0_12px_32px_rgba(35,31,51,0.18)]"
               >
                 {suggestions.map((item) => (
                   <li key={`${item.kind}:${item.label}`}>
@@ -417,7 +417,7 @@ export default function HomeClient({
                       type="button"
                       role="option"
                       aria-selected={false}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-[#231F33] hover:bg-[#F1EEF7]"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-white hover:bg-[#F1EEF7]"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => pickSuggestion(item)}
                     >

@@ -497,6 +497,77 @@ button.bg-teal-600:hover,
   color: #231F33 !important;
 }
 
+/* Open filter menus: Apply green, white text. A picked row stays light so it still reads. */
+.cp-choice-menu {
+  background-color: #0F766E !important;
+  border-color: #0D9488 !important;
+  color: #fff !important;
+}
+
+.cp-choice-menu button:not(.cp-choice-on):not(.bg-\[\#0D9488\]),
+.cp-choice-menu label:not(.cp-choice-on),
+.cp-choice-menu button:not(.cp-choice-on):not(.bg-\[\#0D9488\]) span,
+.cp-choice-menu label:not(.cp-choice-on) span,
+.cp-choice-menu p,
+.cp-choice-menu li {
+  color: #fff !important;
+}
+
+.cp-choice-menu button:hover,
+.cp-choice-menu label:hover {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.cp-choice-menu .cp-choice-on,
+.cp-choice-menu .cp-choice-on:hover {
+  background-color: #F4F1FA !important;
+  color: #0F766E !important;
+}
+
+.cp-choice-menu .cp-choice-on span,
+.cp-choice-menu .cp-choice-on:hover span {
+  color: #0F766E !important;
+}
+
+.cp-choice-menu input:not([type="checkbox"]):not([type="radio"]) {
+  background-color: #0C5E57 !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  color: #fff !important;
+}
+
+.cp-choice-menu input::placeholder {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.cp-choice-menu input[type="checkbox"],
+.cp-choice-menu input[type="radio"] {
+  accent-color: #F4F1FA;
+}
+
+.cp-choice-menu .bg-slate-300 {
+  background-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+.cp-choice-menu .rounded-full.bg-\[\#0D9488\] {
+  background-color: #F4F1FA !important;
+}
+
+.cp-choice-menu button.bg-\[\#0D9488\] {
+  background-color: #F4F1FA !important;
+  color: #0F766E !important;
+}
+
+.cp-choice-menu button.bg-\[\#0D9488\]:hover {
+  background-color: #fff !important;
+  color: #0F766E !important;
+}
+
+button.cp-search-tab[aria-selected="true"] {
+  background-color: #0F766E !important;
+  border-color: #0D9488 !important;
+  color: #F4F1FA !important;
+}
+
 #alert-sheet.bg-\[\#F1EEF7\],
 #alert-sheet .bg-white,
 #alert-sheet .bg-\[\#f0fdfa\],

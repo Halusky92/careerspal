@@ -45,7 +45,7 @@ const AboutUs: React.FC = () => {
               Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. The board itself stays open.
             </li>
           </ul>
-          <PremiumPlanChoices from="about" layout="priced" className="mt-4 max-w-md" />
+          <PremiumPlanChoices from="about" layout="priced" applyGreen className="mt-4 max-w-md" />
           <p className="mt-3 text-[15px] text-white/85 leading-relaxed">
             A published role is on the public board.
           </p>
@@ -55,13 +55,13 @@ const AboutUs: React.FC = () => {
       <div className="mt-10 flex flex-col sm:flex-row gap-3">
         <Link
           href="/jobs"
-          className="h-12 px-6 rounded-lg bg-indigo-600 text-white text-sm font-semibold inline-flex items-center justify-center hover:bg-indigo-700"
+          className="h-12 px-6 rounded-lg bg-[#0F766E] text-white text-sm font-semibold inline-flex items-center justify-center hover:bg-[#0D9488]"
         >
           Browse jobs
         </Link>
         <Link
           href="/alerts"
-          className="h-12 px-6 rounded-lg border border-slate-200 text-white text-sm font-semibold inline-flex items-center justify-center hover:bg-slate-50"
+          className="h-12 px-6 rounded-lg border border-[#4A4568] bg-[#353050] text-[#F4F1FA] text-sm font-semibold inline-flex items-center justify-center hover:bg-[#3C375A]"
         >
           Email alerts
         </Link>

@@ -292,7 +292,7 @@ export default function CompactBoardFilters({
           }
         />
         {open === "location" ? (
-          <div className="absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] shadow-lg">
+          <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] shadow-lg">
             <div className="border-b border-[#E5E7EB] p-2">
               <input
                 value={placeQuery}
@@ -326,7 +326,7 @@ export default function CompactBoardFilters({
                   onClick={() => pick({ location: togglePlace(value.location, label) })}
                   className={[
                     "flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-[#F3F4F6]",
-                    pickedPlaces.includes(label) ? "bg-[#ECFDF5] text-[#0F766E]" : "text-[#231F33]",
+                    pickedPlaces.includes(label) ? "cp-choice-on bg-[#ECFDF5] text-[#0F766E]" : "text-[#231F33]",
                   ].join(" ")}
                 >
                   <span className={["min-w-0 flex-1", locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""].filter(Boolean).join(" ")}>{label}</span>
@@ -361,11 +361,11 @@ export default function CompactBoardFilters({
             }
           />
           {open === "category" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
               {categories.map((hub) => {
                 const active = selectedCategories.includes(hub.slug);
                 return (
-                  <label key={hub.slug} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F3F4F6]">
+                  <label key={hub.slug} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${active ? "cp-choice-on" : "text-[#231F33]"}`}>
                     <input
                       type="checkbox"
                       checked={active}
@@ -402,9 +402,9 @@ export default function CompactBoardFilters({
             }
           />
           {open === "position" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
               {(["Remote", "Hybrid"] as const).map((mode) => (
-                <label key={mode} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F3F4F6]">
+                <label key={mode} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${positionModes.includes(mode) ? "cp-choice-on" : "text-[#231F33]"}`}>
                   <input
                     type="checkbox"
                     checked={positionModes.includes(mode)}
@@ -434,9 +434,9 @@ export default function CompactBoardFilters({
             }
           />
           {open === "experience" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
               {SENIORITY_OPTIONS.filter((item) => item.id === value.seniority || (seniorityCounts[item.id] || 0) > 0).map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F3F4F6]">
+                <label key={item.id} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${value.seniority === item.id ? "cp-choice-on" : "text-[#231F33]"}`}>
                   <input
                     type="checkbox"
                     checked={value.seniority === item.id}
@@ -469,7 +469,7 @@ export default function CompactBoardFilters({
             }
           />
           {open === "salary" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] p-3 shadow-lg">
+            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] p-3 shadow-lg">
               <SalaryRangeSlider
                 min={salaryDraft.min}
                 max={salaryDraft.max}
@@ -522,7 +522,7 @@ export default function CompactBoardFilters({
             }
           />
           {open === "tools" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] shadow-lg">
+            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] shadow-lg">
               <div className="border-b border-[#E5E7EB] p-2">
                 <input
                   value={toolQuery}
@@ -545,7 +545,7 @@ export default function CompactBoardFilters({
                     const active = value.tools.some((tool) => tool.toLowerCase() === name.toLowerCase());
                     const count = toolCount(name);
                     return (
-                      <label key={name} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F3F4F6]">
+                      <label key={name} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${active ? "cp-choice-on" : "text-[#231F33]"}`}>
                         <input
                           type="checkbox"
                           checked={active}
@@ -580,9 +580,9 @@ export default function CompactBoardFilters({
             }
           />
           {open === "posted" ? (
-            <div className="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
               {POSTED_OPTIONS.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-[#231F33] hover:bg-[#F3F4F6]">
+                <label key={item.id} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${value.posted === item.id ? "cp-choice-on" : "text-[#231F33]"}`}>
                   <input
                     type="radio"
                     name="posted-date"

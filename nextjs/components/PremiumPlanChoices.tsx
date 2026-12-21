@@ -31,12 +31,15 @@ export default function PremiumPlanChoices({
   checkoutOpen,
   signInFrom = "/upgrade",
   cancelTo = "/upgrade",
+  applyGreen = false,
 }: {
   from: string;
   layout?: "cards" | "priced" | "inline" | "offer" | "pass";
   tone?: "default" | "inverse";
   columns?: 1 | 2;
   className?: string;
+  /** About page only. Same green as Apply, without changing other Premium buttons. */
+  applyGreen?: boolean;
   /** Known on the server for the Premium page, so the buttons are ready in the first HTML. */
   checkoutOpen?: boolean;
   /** Where email and Google sign-in return. The upgrade page stays the default. */
@@ -303,6 +306,8 @@ export default function PremiumPlanChoices({
               : "inline-flex h-8 items-center justify-center rounded-full bg-teal-600 px-3 text-xs font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
             : inverse
             ? "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-[#282241] transition-colors duration-200 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+            : applyGreen
+            ? "inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60"
             : "inline-flex h-11 w-full items-center justify-center rounded-md bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60";
           const Item = inline ? "span" : "div";
           return (

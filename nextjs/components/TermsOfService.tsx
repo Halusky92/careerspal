@@ -10,26 +10,26 @@ const TermsOfService: React.FC = () => {
       <h1 className="text-2xl font-semibold tracking-tight text-white">Terms</h1>
       <p className="mt-2 text-sm text-white/75">Rules for using CareersPal.</p>
 
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-6 text-sm text-slate-700 leading-relaxed">
+      <div className="mt-6 rounded-xl border border-[#4A4568] bg-[#353050] p-5 sm:p-6 space-y-6 text-sm text-[#C4BED4] leading-relaxed">
         <section>
-          <h2 className="text-base font-semibold text-slate-900">1. Agreement</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">1. Agreement</h2>
           <p className="mt-2">
             By using CareersPal you agree to these terms. They are governed by the laws of the Slovak Republic and the EU.
           </p>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">2. Operator</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">2. Operator</h2>
           <p className="mt-2">
             CareersPal is operated by {operator.name}, a natural person in the {operator.country}. Contact{" "}
-            <a href={`mailto:${operator.email}`} className="text-indigo-700 hover:underline">
+            <a href={`mailto:${operator.email}`} className="text-[#5EEAD4] hover:underline">
               {operator.email}
             </a>
             .
           </p>
-          {operator.lines.length > 0 ? <p className="mt-1 text-xs text-slate-500">{operator.lines.join(" · ")}</p> : null}
+          {operator.lines.length > 0 ? <p className="mt-1 text-xs text-[#C4BED4]">{operator.lines.join(" · ")}</p> : null}
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">3. Candidates</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">3. Candidates</h2>
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li>The live board is open without an account. Job pages stay public.</li>
             <li>A free account can save one search. The email goes out once a week, on Tuesday, after a role is public, and uses category, salary floor, and tools stored on the role. No email without an account.</li>
@@ -39,7 +39,7 @@ const TermsOfService: React.FC = () => {
           </ul>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">4. Employers</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">4. Employers</h2>
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li>Include a salary range for every listing.</li>
             <li>Keep listings accurate and include a working apply link.</li>
@@ -47,7 +47,7 @@ const TermsOfService: React.FC = () => {
           </ul>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">5. Candidate Premium</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">5. Candidate Premium</h2>
           <p className="mt-2">
             Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). Instant alerts from saved filters go out until the membership ends. You can save one search. A published role is on the public board. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
             until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends
@@ -55,7 +55,7 @@ const TermsOfService: React.FC = () => {
           </p>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">6. Employer fees and billing</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">6. Employer fees and billing</h2>
           <p className="mt-2">
             The first Standard listing per employer is free (Start pack). After that: Standard $79 / 30 days,
             Featured Pro $149 (USD). Featured Pro is the zone above the regular list, with a Pro label, for those 30 days.
@@ -68,7 +68,7 @@ const TermsOfService: React.FC = () => {
           </p>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">7. Employer refunds</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">7. Employer refunds</h2>
           <p className="mt-2">
             If a paid listing is not published after review, we refund the Stripe charge. Email {operator.email} from
             the paying account. If the listing went live, the fee is for that 30-day placement and is not refunded when
@@ -76,13 +76,13 @@ const TermsOfService: React.FC = () => {
           </p>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-slate-900">8. Liability</h2>
+          <h2 className="text-base font-semibold text-[#F4F1FA]">8. Liability</h2>
           <p className="mt-2">
             CareersPal is a job board. We review listings before publish. We do not guarantee hiring outcomes or working
             conditions.
           </p>
         </section>
-        <div className="pt-4 border-t border-slate-100 text-xs text-slate-500">
+        <div className="pt-4 border-t border-[#4A4568] text-xs text-[#C4BED4]">
           <p>
             {operator.name} · {operator.country} · {operator.email}
           </p>
