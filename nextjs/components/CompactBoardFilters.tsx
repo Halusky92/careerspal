@@ -11,6 +11,7 @@ import {
 } from "../lib/experienceLevel";
 import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
 import { BOARD_OR_SPLIT, salaryModeLabel, type BoardToolsMatch, type BoardWorkMode, type SalaryMode } from "../lib/boardListQuery";
+import { locationSelectionLabel } from "../lib/locationFilter";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 const LOCATION_MENU_ROWS = 6;
@@ -96,6 +97,7 @@ function MenuButton({
   onClick,
   icon,
   quiet = false,
+  title,
 }: {
   label: string;
   open: boolean;
@@ -103,11 +105,13 @@ function MenuButton({
   onClick: () => void;
   icon: ReactNode;
   quiet?: boolean;
+  title?: string;
 }) {
   return (
     <button
       type="button"
       aria-expanded={open}
+      title={title}
       onClick={onClick}
       className={[
         "flex h-10 w-full items-center gap-2 rounded-[10px] border px-2.5 text-left text-sm transition-colors duration-200 sm:h-9",
@@ -272,7 +276,8 @@ export default function CompactBoardFilters({
       <div className="relative mt-2">
         <MenuButton
           quiet={quiet}
-          label={pickedPlaces.join(", ") || "Location"}
+          label={locationSelectionLabel(pickedPlaces)}
+          title={pickedPlaces.length > 1 ? pickedPlaces.join(", ") : undefined}
           open={open === "location"}
           active={Boolean(value.location.trim())}
           onClick={() => {

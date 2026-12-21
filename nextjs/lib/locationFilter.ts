@@ -85,6 +85,13 @@ export function locationLabelsForJobs(jobs: PlaceJob[]): string[] {
   return locationFilterOptions(jobs).map((item) => item.label);
 }
 
+/** Visible place-filter label. The stored selection is left as it is. */
+export function locationSelectionLabel(places: string[]): string {
+  if (places.length === 0) return "Location";
+  if (places.length === 1) return places[0];
+  return `${places[0]} + ${places.length - 1}`;
+}
+
 export function locationFacet(jobs: PlaceJob[]): { options: PlaceOption[]; counts: Record<string, number> } {
   const grouped = jobs.map((job) => placesOnJob(job));
   const present = new Set<string>();
