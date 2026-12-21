@@ -1,5 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isPaidEmployerJob, sourcedPublishBlockers, applyUrlWouldDuplicate, type CandidateRow } from "./syncPublishedJobs";
+import {
+  isPaidEmployerJob,
+  omitMissingJobColumns,
+  sourcedPublishBlockers,
+  applyUrlWouldDuplicate,
+  type CandidateRow,
+} from "./syncPublishedJobs";
 import { discoveryMarketBlockers } from "./discoveryPublishGate";
 import { assessBoardFetchHealth, boardHealthReason, planBoardClosures, type BoardListing } from "../boardHealth";
 import { isSourcedJobOrigin } from "../origin";
@@ -12,6 +18,32 @@ import { fetchSmartRecruitersPosting, inferSmartRecruitersBoardTokenFromUrl } fr
 export const SOURCED_REOPEN_STATUSES = ["closed", "archived", "paused"] as const;
 
 type AdminSb = SupabaseClient<any, "public", any>;
+
+/** Status closes the card. unpublished_at is optional and missing on production PostgREST. */
+async function writeSourcedJobStatus(
+  sb: AdminSb,
+  jobId: string,
+  patch: Record<string, unknown>,
+  onlyStatus: string | readonly string[],
+) {
+  let payload = { ...patch };
+  const statuses = typeof onlyStatus === "string" ? [onlyStatus] : [...onlyStatus];
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    let query = sb.from("jobs").update(payload).eq("id", jobId);
+    query = statuses.length === 1 ? query.eq("status", statuses[0]) : query.in("status", statuses);
+    const result = await query;
+    if (!result.error) return;
+    const message = result.error.message || "";
+    if (payload.status === "closed" && /check constraint|status/i.test(message)) {
+      payload = { ...payload, status: "paused" };
+      continue;
+    }
+    const next = omitMissingJobColumns(payload, message);
+    if (!next) throw new Error(message || "job_patch_failed");
+    payload = next;
+  }
+  throw new Error("job_patch_failed");
+}
 
 type BoardJobRow = {
   id: string;
@@ -181,21 +213,7 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
       continue;
     }
     if (action.type === "close") {
-      const closedUpdate = await sb
-        .from("jobs")
-        .update({ status: "closed", unpublished_at: now })
-        .eq("id", action.jobId)
-        .eq("status", "published");
-      if (closedUpdate.error && /check constraint|status/i.test(closedUpdate.error.message || "")) {
-        const pausedUpdate = await sb
-          .from("jobs")
-          .update({ status: "paused", unpublished_at: now })
-          .eq("id", action.jobId)
-          .eq("status", "published");
-        if (pausedUpdate.error) throw new Error(pausedUpdate.error.message);
-      } else if (closedUpdate.error) {
-        throw new Error(closedUpdate.error.message);
-      }
+      await writeSourcedJobStatus(sb, action.jobId, { status: "closed", unpublished_at: now }, "published");
       removedUrls.push(jobRemovalUrl({ id: action.jobId, title: titleByJobId.get(action.jobId) }));
       await sb
         .from("sourcing_sourced_job_candidates")
@@ -215,11 +233,12 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
       if (!autoClosed) continue;
       const blockers = candidate ? await reopenBlockers(sb, candidate, action.jobId) : ["candidate_missing"];
       if (blockers.length > 0) {
-        await sb
-          .from("jobs")
-          .update({ status: "pending_review", unpublished_at: now, last_seen_at: now })
-          .eq("id", action.jobId)
-          .in("status", [...SOURCED_REOPEN_STATUSES]);
+        await writeSourcedJobStatus(
+          sb,
+          action.jobId,
+          { status: "pending_review", unpublished_at: now, last_seen_at: now },
+          SOURCED_REOPEN_STATUSES,
+        );
         await sb
           .from("sourcing_sourced_job_candidates")
           .update({
@@ -233,11 +252,12 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
         held += 1;
         continue;
       }
-      await sb
-        .from("jobs")
-        .update({ status: "published", unpublished_at: null, last_seen_at: now })
-        .eq("id", action.jobId)
-        .in("status", [...SOURCED_REOPEN_STATUSES]);
+      await writeSourcedJobStatus(
+        sb,
+        action.jobId,
+        { status: "published", unpublished_at: null, last_seen_at: now },
+        SOURCED_REOPEN_STATUSES,
+      );
       await sb
         .from("sourcing_sourced_job_candidates")
         .update({
@@ -373,21 +393,7 @@ export async function closeConfirmedGoneJobs(sb: AdminSb, ingest: IngestCloseSig
     }
     if (!gone) continue;
 
-    const closedUpdate = await sb
-      .from("jobs")
-      .update({ status: "closed", unpublished_at: now })
-      .eq("id", jobRow.id)
-      .eq("status", "published");
-    if (closedUpdate.error && /check constraint|status/i.test(closedUpdate.error.message || "")) {
-      const pausedUpdate = await sb
-        .from("jobs")
-        .update({ status: "paused", unpublished_at: now })
-        .eq("id", jobRow.id)
-        .eq("status", "published");
-      if (pausedUpdate.error) throw new Error(pausedUpdate.error.message);
-    } else if (closedUpdate.error) {
-      throw new Error(closedUpdate.error.message);
-    }
+    await writeSourcedJobStatus(sb, jobRow.id, { status: "closed", unpublished_at: now }, "published");
     await sb
       .from("sourcing_sourced_job_candidates")
       .update({

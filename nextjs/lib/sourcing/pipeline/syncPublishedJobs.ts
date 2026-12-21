@@ -180,7 +180,7 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
 export function omitMissingJobColumns(patch: Record<string, unknown>, message: string) {
   const next = { ...patch };
   let removed = false;
-  for (const column of ["origin", "content_hash", "last_seen_at", "hours_per_week"] as const) {
+  for (const column of ["origin", "content_hash", "last_seen_at", "hours_per_week", "unpublished_at"] as const) {
     if (column in next && new RegExp(column, "i").test(message)) {
       delete next[column];
       removed = true;
