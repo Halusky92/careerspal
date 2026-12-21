@@ -87,6 +87,18 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(account, /companyFollowPitch/);
   assert.match(client, /Save alert/);
   assert.match(client, /Locations/);
+  assert.equal(client.includes("overflow-y-auto"), false);
+  assert.equal(client.includes("absolute inset-0"), false);
+  assert.match(client, /className="grid"/);
+  const page = readFileSync(new URL("../app/alerts/page.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const places = readFileSync(new URL("../components/AlertPlacePicker.tsx", import.meta.url), "utf8");
+  assert.equal(page.includes("overflow-y-auto"), false);
+  assert.equal(page.includes("lg:overflow-hidden"), false);
+  assert.equal(page.includes("lg:h-[calc(100dvh"), false);
+  assert.match(page, /lg:min-h-\[calc\(100dvh-3\.5rem-1px\)\]/);
+  assert.equal(css.includes("data-alerts-fit"), false);
+  assert.match(places, /overflow-y-auto/);
   assert.equal(client.includes("free instant"), false);
   const free = companyAlertAccountLine(false);
   const paid = companyAlertAccountLine(true);

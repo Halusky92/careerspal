@@ -246,13 +246,13 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
         })}
       </div>
     <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 lg:px-6 lg:py-4">
-      <div className="relative">
+      <div className="grid">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubscribe();
         }}
-        className={`space-y-5 lg:flex lg:items-start lg:gap-6 lg:space-y-0${sheet === "companies" ? " invisible" : ""}`}
+        className={`col-start-1 row-start-1 space-y-5 lg:flex lg:items-start lg:gap-6 lg:space-y-0${sheet === "companies" ? " invisible" : ""}`}
         inert={sheet === "companies"}
         aria-hidden={sheet === "companies" ? true : undefined}
       >
@@ -360,7 +360,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
         </div>
       </form>
       {sheet === "companies" ? (
-        <div className="absolute inset-0 overflow-y-auto">
+        <div className="col-start-1 row-start-1">
           <div className="space-y-6">
             <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
               {companyFollowPitch()}
