@@ -37,7 +37,7 @@ import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPu
 import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
-import { idsToFetch, loadKnownExternalIds, rawRowNeedsNormalize } from "./newJobIds";
+import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds, rawRowNeedsNormalize } from "./newJobIds";
 import { sourcedOriginFromSourceType } from "../origin";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -112,7 +112,11 @@ export async function ingestGreenhouseRawJobs(
     try {
       const list = await fetchGreenhouseJobsList(boardToken);
       const known = await loadKnownExternalIds(sb, s.id);
-      const refresh = new Set((args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean));
+      const published = await loadPublishedExternalIds(sb, s.id);
+      const refresh = new Set([
+        ...(args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean),
+        ...published,
+      ]);
       const freshIds = new Set(idsToFetch(list.map((job) => String(job.id)), known, refresh));
       const fresh = list.filter((job) => freshIds.has(String(job.id)) && titleNeedsBoardDetail(job.title));
       const fetchedAt = new Date().toISOString();

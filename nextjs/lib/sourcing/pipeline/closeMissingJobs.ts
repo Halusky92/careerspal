@@ -5,6 +5,8 @@ import { assessBoardFetchHealth, boardHealthReason, planBoardClosures, type Boar
 import { isSourcedJobOrigin } from "../origin";
 import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHealth";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
+import { fetchGreenhouseJobDetail, inferGreenhouseBoardTokenFromUrl } from "../connectors/greenhouse";
+import { fetchSmartRecruitersPosting, inferSmartRecruitersBoardTokenFromUrl } from "../connectors/smartrecruiters";
 
 /** Statuses a nightly ATS refresh may publish again. pending_review and rejected stay put. */
 export const SOURCED_REOPEN_STATUSES = ["closed", "archived", "paused"] as const;
@@ -266,6 +268,138 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
 
   if (removedUrls.length > 0) await notifyIndexNow(removedUrls);
   return { breaker: null, closed, reopened, held, missed, seen, skipped };
+}
+
+export function smartRecruitersPostingIdFromUrl(url: string): string | null {
+  const match = (url || "").match(/smartrecruiters\.com\/[^/?#]+\/(\d{6,})/i);
+  return match?.[1] || null;
+}
+
+/** A SmartRecruiters id that left the live list is gone when it is inactive or now applies through a live replacement id. */
+export function smartRecruitersMissingPostingIsGone(args: {
+  externalId: string;
+  liveIds: ReadonlySet<string>;
+  posting: { active?: boolean | null; applyUrl?: string | null } | null;
+}): boolean {
+  if (!args.posting) return true;
+  if (args.posting.active === false) return true;
+  const applyId = smartRecruitersPostingIdFromUrl(args.posting.applyUrl || "");
+  return Boolean(applyId && applyId !== args.externalId && args.liveIds.has(applyId));
+}
+
+function greenhouseDetailGone(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error || "");
+  return /\((404|410)\)/.test(message);
+}
+
+/** A published role whose original page is gone is closed on the next healthy ingest. */
+export async function closeConfirmedGoneJobs(sb: AdminSb, ingest: IngestCloseSignal) {
+  const empty = { closed: 0 };
+  if ((ingest.status || "") !== "success" || ingest.incomplete) return empty;
+  const liveIds = new Set((ingest.externalIds || []).map((id) => String(id)));
+  if (liveIds.size === 0) return empty;
+
+  const { data: source } = await sb
+    .from("sourcing_sources")
+    .select("id,source_type,ats_identifier,normalized_url")
+    .eq("id", ingest.sourceId)
+    .maybeSingle();
+  const sourceType = String((source as { source_type?: string } | null)?.source_type || "").toLowerCase();
+  const sourceUrl = String((source as { normalized_url?: string | null } | null)?.normalized_url || "");
+  const storedToken = String((source as { ats_identifier?: string | null } | null)?.ats_identifier || "").trim();
+  const boardToken =
+    storedToken ||
+    (sourceType === "smartrecruiters" ? inferSmartRecruitersBoardTokenFromUrl(sourceUrl) : "") ||
+    (sourceType === "greenhouse" ? inferGreenhouseBoardTokenFromUrl(sourceUrl) : "") ||
+    "";
+
+  const { data: candidates, error } = await sb
+    .from("sourcing_sourced_job_candidates")
+    .select("id,external_job_id,published_job_id,apply_url,title,publish_status")
+    .eq("source_id", ingest.sourceId)
+    .not("published_job_id", "is", null);
+  if (error) throw new Error("Unable to load published candidates for confirmed-gone close.");
+  const rows = (candidates as Array<{
+    id: string;
+    external_job_id: string;
+    published_job_id: string | null;
+    apply_url: string | null;
+    title: string | null;
+    publish_status?: string | null;
+  }> | null) || [];
+
+  const now = new Date().toISOString();
+  const removedUrls: string[] = [];
+  let closed = 0;
+  for (const row of rows) {
+    if (!row.published_job_id) continue;
+    if (liveIds.has(String(row.external_job_id))) continue;
+    const { data: job } = await sb
+      .from("jobs")
+      .select("id,status,origin,apply_url,plan_price,stripe_payment_status")
+      .eq("id", row.published_job_id)
+      .maybeSingle();
+    const jobRow = job as BoardJobRow | null;
+    if (!jobRow?.id || jobRow.status !== "published") continue;
+    if (boardCloseProtectsEmployer(jobRow, row.publish_status)) continue;
+
+    let gone = false;
+    if (sourceType === "smartrecruiters" && boardToken) {
+      try {
+        const posting = await fetchSmartRecruitersPosting(boardToken, String(row.external_job_id));
+        gone = smartRecruitersMissingPostingIsGone({
+          externalId: String(row.external_job_id),
+          liveIds,
+          posting,
+        });
+      } catch {
+        gone = true;
+      }
+    } else if (sourceType === "greenhouse" && boardToken) {
+      const jobId = Number(row.external_job_id);
+      if (Number.isFinite(jobId)) {
+        try {
+          await fetchGreenhouseJobDetail(boardToken, jobId);
+        } catch (error) {
+          gone = greenhouseDetailGone(error);
+        }
+      }
+    } else {
+      const applyUrl = (row.apply_url || jobRow.apply_url || "").trim();
+      if (applyUrl && applyUrl !== "#") {
+        const probe = await probeApplyUrl(applyUrl);
+        gone = probe.dead;
+      }
+    }
+    if (!gone) continue;
+
+    const closedUpdate = await sb
+      .from("jobs")
+      .update({ status: "closed", unpublished_at: now })
+      .eq("id", jobRow.id)
+      .eq("status", "published");
+    if (closedUpdate.error && /check constraint|status/i.test(closedUpdate.error.message || "")) {
+      const pausedUpdate = await sb
+        .from("jobs")
+        .update({ status: "paused", unpublished_at: now })
+        .eq("id", jobRow.id)
+        .eq("status", "published");
+      if (pausedUpdate.error) throw new Error(pausedUpdate.error.message);
+    } else if (closedUpdate.error) {
+      throw new Error(closedUpdate.error.message);
+    }
+    await sb
+      .from("sourcing_sourced_job_candidates")
+      .update({
+        publish_status: "skipped_not_eligible",
+        publish_notes: "closed_from_board: original posting is gone.",
+      })
+      .eq("id", row.id);
+    removedUrls.push(jobRemovalUrl({ id: jobRow.id, title: row.title }));
+    closed += 1;
+  }
+  if (removedUrls.length > 0) await notifyIndexNow(removedUrls);
+  return { closed };
 }
 
 async function reopenBlockers(sb: AdminSb, candidate: Partial<CandidateRow> & { id: string }, jobId: string) {

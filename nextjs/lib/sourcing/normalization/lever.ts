@@ -73,6 +73,15 @@ function workModeFromText(value: string): "Remote" | "Hybrid" | "Onsite" | null 
   return null;
 }
 
+function allowedRemoteStates(text: string): number | null {
+  const match = text.match(
+    /must reside in one of the following U\.S\. states:\s*([A-Z]{2}(?:,\s*[A-Z]{2}){9,})/i,
+  );
+  if (!match) return null;
+  const states = match[1].split(/\s*,\s*/).filter((item) => /^[A-Z]{2}$/.test(item));
+  return states.length >= 10 ? states.length : null;
+}
+
 /** Lever's posting header, not the company paragraph about other offices. */
 export function leverHeaderPlace(job: LeverJob): { location: string | null; remote: "Remote" | "Hybrid" | "Onsite" | null } {
   const listed = [
@@ -118,9 +127,21 @@ export function normalizeLeverRawPayload(args: {
 }): Omit<NormalizedCandidate, "source_type"> & { source_type: "lever" } {
   const job = (args.rawPayload || {}) as LeverJob;
   const html = (job.description || job.descriptionBody || "").trim() || null;
-  const plain = (job.descriptionPlain || "").trim() || (html ? stripHtmlToText(html) : null);
+  const listText = (job.lists || [])
+    .map((item) => `${item.text || ""}\n${item.content ? stripHtmlToText(item.content) : ""}`.trim())
+    .filter(Boolean)
+    .join("\n");
+  const extra = (job.additionalPlain || "").trim() || (job.additional ? stripHtmlToText(job.additional) : "");
+  const plain =
+    [(job.descriptionPlain || "").trim() || (html ? stripHtmlToText(html) : ""), listText, extra]
+      .filter(Boolean)
+      .join("\n")
+      .trim() || null;
   const header = leverHeaderPlace(job);
-  const location = header.location;
+  const allowedStates = allowedRemoteStates(plain || "");
+  const location = allowedStates
+    ? `${header.location || "United States"} · ${allowedStates} allowed states`
+    : header.location;
   const remote = header.remote;
   const employment = atsEmploymentLabel(job.categories?.commitment);
   let salary: ParsedSalary = parsedSalaryFromStructured({

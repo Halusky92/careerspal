@@ -107,6 +107,23 @@ test("Lever country codes and written full-time labels stay readable", () => {
   assert.equal(vienna.provenance.employment_type, "Full-time");
 });
 
+test("a remote Lever role that lists allowed states keeps that limit on the location", () => {
+  const row = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/patchmypc",
+    externalJobId: "01bfe5ae-38c9-4cf9-a68c-ec71e1ef8ade",
+    rawPayload: {
+      text: "Sr. Salesforce Admin, CPQ/Quote to Cash",
+      categories: { location: "United States", allLocations: ["United States"] },
+      workplaceType: "remote",
+      country: "US",
+      additionalPlain:
+        "Please note: candidates for fully remote positions must reside in one of the following U.S. states:\nAL, AK, AR, AZ, CA, CO, CT, DE, FL, GA, HI, IA, ID, IL, IN, KS, KY, LA, MA, ME, MI, MN, MO, MS, MT, NC, ND, NE, NH, NJ, NM, NV, OH, OK, PA, RI, SC, SD, TN, TX, UT, VA, WA, WI, WV, WY",
+    },
+  });
+  assert.equal(row.location_text, "United States · 46 allowed states");
+  assert.equal(row.remote_policy, "Remote");
+});
+
 test("a Lever city without a country name still uses the country code", () => {
   const row = normalizeLeverRawPayload({
     sourceUrl: "https://jobs.lever.co/example",

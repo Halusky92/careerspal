@@ -109,6 +109,9 @@ export function normalizeSmartRecruitersRawPayload(args: {
       team_text: [job.department?.label, job.function?.label].filter(Boolean).join(" / ") || null,
       salary: salary.salary_detected_from,
       ...(employment ? { employment_type: employment } : {}),
+      ...(job.uuid ? { posting_uuid: job.uuid } : {}),
+      ...(job.jobId ? { posting_job_id: job.jobId } : {}),
+      ...(job.active === false ? { posting_active: false } : {}),
     },
   };
 }

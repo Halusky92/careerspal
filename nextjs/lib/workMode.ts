@@ -282,7 +282,10 @@ export function geographyLabel(job: WorkModeInput): string {
 
 /** Place beside the work-mode mark. The same catalog feeds the location filter. */
 export function cardPlaceLabel(job: WorkModeInput): string {
-  const fromLocation = formatPlaceText(job.location || "");
+  const location = job.location || "";
+  const allowed = location.match(/\b(\d+)\s+allowed states\b/i);
+  const fromLocation = formatPlaceText(location);
+  if (fromLocation && allowed) return `${fromLocation} · ${allowed[1]} allowed states`;
   if (fromLocation) return fromLocation;
   const geo = geographyLabel(job);
   if (!geo || geo === "Not specified") return "";

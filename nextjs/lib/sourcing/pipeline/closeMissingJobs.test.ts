@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardCloseProtectsEmployer, closeJobsMissingFromBoard, SOURCED_REOPEN_STATUSES } from "./closeMissingJobs";
+import {
+  boardCloseProtectsEmployer,
+  closeJobsMissingFromBoard,
+  smartRecruitersMissingPostingIsGone,
+  smartRecruitersPostingIdFromUrl,
+  SOURCED_REOPEN_STATUSES,
+} from "./closeMissingJobs";
 
 type UpdateCall = { table: string; payload: Record<string, unknown> };
 
@@ -419,6 +425,41 @@ test("a manual close is not reopened when the role returns to the ATS", async ()
   );
   assert.equal(rejected.reopened, 0);
   assert.equal(rejectedUpdates.filter((update) => update.payload.status === "published").length, 0);
+});
+
+test("a superseded SmartRecruiters posting is gone when Apply now uses the live replacement id", () => {
+  const liveIds = new Set(["744000167270979"]);
+  assert.equal(smartRecruitersPostingIdFromUrl("https://jobs.smartrecruiters.com/NBCUniversal3/744000167270979-vice-president-business-operations?oga=true"), "744000167270979");
+  assert.equal(
+    smartRecruitersMissingPostingIsGone({
+      externalId: "744000166725719",
+      liveIds,
+      posting: {
+        active: true,
+        applyUrl: "https://jobs.smartrecruiters.com/NBCUniversal3/744000167270979-vice-president-business-operations?oga=true",
+      },
+    }),
+    true,
+  );
+  assert.equal(
+    smartRecruitersMissingPostingIsGone({
+      externalId: "744000166048639",
+      liveIds: new Set(["744000168274670"]),
+      posting: { active: false, applyUrl: "https://jobs.smartrecruiters.com/Acumatica/744000166048639-principal-product-operations-analyst?oga=true" },
+    }),
+    true,
+  );
+  assert.equal(
+    smartRecruitersMissingPostingIsGone({
+      externalId: "744000167270979",
+      liveIds,
+      posting: {
+        active: true,
+        applyUrl: "https://jobs.smartrecruiters.com/NBCUniversal3/744000167270979-vice-president-business-operations?oga=true",
+      },
+    }),
+    false,
+  );
 });
 
 test("a nightly refresh cannot publish pending_review or rejected listings again", () => {

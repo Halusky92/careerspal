@@ -51,6 +51,21 @@ function formatParsed(parsed: ParsedSalary): string | null {
   return `${amount}–${formatAmount(hi, currency, periodKey)}${suffix}`;
 }
 
+function formatRegionalSalary(text: string): string | null {
+  if (!/;/.test(text) || !/:/.test(text)) return null;
+  const parts = text.split(/\s*;\s*/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const shown = parts.map((part) => {
+    const parsed = parseSalaryFromText(part);
+    const formatted = formatParsed(parsed);
+    const label = part.split(":")[0]?.trim();
+    if (!formatted || !label || label === part) return null;
+    return `${label}: ${formatted.replace(/ a year$/, "")}`;
+  });
+  if (shown.some((part) => !part)) return null;
+  return `${shown.join("; ")} a year`;
+}
+
 function tidyUnparsedSalary(text: string): string {
   return text.replace(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g, (raw) => {
     const n = Number(raw.replace(/,/g, ""));
@@ -71,7 +86,7 @@ function hasRange(parsed: ParsedSalary) {
 function displayFrom(parsed: ParsedSalary, fallback: string) {
   if (payBoundsAreZero(parsed.salary_amount_min, parsed.salary_amount_max)) return "Salary listed";
   const formatted = formatParsed(parsed);
-  if (formatted) return formatted;
+  if (formatted) return /\bOTE\b/i.test(fallback) && !/\bOTE\b/i.test(formatted) ? `${formatted} OTE` : formatted;
   if (!fallback) return "Salary listed";
   return tidyUnparsedSalary(
     fallback
@@ -112,6 +127,8 @@ export function listingPayIsZero(job: {
 export function formatSalaryDisplay(raw?: string | null, extraText?: string | null, place?: string | null): string {
   const text = (raw || "").replace(/\s+/g, " ").trim();
   const extra = (extraText || "").trim();
+  const regional = formatRegionalSalary(text);
+  if (regional) return regional;
   const fromStored = text ? parseSalaryFromText(text) : parseSalaryFromText("");
   const official = extra ? detectAndParseSalaryForGreenhouse(extra, place) : null;
   if (official?.salary_parse_notes.includes("multiple_salary_bands") && OTHER_CURRENCY.test(extra)) {
@@ -151,6 +168,7 @@ export function listingSalaryText(job: {
 }): string {
   const stored = (job.salary || "").trim();
   const description = (job.description || "").trim();
+  if (/;/.test(stored) && /:/.test(stored)) return stored;
   if (!description) return stored;
   const official = chooseOfficialSalary(description, salaryPlaceHint(job));
   if (!official.salary_present || official.salary_amount_min == null || !official.salary_currency) return stored;
@@ -168,7 +186,9 @@ export function listingSalaryText(job: {
     storedParsed.salary_amount_min != null &&
     storedParsed.salary_amount_max != null &&
     storedParsed.salary_amount_min !== storedParsed.salary_amount_max;
-  return storedRange ? stored : next;
+  const kept = storedRange ? stored : next;
+  if (/\bOTE\b/i.test(stored) && !/\bOTE\b/i.test(kept)) return `${kept} OTE`;
+  return kept;
 }
 
 /** The employer's band stays intact. Part-time pay is labeled as that full-time equivalent. */
@@ -223,15 +243,18 @@ export function salaryTextForSourced(args: {
   max?: number | null;
   period?: string | null;
 }): string {
+  const raw = (args.raw || "").trim();
   const code = (args.currency || "").trim().toUpperCase();
   const low = args.min ?? args.max;
   const high = args.max ?? args.min;
+  if (raw && /;/.test(raw) && /\d/.test(raw)) return raw;
   if (code && low != null) {
     if (payBoundsAreZero(low, high)) return "";
     const period = args.period || "year";
-    return high != null && high !== low ? `${code} ${low}–${high} a ${period}` : `${code} ${low} a ${period}`;
+    const band = high != null && high !== low ? `${code} ${low}–${high} a ${period}` : `${code} ${low} a ${period}`;
+    return /\bOTE\b/i.test(raw) ? `${band} OTE` : band;
   }
-  return formatSalaryForStorage((args.raw || "").trim());
+  return formatSalaryForStorage(raw);
 }
 
 export const EMPLOYER_PAY_CURRENCIES = ["USD", "CAD", "GBP", "EUR"] as const;
