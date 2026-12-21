@@ -8,6 +8,7 @@ name: CareersPal - Seed board ingest
 # Hide dead 21 Dec audit roles and correct pay and place after the listing-fix merge.
 # The first pass stopped because production PostgREST has no unpublished_at. This pass retries without that column.
 # Seed LlamaIndex, Fireworks AI, and Wealth.com.
+# Seed the thirteen 20 Dec delta boards.
 on:
   workflow_dispatch:
     inputs:
@@ -15,7 +16,7 @@ on:
         description: Comma-separated ATS identifiers to ingest
         required: true
         type: string
-        default: "llamaindex,fireworks,wealth-com"
+        default: "riskledger,aradigm,foodsysteminnovations,leanscale,color-health,pagerhealth,procaresolutions,rvohealth,venncity,proarch-3,applecart,easyllama.com,TheWonderfulCompany"
   push:
     branches: [main]
     paths:
@@ -45,6 +46,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
-          SOURCING_ONLY: ${{ github.event.inputs.only || 'llamaindex,fireworks,wealth-com' }}
+          SOURCING_ONLY: ${{ github.event.inputs.only || 'riskledger,aradigm,foodsysteminnovations,leanscale,color-health,pagerhealth,procaresolutions,rvohealth,venncity,proarch-3,applecart,easyllama.com,TheWonderfulCompany' }}
           SOURCING_LIMIT: "500"
         run: npx tsx scripts/run-greenhouse-local.ts
