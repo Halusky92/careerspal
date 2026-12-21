@@ -2823,6 +2823,12 @@ function faviconForWebsite(website: string | null) {
 
 type SeedWrite = { name: string; action: "inserted" | "updated" | "unchanged"; id: string };
 
+/** The evening audit asked for Augur on the public card. Other seed names stay as stored. */
+export function seedCompanyRename(atsIdentifier: string, currentName: string, displayName: string): string | null {
+  if (atsIdentifier === "augurai" && currentName === "Augurai" && displayName === "Augur") return "Augur";
+  return null;
+}
+
 async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SEED_BOARDS)[number]): Promise<SeedWrite> {
   const normalizedUrl = seedBoardUrl(board.baseUrl);
   const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id,display_name";
@@ -2846,9 +2852,16 @@ async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SE
       .eq("id", existing.company_id)
       .maybeSingle();
     if (linked?.id) {
-      if ((linked.name || "") !== board.displayName) {
-        const { error } = await sb.from("companies").update({ name: board.displayName }).eq("id", linked.id);
-        if (error) throw new Error(`Unable to rename ${linked.name || "company"} to ${board.displayName}: ${error.message}`);
+      const nextName = seedCompanyRename(board.atsIdentifier, linked.name || "", board.displayName);
+      if (nextName) {
+        const { data: taken } = await sb.from("companies").select("id").eq("name", nextName).neq("id", linked.id).maybeSingle();
+        if (!taken?.id) {
+          const { error } = await sb.from("companies").update({ name: nextName }).eq("id", linked.id);
+          if (error && !/duplicate key|companies_name_unique/i.test(error.message)) {
+            throw new Error(`Unable to rename ${linked.name || "company"} to ${nextName}: ${error.message}`);
+          }
+          if (!error) linked.name = nextName;
+        }
       }
       companyId = linked.id;
       companyRow = linked;
