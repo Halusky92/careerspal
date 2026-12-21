@@ -6,6 +6,7 @@ name: CareersPal - Seed board ingest
 # A push of this file or seedBoards.ts runs the default identifier. The integration token cannot dispatch this workflow.
 # Re-ran the systems boards after checkout failed before publish.
 # Hide dead 21 Dec audit roles and correct pay and place after the listing-fix merge.
+# The first pass stopped because production PostgREST has no unpublished_at. This pass retries without that column.
 on:
   workflow_dispatch:
     inputs:

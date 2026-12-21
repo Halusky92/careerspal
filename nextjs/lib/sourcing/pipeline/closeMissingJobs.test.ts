@@ -16,12 +16,15 @@ function fakeSb(opts: {
   candidates?: Array<Record<string, unknown>>;
   jobs?: Array<Record<string, unknown>>;
   missingOrigin?: boolean;
+  missingUnpublished?: boolean;
   updates?: UpdateCall[];
 }) {
   const updates = opts.updates || [];
   return {
     from(table: string) {
       let selected = "";
+      let op = "read";
+      let payload: Record<string, unknown> = {};
       const q: {
         select: (cols?: string) => typeof q;
         eq: () => typeof q;
@@ -48,11 +51,19 @@ function fakeSb(opts: {
           if (table === "jobs") return Promise.resolve({ data: (opts.jobs || [])[0] || null, error: null });
           return Promise.resolve({ data: null, error: null });
         },
-        update: (payload: Record<string, unknown>) => {
-          updates.push({ table, payload });
+        update: (next: Record<string, unknown>) => {
+          op = "update";
+          payload = next;
+          updates.push({ table, payload: next });
           return q;
         },
         then: (onFulfilled) => {
+          if (table === "jobs" && op === "update" && opts.missingUnpublished && "unpublished_at" in payload) {
+            return Promise.resolve({
+              data: null,
+              error: { message: "Could not find the 'unpublished_at' column of 'jobs' in the schema cache" },
+            }).then(onFulfilled);
+          }
           if (table === "sourcing_source_runs") {
             return Promise.resolve({ data: opts.previousRuns || [], error: null }).then(onFulfilled);
           }
@@ -230,6 +241,40 @@ test("two healthy misses close a sourced job and skip paid employer ads", async 
   assert.equal(out.closed, 1);
   assert.equal(out.skipped, 1);
   assert.equal(updates.filter((u) => u.table === "jobs" && u.payload.status === "closed").length, 1);
+});
+
+test("a missing unpublished_at column still closes the sourced job", async () => {
+  const updates: UpdateCall[] = [];
+  const out = await closeJobsMissingFromBoard(
+    fakeSb({
+      previousRuns: [{ id: "prev", fetched_count: 3 }],
+      missingUnpublished: true,
+      candidates: [
+        {
+          id: "c-src",
+          external_job_id: "gone",
+          published_job_id: "j-src",
+          missing_board_streak: 1,
+          missing_board_streak_at: new Date(Date.now() - 13 * 60 * 60 * 1000).toISOString(),
+          publish_notes: null,
+        },
+      ],
+      jobs: [{ id: "j-src", status: "published", origin: "ashby", plan_price: null, stripe_payment_status: null }],
+      updates,
+    }) as never,
+    {
+      sourceId: "src-1",
+      runId: "run-now",
+      status: "success",
+      fetchedCount: 2,
+      externalIds: ["still-1", "still-2"],
+    },
+  );
+  assert.equal(out.closed, 1);
+  const jobWrites = updates.filter((u) => u.table === "jobs");
+  assert.equal(jobWrites.length, 2);
+  assert.equal(jobWrites[1]?.payload.status, "closed");
+  assert.equal("unpublished_at" in (jobWrites[1]?.payload || {}), false);
 });
 
 test("a board-closed job reopens when it returns, without rewriting history timestamps in notes", async () => {

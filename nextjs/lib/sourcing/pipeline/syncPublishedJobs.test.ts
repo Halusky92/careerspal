@@ -220,6 +220,12 @@ test("a missing origin column is dropped without dropping the rest of the patch"
   assert.equal(next?.last_seen_at, "2026-11-09T12:00:00.000Z");
   assert.equal(next?.apply_url, base.apply_url);
   assert.equal(omitMissingJobColumns(patch, "permission denied"), null);
+  const withoutStamp = omitMissingJobColumns(
+    { status: "closed", unpublished_at: "2026-12-21T21:00:00.000Z" },
+    "Could not find the 'unpublished_at' column of 'jobs' in the schema cache",
+  );
+  assert.equal(withoutStamp?.status, "closed");
+  assert.equal("unpublished_at" in (withoutStamp || {}), false);
 });
 
 test("a nightly refresh does not rewrite an admin rejected or pending_review job", async () => {
