@@ -1431,12 +1431,6 @@ body:has([data-compass-fit]) nav {
   }
 }
 
-@media (min-width: 1024px) {
-  body:has([data-alerts-fit]) {
-    overflow: hidden;
-  }
-}
-
 body:has([data-hide-site-footer]) footer[data-site-footer],
 body[data-hide-site-footer] footer[data-site-footer],
 body:has([data-hide-site-footer]) [data-job-sheet],
