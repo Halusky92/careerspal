@@ -24,13 +24,19 @@ type AnalyticsPeriod = {
   totalViews: number;
   uniqueVisitors: number;
   applyClicks?: number;
+  applyUsers?: number;
   newVisitors: number;
   returningVisitors: number;
 };
 
 type AnalyticsPageRow = { path: string; label: string; views: number };
+type FunnelStage = { key: string; label: string; events: number; users: number };
+type NamedCount = { key: string; label: string; visitors: number; views: number };
+type FunnelBlock = { stages: FunnelStage[]; conversionToPremium: number | null };
+type BreakdownBlock = { sources: NamedCount[]; countries: NamedCount[] };
 
 type AnalyticsPayload = {
+  method?: { id: string; date: string; label: string; firstSeenFrom?: string };
   periods: {
     today: AnalyticsPeriod;
     week: AnalyticsPeriod;
@@ -44,6 +50,10 @@ type AnalyticsPayload = {
   };
   weekDays?: SiteDayTraffic[];
   subscribers?: number;
+  funnel?: FunnelBlock;
+  funnels?: { today: FunnelBlock; week: FunnelBlock; month: FunnelBlock; all: FunnelBlock };
+  breakdowns?: { today: BreakdownBlock; week: BreakdownBlock; month: BreakdownBlock; all: BreakdownBlock };
+  legacy?: { label: string; views: number; uniqueVisitors: number; applyClicks: number; paidEvents: number };
 };
 
 interface AdminDashboardProps {
@@ -121,6 +131,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const searchParams = useSearchParams();
   const jobSearchRef = useRef<HTMLDivElement>(null);
   const [analytics, setAnalytics] = useState<AnalyticsPayload | null>(null);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState<"today" | "week" | "month" | "all">("week");
   const [autoReviewBusy, setAutoReviewBusy] = useState(false);
   const { accessToken } = useSupabaseAuth();
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
@@ -1087,29 +1098,49 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       {tab === "more" && (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-3">Site traffic</p>
+            <p className="text-sm font-medium text-slate-900 mb-1">Site traffic</p>
+            <p className="text-xs text-slate-500 mb-3">
+              {analytics?.method?.label || "Site measurement from 22 Dec 2026"}. Unique people, not page views.
+              Historical figures stay in the older-method block.
+            </p>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {([
+                ["today", "Today"],
+                ["week", "7 days"],
+                ["month", "30 days"],
+                ["all", "Since 22 Dec"],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setAnalyticsPeriod(key)}
+                  className={`h-8 px-3 rounded-lg border text-xs font-medium ${
+                    analyticsPeriod === key ? "border-slate-900 text-slate-900" : "border-slate-200 text-slate-500"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div>
-                <div className="text-slate-400">Views today</div>
-                <div className="font-semibold text-slate-900">{analytics?.periods.today.totalViews ?? "—"}</div>
-                <div className="text-xs text-slate-400">{analytics?.periods.today.uniqueVisitors ?? "—"} unique</div>
+                <div className="text-slate-400">Page views</div>
+                <div className="font-semibold text-slate-900">{analytics?.periods[analyticsPeriod].totalViews ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Views 7d</div>
-                <div className="font-semibold text-slate-900">{analytics?.periods.week.totalViews ?? "—"}</div>
-                <div className="text-xs text-slate-400">
-                  {analytics?.periods.week.uniqueVisitors ?? "—"} people · {analytics?.periods.week.applyClicks ?? "—"} apply
+                <div className="text-slate-400">Unique visitors</div>
+                <div className="font-semibold text-slate-900">{analytics?.periods[analyticsPeriod].uniqueVisitors ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">New / returning</div>
+                <div className="font-semibold text-slate-900">
+                  {analytics?.periods[analyticsPeriod].newVisitors ?? "—"} / {analytics?.periods[analyticsPeriod].returningVisitors ?? "—"}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">Views 30d</div>
-                <div className="font-semibold text-slate-900">{analytics?.periods.month.totalViews ?? "—"}</div>
-                <div className="text-xs text-slate-400">{analytics?.periods.month.uniqueVisitors ?? "—"} unique</div>
-              </div>
-              <div>
-                <div className="text-slate-400">Users / jobs</div>
+                <div className="text-slate-400">Apply events / people</div>
                 <div className="font-semibold text-slate-900">
-                  {adminStats.users} / {adminStats.jobs}
+                  {analytics?.periods[analyticsPeriod].applyClicks ?? "—"} / {analytics?.periods[analyticsPeriod].applyUsers ?? "—"}
                 </div>
               </div>
             </div>
@@ -1138,6 +1169,98 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
               </div>
             </div>
             <p className="mt-3 text-xs text-slate-400">Page views from the site tracker. Job listing, company, and people URLs are grouped. Index counts are stored Google Indexing notices. Remaining is today's cap after attempts. Not a marketing claim.</p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-medium text-slate-900 mb-1">Conversion funnel</p>
+            <p className="text-xs text-slate-500 mb-3">
+              Events and unique people. A person can pay without clicking Apply. Paid Premium comes from the Stripe webhook, including buyers who do not return.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-400">
+                    <th className="py-1 font-medium">Stage</th>
+                    <th className="py-1 font-medium">Events</th>
+                    <th className="py-1 font-medium">People</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(analytics?.funnels?.[analyticsPeriod]?.stages || analytics?.funnel?.stages || []).map((row) => (
+                    <tr key={row.key} className="border-t border-slate-100">
+                      <td className="py-1.5 text-slate-700">{row.label}</td>
+                      <td className="py-1.5 tabular-nums text-slate-900">{row.events}</td>
+                      <td className="py-1.5 tabular-nums text-slate-900">{row.users}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Visit to paid Premium:{" "}
+              {analytics?.funnels?.[analyticsPeriod]?.conversionToPremium == null
+                ? "—"
+                : `${Math.round((analytics.funnels[analyticsPeriod].conversionToPremium || 0) * 1000) / 10}%`}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-medium text-slate-900 mb-3">Visit source and country</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
+              <div>
+                <p className="text-xs font-medium text-slate-500 mb-2">Source</p>
+                <ul className="space-y-1.5">
+                  {(analytics?.breakdowns?.[analyticsPeriod]?.sources || []).map((row) => (
+                    <li key={row.key} className="flex items-baseline justify-between gap-3">
+                      <span className="text-slate-700">{row.label}</span>
+                      <span className="font-medium text-slate-900 tabular-nums">
+                        {row.visitors} people · {row.views} views
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 mb-2">Country</p>
+                {(analytics?.breakdowns?.[analyticsPeriod]?.countries || []).length === 0 ? (
+                  <p className="text-slate-400">No country data yet.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {(analytics?.breakdowns?.[analyticsPeriod]?.countries || []).map((row) => (
+                      <li key={row.key} className="flex items-baseline justify-between gap-3">
+                        <span className="text-slate-700">{row.label}</span>
+                        <span className="font-medium text-slate-900 tabular-nums">
+                          {row.visitors} people · {row.views} views
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-medium text-slate-900 mb-1">Older method</p>
+            <p className="text-xs text-slate-500 mb-3">{analytics?.legacy?.label || "Before 22 Dec 2026. Older method. Not mixed with the current figures."}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+              <div>
+                <div className="text-slate-400">Views</div>
+                <div className="font-semibold text-slate-900">{analytics?.legacy?.views ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Unique keys</div>
+                <div className="font-semibold text-slate-900">{analytics?.legacy?.uniqueVisitors ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Apply events</div>
+                <div className="font-semibold text-slate-900">{analytics?.legacy?.applyClicks ?? "—"}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Paid events</div>
+                <div className="font-semibold text-slate-900">{analytics?.legacy?.paidEvents ?? "—"}</div>
+              </div>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4">

@@ -20,6 +20,7 @@ type IndexingStats = {
 };
 type Stats = { users: number; jobs: number; savedJobs: number; files: number; indexing?: IndexingStats | null };
 type Period = { totalViews: number; uniqueVisitors: number; newVisitors?: number; returningVisitors?: number };
+type FunnelStage = { key: string; label: string; events: number; users: number };
 type PageRow = { path: string; label: string; views: number };
 type DailyPoint = { date: string; count: number };
 type Analytics = {
@@ -27,6 +28,8 @@ type Analytics = {
   pages?: { week: PageRow[]; today?: PageRow[]; month?: PageRow[] };
   dailyViews?: DailyPoint[];
   dailyPosts?: DailyPoint[];
+  method?: { label?: string };
+  funnel?: { stages?: FunnelStage[]; conversionToPremium?: number | null };
 };
 type RoleSummary = { summary?: Record<string, number> };
 
@@ -238,12 +241,21 @@ const OpsConsole = () => {
             <div className="text-xs text-zinc-500">
               {analytics?.periods.today.uniqueVisitors ?? "—"} unique
               {typeof analytics?.periods.today.newVisitors === "number" ? ` · ${analytics.periods.today.newVisitors} new` : ""}
+              {typeof analytics?.periods.today.returningVisitors === "number"
+                ? ` · ${analytics.periods.today.returningVisitors} returning`
+                : ""}
             </div>
           </div>
           <div className={card}>
             <div className="text-[10px] uppercase tracking-widest text-zinc-500">Traffic 7d</div>
             <div className="text-xl text-emerald-300 mt-1">{analytics?.periods.week.totalViews ?? "—"} views</div>
-            <div className="text-xs text-zinc-500">{analytics?.periods.week.uniqueVisitors ?? "—"} unique</div>
+            <div className="text-xs text-zinc-500">
+              {analytics?.periods.week.uniqueVisitors ?? "—"} unique
+              {typeof analytics?.periods.week.newVisitors === "number" ? ` · ${analytics.periods.week.newVisitors} new` : ""}
+              {typeof analytics?.periods.week.returningVisitors === "number"
+                ? ` · ${analytics.periods.week.returningVisitors} returning`
+                : ""}
+            </div>
           </div>
           <div className={card}>
             <div className="text-[10px] uppercase tracking-widest text-zinc-500">Roles</div>
@@ -254,6 +266,22 @@ const OpsConsole = () => {
               <div className="flex justify-between"><span>drafts</span><span className="text-emerald-400">{drafts.length}</span></div>
               <div className="flex justify-between"><span>saved jobs</span><span className="text-emerald-400">{stats?.savedJobs ?? "—"}</span></div>
             </div>
+          </div>
+        </div>
+
+        <div className={card}>
+          <p className="text-[10px] uppercase tracking-widest text-zinc-500 mb-2">
+            Funnel · {analytics?.method?.label || "from 22 Dec 2026"}
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-zinc-400">
+            {(analytics?.funnel?.stages || []).map((row) => (
+              <div key={row.key}>
+                <div>{row.label}</div>
+                <div className="text-emerald-300">
+                  {row.users} people · {row.events} events
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

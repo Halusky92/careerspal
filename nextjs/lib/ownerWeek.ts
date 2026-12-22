@@ -121,7 +121,7 @@ export function shapeOwnerWeek(input: {
       ? "No site page log for this window."
       : input.visitViews == null
         ? "Unique visitors in the site page log."
-        : `${formatCount(input.visitViews)} page views, ${formatCount(input.visits)} unique visitors, site log. Not Search Console.`;
+        : `${formatCount(input.visitViews)} page views, ${formatCount(input.visits)} unique visitors, site measurement from 22 Dec 2026. Not Search Console.`;
   const alertDetail =
     input.confirmedAlerts == null
       ? "Confirmed alert accounts could not be read."

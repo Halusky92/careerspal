@@ -33,7 +33,11 @@ const PrivacyPolicy: React.FC = () => {
             <li>Account name, email, and role (candidate or employer).</li>
             <li>Document links you save in your account. We do not send them to employers.</li>
             <li>Employer company details, billing email, and listings. Paid listings are charged in USD via Stripe.</li>
-            <li>Technical data needed to run the site (session, IP, basic usage). We skip obvious crawler traffic.</li>
+            <li>
+              Technical data needed to run the site: a first-party session id, a hashed IP, the page path, visit source,
+              and country from the hosting provider. We skip crawler and bot traffic. We do not use canvas or device
+              fingerprinting.
+            </li>
             <li>
               Vercel Web Analytics records the page, referrer, country, and device, plus counts for apply, Premium,
               checkout, confirmed signup, confirmed subscription, and confirmed alerts. Speed Insights records how

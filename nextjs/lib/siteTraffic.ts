@@ -8,9 +8,9 @@ export type SiteDayTraffic = {
 };
 
 export function visitorKey(log: {
-  metadata?: { ipHash?: string | null; sessionId?: string | null } | null;
+  metadata?: { visitorKey?: string | null; ipHash?: string | null; sessionId?: string | null } | null;
 }) {
-  return String(log.metadata?.sessionId || log.metadata?.ipHash || "").trim();
+  return String(log.metadata?.visitorKey || log.metadata?.sessionId || log.metadata?.ipHash || "").trim();
 }
 
 export function buildDailySiteTraffic(

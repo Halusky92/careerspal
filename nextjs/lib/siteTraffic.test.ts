@@ -3,6 +3,7 @@ import test from "node:test";
 import { buildDailySiteTraffic, visitorKey } from "./siteTraffic";
 
 test("visitor key prefers the browser session over the IP hash", () => {
+  assert.equal(visitorKey({ metadata: { visitorKey: "vk-1", sessionId: "sid-1", ipHash: "ip-1" } }), "vk-1");
   assert.equal(visitorKey({ metadata: { sessionId: "sid-1", ipHash: "ip-1" } }), "sid-1");
   assert.equal(visitorKey({ metadata: { ipHash: "ip-1" } }), "ip-1");
 });

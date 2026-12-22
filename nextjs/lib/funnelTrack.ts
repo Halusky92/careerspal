@@ -1,3 +1,4 @@
+import { browserSessionId, readBrowserUtm } from "./analyticsClient";
 import { redactAnalyticsUrl } from "./publicAnalytics";
 import { trackPublicEvent, type PublicEvent } from "./publicEvents";
 
@@ -7,26 +8,17 @@ const PUBLIC = new Set<PublicEvent>([
   "signup_completed",
 ]);
 
-const sessionId = () => {
-  if (typeof window === "undefined") return "";
-  const stored = window.localStorage.getItem("cp_sid");
-  if (stored) return stored;
-  const generated =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `sid_${Math.random().toString(36).slice(2)}${Date.now()}`;
-  window.localStorage.setItem("cp_sid", generated);
-  return generated;
-};
-
 export function trackFunnel(event: string, extra?: Record<string, string | number | boolean | null>) {
   if (typeof window === "undefined" || !event) return;
+  const utm = readBrowserUtm();
   const payload = {
     event,
     path: redactAnalyticsUrl(window.location.pathname) || "/",
     referrer: redactAnalyticsUrl(document.referrer || "") || "",
-    sessionId: sessionId(),
-    userAgent: navigator.userAgent || "",
+    sessionId: browserSessionId(),
+    utmSource: utm.utmSource,
+    utmMedium: utm.utmMedium,
+    utmCampaign: utm.utmCampaign,
     extra: extra || null,
   };
   const body = JSON.stringify(payload);

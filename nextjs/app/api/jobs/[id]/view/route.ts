@@ -3,7 +3,14 @@ import { classifyListingSource } from "../../../../../lib/listingTraffic";
 import { uniqueViewerFromRequest } from "../../../../../lib/jobViews";
 import { getSupabaseUser } from "../../../../../lib/supabaseServerAuth";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
-import { isLikelyBot } from "../../../../../lib/trafficBots";
+import { ANALYTICS_METHOD } from "../../../../../lib/analyticsMethod";
+import {
+  classifyTrafficAgent,
+  clientIpFromRequest,
+  countryFromHeaders,
+  requestUserAgent,
+  visitorKeyFrom,
+} from "../../../../../lib/visitClassify";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -24,10 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     body = {};
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "";
+  const ip = clientIpFromRequest(request);
   const user = await getSupabaseUser(request);
   const identity = uniqueViewerFromRequest({
     jobId: job.id,
@@ -35,10 +39,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     sessionId: body.sessionId,
     ip,
   });
-  const userAgent = (request.headers.get("user-agent") || "").slice(0, 180);
+  const userAgent = requestUserAgent(request).slice(0, 180);
   const currentViews = job.views || 0;
-  if (isLikelyBot(userAgent)) {
-    return NextResponse.json({ views: currentViews, skipped: "bot" });
+  const kind = classifyTrafficAgent(userAgent);
+  if (kind !== "human") {
+    return NextResponse.json({ views: currentViews, skipped: kind });
   }
   const referrer = body.referrer || request.headers.get("referer") || "";
   const path = body.path || "";
@@ -106,7 +111,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .insert({
       action: "view",
       job_id: job.id,
-      metadata: { views: nextViews, source, referrer: referrer.slice(0, 240), path: path.slice(0, 240) },
+      metadata: {
+        views: nextViews,
+        source,
+        referrer: referrer.slice(0, 240),
+        path: path.slice(0, 240),
+        sessionId: body.sessionId || null,
+        visitorKey: visitorKeyFrom(body.sessionId, ip) || null,
+        country: countryFromHeaders(request.headers),
+        method: ANALYTICS_METHOD,
+        kind,
+      },
     })
     .then(() => undefined);
 

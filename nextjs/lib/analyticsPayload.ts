@@ -1,11 +1,26 @@
 import { redactAnalyticsUrl } from "./publicAnalytics";
+import { sanitizeUtmToken } from "./visitClassify";
+
+const ALLOWED_EVENTS = new Set([
+  "page_view",
+  "signup_started",
+  "signup_completed",
+  "apply_click",
+  "checkout_started",
+  "premium_click",
+  "paywall_view",
+  "employer_redirect",
+  "search_limit_reached",
+]);
 
 export type TrackPayload = {
   path: string;
   referrer: string;
   event: string;
   sessionId: string;
-  userAgent: string;
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
   extra: Record<string, string> | null;
 };
 
@@ -17,10 +32,14 @@ function cleanPath(value: unknown, fallback: string): string {
 function cleanExtra(value: unknown): Record<string, string> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const extra: Record<string, string> = {};
-  for (const key of ["from", "purpose", "count", "zero"] as const) {
+  for (const key of ["from", "purpose", "count", "zero", "jobId"] as const) {
     const raw = (value as Record<string, unknown>)[key];
     if (key === "count" || key === "zero") {
       if (typeof raw === "string" && /^\d{1,6}$/.test(raw)) extra[key] = raw;
+      continue;
+    }
+    if (key === "jobId") {
+      if (typeof raw === "string" && /^[a-zA-Z0-9-]{8,80}$/.test(raw)) extra[key] = raw;
       continue;
     }
     if (typeof raw === "string" && /^[a-z0-9_]{1,40}$/.test(raw)) extra[key] = raw;
@@ -32,12 +51,16 @@ export function sanitizeTrackPayload(body: unknown): TrackPayload | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
   const event = typeof record.event === "string" ? record.event.trim() : "";
+  const allowed = ALLOWED_EVENTS.has(event) ? event : event ? "" : "page_view";
+  if (!allowed) return null;
   return {
     path: cleanPath(record.path, "/"),
     referrer: cleanPath(record.referrer, ""),
-    event: /^[a-z0-9_]{1,40}$/.test(event) ? event : "page_view",
+    event: allowed,
     sessionId: typeof record.sessionId === "string" ? record.sessionId.slice(0, 80) : "",
-    userAgent: typeof record.userAgent === "string" ? record.userAgent.slice(0, 300) : "",
+    utmSource: sanitizeUtmToken(typeof record.utmSource === "string" ? record.utmSource : ""),
+    utmMedium: sanitizeUtmToken(typeof record.utmMedium === "string" ? record.utmMedium : ""),
+    utmCampaign: sanitizeUtmToken(typeof record.utmCampaign === "string" ? record.utmCampaign : ""),
     extra: cleanExtra(record.extra),
   };
 }

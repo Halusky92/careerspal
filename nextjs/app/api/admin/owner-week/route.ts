@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { visitorKey } from "../../../../lib/siteTraffic";
+import { isCurrentAnalyticsMethod } from "../../../../lib/analyticsMethod";
 import { resolvePremiumStripeKey } from "../../../../lib/boardAccess";
 import { monthlyRecurringCents, ownerWeekWindow, shapeOwnerWeek } from "../../../../lib/ownerWeek";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 type ViewLog = {
   created_at: string;
-  metadata?: { ipHash?: string | null; sessionId?: string | null } | null;
+  metadata?: { ipHash?: string | null; sessionId?: string | null; visitorKey?: string | null; method?: string | null } | null;
 };
 
 function stripeKey(): string {
@@ -36,7 +37,7 @@ async function pageViewsSince(fromIso: string): Promise<ViewLog[] | null> {
       .range(offset, offset + pageSize - 1);
     if (error) return null;
     if (!data || data.length === 0) break;
-    logs.push(...(data as ViewLog[]));
+    logs.push(...(data as ViewLog[]).filter((log) => isCurrentAnalyticsMethod(log.metadata?.method)));
     if (data.length < pageSize) break;
     offset += pageSize;
   }

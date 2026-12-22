@@ -2,14 +2,29 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { utcDateKey } from "../../../../lib/jobListingStats";
-import { buildDailySiteTraffic, visitorKey } from "../../../../lib/siteTraffic";
+import { buildDailySiteTraffic } from "../../../../lib/siteTraffic";
 import { countConfirmedAlertRecipients } from "../../../../lib/countAlertSubscribers";
+import { ANALYTICS_METHOD, ANALYTICS_METHOD_DATE, ANALYTICS_METHOD_LABEL } from "../../../../lib/analyticsMethod";
+import {
+  buildFunnel,
+  conversionRate,
+  countByCountry,
+  countBySource,
+  filterLogs,
+  firstSeenFromPageViews,
+  firstSeenFromVisitors,
+  periodVisitorCounts,
+  splitMethodLogs,
+  todayBounds,
+  uniqueCount,
+  utcDayBounds,
+  type AnalyticsLog,
+} from "../../../../lib/analyticsFunnel";
 
 export const runtime = "nodejs";
 
-type ViewLog = {
-  created_at: string;
-  metadata?: { ipHash?: string | null; path?: string | null; sessionId?: string | null } | null;
+type ViewLog = AnalyticsLog & {
+  metadata?: AnalyticsLog["metadata"] & { path?: string | null };
 };
 
 const pageBucket = (raw?: string | null) => {
@@ -29,7 +44,7 @@ const pageBucket = (raw?: string | null) => {
   return { key: path, label: path };
 };
 
-const countPages = (logs: ViewLog[]) => {
+const countPages = (logs: AnalyticsLog[]) => {
   const map = new Map<string, { label: string; views: number }>();
   logs.forEach((log) => {
     const bucket = pageBucket(log.metadata?.path);
@@ -47,11 +62,11 @@ const fetchActionLogs = async (action: string, fromIso: string) => {
   if (!supabaseAdmin) return [];
   const pageSize = 1000;
   let offset = 0;
-  const logs: Array<{ created_at: string; metadata?: ViewLog["metadata"] }> = [];
+  const logs: ViewLog[] = [];
   while (true) {
     const { data } = await supabaseAdmin
       .from("audit_logs")
-      .select("created_at,metadata")
+      .select("created_at,action,metadata")
       .eq("action", action)
       .gte("created_at", fromIso)
       .order("created_at", { ascending: true })
@@ -64,9 +79,42 @@ const fetchActionLogs = async (action: string, fromIso: string) => {
   return logs;
 };
 
-const uniqueIn = (logs: ViewLog[]) => {
-  const keys = logs.map(visitorKey).filter(Boolean);
-  return new Set(keys).size;
+const fetchVisitors = async (fromIso: string) => {
+  if (!supabaseAdmin) return { rows: [] as Array<{ visitor_key: string; first_seen_at: string }>, available: false };
+  const pageSize = 1000;
+  let offset = 0;
+  const rows: Array<{ visitor_key: string; first_seen_at: string }> = [];
+  while (true) {
+    const { data, error } = await supabaseAdmin
+      .from("site_visitors")
+      .select("visitor_key,first_seen_at")
+      .gte("last_seen_at", fromIso)
+      .order("first_seen_at", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) return { rows: [], available: false };
+    if (!data || data.length === 0) break;
+    rows.push(...(data as Array<{ visitor_key: string; first_seen_at: string }>));
+    if (data.length < pageSize) break;
+    offset += pageSize;
+  }
+  return { rows, available: true };
+};
+
+const periodBlock = (
+  pageViews: AnalyticsLog[],
+  applyLogs: AnalyticsLog[],
+  firstSeen: Map<string, string>,
+  fromIso: string,
+  toIso: string,
+) => {
+  const views = filterLogs(pageViews, fromIso, toIso);
+  const applies = filterLogs(applyLogs, fromIso, toIso);
+  const visitors = periodVisitorCounts(views, firstSeen, fromIso, toIso);
+  return {
+    ...visitors,
+    applyClicks: applies.length,
+    applyUsers: uniqueCount(applies),
+  };
 };
 
 export async function GET(request: Request) {
@@ -79,106 +127,133 @@ export async function GET(request: Request) {
   }
 
   const now = new Date();
-  const todayKey = utcDateKey(now);
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 29 * 24 * 60 * 60 * 1000);
+  const monthStart = utcDayBounds(now, 30).fromIso;
+  const today = todayBounds(now);
+  const week = utcDayBounds(now, 7);
+  const month = utcDayBounds(now, 30);
+  const methodStart = `${ANALYTICS_METHOD_DATE}T00:00:00.000Z`;
+  const until = today.toIso;
 
-  const fromIso = monthStart.toISOString();
   const [
-    monthLogs,
+    pageLogs,
+    jobViewLogs,
     applyLogs,
-    matchLogs,
-    subscribers,
     signupStarted,
     signupCompleted,
-    searchLimit,
-    premiumClick,
     checkoutStarted,
-    checkoutPaid,
     boardPaid,
     paymentConfirmed,
-    signupComplete,
-    checkoutStart,
-    paywallView,
-    employerRedirect,
+    visitors,
+    subscribers,
   ] = await Promise.all([
-    fetchActionLogs("page_view", fromIso),
-    fetchActionLogs("apply_click", fromIso),
-    fetchActionLogs("match", fromIso),
+    fetchActionLogs("page_view", monthStart),
+    fetchActionLogs("view", monthStart),
+    fetchActionLogs("apply_click", monthStart),
+    fetchActionLogs("signup_started", monthStart),
+    fetchActionLogs("signup_completed", monthStart),
+    fetchActionLogs("checkout_started", monthStart),
+    fetchActionLogs("board_access_paid", monthStart),
+    fetchActionLogs("payment_confirmed", monthStart),
+    fetchVisitors(monthStart),
     countConfirmedAlertRecipients(),
-    fetchActionLogs("signup_started", fromIso),
-    fetchActionLogs("signup_completed", fromIso),
-    fetchActionLogs("search_limit_reached", fromIso),
-    fetchActionLogs("premium_click", fromIso),
-    fetchActionLogs("checkout_started", fromIso),
-    fetchActionLogs("checkout_paid", fromIso),
-    fetchActionLogs("board_access_paid", fromIso),
-    fetchActionLogs("payment_confirmed", fromIso),
-    fetchActionLogs("signup_complete", fromIso),
-    fetchActionLogs("checkout_start", fromIso),
-    fetchActionLogs("paywall_view", fromIso),
-    fetchActionLogs("employer_redirect", fromIso),
   ]);
-  const applyCombined = [...applyLogs, ...matchLogs];
-  const weekDays = buildDailySiteTraffic(monthLogs, applyCombined, 7, now);
-  const todayLogs = monthLogs.filter((log) => utcDateKey(log.created_at) === todayKey);
-  const weekLogs = monthLogs.filter((log) => weekDays.some((day) => day.date === utcDateKey(log.created_at)));
-  const todayApplies = applyCombined.filter((log) => utcDateKey(log.created_at) === todayKey).length;
-  const weekApplies = weekDays.reduce((sum, day) => sum + day.applyClicks, 0);
-  const monthApplies = applyCombined.length;
+
+  const pageSplit = splitMethodLogs(pageLogs);
+  const jobSplit = splitMethodLogs(jobViewLogs);
+  const applySplit = splitMethodLogs(applyLogs);
+  const signupStartSplit = splitMethodLogs(signupStarted);
+  const signupDoneSplit = splitMethodLogs(signupCompleted);
+  const checkoutSplit = splitMethodLogs(checkoutStarted);
+  const paidSplit = splitMethodLogs([...boardPaid, ...paymentConfirmed]);
+
+  const firstSeen = visitors.available
+    ? firstSeenFromVisitors(visitors.rows)
+    : firstSeenFromPageViews(pageSplit.current);
+  if (!visitors.available) {
+    for (const [key, value] of firstSeenFromPageViews(pageSplit.current)) {
+      if (!firstSeen.has(key)) firstSeen.set(key, value);
+    }
+  }
+
+  const currentPages = pageSplit.current as ViewLog[];
+  const todayLogs = filterLogs(currentPages, today.fromIso, today.toIso) as ViewLog[];
+  const weekLogs = filterLogs(currentPages, week.fromIso, week.toIso) as ViewLog[];
+  const monthLogs = filterLogs(currentPages, month.fromIso, month.toIso) as ViewLog[];
+  const methodLogs = filterLogs(currentPages, methodStart, until);
 
   const periods = {
-    today: {
-      totalViews: todayLogs.length,
-      uniqueVisitors: uniqueIn(todayLogs),
-      applyClicks: todayApplies,
-      newVisitors: uniqueIn(todayLogs),
-      returningVisitors: 0,
-    },
-    week: {
-      totalViews: weekLogs.length,
-      uniqueVisitors: uniqueIn(weekLogs),
-      applyClicks: weekApplies,
-      newVisitors: uniqueIn(weekLogs),
-      returningVisitors: 0,
-    },
-    month: {
-      totalViews: monthLogs.length,
-      uniqueVisitors: uniqueIn(monthLogs),
-      applyClicks: monthApplies,
-      newVisitors: uniqueIn(monthLogs),
-      returningVisitors: 0,
-    },
-    all: {
-      totalViews: monthLogs.length,
-      uniqueVisitors: uniqueIn(monthLogs),
-      applyClicks: monthApplies,
-      newVisitors: 0,
-      returningVisitors: 0,
-    },
+    today: periodBlock(currentPages, applySplit.current, firstSeen, today.fromIso, today.toIso),
+    week: periodBlock(currentPages, applySplit.current, firstSeen, week.fromIso, week.toIso),
+    month: periodBlock(currentPages, applySplit.current, firstSeen, month.fromIso, month.toIso),
+    all: periodBlock(currentPages, applySplit.current, firstSeen, methodStart, until),
+  };
+
+  const weekDays = buildDailySiteTraffic(weekLogs, filterLogs(applySplit.current, week.fromIso, week.toIso), 7, now);
+
+  const funnelFor = (fromIso: string, toIso: string) => {
+    const visits = filterLogs(currentPages, fromIso, toIso);
+    const paid = filterLogs(paidSplit.current, fromIso, toIso);
+    const funnel = buildFunnel({
+      visits,
+      jobViews: filterLogs(jobSplit.current, fromIso, toIso),
+      signupStarted: filterLogs(signupStartSplit.current, fromIso, toIso),
+      signupCompleted: filterLogs(signupDoneSplit.current, fromIso, toIso),
+      applyClicks: filterLogs(applySplit.current, fromIso, toIso),
+      checkoutStarted: filterLogs(checkoutSplit.current, fromIso, toIso),
+      paid,
+    });
+    const visitUsers = funnel.find((row) => row.key === "visit")?.users || 0;
+    const paidUsers = funnel.find((row) => row.key === "paid")?.users || 0;
+    return {
+      stages: funnel,
+      conversionToPremium: conversionRate(paidUsers, visitUsers),
+    };
+  };
+
+  const breakdownFor = (fromIso: string, toIso: string) => {
+    const views = filterLogs(currentPages, fromIso, toIso);
+    return {
+      sources: countBySource(views),
+      countries: countByCountry(views),
+    };
   };
 
   return NextResponse.json({
+    method: {
+      id: ANALYTICS_METHOD,
+      date: ANALYTICS_METHOD_DATE,
+      label: ANALYTICS_METHOD_LABEL,
+      firstSeenFrom: visitors.available ? "site_visitors" : "page_log",
+    },
     periods,
     weekDays,
     subscribers,
-    funnel: {
-      signupStarted: signupStarted.length,
-      signupCompleted: signupCompleted.length + signupComplete.length,
-      signupComplete: signupComplete.length,
-      searchLimitReached: searchLimit.length,
-      premiumClick: premiumClick.length,
-      checkoutStarted: checkoutStarted.length + checkoutStart.length,
-      checkoutStart: checkoutStart.length,
-      checkoutPaid: checkoutPaid.length + paymentConfirmed.length,
-      paymentConfirmed: paymentConfirmed.length,
-      paywallView: paywallView.length,
-      employerRedirect: employerRedirect.length,
-      boardAccessPaid: boardPaid.length,
+    funnel: funnelFor(month.fromIso, month.toIso),
+    funnels: {
+      today: funnelFor(today.fromIso, today.toIso),
+      week: funnelFor(week.fromIso, week.toIso),
+      month: funnelFor(month.fromIso, month.toIso),
+      all: funnelFor(methodStart, until),
+    },
+    breakdowns: {
+      today: breakdownFor(today.fromIso, today.toIso),
+      week: breakdownFor(week.fromIso, week.toIso),
+      month: breakdownFor(month.fromIso, month.toIso),
+      all: breakdownFor(methodStart, until),
     },
     pages: {
       today: countPages(todayLogs),
       week: countPages(weekLogs),
       month: countPages(monthLogs),
     },
+    legacy: {
+      label: "Before 22 Dec 2026. Older method. Not mixed with the current figures.",
+      views: pageSplit.legacy.length,
+      uniqueVisitors: uniqueCount(pageSplit.legacy),
+      applyClicks: applySplit.legacy.length,
+      paidEvents: boardPaid.filter((log) => !log.metadata?.method).length + paymentConfirmed.filter((log) => !log.metadata?.method).length,
+    },
+    todayKey: utcDateKey(now),
+    methodLogs: methodLogs.length,
   });
 }
