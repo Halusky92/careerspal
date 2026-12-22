@@ -167,6 +167,32 @@ test("sales operations specialist mints at three USD listings", () => {
   assert.equal(role.count, 3);
 });
 
+test("the Program Manager salary page leaves carrier operations off", () => {
+  const jobs = [
+    "Program Manager, Strategy & Operations (Remote)",
+    "Lead Program Manager - Strategy & Operations",
+    "Program Manager, EPD Operations",
+    "Program Manager, Carrier Operations & Governance",
+    "Principal Technical Program Manager, GTM Integration & Launch",
+  ].map((title, index) => ({
+    id: `pm-${index}`,
+    title,
+    description: "",
+    salary: "$120k–$140k a year",
+    category: "Operations",
+    location: "Remote",
+    remotePolicy: "Remote",
+    company: `Company ${index}`,
+  }));
+  const role = salaryRoleFromJobs(jobs, "program-manager");
+  assert.ok(role);
+  assert.equal(role.count, 3);
+  assert.equal(
+    role.jobs.some((job) => /carrier operations/i.test(job.title)),
+    false,
+  );
+});
+
 test("the updated line uses the last write, not a 2025 source post date", () => {
   const postedAt = Date.parse("2025-12-07T23:45:13.866Z");
   const updatedAt = Date.parse("2026-12-16T23:36:06.254Z");

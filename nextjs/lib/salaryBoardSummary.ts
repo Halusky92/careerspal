@@ -5,6 +5,7 @@ import { CATEGORY_FILTER_LABELS } from "../constants";
 import { displayJobTitle } from "./displayTitle";
 import { CATEGORY_HUBS, resolveCategoryHub, type CategorySlug } from "./categories";
 import { createJobSlug } from "./jobs";
+import { operationsProgramManagerTitleMatches } from "./operationsFamilyTitles";
 import { salaryRoleMinForSlug } from "./seoAvailability";
 
 export type SalaryBucket = {
@@ -383,6 +384,8 @@ function pointsFrom(jobs: SalaryListing[]): Point[] {
     const stem = salaryRoleStem(job.title);
     if (!hub || !stem) continue;
     const title = displayJobTitle(job.title) || stem;
+    // The Program Manager salary page uses the same Operations-family titles as the job hub.
+    if (/^program manager$/i.test(stem) && !operationsProgramManagerTitleMatches(title)) continue;
     points.push({
       id: (job.id || "").trim(),
       title,
