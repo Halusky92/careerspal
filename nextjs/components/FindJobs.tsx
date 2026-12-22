@@ -1826,7 +1826,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
         id="board-sort"
         value={sortBy}
         onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
-        className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
+        className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-base text-white lg:text-sm"
       >
         <option value="relevant">Most relevant</option>
         <option value="newest">Newest</option>

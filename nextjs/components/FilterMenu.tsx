@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import ChoiceMenu from "./ChoiceMenu";
 
 export default function FilterMenu({
   label,
@@ -14,9 +15,10 @@ export default function FilterMenu({
   onPick: (label: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   if (options.length === 0) return null;
   return (
-    <div>
+    <div className="relative" ref={anchorRef}>
       <button
         type="button"
         aria-expanded={open}
@@ -28,8 +30,13 @@ export default function FilterMenu({
           <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {open ? (
-        <div className="cp-choice-menu mt-1 rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] py-1">
+      <ChoiceMenu
+        open={open}
+        anchorRef={anchorRef}
+        onClose={() => setOpen(false)}
+        maxHeight={224}
+        className="rounded-lg border border-[#514A68] bg-[#302B46] py-1"
+      >
           {options.map((option) => (
             <button
               key={option.label}
@@ -39,16 +46,15 @@ export default function FilterMenu({
                 setOpen(false);
               }}
               className={[
-                "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-[#F1EEF7]",
-                value === option.label ? "cp-choice-on bg-[#E9E5F0] font-medium text-[#0F766E]" : "text-[#231F33]",
+                "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-[#3D3755]",
+                value === option.label ? "cp-choice-on bg-[#3D3755] font-medium text-[#E2DFEB]" : "text-[#E2DFEB]",
               ].join(" ")}
             >
               <span className={option.depth === 2 ? "pl-6" : option.depth === 1 ? "pl-3" : ""}>{option.label}</span>
-              <span className="text-xs tabular-nums text-[#5F5A6B]">{option.count}</span>
+              <span className="text-xs tabular-nums text-[#BDB7CD]">{option.count}</span>
             </button>
           ))}
-        </div>
-      ) : null}
+      </ChoiceMenu>
     </div>
   );
 }

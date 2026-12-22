@@ -12,6 +12,7 @@ import {
 import { canonicalBoardTool, toggleTool, visibleBoardToolGroups } from "../lib/postingTools";
 import { BOARD_OR_SPLIT, salaryModeLabel, type BoardToolsMatch, type BoardWorkMode, type SalaryMode } from "../lib/boardListQuery";
 import { locationSelectionLabel } from "../lib/locationFilter";
+import ChoiceMenu from "./ChoiceMenu";
 import SalaryRangeSlider from "./SalaryRangeSlider";
 
 const LOCATION_MENU_ROWS = 6;
@@ -165,6 +166,13 @@ export default function CompactBoardFilters({
   const quiet = appearance === "quiet";
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const locationAnchor = useRef<HTMLDivElement>(null);
+  const categoryAnchor = useRef<HTMLDivElement>(null);
+  const positionAnchor = useRef<HTMLDivElement>(null);
+  const experienceAnchor = useRef<HTMLDivElement>(null);
+  const salaryAnchor = useRef<HTMLDivElement>(null);
+  const toolsAnchor = useRef<HTMLDivElement>(null);
+  const postedAnchor = useRef<HTMLDivElement>(null);
   const searchId = useId();
   const [open, setOpen] = useState<OpenMenu>(null);
   const [placeQuery, setPlaceQuery] = useState("");
@@ -173,10 +181,19 @@ export default function CompactBoardFilters({
 
   useEffect(() => {
     const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(null);
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-cp-choice-menu]")) return;
+      if (!rootRef.current?.contains(target as Node)) setOpen(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null);
     };
     document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const toggle = (key: OpenMenu) => setOpen((current) => (current === key ? null : key));
@@ -257,7 +274,7 @@ export default function CompactBoardFilters({
           value={value.query}
           onChange={(event) => patch({ query: event.target.value })}
           placeholder="Job title, keyword, or company"
-          className="h-10 w-full rounded-[10px] border border-[#E5E7EB] bg-white pl-8 pr-2 text-base text-[#231F33] outline-none transition-colors duration-200 placeholder:text-[#6B7280] focus:border-[#0D9488] sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="h-10 w-full rounded-[10px] border border-[#E5E7EB] bg-white pl-8 pr-2 text-base text-[#231F33] outline-none transition-colors duration-200 placeholder:text-[#6B7280] focus:border-[#0D9488] sm:h-9 lg:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
         <button type="submit" className="sr-only">
           Search
@@ -273,7 +290,7 @@ export default function CompactBoardFilters({
         </button>
       ) : null}
 
-      <div className="relative mt-2">
+      <div className="relative mt-2" ref={locationAnchor}>
         <MenuButton
           quiet={quiet}
           label={locationSelectionLabel(pickedPlaces)}
@@ -291,9 +308,14 @@ export default function CompactBoardFilters({
             </svg>
           }
         />
-        {open === "location" ? (
-          <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] shadow-lg">
-            <div className="border-b border-[#E5E7EB] p-2">
+        <ChoiceMenu
+          open={open === "location"}
+          anchorRef={locationAnchor}
+          onClose={() => setOpen(null)}
+          maxHeight={280}
+          className="overflow-hidden rounded-xl border border-[#514A68] bg-[#302B46] shadow-lg"
+        >
+            <div className="border-b border-[#514A68] p-2">
               <input
                 value={placeQuery}
                 onChange={(event) => setPlaceQuery(event.target.value)}
@@ -304,7 +326,7 @@ export default function CompactBoardFilters({
                   pick({ location: next });
                 }}
                 placeholder="Type to search a place"
-                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] px-2 text-base text-[#231F33] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
+                className="h-10 w-full rounded-xl border border-[#514A68] bg-[#302B46] px-2 text-base text-[#E2DFEB] outline-none focus:border-[#0D9488] sm:h-8"
               />
             </div>
             <div className="overflow-y-auto" style={{ maxHeight: LOCATION_MENU_ROWS * LOCATION_ROW_PX }}>
@@ -312,12 +334,12 @@ export default function CompactBoardFilters({
                 type="button"
                 onClick={() => pick({ location: "" })}
                 className={[
-                  "flex h-8 w-full items-center px-3 text-left text-sm text-[#5F5A6B] hover:bg-[#F3F4F6]",
+                  "flex h-8 w-full items-center px-3 text-left text-sm text-[#BDB7CD] hover:bg-[#3D3755]",
                   knownLocationCounts ? "justify-between gap-2" : "",
                 ].join(" ")}
               >
                 <span className="min-w-0 flex-1">Any location</span>
-                {knownLocationCounts ? <span className="text-xs tabular-nums text-[#5F5A6B]">{locationTotal}</span> : null}
+                {knownLocationCounts ? <span className="text-xs tabular-nums text-[#BDB7CD]">{locationTotal}</span> : null}
               </button>
               {placeOptions.map((label) => (
                 <button
@@ -325,26 +347,25 @@ export default function CompactBoardFilters({
                   type="button"
                   onClick={() => pick({ location: togglePlace(value.location, label) })}
                   className={[
-                    "flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-[#F3F4F6]",
-                    pickedPlaces.includes(label) ? "cp-choice-on bg-[#ECFDF5] text-[#0F766E]" : "text-[#231F33]",
+                    "flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-[#3D3755]",
+                    pickedPlaces.includes(label) ? "cp-choice-on bg-[#3D3755] text-[#E2DFEB]" : "text-[#E2DFEB]",
                   ].join(" ")}
                 >
                   <span className={["min-w-0 flex-1", locationDepth[label] === 2 ? "pl-4" : locationDepth[label] === 1 ? "pl-2" : ""].filter(Boolean).join(" ")}>{label}</span>
                   {knownLocationCounts ? (
-                    <span className="text-xs tabular-nums text-[#5F5A6B]">{locationCounts[label] || 0}</span>
+                    <span className="text-xs tabular-nums text-[#BDB7CD]">{locationCounts[label] || 0}</span>
                   ) : null}
                 </button>
               ))}
-              {placeOptions.length === 0 ? <p className="px-3 py-2 text-sm text-[#5F5A6B]">No matching places on the board.</p> : null}
+              {placeOptions.length === 0 ? <p className="px-3 py-2 text-sm text-[#BDB7CD]">No matching places on the board.</p> : null}
             </div>
-          </div>
-        ) : null}
+        </ChoiceMenu>
       </div>
 
       {quiet ? null : <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">Filter by</p>}
       <div className={quiet ? "mt-2 space-y-1.5" : "space-y-2"}>
         {hideCategory ? null : (
-        <div className="relative">
+        <div className="relative" ref={categoryAnchor}>
           <MenuButton
           quiet={quiet}
             label={categoryLabel}
@@ -360,12 +381,17 @@ export default function CompactBoardFilters({
               </svg>
             }
           />
-          {open === "category" ? (
-            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+          <ChoiceMenu
+            open={open === "category"}
+            anchorRef={categoryAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={224}
+            className="max-h-56 overflow-y-auto rounded-xl border border-[#514A68] bg-[#302B46] py-1 shadow-lg"
+          >
               {categories.map((hub) => {
                 const active = selectedCategories.includes(hub.slug);
                 return (
-                  <label key={hub.slug} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${active ? "cp-choice-on" : "text-[#231F33]"}`}>
+                  <label key={hub.slug} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#3D3755] ${active ? "cp-choice-on" : "text-[#E2DFEB]"}`}>
                     <input
                       type="checkbox"
                       checked={active}
@@ -375,19 +401,18 @@ export default function CompactBoardFilters({
                         else next.add(hub.slug);
                         pick({ category: normalizeBoardCategory([...next].join(",")) });
                       }}
-                      className="h-3.5 w-3.5 accent-[#0D9488]"
+                      className="h-3.5 w-3.5 accent-[#147D7A]"
                     />
                     <span className="min-w-0 flex-1">{hub.label}</span>
-                    {knownCounts ? <span className="text-xs tabular-nums text-[#5F5A6B]">{categoryCounts[hub.slug] || 0}</span> : null}
+                    {knownCounts ? <span className="text-xs tabular-nums text-[#BDB7CD]">{categoryCounts[hub.slug] || 0}</span> : null}
                   </label>
                 );
               })}
-            </div>
-          ) : null}
+          </ChoiceMenu>
         </div>
         )}
 
-        <div className="relative">
+        <div className="relative" ref={positionAnchor}>
           <MenuButton
           quiet={quiet}
             label={positionLabel}
@@ -401,25 +426,29 @@ export default function CompactBoardFilters({
               </svg>
             }
           />
-          {open === "position" ? (
-            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+          <ChoiceMenu
+            open={open === "position"}
+            anchorRef={positionAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={160}
+            className="rounded-xl border border-[#514A68] bg-[#302B46] py-1 shadow-lg"
+          >
               {(["Remote", "Hybrid"] as const).map((mode) => (
-                <label key={mode} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${positionModes.includes(mode) ? "cp-choice-on" : "text-[#231F33]"}`}>
+                <label key={mode} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#3D3755] ${positionModes.includes(mode) ? "cp-choice-on" : "text-[#E2DFEB]"}`}>
                   <input
                     type="checkbox"
                     checked={positionModes.includes(mode)}
                     onChange={() => pick({ workMode: toggleWorkMode(value.workMode, mode) })}
-                    className="h-3.5 w-3.5 accent-[#0D9488]"
+                    className="h-3.5 w-3.5 accent-[#147D7A]"
                   />
                   <span className="flex-1">{mode}</span>
-                  <span className="text-xs tabular-nums text-[#5F5A6B]">{workCounts[mode] || 0}</span>
+                  <span className="text-xs tabular-nums text-[#BDB7CD]">{workCounts[mode] || 0}</span>
                 </label>
               ))}
-            </div>
-          ) : null}
+          </ChoiceMenu>
         </div>
 
-        <div className="relative">
+        <div className="relative" ref={experienceAnchor}>
           <MenuButton
           quiet={quiet}
             label={experienceLabel}
@@ -433,25 +462,29 @@ export default function CompactBoardFilters({
               </svg>
             }
           />
-          {open === "experience" ? (
-            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+          <ChoiceMenu
+            open={open === "experience"}
+            anchorRef={experienceAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={280}
+            className="rounded-xl border border-[#514A68] bg-[#302B46] py-1 shadow-lg"
+          >
               {SENIORITY_OPTIONS.filter((item) => item.id === value.seniority || (seniorityCounts[item.id] || 0) > 0).map((item) => (
-                <label key={item.id} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${value.seniority === item.id ? "cp-choice-on" : "text-[#231F33]"}`}>
+                <label key={item.id} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#3D3755] ${value.seniority === item.id ? "cp-choice-on" : "text-[#E2DFEB]"}`}>
                   <input
                     type="checkbox"
                     checked={value.seniority === item.id}
                     onChange={() => pick({ seniority: value.seniority === item.id ? "any" : item.id })}
-                    className="h-3.5 w-3.5 accent-[#0D9488]"
+                    className="h-3.5 w-3.5 accent-[#147D7A]"
                   />
                   <span className="flex-1">{item.label}</span>
-                  <span className="text-xs tabular-nums text-[#5F5A6B]">{seniorityCounts[item.id] || 0}</span>
+                  <span className="text-xs tabular-nums text-[#BDB7CD]">{seniorityCounts[item.id] || 0}</span>
                 </label>
               ))}
-            </div>
-          ) : null}
+          </ChoiceMenu>
         </div>
 
-        <div className="relative">
+        <div className="relative" ref={salaryAnchor}>
           <MenuButton
           quiet={quiet}
             label={salaryLabel}
@@ -468,8 +501,13 @@ export default function CompactBoardFilters({
               </svg>
             }
           />
-          {open === "salary" ? (
-            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] p-3 shadow-lg">
+          <ChoiceMenu
+            open={open === "salary"}
+            anchorRef={salaryAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={320}
+            className="rounded-xl border border-[#514A68] bg-[#302B46] p-3 shadow-lg"
+          >
               <SalaryRangeSlider
                 min={salaryDraft.min}
                 max={salaryDraft.max}
@@ -495,19 +533,18 @@ export default function CompactBoardFilters({
               >
                 Apply
               </button>
-              <p className="mt-2 text-xs text-[#5F5A6B]">{value.salaryMode === "reaches" ? "Range reaches this amount." : "Minimum starting salary."}</p>
+              <p className="mt-2 text-xs text-[#BDB7CD]">{value.salaryMode === "reaches" ? "Range reaches this amount." : "Minimum starting salary."}</p>
               <button
                 type="button"
-                className="mt-1 text-xs font-medium text-[#0F766E] underline"
+                className="mt-1 text-xs font-medium text-[#E2DFEB] underline"
                 onClick={() => pick({ salaryMin: salaryDraft.min, salaryMax: salaryDraft.max, salaryMode: value.salaryMode === "reaches" ? "floor" : "reaches" })}
               >
                 {value.salaryMode === "reaches" ? "Use minimum starting salary" : "Use range reaches"}
               </button>
-            </div>
-          ) : null}
+          </ChoiceMenu>
         </div>
 
-        <div className="relative">
+        <div className="relative" ref={toolsAnchor}>
           <MenuButton
           quiet={quiet}
             label={toolsLabel}
@@ -521,39 +558,44 @@ export default function CompactBoardFilters({
               </svg>
             }
           />
-          {open === "tools" ? (
-            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] shadow-lg">
-              <div className="border-b border-[#E5E7EB] p-2">
+          <ChoiceMenu
+            open={open === "tools"}
+            anchorRef={toolsAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={288}
+            className="max-h-72 overflow-hidden rounded-xl border border-[#514A68] bg-[#302B46] shadow-lg"
+          >
+              <div className="border-b border-[#514A68] p-2">
                 <input
                   value={toolQuery}
                   onChange={(event) => setToolQuery(event.target.value)}
                   placeholder="Type to search a tool"
                   aria-label="Search tools"
-                  className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] px-2 text-base text-[#231F33] outline-none focus:border-[#0D9488] sm:h-8 sm:text-sm"
+                  className="h-10 w-full rounded-xl border border-[#514A68] bg-[#302B46] px-2 text-base text-[#E2DFEB] outline-none focus:border-[#0D9488] sm:h-8"
                 />
               </div>
               <div className="max-h-56 overflow-y-auto py-1">
-              {toolGroups.length === 0 ? <p className="px-3 py-2 text-sm text-[#5F5A6B]">No tools on this list.</p> : null}
+              {toolGroups.length === 0 ? <p className="px-3 py-2 text-sm text-[#BDB7CD]">No tools on this list.</p> : null}
               {toolGroups.map((group) => {
                 const needle = toolQuery.trim().toLowerCase();
                 const tools = group.tools.filter((name) => !needle || name.toLowerCase().includes(needle));
                 if (tools.length === 0) return null;
                 return (
                 <div key={group.label}>
-                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">{group.label}</p>
+                  <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#BDB7CD]">{group.label}</p>
                   {tools.map((name) => {
                     const active = value.tools.some((tool) => tool.toLowerCase() === name.toLowerCase());
                     const count = toolCount(name);
                     return (
-                      <label key={name} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${active ? "cp-choice-on" : "text-[#231F33]"}`}>
+                      <label key={name} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#3D3755] ${active ? "cp-choice-on" : "text-[#E2DFEB]"}`}>
                         <input
                           type="checkbox"
                           checked={active}
                           onChange={() => pick({ tools: toggleTool(value.tools, name).slice(0, 8) })}
-                          className="h-3.5 w-3.5 accent-[#0D9488]"
+                          className="h-3.5 w-3.5 accent-[#147D7A]"
                         />
                         <span className="min-w-0 flex-1">{name}</span>
-                        {count > 0 ? <span className="text-xs tabular-nums text-[#5F5A6B]">{count}</span> : null}
+                        {count > 0 ? <span className="text-xs tabular-nums text-[#BDB7CD]">{count}</span> : null}
                       </label>
                     );
                   })}
@@ -561,11 +603,10 @@ export default function CompactBoardFilters({
                 );
               })}
               </div>
-            </div>
-          ) : null}
+          </ChoiceMenu>
         </div>
 
-        <div className="relative">
+        <div className="relative" ref={postedAnchor}>
           <MenuButton
           quiet={quiet}
             label={postedLabel}
@@ -579,22 +620,26 @@ export default function CompactBoardFilters({
               </svg>
             }
           />
-          {open === "posted" ? (
-            <div className="cp-choice-menu absolute left-0 right-0 z-40 mt-1 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] py-1 shadow-lg">
+          <ChoiceMenu
+            open={open === "posted"}
+            anchorRef={postedAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={220}
+            className="rounded-xl border border-[#514A68] bg-[#302B46] py-1 shadow-lg"
+          >
               {POSTED_OPTIONS.map((item) => (
-                <label key={item.id} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#F3F4F6] ${value.posted === item.id ? "cp-choice-on" : "text-[#231F33]"}`}>
+                <label key={item.id} className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-[#3D3755] ${value.posted === item.id ? "cp-choice-on" : "text-[#E2DFEB]"}`}>
                   <input
                     type="radio"
                     name="posted-date"
                     checked={value.posted === item.id}
                     onChange={() => pick({ posted: item.id })}
-                    className="h-3.5 w-3.5 accent-[#0D9488]"
+                    className="h-3.5 w-3.5 accent-[#147D7A]"
                   />
                   {item.label}
                 </label>
               ))}
-            </div>
-          ) : null}
+          </ChoiceMenu>
         </div>
       </div>
     </div>

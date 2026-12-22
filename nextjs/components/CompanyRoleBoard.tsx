@@ -184,7 +184,7 @@ export default function CompanyRoleBoard({
               aria-label="Search roles"
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}
-              className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488]"
+              className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] lg:text-sm"
             />
             <FilterMenu
               label="Job categories"
@@ -217,7 +217,7 @@ export default function CompanyRoleBoard({
                 id="board-sort"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as RoleSort)}
-                className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
+                className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-base text-white lg:text-sm"
               >
                 <option value="relevant">Most relevant</option>
                 <option value="newest">Newest</option>

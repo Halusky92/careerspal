@@ -222,6 +222,11 @@ test("each filter column closes when a value is picked, and a set value is highl
   assert.match(ui, /active\s*\?\s*`border-\[#0D9488\] \$\{SELECTED_FILL\}/);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.cp-filter-panel button\[aria-expanded\]\.cp-filter-set \{\s*background-color: #0F766E;/);
+  assert.match(css, /\.cp-choice-menu \{\s*background-color: #302B46 !important;\s*border-color: #514A68 !important;\s*color: #E2DFEB !important;/);
+  assert.match(css, /accent-color: #147D7A;/);
+  assert.match(css, /background-color: #3D3755 !important;/);
+  assert.match(ui, /ChoiceMenu/);
+  assert.match(ui, /data-cp-choice-menu|ChoiceMenu/);
   const column = (start: string, end: string) => ui.slice(ui.indexOf(start), ui.indexOf(end));
   for (const [start, end] of [
     ['open === "location"', 'quiet ? null'],

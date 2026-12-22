@@ -118,8 +118,8 @@ test("company pages use the cream header and the shared job card", () => {
   assert.match(board, /Newest/);
   assert.match(board, /Highest salary/);
   assert.match(board, /Saved \(\$\{savedCount\}\)/);
-  assert.match(board, /h-9 rounded-md border border-white\/20 bg-\[#191629\] px-2 text-sm text-white/);
-  assert.match(jobs, /h-9 rounded-md border border-white\/20 bg-\[#191629\] px-2 text-sm text-white/);
+  assert.match(board, /h-9 rounded-md border border-white\/20 bg-\[#191629\] px-2 text-base text-white lg:text-sm/);
+  assert.match(jobs, /h-9 rounded-md border border-white\/20 bg-\[#191629\] px-2 text-base text-white lg:text-sm/);
   assert.doesNotMatch(board, /View roles/);
   assert.equal(board.includes("lg:ml-[34rem]"), false);
   assert.equal(board.includes("/jobs?jobId="), false);
