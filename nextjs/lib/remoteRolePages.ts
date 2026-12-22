@@ -27,6 +27,13 @@ export type RemoteRolePage = {
   titlePattern?: RegExp;
   /** Board link label when the hub is wider than this page. */
   boardLabel?: string;
+  /**
+   * Match the title across hubs. Used when the family is not one category,
+   * such as GTM titles that sit in RevOps, Systems, and Operations.
+   */
+  titleOnly?: boolean;
+  /** Board link when the category filter would drop matching titles. */
+  boardHref?: string;
 };
 
 export const REMOTE_ROLE_PAGES: RemoteRolePage[] = [
@@ -100,6 +107,20 @@ export const REMOTE_ROLE_PAGES: RemoteRolePage[] = [
     intro:
       "Chief of Staff postings the board lists as remote. A title may be the company-wide role, or it may name the leader or group it sits with. The pay line is the one stored on that listing, in the currency the employer used.",
   },
+  {
+    path: "/remote-gtm-jobs",
+    hub: "revops",
+    title: "Remote GTM jobs — CareersPal",
+    description:
+      "Remote roles whose titles name GTM or go-to-market, including GTM Engineer, GTM Systems, and GTM operations. Salary is the figure stored on that listing.",
+    h1: "Remote GTM jobs",
+    intro:
+      "Remote titles that say GTM or go-to-market. The list includes GTM Engineer, GTM Systems, GTM Strategy and Operations, GTM Operations, and GTM Program Manager. Narrower GTM hubs stay separate. Each card opens the live CareersPal role.",
+    titlePattern: /\b(gtm|go-to-market|go to market)\b/i,
+    titleOnly: true,
+    boardHref: "/gtm-jobs",
+    boardLabel: "All GTM jobs",
+  },
 ];
 
 export function remoteRolePageByPath(path: string): RemoteRolePage | null {
@@ -125,7 +146,12 @@ export function jobsOnRemoteRolePage(jobs: Job[], page: RemoteRolePage, now = Da
   const published = withoutHiddenStatuses(jobs);
   const matched = filterAndSortBoard(
     published,
-    { ...EMPTY_BOARD_FILTERS, category: page.hub, workMode: "Remote", sort: "relevant" },
+    {
+      ...EMPTY_BOARD_FILTERS,
+      category: page.titleOnly ? "All Roles" : page.hub,
+      workMode: "Remote",
+      sort: "relevant",
+    },
     now,
   );
   if (!page.titlePattern) return matched;

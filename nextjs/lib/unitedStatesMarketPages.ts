@@ -58,7 +58,10 @@ const salesOps = titleHub("sales-operations");
 const gtmEngineer = titleHub("gtm-engineer");
 const automationEngineer = titleHub("automation-engineer");
 const revOpsAnalyst = titleHub("revenue-operations-analyst");
+const gtmFamily = titleHub("gtm");
+const programManager = titleHub("program-manager");
 const remoteBusinessOps = remoteRole("/remote-business-operations-jobs");
+const remoteGtm = remoteRole("/remote-gtm-jobs");
 
 export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
   {
@@ -357,6 +360,50 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
     workMode: "remote",
     min: 5,
     titlePattern: profession("revenue-operations-analyst").titlePattern,
+  },
+  {
+    path: "/united-states-gtm-jobs",
+    heading: "United States GTM jobs",
+    label: "United States GTM",
+    hub: "revops",
+    globalPath: gtmFamily.path,
+    globalLabel: gtmFamily.heading,
+    workMode: "remote-hybrid",
+    min: 8,
+    titlePattern: gtmFamily.titlePattern,
+  },
+  {
+    path: "/united-states-program-manager-jobs",
+    heading: "United States Program Manager jobs",
+    label: "United States Program Manager",
+    hub: "operations",
+    globalPath: programManager.path,
+    globalLabel: programManager.heading,
+    workMode: "remote-hybrid",
+    min: 8,
+    titlePattern: programManager.titlePattern,
+  },
+  {
+    path: "/remote-united-states-gtm-jobs",
+    heading: "Remote United States GTM jobs",
+    label: "remote United States GTM",
+    hub: "revops",
+    globalPath: remoteGtm.path,
+    globalLabel: remoteGtm.h1,
+    workMode: "remote",
+    min: 5,
+    titlePattern: remoteGtm.titlePattern ?? gtmFamily.titlePattern,
+  },
+  {
+    path: "/remote-united-states-program-manager-jobs",
+    heading: "Remote United States Program Manager jobs",
+    label: "remote United States Program Manager",
+    hub: "operations",
+    globalPath: profession("program-manager").path,
+    globalLabel: "Remote Program Manager jobs",
+    workMode: "remote",
+    min: 5,
+    titlePattern: profession("program-manager").titlePattern,
   },
 ];
 

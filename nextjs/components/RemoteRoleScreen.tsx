@@ -17,6 +17,7 @@ import {
   remoteRolePageByPath,
   remoteRolePageIsIndexable,
 } from "../lib/remoteRolePages";
+import { indexableTitleHubPages, titleHubForRemotePath } from "../lib/titleHubPages";
 import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
@@ -92,6 +93,10 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
   const jobs = jobsOnRemoteRolePage(catalog, page);
   const hubLabel = getCategoryHub(page.hub)?.label || "these";
   const others = indexableRemoteRolePages(catalog).filter((entry) => entry.page.path !== page.path);
+  const titleHub = titleHubForRemotePath(page.path);
+  const shippedHub = titleHub
+    ? indexableTitleHubPages(catalog).find((item) => item.page.slug === titleHub.slug)
+    : null;
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
   const model = publicBoardModel(jobs);
@@ -99,7 +104,7 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
   const openCount = model.total;
   const countNote = `${openCount} ${openCount === 1 ? "role" : "roles"} you can open.`;
   const boardIntro: BoardListIntro = {
-    actionHref: `/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`,
+    actionHref: page.boardHref || `/jobs?category=${encodeURIComponent(page.hub)}&workMode=Remote`,
     actionLabel: page.boardLabel || "Open on the board",
     actionTone: "light",
   };
@@ -157,6 +162,13 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
                 All {hubLabel} roles
               </Link>
             </li>
+            {shippedHub ? (
+              <li>
+                <Link href={shippedHub.page.path} className="hover:text-indigo-700">
+                  {shippedHub.page.heading}
+                </Link>
+              </li>
+            ) : null}
             {others.map((entry) => (
               <li key={entry.page.path}>
                 <Link href={entry.page.path} className="hover:text-indigo-700">

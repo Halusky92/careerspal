@@ -27,7 +27,7 @@ const loadHomeJobLinks = unstable_cache(
       ],
     };
   },
-  ["home-job-links-v2"],
+  ["home-job-links-v3"],
   { revalidate: 300 },
 );
 
