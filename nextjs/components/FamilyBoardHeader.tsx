@@ -17,7 +17,7 @@ export default function FamilyBoardHeader({
   line: string;
   detail?: string | null;
   count: number;
-  countAttribute: "data-remote-role-count" | "data-profession-count";
+  countAttribute: "data-remote-role-count" | "data-profession-count" | "data-title-hub-count";
   salaryCount?: number | null;
   alertsHref: string;
   active: number;
@@ -43,7 +43,9 @@ export default function FamilyBoardHeader({
           className="mt-1 max-w-2xl text-sm leading-6 text-indigo-100/80"
           {...(countAttribute === "data-profession-count"
             ? { "data-profession-count": count }
-            : { "data-remote-role-count": count })}
+            : countAttribute === "data-title-hub-count"
+              ? { "data-title-hub-count": count }
+              : { "data-remote-role-count": count })}
         >
           {line}
         </p>

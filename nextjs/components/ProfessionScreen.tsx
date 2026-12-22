@@ -18,6 +18,7 @@ import {
   professionSalaryStat,
 } from "../lib/professionPages";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
+import { indexableTitleHubPages, titleHubForRemotePath } from "../lib/titleHubPages";
 import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
@@ -120,6 +121,10 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
   const hub = getCategoryHub(page.hub);
   const others = shipped.filter((item) => item.page.slug !== page.slug);
   const relatedRemote = indexableRemoteRolePages(catalog).filter((item) => item.page.hub === page.hub);
+  const titleHub = titleHubForRemotePath(page.path);
+  const shippedHub = titleHub
+    ? indexableTitleHubPages(catalog).find((item) => item.page.slug === titleHub.slug)
+    : null;
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
   const offered = professionJobsForGoogle(entry.jobs);
@@ -194,6 +199,13 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
               <li>
                 <Link href={`/categories/${hub.slug}`} prefetch className="hover:text-white">
                   All {hub.label} roles
+                </Link>
+              </li>
+            ) : null}
+            {shippedHub ? (
+              <li>
+                <Link href={shippedHub.page.path} prefetch className="hover:text-white">
+                  {shippedHub.page.heading}
                 </Link>
               </li>
             ) : null}

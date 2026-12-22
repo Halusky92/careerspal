@@ -96,6 +96,7 @@ test("robots.txt points at the XML sitemap", () => {
   assert.equal(sitemap.includes("/onboard"), false);
   assert.match(sitemap, /salary-insights\/\$\{role\.slug\}/);
   assert.match(sitemap, /companiesForViewer/);
+  assert.match(sitemap, /indexableTitleHubPages/);
 });
 
 test("onboard steps stay out of search and company cards link to role pages", () => {
