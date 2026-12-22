@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
       { source: "/compass/:step", destination: "/onboard/:step", permanent: true },
       { source: "/jobs/notion", destination: "/companies/notion", permanent: true },
       { source: "/salaries", destination: "/salary-insights", permanent: false },
+      { source: "/salaries/united-states", destination: "/salary-insights/united-states", permanent: false },
+      { source: "/salaries/united-states/:slug", destination: "/salary-insights/united-states/:slug", permanent: false },
       { source: "/salaries/:slug", destination: "/salary-insights/:slug", permanent: false },
     ];
   },

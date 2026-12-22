@@ -89,10 +89,22 @@ export default function SalaryRoleView({
   role,
   jobsHref = null,
   jobsLabel = null,
+  indexHref = "/salary-insights",
+  indexLabel = "All roles",
+  relatedHref = null,
+  relatedLabel = null,
+  heading,
+  scope,
 }: {
   role: SalaryRolePage;
   jobsHref?: string | null;
   jobsLabel?: string | null;
+  indexHref?: string;
+  indexLabel?: string;
+  relatedHref?: string | null;
+  relatedLabel?: string | null;
+  heading?: string;
+  scope?: string;
 }) {
   const updated = updatedLabel(role.newestAt);
   const half =
@@ -107,9 +119,10 @@ export default function SalaryRoleView({
     <div className="bg-[#282241] text-white">
       <section className="bg-[#282241] px-4 pb-28 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">{role.categoryLabel}</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{role.label} pay</h1>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{heading || `${role.label} pay`}</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/80">
-          The median listing midpoint for {role.label} on CareersPal is {money(role.median)} a year. {half} Based on {role.count}{" "}
+          The median listing midpoint for {role.label}
+          {scope ? ` ${scope}` : ""} on CareersPal is {money(role.median)} a year. {half} Based on {role.count}{" "}
           {role.count === 1 ? "listing" : "listings"}
           {role.companies > 0 ? ` from ${role.companies} ${role.companies === 1 ? "company" : "companies"}` : ""}. Not a market-wide salary survey.
         </p>
@@ -229,14 +242,22 @@ export default function SalaryRoleView({
             is the lowest and highest midpoint.
           </p>
           <p className="mt-4">
-            <Link href="/salary-insights" className="font-medium text-[#5eead4] hover:text-white">
-              All roles
+            <Link href={indexHref} className="font-medium text-[#5eead4] hover:text-white">
+              {indexLabel}
             </Link>
             {jobsHref && jobsLabel ? (
               <>
                 {" · "}
                 <Link href={jobsHref} className="font-medium text-[#5eead4] hover:text-white">
                   {jobsLabel}
+                </Link>
+              </>
+            ) : null}
+            {relatedHref && relatedLabel ? (
+              <>
+                {" · "}
+                <Link href={relatedHref} className="font-medium text-[#5eead4] hover:text-white">
+                  {relatedLabel}
                 </Link>
               </>
             ) : null}

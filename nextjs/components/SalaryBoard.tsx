@@ -53,7 +53,13 @@ function axisTicks(axisMax: number) {
   return ticks;
 }
 
-function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
+function CategoryCard({
+  block,
+  roleHref,
+}: {
+  block: SalaryCategoryBlock;
+  roleHref: (slug: string) => string;
+}) {
   const ticks = axisTicks(block.axisMax);
   return (
     <section className="overflow-hidden rounded-lg border border-[#D5CDE3] bg-[#F1EEF7]">
@@ -75,7 +81,7 @@ function CategoryCard({ block }: { block: SalaryCategoryBlock }) {
       <ul>
         {block.roles.map((role) => (
           <li key={role.slug} className="grid grid-cols-1 items-center gap-1 border-t border-[#D5CDE3] px-4 py-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_6.5rem] sm:gap-4 sm:px-5">
-            <Link href={`/salary-insights/${role.slug}`} className="min-w-0">
+            <Link href={roleHref(role.slug)} className="min-w-0">
               <span className="block text-sm font-medium text-[#0F766E] hover:underline">{role.label}</span>
               <span className="block text-xs text-[#5F5A6B]">
                 {role.count} {role.count === 1 ? "posting" : "postings"}
@@ -114,7 +120,23 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-export default function SalaryBoard({ index }: { index: SalaryIndex }) {
+export default function SalaryBoard({
+  index,
+  heading = "Pay on the board by role",
+  lead,
+  nestedRoleSlugs = [],
+  relatedHref,
+  relatedLabel,
+}: {
+  index: SalaryIndex;
+  heading?: string;
+  lead?: string;
+  nestedRoleSlugs?: string[];
+  relatedHref?: string;
+  relatedLabel?: string;
+}) {
+  const roleHref = (slug: string) =>
+    nestedRoleSlugs.includes(slug) ? `/salary-insights/united-states/${slug}` : `/salary-insights/${slug}`;
   const [hub, setHub] = useState("all");
   const updated = updatedLabel(index.newestAt);
   const roleCount = index.categories.reduce((sum, block) => sum + block.roles.length, 0);
@@ -126,12 +148,20 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
     <div className="bg-[#282241]">
       <section className="bg-[#282241] px-4 pb-24 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">Salary data</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Pay on the board by role</h1>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{heading}</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/80">
-          {index.postings > 0
-            ? `Listing midpoints from ${index.postings.toLocaleString("en-US")} ${index.postings === 1 ? "posting" : "postings"} with a published USD pay range${index.companies > 0 ? ` at ${index.companies.toLocaleString("en-US")} ${index.companies === 1 ? "company" : "companies"}` : ""}. Not a market-wide salary survey.`
-            : "Listing midpoints from published USD pay ranges on the live board. Not a market-wide salary survey."}
+          {lead ||
+            (index.postings > 0
+              ? `Listing midpoints from ${index.postings.toLocaleString("en-US")} ${index.postings === 1 ? "posting" : "postings"} with a published USD pay range${index.companies > 0 ? ` at ${index.companies.toLocaleString("en-US")} ${index.companies === 1 ? "company" : "companies"}` : ""}. Not a market-wide salary survey.`
+              : "Listing midpoints from published USD pay ranges on the live board. Not a market-wide salary survey.")}
         </p>
+        {relatedHref && relatedLabel ? (
+          <p className="mt-3 text-sm">
+            <Link href={relatedHref} className="font-medium text-[#5eead4] hover:text-white">
+              {relatedLabel}
+            </Link>
+          </p>
+        ) : null}
         {updated ? <p className="mt-3 text-xs text-emerald-200">Updated {updated}</p> : null}
       </section>
 
@@ -176,7 +206,7 @@ export default function SalaryBoard({ index }: { index: SalaryIndex }) {
             </p>
             <div className="mt-4 space-y-4">
               {shown.map((block) => (
-                <CategoryCard key={block.slug} block={block} />
+                <CategoryCard key={block.slug} block={block} roleHref={roleHref} />
               ))}
             </div>
           </>

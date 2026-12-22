@@ -47,6 +47,15 @@ test("a GTM program manager in Other counts once, in RevOps", () => {
   }
   assert.equal(resolveCategoryHub({ title: "Workflow Specialist", category: "Other" })?.slug, "operations");
   assert.equal(resolveCategoryHub({ title: "Software Engineer", category: "Other" }), null);
+  assert.equal(resolveCategoryHub({ title: "GTM Engineer", category: "Other" }), null);
+  assert.equal(
+    resolveCategoryHub({
+      title: "GTM Engineer",
+      category: "Other",
+      description: "Build go-to-market systems and internal process automation.",
+    })?.slug,
+    "operations",
+  );
   const counts = categoryCountsForJobs(jobs);
   const hubs = ["operations", "systems", "automation", "revops", "product-ops", "chief-of-staff"];
   const assigned = hubs.reduce((sum, slug) => sum + (counts[slug] || 0), 0);

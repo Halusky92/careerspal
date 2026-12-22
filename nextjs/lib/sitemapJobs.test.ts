@@ -95,6 +95,7 @@ test("robots.txt points at the XML sitemap", () => {
   assert.equal(sitemap.includes("COMPASS_FLOW"), false);
   assert.equal(sitemap.includes("/onboard"), false);
   assert.match(sitemap, /salary-insights\/\$\{role\.slug\}/);
+  assert.match(sitemap, /salary-insights\/united-states/);
   assert.match(sitemap, /companiesForViewer/);
   assert.match(sitemap, /indexableTitleHubPages/);
 });

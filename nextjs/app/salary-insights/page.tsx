@@ -29,5 +29,11 @@ export default async function SalaryInsightsPage() {
   } catch {
     index = EMPTY;
   }
-  return <SalaryBoard index={index} />;
+  return (
+    <SalaryBoard
+      index={index}
+      relatedHref="/salary-insights/united-states"
+      relatedLabel="United States listing pay"
+    />
+  );
 }

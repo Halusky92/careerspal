@@ -8,6 +8,7 @@ type Prefetcher = {
 export const HEADER_PREFETCH_HREFS = [
   "/alerts",
   "/salary-insights",
+  "/salary-insights/united-states",
   "/jobs",
   "/categories",
   "/companies",

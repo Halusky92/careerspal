@@ -100,6 +100,40 @@ test("role pages use real listing midpoints and skip thin roles", () => {
   assert.equal(salaryRoleFromJobs(jobs, "not-a-role"), null);
 });
 
+test("a GTM Engineer listing counts when the posting is GTM automation", () => {
+  const posting = "Build go-to-market systems and internal process automation for revenue operations.";
+  const jobs = ["Northwind", "Contoso", "Fabrikam"].map((company, index) => ({
+    id: `gtm-${index}`,
+    title: "GTM Engineer",
+    description: posting,
+    salary: "$140k–$160k a year",
+    category: "Other",
+    location: "Remote • United States",
+    remotePolicy: "Remote",
+    company,
+  }));
+  const role = salaryRoleFromJobs(jobs, "gtm-engineer");
+  assert.ok(role);
+  assert.equal(role.count, 3);
+  assert.equal(salaryRoleFromJobs([{ ...jobs[0], description: "Build the product API and the frontend." }, jobs[1], jobs[2]], "gtm-engineer"), null);
+});
+
+test("sales operations specialist mints at three USD listings", () => {
+  const jobs = ["Onebrief", "Twist Bioscience", "Cohere"].map((company, index) => ({
+    id: `sos-${index}`,
+    title: index === 0 ? "Sales Operations Specialist" : "Senior Sales Operations Specialist",
+    description: "",
+    salary: "$130k–$150k a year",
+    category: "Marketing & Growth Ops",
+    location: "Remote • United States",
+    remotePolicy: "Remote",
+    company,
+  }));
+  const role = salaryRoleFromJobs(jobs, "sales-operations-specialist");
+  assert.ok(role);
+  assert.equal(role.count, 3);
+});
+
 test("the updated line uses the last write, not a 2025 source post date", () => {
   const postedAt = Date.parse("2025-12-07T23:45:13.866Z");
   const updatedAt = Date.parse("2026-12-16T23:36:06.254Z");
