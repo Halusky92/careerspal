@@ -113,7 +113,7 @@ export default async function TitleHubScreen({ slug }: { slug: string }) {
   if (!page) notFound();
   const [catalog, shipped] = await Promise.all([loadCatalog(), loadShipped()]);
   const entry = shipped.find((item) => item.page.slug === page.slug);
-  if (!entry || !titleHubPageIsIndexable(entry.count)) notFound();
+  if (!entry || !titleHubPageIsIndexable(entry.count, page.path)) notFound();
 
   const hub = getCategoryHub(page.hub);
   const others = shipped.filter((item) => item.page.slug !== page.slug);

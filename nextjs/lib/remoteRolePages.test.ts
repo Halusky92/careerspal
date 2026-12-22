@@ -158,14 +158,21 @@ test("fewer than three public roles is not indexable and stays out of the sitema
   const pages = indexableRemoteRolePages(jobs, now);
   assert.deepEqual(
     pages.map((entry) => entry.page.path),
-    ["/remote-revops-jobs"],
+    ["/remote-revops-jobs", "/remote-automation-jobs"],
   );
   assert.equal(pages[0].count, 3);
   const thinBusinessOps = [
     role({ id: "a", title: "Business Operations Manager" }),
     role({ id: "b", title: "BizOps Lead" }),
   ];
-  assert.deepEqual(indexableRemoteRolePages(thinBusinessOps, now), []);
+  assert.deepEqual(
+    indexableRemoteRolePages(thinBusinessOps, now).map((entry) => entry.page.path),
+    ["/remote-operations-jobs", "/remote-business-operations-jobs"],
+  );
+  assert.deepEqual(
+    indexableRemoteRolePages([role({ id: "a", title: "Business Operations Manager" })], now),
+    [],
+  );
 });
 
 test("remote role pages use the jobs board, with search and filters", () => {
@@ -243,6 +250,7 @@ test("remote GTM lists titles across hubs and leaves other remote roles out", ()
     role({ id: "ops", title: "Senior GTM Operations Manager" }),
     role({ id: "rev", title: "Revenue Operations Manager" }),
     role({ id: "hybrid", title: "GTM Engineer", location: "Hybrid • Berlin", remotePolicy: "Hybrid" }),
+    role({ id: "stack", title: "Full Stack Engineer, GTM Systems" }),
   ];
   assert.deepEqual(
     jobsOnRemoteRolePage(jobs, gtm, now)

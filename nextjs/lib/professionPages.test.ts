@@ -80,6 +80,8 @@ test("the new remote profession pages match their titles and stay narrower than 
     role({ id: "pm", title: "Program Manager, Strategy & Operations (Remote)" }),
     role({ id: "gtm-pm", title: "GTM Program Manager" }),
     role({ id: "hybrid-pm", title: "Staff Program Manager – Product Operations & NPI", location: "Hybrid • Berlin", remotePolicy: "Hybrid" }),
+    role({ id: "tpm", title: "Principal Technical Program Manager, GTM Integration & Launch" }),
+    role({ id: "carrier", title: "Program Manager, Carrier Operations & Governance" }),
     role({ id: "bsa", title: "Senior Business Systems Analyst" }),
     role({ id: "systems", title: "Business Systems Manager" }),
     role({ id: "pmo", title: "Product Marketing Operations Manager | UK | Remote" }),
@@ -130,6 +132,11 @@ test("fewer than five public roles is not a page, and the cap keeps the stronges
   const pages = indexableProfessionPages(deal, now);
   assert.deepEqual(pages.map((entry) => entry.page.path), ["/remote-jobs/deal-desk"]);
   assert.equal(pages[0].count, 5);
+  const kept = Array.from({ length: 4 }, (_, index) => role({ id: `k${index}`, title: "Deal Desk Analyst" }));
+  assert.deepEqual(
+    indexableProfessionPages(kept, now).map((entry) => entry.page.path),
+    ["/remote-jobs/deal-desk"],
+  );
 
   const ranked = Array.from({ length: 21 }, (_, index) => ({ slug: `role-${String(index).padStart(2, "0")}`, count: 30 - index }));
   const picked = selectProfessionPages(ranked);

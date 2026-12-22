@@ -1,6 +1,7 @@
 /**
  * Profession pages under /remote-jobs. The list is the live public board.
- * A page exists only when at least five matching remote roles are public.
+ * A new page exists only when at least five matching remote roles are public.
+ * A published page stays live until the keep floor fails.
  * Chief of Staff, product operations, and business operations already have
  * category or remote URLs, so they are not given a second path.
  * Seniority, country, and tool pages are not generated.
@@ -11,9 +12,15 @@ import type { CategorySlug } from "./categories";
 import { CATEGORY_SLUGS } from "./categories";
 import { isFreshSourcePosting } from "./jobPostingLd";
 import { isLiveBoardJob } from "./liveBoard";
+import {
+  gtmProgramManagerTitleMatches,
+  operationsProgramManagerTitleMatches,
+  titleMatchesPage,
+} from "./operationsFamilyTitles";
 import { withoutHiddenStatuses } from "./publicListPreview";
 import { REMOTE_ROLE_PAGES } from "./remoteRolePages";
 import { SALARY_ROLE_MIN, usdYearlyRange } from "./salaryBoardSummary";
+import { seoCountKeepsLive } from "./seoAvailability";
 import { inferWorkMode } from "./workMode";
 
 export const PROFESSION_INDEX_MIN = 5;
@@ -26,6 +33,7 @@ export type ProfessionPage = {
   label: string;
   hub: CategorySlug;
   titlePattern: RegExp;
+  titleMatch?: (title: string) => boolean;
 };
 
 export const PROFESSION_PAGES: ProfessionPage[] = [
@@ -140,6 +148,7 @@ export const PROFESSION_PAGES: ProfessionPage[] = [
     label: "Program Manager",
     hub: "operations",
     titlePattern: /\bprogram manager\b/i,
+    titleMatch: operationsProgramManagerTitleMatches,
   },
   {
     slug: "business-systems-analyst",
@@ -155,6 +164,7 @@ export const PROFESSION_PAGES: ProfessionPage[] = [
     hub: "revops",
     titlePattern:
       /\bprogram manager\b.{0,80}\b(?:gtm|go-to-market)\b|\b(?:gtm|go-to-market)\b.{0,80}\bprogram manager\b/i,
+    titleMatch: gtmProgramManagerTitleMatches,
   },
   {
     slug: "product-marketing-operations",
@@ -196,13 +206,13 @@ export function jobsOnProfessionPage(jobs: Job[], page: ProfessionPage, now = Da
     (job) => isLiveBoardJob(job, now) && inferWorkMode(job) === "Remote",
   );
   return published
-    .filter((job) => page.titlePattern.test(job.title || ""))
+    .filter((job) => titleMatchesPage(page, job.title))
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || a.id.localeCompare(b.id));
 }
 
 export function selectProfessionPages<T extends { count: number; slug: string }>(rows: T[]): T[] {
   return [...rows]
-    .filter((row) => row.count >= PROFESSION_INDEX_MIN)
+    .filter((row) => seoCountKeepsLive(`/remote-jobs/${row.slug}`, row.count, PROFESSION_INDEX_MIN))
     .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug))
     .slice(0, PROFESSION_PAGE_CAP);
 }

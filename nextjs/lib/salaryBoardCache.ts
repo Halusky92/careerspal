@@ -14,7 +14,7 @@ import { supabaseAdmin } from "./supabaseAdmin";
 import { jobIsUnitedStatesMarket } from "./unitedStatesMarket";
 import {
   isUnitedStatesSalaryRoleSlug,
-  unitedStatesSalaryRoleIsDistinct,
+  unitedStatesSalaryRoleStaysLive,
 } from "./unitedStatesSalary";
 
 function salaryColumn(value: unknown): number | null {
@@ -153,7 +153,7 @@ export async function salaryUnitedStatesRoleForBoard(slug: string) {
     jobs.filter((job) => jobIsCachedUnitedStates(job)),
     want,
   );
-  if (!global || !us || !unitedStatesSalaryRoleIsDistinct(global.count, us.count)) return null;
+  if (!global || !us || !unitedStatesSalaryRoleStaysLive(want, global.count, us.count)) return null;
   return us;
 }
 
@@ -163,7 +163,7 @@ export async function indexableUnitedStatesSalaryRoles() {
   return ["product-operations-manager", "revenue-operations-analyst"].flatMap((slug) => {
     const global = salaryRoleFromJobs(jobs, slug);
     const us = salaryRoleFromJobs(usJobs, slug);
-    if (!global || !us || !unitedStatesSalaryRoleIsDistinct(global.count, us.count)) return [];
+    if (!global || !us || !unitedStatesSalaryRoleStaysLive(slug, global.count, us.count)) return [];
     return [us];
   });
 }

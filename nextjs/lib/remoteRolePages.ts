@@ -1,7 +1,8 @@
 /**
  * Public remote role pages. Listings come from the jobs board.
  * Country, seniority, and salary-stat pages are not generated.
- * A page is indexable only when at least three matching roles are public.
+ * A new page is indexable only when at least three matching roles are public.
+ * A published page stays indexable until the keep floor fails.
  */
 
 import type { Job } from "../types";
@@ -9,7 +10,9 @@ import type { CategorySlug } from "./categories";
 import { getCategoryHub } from "./categories";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard } from "./boardListQuery";
 import { formatJobSalary } from "./formatSalary";
+import { gtmFamilyTitleMatches, titleMatchesPage } from "./operationsFamilyTitles";
 import { withoutHiddenStatuses } from "./publicListPreview";
+import { seoCountKeepsLive } from "./seoAvailability";
 
 export const REMOTE_ROLE_INDEX_MIN = 3;
 
@@ -25,6 +28,7 @@ export type RemoteRolePage = {
    * matching first, so a revenue-operations title stays off this page.
    */
   titlePattern?: RegExp;
+  titleMatch?: (title: string) => boolean;
   /** Board link label when the hub is wider than this page. */
   boardLabel?: string;
   /**
@@ -115,8 +119,9 @@ export const REMOTE_ROLE_PAGES: RemoteRolePage[] = [
       "Remote roles whose titles name GTM or go-to-market, including GTM Engineer, GTM Systems, and GTM operations. Salary is the figure stored on that listing.",
     h1: "Remote GTM jobs",
     intro:
-      "Remote titles that say GTM or go-to-market. The list includes GTM Engineer, GTM Systems, GTM Strategy and Operations, GTM Operations, and GTM Program Manager. Narrower GTM hubs stay separate. Each card opens the live CareersPal role.",
+      "Remote titles that say GTM or go-to-market together with operations, systems, strategy, program management, or Chief of Staff. The list includes GTM Engineer, GTM Systems, GTM Strategy and Operations, GTM Operations, and GTM Program Manager. Narrower GTM hubs stay separate. Each card opens the live CareersPal role.",
     titlePattern: /\b(gtm|go-to-market|go to market)\b/i,
+    titleMatch: gtmFamilyTitleMatches,
     titleOnly: true,
     boardHref: "/gtm-jobs",
     boardLabel: "All GTM jobs",
@@ -127,7 +132,8 @@ export function remoteRolePageByPath(path: string): RemoteRolePage | null {
   return REMOTE_ROLE_PAGES.find((page) => page.path === path) || null;
 }
 
-export function remoteRolePageIsIndexable(count: number): boolean {
+export function remoteRolePageIsIndexable(count: number, path?: string): boolean {
+  if (path) return seoCountKeepsLive(path, count, REMOTE_ROLE_INDEX_MIN);
   return count >= REMOTE_ROLE_INDEX_MIN;
 }
 
@@ -154,14 +160,14 @@ export function jobsOnRemoteRolePage(jobs: Job[], page: RemoteRolePage, now = Da
     },
     now,
   );
-  if (!page.titlePattern) return matched;
-  return matched.filter((job) => page.titlePattern?.test(job.title || ""));
+  if (!page.titlePattern && !page.titleMatch) return matched;
+  return matched.filter((job) => titleMatchesPage(page, job.title));
 }
 
 export function indexableRemoteRolePages(jobs: Job[], now = Date.now()) {
   return REMOTE_ROLE_PAGES.flatMap((page) => {
     const matched = jobsOnRemoteRolePage(jobs, page, now);
-    if (!remoteRolePageIsIndexable(matched.length)) return [];
+    if (!remoteRolePageIsIndexable(matched.length, page.path)) return [];
     return [{ page, jobs: matched, count: matched.length }];
   });
 }

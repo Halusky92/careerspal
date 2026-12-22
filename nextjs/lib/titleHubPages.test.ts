@@ -100,8 +100,15 @@ test("fewer than eight live roles is not a title hub", () => {
   assert.equal(TITLE_HUB_INDEX_MIN, 8);
   assert.equal(titleHubPageIsIndexable(7), false);
   assert.equal(titleHubPageIsIndexable(8), true);
-  const thin = Array.from({ length: 7 }, (_, index) => role({ id: `g${index}`, title: "GTM Systems Engineer" }));
+  assert.equal(titleHubPageIsIndexable(7, "/gtm-systems-jobs"), true);
+  assert.equal(titleHubPageIsIndexable(5, "/gtm-systems-jobs"), false);
+  const thin = Array.from({ length: 5 }, (_, index) => role({ id: `g${index}`, title: "GTM Systems Engineer" }));
   assert.deepEqual(indexableTitleHubPages(thin, now), []);
+  const kept = Array.from({ length: 7 }, (_, index) => role({ id: `k${index}`, title: "GTM Systems Engineer" }));
+  assert.deepEqual(
+    indexableTitleHubPages(kept, now).map((entry) => entry.page.path),
+    ["/gtm-systems-jobs", "/gtm-jobs"],
+  );
   const ready = Array.from({ length: 8 }, (_, index) => role({ id: `d${index}`, title: "Deal Desk Analyst" }));
   const pages = indexableTitleHubPages(ready, now);
   assert.deepEqual(
@@ -173,6 +180,9 @@ test("the GTM family hub lists GTM titles and leaves narrower hubs intact", () =
     role({ id: "pm", title: "GTM Program Manager" }),
     role({ id: "plain", title: "Program Manager, Strategy & Operations (Remote)" }),
     role({ id: "sales", title: "Sales Operations Manager" }),
+    role({ id: "stack", title: "Full Stack Engineer, GTM Systems" }),
+    role({ id: "tpm", title: "Principal Technical Program Manager, GTM Integration & Launch" }),
+    role({ id: "carrier", title: "Program Manager, Carrier Operations & Governance" }),
   ];
   assert.deepEqual(
     jobsOnTitleHubPage(jobs, family, now)

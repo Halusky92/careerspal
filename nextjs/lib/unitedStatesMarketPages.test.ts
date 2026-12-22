@@ -89,6 +89,11 @@ test("a United States page lists stamped US roles and stays unpublished when the
   const thin = jobs.filter((job) => job.id !== "de3");
   assert.equal(
     indexableUnitedStatesMarketPages(thin, now).some((entry) => entry.page.path === "/united-states-jobs"),
+    true,
+  );
+  const repeatsGlobal = jobs.filter((job) => job.unitedStatesMarket);
+  assert.equal(
+    indexableUnitedStatesMarketPages(repeatsGlobal, now).some((entry) => entry.page.path === "/united-states-jobs"),
     false,
   );
   const shipped = indexableUnitedStatesMarketPages(jobs, now).find((entry) => entry.page.path === "/united-states-jobs");
