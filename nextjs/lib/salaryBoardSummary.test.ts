@@ -95,6 +95,7 @@ test("role pages use real listing midpoints and skip thin roles", () => {
   const page = salaryRoleFromJobs(jobs, role.slug);
   assert.ok(page);
   assert.equal(page.jobs.length, 4);
+  assert.equal(page.jobs.every((job) => job.href.startsWith("/jobs/") && !job.href.includes("jobId=")), true);
   assert.equal(page.experience.length >= 2, true);
   assert.equal(salaryRoleFromJobs(jobs, "not-a-role"), null);
 });

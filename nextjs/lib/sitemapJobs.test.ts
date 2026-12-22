@@ -115,4 +115,9 @@ test("onboard steps stay out of search and company cards link to role pages", ()
   assert.equal(layoutSrc.includes("salary on every listing"), false);
   const notion = fs.readFileSync(new URL("../app/jobs/notion/page.tsx", import.meta.url), "utf8");
   assert.match(notion, /permanentRedirect\("\/companies\/notion"\)/);
+  const nextConfig = fs.readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+  assert.match(nextConfig, /source: "\/jobs\/notion", destination: "\/companies\/notion", permanent: true/);
+  const salaryView = fs.readFileSync(new URL("../components/SalaryRoleView.tsx", import.meta.url), "utf8");
+  assert.match(salaryView, /href=\{job\.href\}/);
+  assert.equal(salaryView.includes("/jobs?jobId="), false);
 });

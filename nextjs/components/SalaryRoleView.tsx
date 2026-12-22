@@ -212,7 +212,7 @@ export default function SalaryRoleView({
             <h2 className="text-lg font-semibold text-white">Open listings with pay</h2>
             <div className="cp-dark-board cp-job-stack mt-3">
               {role.jobs.map((job) => (
-                <PublicRoleCard key={job.id} job={listedJob(job)} />
+                <PublicRoleCard key={job.id} job={listedJob(job)} href={job.href} />
               ))}
             </div>
           </section>
