@@ -551,7 +551,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           <div className="p-4 sm:p-6 space-y-5">
             {roleSections.map((section) => (
               <section key={section.heading}>
-                <h2 className="text-sm font-semibold text-[#231F33]">{section.heading}</h2>
+                <h2 className="cp-job-desc-heading">{section.heading}</h2>
                 <div className="mt-3">
                   <FormattedDescriptionStatic text={section.body} />
                 </div>

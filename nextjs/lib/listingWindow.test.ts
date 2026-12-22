@@ -145,6 +145,17 @@ test("a board card stays short and the full role stays in the side panel", () =>
   assert.match(panelText, /ApplyRoleButton[\s\S]*>\s*Apply\s*</);
   const pageText = page.slice(page.indexOf("roleSections.map"), page.indexOf("<Suspense"));
   assert.match(pageText, /ApplyRoleButton[\s\S]*>\s*Apply now\s*</);
+  const formatted = readFileSync(new URL("../components/FormattedDescriptionBlocks.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(formatted, /cp-job-desc/);
+  assert.match(formatted, /cp-job-desc-heading/);
+  assert.equal(formatted.includes("font-semibold"), false);
+  assert.equal(formatted.includes("font-bold"), false);
+  assert.equal(formatted.includes("font-medium"), false);
+  assert.match(css, /\.cp-job-desc \{[^}]*color: #e2dfeb;[^}]*font-size: 16px;[^}]*font-weight: 400;[^}]*line-height: 1\.65;/);
+  assert.match(css, /\.cp-job-desc-heading \{[^}]*color: #f5f3fa;[^}]*font-size: 18px;[^}]*font-weight: 600;/);
+  assert.match(panel, /bg-\[#353050\]/);
+  assert.match(page, /cp-job-desc-heading/);
 });
 
 test("a phone card opens the job info, and back from that info returns to the list", () => {

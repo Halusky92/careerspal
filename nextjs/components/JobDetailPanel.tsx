@@ -190,14 +190,14 @@ export default function JobDetailPanel({
   return createPortal(
     <div
       data-job-sheet=""
-      className="pointer-events-none fixed inset-0 z-[110] flex h-dvh max-h-dvh flex-col overflow-hidden bg-white lg:z-[80] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+      className="pointer-events-none fixed inset-0 z-[110] flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#282241] lg:z-[80] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
     >
       <div className="pointer-events-none absolute inset-0 hidden bg-slate-900/30 lg:block" aria-hidden="true" />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="cp-detail-in pointer-events-auto relative flex min-h-0 w-full flex-1 flex-col bg-white lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
+        className="cp-detail-in pointer-events-auto relative flex min-h-0 w-full flex-1 flex-col bg-[#353050] lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 lg:px-5">
           <button
@@ -296,12 +296,12 @@ export default function JobDetailPanel({
 
           <div className="mt-5">
             {descriptionOpensWithAbout(description) ? null : (
-              <div className="text-xs font-medium text-slate-500">About the role</div>
+              <h3 className="cp-job-desc-heading">About the role</h3>
             )}
             <div className={descriptionOpensWithAbout(description) ? "" : "mt-2"}>
-              <FormattedDescription text={description} maxLen={3600} className="space-y-3" />
+              <FormattedDescription text={description} maxLen={3600} />
               {!description && !descriptionPending ? (
-                <p className="text-sm text-slate-600">This information is not provided by the employer.</p>
+                <p className="cp-job-desc">This information is not provided by the employer.</p>
               ) : null}
             </div>
           </div>

@@ -33,6 +33,14 @@ test("inline hyphen bullets stay in one list and legal boilerplate is dropped", 
   assert.equal(text.includes("\n-\n"), false);
   assert.match(text, /Medical, dental/);
   assert.equal(text.includes("**"), false);
+  assert.match(
+    formatSourcedDescription("Own the **weekly operating review** and keep the forecast current."),
+    /\*\*weekly operating review\*\*/,
+  );
+  assert.match(
+    formatSourcedDescription("<p>Lead the <strong>forecast</strong> for the region.</p>"),
+    /\*\*forecast\*\*/,
+  );
   assert.equal(text.includes("equal employment"), false);
   assert.equal(formatSourcedDescription("You&#x27;re always thinking.").includes("&#x27;"), false);
 });
