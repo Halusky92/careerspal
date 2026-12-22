@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
 import BackToBoard from "../../../components/BackToBoard";
 import CompanyLogo from "../../../components/CompanyLogo";
@@ -182,7 +182,11 @@ async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
       <div className="mt-3 flex flex-nowrap items-start gap-3 overflow-x-auto">
         {roles.slice(0, 3).map((role) => (
           <div key={role.id} className="w-[calc((100%-1.5rem)/3)] min-w-[16rem] shrink-0">
-            <PublicRoleCard job={role} tight />
+            <PublicRoleCard
+              job={role}
+              tight
+              href={`/jobs/${createJobSlug({ id: role.id, title: role.title || "role" })}`}
+            />
           </div>
         ))}
       </div>
@@ -357,6 +361,11 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
   }
   // Last resort for diagnostics: allow debug rendering for our scripted probes.
   if (!debug && ua.includes("cp-debug")) debug = "1";
+
+  if (job && debug !== "1") {
+    const canonicalSlug = createJobSlug({ id: job.id, title: job.title || "role" });
+    if (slug !== canonicalSlug) permanentRedirect(`/jobs/${canonicalSlug}`);
+  }
 
   if (!job) {
     if (debug === "1") {

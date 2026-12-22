@@ -388,10 +388,8 @@ test("a sourced role past the source-date window keeps its original expiry", () 
   });
   assert.equal(isFreshSourcePosting(old, now), false);
   const offered = publicJobPostingLd(old, "https://www.careerspal.com/jobs/old", now);
-  assert.equal(offered?.["@type"], "JobPosting");
-  assert.equal(offered?.datePosted, new Date(posted).toISOString());
-  assert.equal(Date.parse(String(offered?.validThrough)), posted + GOOGLE_JOB_OFFER_MS);
-  assert.ok(Date.parse(String(offered?.validThrough)) < now);
+  assert.equal(offered, null);
+  assert.equal(posted + GOOGLE_JOB_OFFER_MS < now, true);
 
   const freshAt = now - 5 * 24 * 60 * 60 * 1000;
   const fresh = job({

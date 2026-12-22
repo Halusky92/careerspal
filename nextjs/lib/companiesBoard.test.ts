@@ -88,6 +88,9 @@ test("a short company blurb is left as written", () => {
 test("companies paint the shell before the catalog, and the jobs strip stays one row", () => {
   const page = fs.readFileSync(path.join(process.cwd(), "app/companies/page.tsx"), "utf8");
   assert.match(page, /<Suspense/);
+  assert.match(page, /href=\{`\/companies\/\$\{company\.slug\}`\}/);
+  const companiesClient = fs.readFileSync(path.join(process.cwd(), "app/companies/CompaniesClient.tsx"), "utf8");
+  assert.match(companiesClient, /<Suspense fallback=\{null\}>\s*<AlertNewRoles kind="companies" \/>/);
   assert.equal(page.includes("getBoardCatalog"), false);
   assert.equal(page.includes("Post a job"), false);
   assert.match(page, /Browse jobs/);

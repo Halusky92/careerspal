@@ -12,6 +12,7 @@ import { publicCategoryLabel } from "../lib/categories";
 import { relevanceLead } from "../lib/listingWindow";
 import { spreadCompanies } from "../lib/companySpread";
 import { shownWorkMode } from "../lib/workMode";
+import { createJobSlug } from "../lib/jobs";
 import type { Job } from "../types";
 
 type RoleSort = "relevant" | "newest" | "salary";
@@ -240,6 +241,7 @@ export default function CompanyRoleBoard({
                 <div key={job.id} className="cp-job-slot">
                   <PublicRoleCard
                     job={job}
+                    href={`/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`}
                     selected={job.id === selectedJobId}
                     onOpen={() => openJob(job.id)}
                   />

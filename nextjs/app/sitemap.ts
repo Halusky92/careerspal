@@ -6,9 +6,10 @@ import { indexableProfessionPages } from "../lib/professionPages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isFreshSourcePosting } from "../lib/jobPostingLd";
-import { COMPASS_FLOW } from "../lib/compass";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
 import { jobsForPublicSitemap, sitemapLastModified } from "../lib/sitemapJobs";
+import { companiesForViewer } from "../lib/companiesBoard";
+import { salaryIndexForBoard } from "../lib/salaryBoardCache";
 
 export const revalidate = 300;
 
@@ -33,7 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
     "/terms",
     "/accessibility",
-    ...COMPASS_FLOW.map((step) => step.path),
   ];
 
   const entries: MetadataRoute.Sitemap = staticRoutes.map((path) => ({
@@ -54,11 +54,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const companies = new Map<string, number>();
+  for (const company of companiesForViewer(live, "guest")) {
+    if ((company.liveRoles || 0) < 1) continue;
+    const slug = (company.slug || "").trim() || createCompanySlug({ name: company.name });
+    if (!slug) continue;
+    companies.set(slug, 0);
+  }
   for (const job of live) {
     const name = (job.company || "").trim();
     if (!name) continue;
     const slug = ((job.companySlug || "").trim() || createCompanySlug({ name })).trim();
-    if (!slug) continue;
+    if (!slug || !companies.has(slug)) continue;
     const stamp = sitemapLastModified(job);
     const ts = stamp ? stamp.getTime() : 0;
     companies.set(slug, Math.max(companies.get(slug) || 0, ts));
@@ -98,6 +104,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}${entry.page.path}`,
       ...(lastModified ? { lastModified } : {}),
     });
+  }
+
+  const salaryIndex = await salaryIndexForBoard().catch(() => null);
+  if (salaryIndex) {
+    for (const category of salaryIndex.categories) {
+      for (const role of category.roles) {
+        entries.push({ url: `${baseUrl}/salary-insights/${role.slug}` });
+      }
+    }
   }
 
   return entries;

@@ -92,4 +92,26 @@ test("robots.txt points at the XML sitemap", () => {
   const sitemap = fs.readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.match(sitemap, /jobsForPublicSitemap/);
   assert.equal(sitemap.includes("offersGoogleJobPosting"), false);
+  assert.equal(sitemap.includes("COMPASS_FLOW"), false);
+  assert.equal(sitemap.includes("/onboard"), false);
+  assert.match(sitemap, /salary-insights\/\$\{role\.slug\}/);
+  assert.match(sitemap, /companiesForViewer/);
+});
+
+test("onboard steps stay out of search and company cards link to role pages", () => {
+  const layout = fs.readFileSync(new URL("../app/onboard/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /index: false/);
+  assert.match(layout, /follow: true/);
+  const companies = fs.readFileSync(new URL("../app/companies/CompaniesClient.tsx", import.meta.url), "utf8");
+  assert.match(companies, /<Suspense fallback=\{null\}>\s*<AlertNewRoles kind="companies" \/>/);
+  const page = fs.readFileSync(new URL("../app/companies/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /href=\{`\/companies\/\$\{company\.slug\}`\}/);
+  const board = fs.readFileSync(new URL("../components/CompanyRoleBoard.tsx", import.meta.url), "utf8");
+  assert.match(board, /href=\{`\/jobs\/\$\{createJobSlug/);
+  const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  assert.match(home, /alternates: \{ canonical: getCanonicalSiteUrl\(\) \}/);
+  const layoutSrc = fs.readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  assert.equal(layoutSrc.includes("salary on every listing"), false);
+  const notion = fs.readFileSync(new URL("../app/jobs/notion/page.tsx", import.meta.url), "utf8");
+  assert.match(notion, /permanentRedirect\("\/companies\/notion"\)/);
 });

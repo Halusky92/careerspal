@@ -108,6 +108,8 @@ test("company pages use the cream header and the shared job card", () => {
   assert.match(board, /bg-\[#F1EEF7\]/);
   assert.match(board, /PublicRoleCard/);
   assert.match(board, /onOpen=\{\(\) => openJob\(job\.id\)\}/);
+  assert.match(board, /createJobSlug/);
+  assert.match(board, /href=\{`\/jobs\/\$\{createJobSlug/);
   assert.match(board, /selected=\{job\.id === selectedJobId\}/);
   assert.match(board, /JobDetailPanel/);
   assert.match(board, /setDetailOpen\(false\)/);
