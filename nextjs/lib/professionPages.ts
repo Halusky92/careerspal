@@ -134,6 +134,35 @@ export const PROFESSION_PAGES: ProfessionPage[] = [
     hub: "automation",
     titlePattern: /\bgtm automation engineer\b/i,
   },
+  {
+    slug: "program-manager",
+    path: "/remote-jobs/program-manager",
+    label: "Program Manager",
+    hub: "operations",
+    titlePattern: /\bprogram manager\b/i,
+  },
+  {
+    slug: "business-systems-analyst",
+    path: "/remote-jobs/business-systems-analyst",
+    label: "business systems analyst",
+    hub: "systems",
+    titlePattern: /\bbusiness systems analyst\b/i,
+  },
+  {
+    slug: "gtm-program-manager",
+    path: "/remote-jobs/gtm-program-manager",
+    label: "GTM Program Manager",
+    hub: "revops",
+    titlePattern:
+      /\bprogram manager\b.{0,80}\b(?:gtm|go-to-market)\b|\b(?:gtm|go-to-market)\b.{0,80}\bprogram manager\b/i,
+  },
+  {
+    slug: "product-marketing-operations",
+    path: "/remote-jobs/product-marketing-operations",
+    label: "product marketing operations",
+    hub: "revops",
+    titlePattern: /\bproduct marketing operations\b/i,
+  },
 ];
 
 const RESERVED_PATHS = new Set<string>([

@@ -44,11 +44,18 @@ function role(partial: Partial<Job> & { id: string; title: string }): Job {
 }
 
 test("title hub paths stay off existing category, remote, and profession URLs", () => {
-  assert.equal(TITLE_HUB_PAGES.length, 18);
+  assert.equal(TITLE_HUB_PAGES.length, 20);
   assert.equal(titleHubPathsCollide().length, 0);
   assert.equal(titleHubBySlug("salesforce-administrator"), null);
   assert.equal(
     TITLE_HUB_PAGES.some((page) => page.path === "/salesforce-administrator-jobs"),
+    false,
+  );
+  assert.equal(titleHubBySlug("business-systems-analyst"), null);
+  assert.equal(titleHubBySlug("gtm-program-manager"), null);
+  assert.equal(titleHubBySlug("product-marketing-operations"), null);
+  assert.equal(
+    TITLE_HUB_PAGES.some((page) => page.path === "/business-systems-analyst-jobs"),
     false,
   );
   for (const page of TITLE_HUB_PAGES) {
@@ -151,6 +158,38 @@ test("salary aliases point at the matching title hub", () => {
   assert.equal(titleHubForSalarySlug("salesforce-developer")?.path, "/salesforce-developer-jobs");
   assert.equal(titleHubForSalarySlug("gtm-engineer")?.path, "/gtm-engineer-jobs");
   assert.equal(titleHubForSalarySlug("gtm-strategy-operations")?.path, "/gtm-strategy-and-operations-jobs");
+  assert.equal(titleHubForSalarySlug("program-manager")?.path, "/program-manager-jobs");
+});
+
+test("the GTM family hub lists GTM titles and leaves narrower hubs intact", () => {
+  const family = titleHubBySlug("gtm")!;
+  const engineer = titleHubBySlug("gtm-engineer")!;
+  const manager = titleHubBySlug("program-manager")!;
+  const jobs = [
+    role({ id: "eng", title: "GTM Engineer" }),
+    role({ id: "systems", title: "GTM Systems Engineer" }),
+    role({ id: "strategy", title: "GTM Strategy and Operations Manager" }),
+    role({ id: "ops", title: "GTM Operations Specialist" }),
+    role({ id: "pm", title: "GTM Program Manager" }),
+    role({ id: "plain", title: "Program Manager, Strategy & Operations (Remote)" }),
+    role({ id: "sales", title: "Sales Operations Manager" }),
+  ];
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, family, now)
+      .map((job) => job.id)
+      .sort(),
+    ["eng", "ops", "pm", "strategy", "systems"],
+  );
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, engineer, now).map((job) => job.id),
+    ["eng"],
+  );
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, manager, now)
+      .map((job) => job.id)
+      .sort(),
+    ["plain", "pm"],
+  );
 });
 
 test("title hub routes, sitemap, and directory links stay wired", () => {

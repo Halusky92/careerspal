@@ -232,6 +232,28 @@ export const TITLE_HUB_PAGES: TitleHubPage[] = [
     parentPath: "/strategy-and-operations-jobs",
     parentLabel: "Strategy and operations jobs",
   },
+  {
+    slug: "gtm",
+    path: "/gtm-jobs",
+    label: "GTM",
+    heading: "GTM jobs",
+    hub: "revops",
+    titlePattern: /\b(gtm|go-to-market|go to market)\b/i,
+    titlesLine: "Titles that name GTM or go-to-market.",
+    remotePath: "/remote-gtm-jobs",
+    salarySlug: null,
+  },
+  {
+    slug: "program-manager",
+    path: "/program-manager-jobs",
+    label: "Program Manager",
+    heading: "Program Manager jobs",
+    hub: "operations",
+    titlePattern: /\bprogram manager\b/i,
+    titlesLine: "Titles that name a Program Manager.",
+    remotePath: "/remote-jobs/program-manager",
+    salarySlug: "program-manager",
+  },
 ];
 
 const RESERVED_PATHS = new Set<string>([

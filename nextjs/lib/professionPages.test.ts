@@ -52,7 +52,8 @@ test("profession paths stay off category and remote URLs, and off seniority page
     assert.equal(page.path, `/remote-jobs/${page.slug}`);
     assert.equal(CATEGORY_SLUGS.includes(page.slug as (typeof CATEGORY_SLUGS)[number]), false);
     assert.equal(REMOTE_ROLE_PAGES.some((remote) => remote.path === page.path), false);
-    assert.equal(/senior|manager|director|junior|united|salary|resume|tool/.test(page.slug), false);
+    assert.equal(/senior|director|junior|united|salary|resume|tool/.test(page.slug), false);
+    assert.equal(/\bmanager\b/.test(page.slug) && !/(^|-)program-manager$/.test(page.slug), false);
   }
   assert.equal(professionBySlug("chief-of-staff"), null);
   assert.equal(professionBySlug("product-operations"), null);
@@ -63,6 +64,36 @@ test("profession paths stay off category and remote URLs, and off seniority page
   assert.equal(professionBySlug("operations-manager"), null);
   assert.ok(professionBySlug("revenue-operations"));
   assert.ok(professionBySlug("gtm-engineer"));
+  assert.ok(professionBySlug("program-manager"));
+  assert.ok(professionBySlug("business-systems-analyst"));
+  assert.ok(professionBySlug("gtm-program-manager"));
+  assert.ok(professionBySlug("product-marketing-operations"));
+  assert.equal(professionBySlug("gtm-operations")?.path, "/remote-jobs/gtm-operations");
+});
+
+test("the new remote profession pages match their titles and stay narrower than the family hubs", () => {
+  const manager = professionBySlug("program-manager")!;
+  const analyst = professionBySlug("business-systems-analyst")!;
+  const gtmManager = professionBySlug("gtm-program-manager")!;
+  const marketing = professionBySlug("product-marketing-operations")!;
+  const jobs = [
+    role({ id: "pm", title: "Program Manager, Strategy & Operations (Remote)" }),
+    role({ id: "gtm-pm", title: "GTM Program Manager" }),
+    role({ id: "hybrid-pm", title: "Staff Program Manager – Product Operations & NPI", location: "Hybrid • Berlin", remotePolicy: "Hybrid" }),
+    role({ id: "bsa", title: "Senior Business Systems Analyst" }),
+    role({ id: "systems", title: "Business Systems Manager" }),
+    role({ id: "pmo", title: "Product Marketing Operations Manager | UK | Remote" }),
+    role({ id: "mops", title: "Marketing Operations Manager" }),
+  ];
+  assert.deepEqual(
+    jobsOnProfessionPage(jobs, manager, now)
+      .map((job) => job.id)
+      .sort(),
+    ["gtm-pm", "pm"],
+  );
+  assert.deepEqual(jobsOnProfessionPage(jobs, analyst, now).map((job) => job.id), ["bsa"]);
+  assert.deepEqual(jobsOnProfessionPage(jobs, gtmManager, now).map((job) => job.id), ["gtm-pm"]);
+  assert.deepEqual(jobsOnProfessionPage(jobs, marketing, now).map((job) => job.id), ["pmo"]);
 });
 
 test("a page lists remote public roles in that profession and leaves the others out", () => {

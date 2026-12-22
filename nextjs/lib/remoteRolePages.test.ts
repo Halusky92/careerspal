@@ -56,6 +56,7 @@ test("profession pages keep the original four and add only whole professions", (
       "/remote-business-operations-jobs",
       "/remote-systems-jobs",
       "/remote-chief-of-staff-jobs",
+      "/remote-gtm-jobs",
     ],
   );
   for (const page of REMOTE_ROLE_PAGES) {
@@ -209,6 +210,7 @@ test("remote role pages use the jobs board, with search and filters", () => {
     "remote-business-operations-jobs",
     "remote-systems-jobs",
     "remote-chief-of-staff-jobs",
+    "remote-gtm-jobs",
   ];
   for (const page of pages) {
     const source = fs.readFileSync(new URL(`../app/${page}/page.tsx`, import.meta.url), "utf8");
@@ -231,6 +233,23 @@ test("systems and business systems keep different titles and canonicals", () => 
   const profession = fs.readFileSync(new URL("../components/ProfessionScreen.tsx", import.meta.url), "utf8");
   assert.match(remote, /alternates: \{ canonical \}/);
   assert.match(profession, /alternates: \{ canonical \}/);
+});
+
+test("remote GTM lists titles across hubs and leaves other remote roles out", () => {
+  const gtm = remoteRolePageByPath("/remote-gtm-jobs")!;
+  const jobs = [
+    role({ id: "eng", title: "GTM Engineer" }),
+    role({ id: "systems", title: "GTM Systems Engineer" }),
+    role({ id: "ops", title: "Senior GTM Operations Manager" }),
+    role({ id: "rev", title: "Revenue Operations Manager" }),
+    role({ id: "hybrid", title: "GTM Engineer", location: "Hybrid • Berlin", remotePolicy: "Hybrid" }),
+  ];
+  assert.deepEqual(
+    jobsOnRemoteRolePage(jobs, gtm, now)
+      .map((job) => job.id)
+      .sort(),
+    ["eng", "ops", "systems"],
+  );
 });
 
 test("salary is shown only when the listing has it", () => {

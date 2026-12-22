@@ -42,7 +42,7 @@ function role(partial: Partial<Job> & { id: string; title: string }): Job {
 
 test("held United States URLs stay unpublished and approved paths stay unique", () => {
   assert.equal(UNITED_STATES_UNIQUE_MIN, 3);
-  assert.equal(UNITED_STATES_MARKET_PAGES.length, 28);
+  assert.equal(UNITED_STATES_MARKET_PAGES.length, 32);
   const paths = new Set(UNITED_STATES_MARKET_PAGES.map((page) => page.path));
   assert.equal(paths.size, UNITED_STATES_MARKET_PAGES.length);
   for (const held of HELD_UNITED_STATES_PATHS) {
@@ -56,6 +56,10 @@ test("held United States URLs stay unpublished and approved paths stay unique", 
     "/united-states-product-ops-jobs",
     "/remote-united-states-deal-desk-jobs",
     "/remote-united-states-gtm-engineer-jobs",
+    "/united-states-business-systems-analyst-jobs",
+    "/remote-united-states-business-systems-analyst-jobs",
+    "/united-states-gtm-program-manager-jobs",
+    "/remote-united-states-gtm-program-manager-jobs",
     "/gtm-operations-jobs",
     "/salary-insights/strategy-ops-lead",
   ]) {
