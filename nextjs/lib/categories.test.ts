@@ -182,4 +182,5 @@ test("category and profession routes are prerendered from one board and prefetch
   assert.match(footer, /href=\{entry\.path\} prefetch/);
   for (const slug of CATEGORY_SLUGS) assert.match(warm, new RegExp(`"/categories/${slug}"`));
   for (const page of PROFESSION_PAGES) assert.match(warm, new RegExp(`"${page.path}"`));
+  assert.match(index, /indexableTitleHubPages/);
 });

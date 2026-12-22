@@ -11,6 +11,7 @@ import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicBoardModel } from "../../../lib/boardFilterIndex";
 import { boardStripStats } from "../../../lib/boardStrip";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
+import { indexableTitleHubPages } from "../../../lib/titleHubPages";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -59,12 +60,16 @@ function CategoryShell({ label, intro }: { label: string; intro: string }) {
 
 async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCategoryHub>> }) {
   // One cached board, shared with the other category pages. The browser does not wait on a fresh query.
+  let catalog: Job[] = [];
   let categoryJobs: Job[] = [];
   try {
-    categoryJobs = (await loadCachedBoardCatalog()).filter((job) => jobMatchesHub(job, hub));
+    catalog = await loadCachedBoardCatalog();
+    categoryJobs = catalog.filter((job) => jobMatchesHub(job, hub));
   } catch {
+    catalog = [];
     categoryJobs = [];
   }
+  const titleHubs = indexableTitleHubPages(catalog).filter((entry) => entry.page.hub === hub.slug);
 
   const model = publicBoardModel(categoryJobs);
   const strip = boardStripStats(model.index);
@@ -102,6 +107,19 @@ async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCa
           />
         </div>
       </section>
+      {titleHubs.length > 0 ? (
+        <nav className="mx-auto max-w-6xl px-4 pt-4 sm:px-6" aria-label="Role families">
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-white/80">
+            {titleHubs.map((entry) => (
+              <li key={entry.page.path}>
+                <Link href={entry.page.path} prefetch className="hover:text-white">
+                  {entry.page.heading}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       <div className="pt-1">
         <JobsClient
           initialJobs={model.cards}

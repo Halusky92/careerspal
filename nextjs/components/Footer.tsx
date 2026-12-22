@@ -4,6 +4,7 @@ import Link from "next/link";
 import BrandMark from "./BrandMark";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { indexableProfessionPages, professionLinkLabel } from "../lib/professionPages";
+import { indexableTitleHubPages } from "../lib/titleHubPages";
 import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { BROWSE_COUNTRIES, BROWSE_REGIONS } from "../lib/placeCatalog";
 import { POSTING_TOOLS } from "../lib/postingTools";
@@ -42,17 +43,23 @@ function Item({ href, children, prefetch = false }: { href: string; children: Re
 const loadProfessionLinks = unstable_cache(
   async () => {
     const jobs = await loadCachedBoardCatalog().catch(() => []);
-    return indexableProfessionPages(jobs).map((entry) => ({
-      path: entry.page.path,
-      label: professionLinkLabel(entry.page),
-    }));
+    return {
+      professions: indexableProfessionPages(jobs).map((entry) => ({
+        path: entry.page.path,
+        label: professionLinkLabel(entry.page),
+      })),
+      titleHubs: indexableTitleHubPages(jobs).map((entry) => ({
+        path: entry.page.path,
+        label: entry.page.heading,
+      })),
+    };
   },
-  ["profession-footer-links-v1"],
+  ["profession-footer-links-v2"],
   { revalidate: 300 },
 );
 
 export default async function Footer() {
-  const professions = await loadProfessionLinks();
+  const { professions, titleHubs } = await loadProfessionLinks();
   return (
     <footer data-site-footer className="bg-[#191629] text-indigo-100">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -90,6 +97,21 @@ export default async function Footer() {
             <Item href="/accessibility">Accessibility</Item>
           </Column>
         </div>
+
+        {titleHubs.length > 0 ? (
+          <div className="mt-10 border-t border-white/10 pt-8">
+            <h2 className="text-sm font-semibold text-white">Role families</h2>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              {titleHubs.map((entry) => (
+                <li key={entry.path}>
+                  <Link href={entry.path} prefetch className={linkClass}>
+                    {entry.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {professions.length > 0 ? (
           <div className="mt-10 border-t border-white/10 pt-8">

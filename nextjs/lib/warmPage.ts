@@ -31,6 +31,16 @@ export const BOARD_PREFETCH_HREFS = [
   "/remote-jobs/business-systems",
   "/remote-jobs/customer-operations",
   "/remote-jobs/gtm-operations",
+  "/sales-operations-manager-jobs",
+  "/revenue-operations-jobs",
+  "/strategy-and-operations-jobs",
+  "/business-operations-jobs",
+  "/deal-desk-jobs",
+  "/product-operations-jobs",
+  "/chief-of-staff-jobs",
+  "/business-systems-jobs",
+  "/gtm-systems-jobs",
+  "/marketing-operations-jobs",
 ] as const;
 
 const warmed = new Set<string>();

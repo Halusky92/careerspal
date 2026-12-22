@@ -326,6 +326,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const directory = fs.readFileSync(new URL("../components/HomeDirectory.tsx", import.meta.url), "utf8");
   assert.match(directory, /\/categories\/\$\{hub\.slug\}/);
   assert.match(directory, /indexableProfessionPages/);
+  assert.match(directory, /indexableTitleHubPages/);
   assert.equal(directory.includes("/jobs?"), false);
   assert.match(sales, /How you find a role first/);
   assert.match(sales, /cp-teal-halo/);

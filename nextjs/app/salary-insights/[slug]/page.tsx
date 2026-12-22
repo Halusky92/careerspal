@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import SalaryRoleView from "../../../components/SalaryRoleView";
 import { salaryRoleForBoard } from "../../../lib/salaryBoardCache";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { indexableTitleHubPages, titleHubForSalarySlug } from "../../../lib/titleHubPages";
 
 export const revalidate = 300;
 
@@ -34,5 +36,14 @@ export default async function SalaryRolePage({ params }: PageProps) {
   const { slug } = await params;
   const role = await salaryRoleForBoard(slug).catch(() => null);
   if (!role) notFound();
-  return <SalaryRoleView role={role} />;
+  const hub = titleHubForSalarySlug(slug);
+  const catalog = hub ? await loadCachedBoardCatalog().catch(() => []) : [];
+  const shipped = hub ? indexableTitleHubPages(catalog).find((entry) => entry.page.slug === hub.slug) : null;
+  return (
+    <SalaryRoleView
+      role={role}
+      jobsHref={shipped?.page.path ?? null}
+      jobsLabel={shipped ? shipped.page.heading : null}
+    />
+  );
 }

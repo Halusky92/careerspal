@@ -85,7 +85,15 @@ function RangeRow({
   );
 }
 
-export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
+export default function SalaryRoleView({
+  role,
+  jobsHref = null,
+  jobsLabel = null,
+}: {
+  role: SalaryRolePage;
+  jobsHref?: string | null;
+  jobsLabel?: string | null;
+}) {
   const updated = updatedLabel(role.newestAt);
   const half =
     role.barKind === "middle"
@@ -224,6 +232,14 @@ export default function SalaryRoleView({ role }: { role: SalaryRolePage }) {
             <Link href="/salary-insights" className="font-medium text-[#5eead4] hover:text-white">
               All roles
             </Link>
+            {jobsHref && jobsLabel ? (
+              <>
+                {" · "}
+                <Link href={jobsHref} className="font-medium text-[#5eead4] hover:text-white">
+                  {jobsLabel}
+                </Link>
+              </>
+            ) : null}
           </p>
         </section>
       </div>
