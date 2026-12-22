@@ -1,16 +1,24 @@
 /**
  * All-work-mode title hubs. Remote and hybrid public roles stay on the page.
- * A hub ships only with at least eight live matches. Salesforce Administrator
- * stays unpublished until that bar is met. Filter combinations are not pages.
+ * A new hub ships only with at least eight live matches. A published hub stays
+ * live until the keep floor fails. Salesforce Administrator stays unpublished
+ * until the publish bar is met. Filter combinations are not pages.
  */
 
 import type { Job } from "../types";
 import type { CategorySlug } from "./categories";
 import { CATEGORY_SLUGS } from "./categories";
 import { isLiveBoardJob } from "./liveBoard";
+import {
+  gtmFamilyTitleMatches,
+  gtmSystemsTitleMatches,
+  operationsProgramManagerTitleMatches,
+  titleMatchesPage,
+} from "./operationsFamilyTitles";
 import { PROFESSION_PAGES } from "./professionPages";
 import { withoutHiddenStatuses } from "./publicListPreview";
 import { REMOTE_ROLE_PAGES } from "./remoteRolePages";
+import { seoCountKeepsLive } from "./seoAvailability";
 import { inferWorkMode } from "./workMode";
 
 export const TITLE_HUB_INDEX_MIN = 8;
@@ -22,6 +30,7 @@ export type TitleHubPage = {
   heading: string;
   hub: CategorySlug;
   titlePattern: RegExp;
+  titleMatch?: (title: string) => boolean;
   titlesLine: string;
   remotePath: string | null;
   salarySlug: string | null;
@@ -127,7 +136,8 @@ export const TITLE_HUB_PAGES: TitleHubPage[] = [
     heading: "GTM systems jobs",
     hub: "systems",
     titlePattern: /\bgtm systems\b/i,
-    titlesLine: "Titles that name GTM systems.",
+    titleMatch: gtmSystemsTitleMatches,
+    titlesLine: "Titles that name GTM systems. Software engineering titles stay off this list.",
     remotePath: null,
     salarySlug: "gtm-systems-engineer",
   },
@@ -239,7 +249,9 @@ export const TITLE_HUB_PAGES: TitleHubPage[] = [
     heading: "GTM jobs",
     hub: "revops",
     titlePattern: /\b(gtm|go-to-market|go to market)\b/i,
-    titlesLine: "Titles that name GTM or go-to-market.",
+    titleMatch: gtmFamilyTitleMatches,
+    titlesLine:
+      "Titles that name GTM or go-to-market together with operations, systems, strategy, program management, or Chief of Staff.",
     remotePath: "/remote-gtm-jobs",
     salarySlug: null,
   },
@@ -250,7 +262,8 @@ export const TITLE_HUB_PAGES: TitleHubPage[] = [
     heading: "Program Manager jobs",
     hub: "operations",
     titlePattern: /\bprogram manager\b/i,
-    titlesLine: "Titles that name a Program Manager.",
+    titleMatch: operationsProgramManagerTitleMatches,
+    titlesLine: "Program Manager titles that name operations, strategy, RevOps, GTM, or Product Operations.",
     remotePath: "/remote-jobs/program-manager",
     salarySlug: "program-manager",
   },
@@ -311,18 +324,19 @@ function isRemoteOrHybrid(job: Job) {
 export function jobsOnTitleHubPage(jobs: Job[], page: TitleHubPage, now = Date.now()): Job[] {
   const published = withoutHiddenStatuses(jobs).filter((job) => isLiveBoardJob(job, now) && isRemoteOrHybrid(job));
   return published
-    .filter((job) => page.titlePattern.test(job.title || ""))
+    .filter((job) => titleMatchesPage(page, job.title))
     .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || a.id.localeCompare(b.id));
 }
 
-export function titleHubPageIsIndexable(count: number): boolean {
+export function titleHubPageIsIndexable(count: number, path?: string): boolean {
+  if (path) return seoCountKeepsLive(path, count, TITLE_HUB_INDEX_MIN);
   return count >= TITLE_HUB_INDEX_MIN;
 }
 
 export function indexableTitleHubPages(jobs: Job[], now = Date.now()) {
   return TITLE_HUB_PAGES.flatMap((page) => {
     const matched = jobsOnTitleHubPage(jobs, page, now);
-    if (!titleHubPageIsIndexable(matched.length)) return [];
+    if (!titleHubPageIsIndexable(matched.length, page.path)) return [];
     return [{ page, jobs: matched, count: matched.length }];
   });
 }

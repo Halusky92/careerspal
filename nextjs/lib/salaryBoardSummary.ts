@@ -5,6 +5,7 @@ import { CATEGORY_FILTER_LABELS } from "../constants";
 import { displayJobTitle } from "./displayTitle";
 import { CATEGORY_HUBS, resolveCategoryHub, type CategorySlug } from "./categories";
 import { createJobSlug } from "./jobs";
+import { salaryRoleMinForSlug } from "./seoAvailability";
 
 export type SalaryBucket = {
   category: string;
@@ -124,6 +125,11 @@ export function salaryBucketsFromJobs(
 
 /** A role page needs this many USD listing midpoints. Below that, the role stays off the list. */
 export const SALARY_ROLE_MIN = 3;
+
+function salaryGroupMin(stem: string, hubSlug: string) {
+  const base = slugify(stem) || "role";
+  return Math.min(salaryRoleMinForSlug(base), salaryRoleMinForSlug(`${hubSlug}-${base}`));
+}
 
 export type SalaryBarKind = "middle" | "observed";
 
@@ -417,7 +423,7 @@ function roleGroups(points: Point[]): RoleGroup[] {
   const used = new Set<string>();
   const roles: RoleGroup[] = [];
   const lists = [...grouped.values()]
-    .filter((list) => list.length >= SALARY_ROLE_MIN)
+    .filter((list) => list.length >= salaryGroupMin(list[0].stem, list[0].hubSlug))
     .sort((a, b) => a[0].stem.localeCompare(b[0].stem) || a[0].hubSlug.localeCompare(b[0].hubSlug));
   for (const list of lists) {
     const label = list[0].stem;

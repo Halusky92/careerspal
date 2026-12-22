@@ -115,7 +115,40 @@ test("a GTM Engineer listing counts when the posting is GTM automation", () => {
   const role = salaryRoleFromJobs(jobs, "gtm-engineer");
   assert.ok(role);
   assert.equal(role.count, 3);
-  assert.equal(salaryRoleFromJobs([{ ...jobs[0], description: "Build the product API and the frontend." }, jobs[1], jobs[2]], "gtm-engineer"), null);
+  const kept = salaryRoleFromJobs(
+    [{ ...jobs[0], description: "Build the product API and the frontend." }, jobs[1], jobs[2]],
+    "gtm-engineer",
+  );
+  assert.ok(kept);
+  assert.equal(kept.count, 2);
+  assert.equal(
+    salaryRoleFromJobs(
+      [
+        { ...jobs[0], description: "Build the product API and the frontend." },
+        { ...jobs[1], description: "Build the product API and the frontend." },
+        jobs[2],
+      ],
+      "gtm-engineer",
+    ),
+    null,
+  );
+});
+
+test("a published salary role stays listed with two USD listings", () => {
+  const jobs = ["Onebrief", "Twist Bioscience"].map((company, index) => ({
+    id: `sos-keep-${index}`,
+    title: "Sales Operations Specialist",
+    description: "",
+    salary: "$130k–$150k a year",
+    category: "Marketing & Growth Ops",
+    location: "Remote • United States",
+    remotePolicy: "Remote",
+    company,
+  }));
+  const role = salaryRoleFromJobs(jobs, "sales-operations-specialist");
+  assert.ok(role);
+  assert.equal(role.count, 2);
+  assert.equal(salaryRoleFromJobs(jobs, "gtm-operations"), null);
 });
 
 test("sales operations specialist mints at three USD listings", () => {

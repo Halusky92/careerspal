@@ -27,7 +27,7 @@ export async function remoteRoleMetadata(path: string): Promise<Metadata> {
   const page = remoteRolePageByPath(path);
   if (!page) return {};
   const jobs = jobsOnRemoteRolePage(await loadCatalog(), page);
-  const indexable = remoteRolePageIsIndexable(jobs.length);
+  const indexable = remoteRolePageIsIndexable(jobs.length, page.path);
   const canonical = `${getCanonicalSiteUrl()}${page.path}`;
   return {
     title: page.title,

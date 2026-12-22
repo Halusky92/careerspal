@@ -8,9 +8,11 @@ import type { Job } from "../types";
 import type { CategorySlug } from "./categories";
 import { getCategoryHub, jobMatchesHub } from "./categories";
 import { isLiveBoardJob } from "./liveBoard";
+import { titleMatchesPage } from "./operationsFamilyTitles";
 import { PROFESSION_PAGES } from "./professionPages";
 import { withoutHiddenStatuses } from "./publicListPreview";
 import { jobsOnRemoteRolePage, REMOTE_ROLE_PAGES } from "./remoteRolePages";
+import { unitedStatesMarketKeepsLive } from "./seoAvailability";
 import { TITLE_HUB_PAGES } from "./titleHubPages";
 import { jobIsUnitedStatesMarket } from "./unitedStatesMarket";
 import { inferWorkMode } from "./workMode";
@@ -27,6 +29,7 @@ export type UnitedStatesMarketPage = {
   workMode: "remote-hybrid" | "remote";
   min: number;
   titlePattern?: RegExp;
+  titleMatch?: (title: string) => boolean;
 };
 
 function titleHub(slug: string) {
@@ -371,6 +374,7 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
     workMode: "remote-hybrid",
     min: 8,
     titlePattern: gtmFamily.titlePattern,
+    titleMatch: gtmFamily.titleMatch,
   },
   {
     path: "/united-states-program-manager-jobs",
@@ -382,6 +386,7 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
     workMode: "remote-hybrid",
     min: 8,
     titlePattern: programManager.titlePattern,
+    titleMatch: programManager.titleMatch,
   },
   {
     path: "/remote-united-states-gtm-jobs",
@@ -393,6 +398,7 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
     workMode: "remote",
     min: 5,
     titlePattern: remoteGtm.titlePattern ?? gtmFamily.titlePattern,
+    titleMatch: remoteGtm.titleMatch ?? gtmFamily.titleMatch,
   },
   {
     path: "/remote-united-states-program-manager-jobs",
@@ -404,6 +410,7 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
     workMode: "remote",
     min: 5,
     titlePattern: profession("program-manager").titlePattern,
+    titleMatch: profession("program-manager").titleMatch,
   },
 ];
 
@@ -431,7 +438,7 @@ function workModeMatches(job: Job, workMode: UnitedStatesMarketPage["workMode"])
 }
 
 function familyMatches(job: Job, page: UnitedStatesMarketPage) {
-  if (page.titlePattern) return page.titlePattern.test(job.title || "");
+  if (page.titleMatch || page.titlePattern) return titleMatchesPage(page, job.title);
   if (!page.hub) return true;
   const hub = getCategoryHub(page.hub);
   return hub ? jobMatchesHub(job, hub) : false;
@@ -452,7 +459,13 @@ export function jobsOnUnitedStatesMarketPage(jobs: Job[], page: UnitedStatesMark
   return jobsOnUnitedStatesFamily(jobs, page, now).filter((job) => jobIsListedUnitedStatesMarket(job));
 }
 
-export function unitedStatesMarketPageIsIndexable(usCount: number, globalCount: number, min: number): boolean {
+export function unitedStatesMarketPageIsIndexable(
+  usCount: number,
+  globalCount: number,
+  min: number,
+  path?: string,
+): boolean {
+  if (path) return unitedStatesMarketKeepsLive(path, usCount, globalCount, min, UNITED_STATES_UNIQUE_MIN);
   return usCount >= min && globalCount - usCount >= UNITED_STATES_UNIQUE_MIN;
 }
 
@@ -460,7 +473,7 @@ export function indexableUnitedStatesMarketPages(jobs: Job[], now = Date.now()) 
   return UNITED_STATES_MARKET_PAGES.flatMap((page) => {
     const family = jobsOnUnitedStatesFamily(jobs, page, now);
     const matched = family.filter((job) => jobIsListedUnitedStatesMarket(job));
-    if (!unitedStatesMarketPageIsIndexable(matched.length, family.length, page.min)) return [];
+    if (!unitedStatesMarketPageIsIndexable(matched.length, family.length, page.min, page.path)) return [];
     return [{ page, jobs: matched, count: matched.length }];
   });
 }
