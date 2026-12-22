@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import type { StripeScopeReader } from "../../../../lib/stripeWebhookInbox";
 import { premiumIntervalFromCheckout, stripeKeyForEventMode } from "../../../../lib/boardAccess";
+import { ANALYTICS_METHOD } from "../../../../lib/analyticsMethod";
 
 type StripeEmailJobRow = {
   id: string;
@@ -169,6 +170,7 @@ export async function POST(request: Request) {
             metadata: {
               profileId,
               stripeSessionId: session.id,
+              method: ANALYTICS_METHOD,
               subscriptionId: subId,
               amountTotal: session.amount_total,
               currency: session.currency,

@@ -25,6 +25,12 @@ export const listingSourceLabel = (source: string) => {
       return "Email alert";
     case "google":
       return "Google";
+    case "linkedin":
+      return "LinkedIn";
+    case "reddit":
+      return "Reddit";
+    case "bing":
+      return "Bing";
     case "external":
       return "External";
     case "direct":
@@ -43,6 +49,9 @@ export const classifyListingSource = (input: {
   if (utm) {
     if (utm.includes("alert") || utm === "email") return "alerts";
     if (utm.includes("google")) return "google";
+    if (utm.includes("linkedin") || utm.includes("lnkd")) return "linkedin";
+    if (utm.includes("reddit")) return "reddit";
+    if (utm.includes("bing")) return "bing";
     return utm.slice(0, 32);
   }
 
@@ -58,6 +67,9 @@ export const classifyListingSource = (input: {
     const url = new URL(referrer);
     const host = url.hostname.replace(/^www\./, "");
     if (host.includes("google.")) return "google";
+    if (host.includes("linkedin.") || host === "lnkd.in") return "linkedin";
+    if (host.includes("reddit.") || host === "redd.it") return "reddit";
+    if (host.includes("bing.")) return "bing";
     if (host.includes("careerspal.com") || host.includes("localhost")) {
       return classifyListingSource({ path: url.pathname, referrer: "", utm: url.searchParams.get("utm_source") });
     }

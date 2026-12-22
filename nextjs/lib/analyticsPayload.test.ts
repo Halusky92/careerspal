@@ -15,6 +15,8 @@ test("internal analytics keeps the path and drops the query string", () => {
       path: "/jobs?token=secret&email=a@b.com",
       referrer: "https://www.google.com/search?q=secret",
       sessionId: "sid",
+      userAgent: "Mozilla/5.0 spoofed",
+      utmSource: "LinkedIn",
       extra: { from: "jobs_top", email: "a@b.com", purpose: "board_access" },
     }),
   );
@@ -23,7 +25,18 @@ test("internal analytics keeps the path and drops the query string", () => {
     path: "/jobs",
     referrer: "https://www.google.com/search",
     sessionId: "sid",
-    userAgent: "",
+    utmSource: "linkedin",
+    utmMedium: "",
+    utmCampaign: "",
     extra: { from: "jobs_top", purpose: "board_access" },
   });
+});
+
+test("unknown analytics event names are dropped", () => {
+  assert.equal(readTrackBody(JSON.stringify({ event: "checkout_paid", path: "/", sessionId: "sid-12345" })), null);
+});
+
+test("a missing event name is a page view", () => {
+  const payload = readTrackBody(JSON.stringify({ path: "/", sessionId: "sid-12345" }));
+  assert.equal(payload?.event, "page_view");
 });

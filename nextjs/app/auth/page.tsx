@@ -8,6 +8,7 @@ import { authFetch } from "../../lib/authFetch";
 import { hasPendingPosting, postingOwnerKey } from "../../lib/postingSession";
 import { handoffPendingApplyAfterLogin, peekPendingApply } from "../../lib/applyGate";
 import { trackJobApply } from "../../lib/trackJobEvent";
+import { trackFunnelOnce } from "../../lib/funnelTrack";
 import { syncAccessCookie } from "../../lib/sessionCookieClient";
 import { warmPage } from "../../lib/warmPage";
 
@@ -23,6 +24,11 @@ const AuthPage = () => {
   useEffect(() => {
     if (desiredFrom) warmPage(router, desiredFrom);
   }, [desiredFrom, router]);
+
+  useEffect(() => {
+    if (loading || user) return;
+    trackFunnelOnce("signup_started", { from: "auth" });
+  }, [loading, user]);
 
   useEffect(() => {
     let isActive = true;

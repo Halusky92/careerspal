@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { readTrackBody } from "../../../../lib/analyticsPayload";
-import { isLikelyBot } from "../../../../lib/trafficBots";
+import { ANALYTICS_METHOD } from "../../../../lib/analyticsMethod";
+import { checkRateLimit } from "../../../../lib/rateLimit";
+import { rememberSiteVisitor } from "../../../../lib/siteVisitors";
+import {
+  classifyTrafficAgent,
+  classifyVisitSource,
+  clientIpFromRequest,
+  countryFromHeaders,
+  hashAnalyticsValue,
+  requestUserAgent,
+  visitorKeyFrom,
+} from "../../../../lib/visitClassify";
 
 export const runtime = "nodejs";
-
-const hashValue = (value: string) => {
-  return crypto.createHash("sha256").update(value).digest("hex");
-};
-
-const getClientIp = (request: Request) => {
-  const forwarded = request.headers.get("x-forwarded-for") || "";
-  const ip = forwarded.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-  return ip;
-};
 
 export async function POST(request: Request) {
   if (!supabaseAdmin) {
@@ -24,12 +24,30 @@ export async function POST(request: Request) {
   const payload = readTrackBody(await request.text());
   if (!payload) return NextResponse.json({ ok: true, skipped: "empty" });
 
-  const ip = getClientIp(request);
-  const ua = payload.userAgent || request.headers.get("user-agent") || "unknown";
-  if (isLikelyBot(ua)) {
-    return NextResponse.json({ ok: true, skipped: "bot" });
+  const ua = requestUserAgent(request);
+  const kind = classifyTrafficAgent(ua);
+  if (kind !== "human") {
+    return NextResponse.json({ ok: true, skipped: kind });
   }
-  const ipHash = hashValue(`${ip}:${ua}`);
+
+  const ip = clientIpFromRequest(request);
+  const limiter = checkRateLimit(`analytics:${hashAnalyticsValue(ip).slice(0, 16)}`, { windowMs: 60_000, max: 60 });
+  if (!limiter.allowed) {
+    return NextResponse.json({ ok: true, skipped: "rate" });
+  }
+
+  const visitorKey = visitorKeyFrom(payload.sessionId, ip);
+  const ipHash = hashAnalyticsValue(`i:${ip}`);
+  const country = countryFromHeaders(request.headers);
+  const source = classifyVisitSource({
+    referrer: payload.referrer,
+    utmSource: payload.utmSource,
+    utmMedium: payload.utmMedium,
+  });
+
+  if (payload.event === "page_view" && visitorKey) {
+    await rememberSiteVisitor({ visitorKey, source, country });
+  }
 
   await supabaseAdmin.from("audit_logs").insert({
     action: payload.event,
@@ -37,8 +55,15 @@ export async function POST(request: Request) {
       path: payload.path,
       referrer: payload.referrer,
       sessionId: payload.sessionId || null,
-      userAgent: ua,
+      visitorKey: visitorKey || null,
       ipHash,
+      country,
+      source,
+      utmSource: payload.utmSource || null,
+      utmMedium: payload.utmMedium || null,
+      utmCampaign: payload.utmCampaign || null,
+      method: ANALYTICS_METHOD,
+      kind,
       extra: payload.extra,
     },
   });

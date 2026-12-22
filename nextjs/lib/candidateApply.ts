@@ -39,7 +39,6 @@ export async function openCandidateApply(args: {
 }) {
   const jobId = args.jobId.trim();
   if (!jobId) return;
-  trackFunnel("apply_click", { jobId });
   trackJobApply(jobId);
   rememberApplyRole(jobId);
   if (!args.accessToken) {

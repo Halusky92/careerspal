@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { premiumCheckoutAmount, premiumIntervalFromCheckout, stripeKeyForCheckoutSession } from "../../../../lib/boardAccess";
+import { ANALYTICS_METHOD } from "../../../../lib/analyticsMethod";
 
 export const runtime = "nodejs";
 
@@ -59,6 +60,7 @@ export async function GET(request: Request) {
             purpose: "board_access",
             stripeSessionId: session.id,
             profileId: auth.profile.id,
+            method: ANALYTICS_METHOD,
           },
         });
       }

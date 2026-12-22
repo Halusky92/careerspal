@@ -147,7 +147,6 @@ const Providers = ({ children }: ProvidersProps) => {
           if (confirmedNow && session.user?.id && typeof window !== "undefined" && !window.localStorage.getItem(key)) {
             window.localStorage.setItem(key, "1");
             trackFunnel("signup_completed");
-            trackFunnel("signup_complete");
           }
         } catch {
           // ignore

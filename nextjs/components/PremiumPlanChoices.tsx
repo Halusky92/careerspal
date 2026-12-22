@@ -96,7 +96,6 @@ export default function PremiumPlanChoices({
         return;
       }
       trackFunnel("checkout_started", { purpose: "board_access" });
-      trackFunnel("checkout_start", { purpose: "board_access" });
       window.location.href = data.url;
     } catch {
       setError("Checkout is not available.");
