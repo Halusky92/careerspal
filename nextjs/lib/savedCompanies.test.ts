@@ -85,6 +85,11 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.equal(pitch.toLowerCase().includes("free instant"), false);
   const account = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   assert.match(account, /companyFollowPitch/);
+  assert.match(
+    account,
+    /rounded-xl border border-\[#514A68\] bg-\[#302B46\] px-4 py-3 text-sm font-semibold leading-6 text-\[#E2DFEB\]/,
+  );
+  assert.equal(account.includes("bg-[#E7F6F2]"), false);
   assert.match(client, /Save alert/);
   assert.match(client, /Locations/);
   assert.equal(client.includes("overflow-y-auto"), false);

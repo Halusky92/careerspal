@@ -649,7 +649,7 @@ const AccountPageInner = () => {
               <div id="account-alert-sheet" role="tabpanel" aria-labelledby={`account-alert-tab-${alertSheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] p-4">
               {alertSheet === "companies" ? (
                 <div className="space-y-4">
-                  <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
+                  <p className="rounded-xl border border-[#514A68] bg-[#302B46] px-4 py-3 text-sm font-semibold leading-6 text-[#E2DFEB]">
                     {companyFollowPitch()}
                   </p>
                   {followed.length === 0 ? (
