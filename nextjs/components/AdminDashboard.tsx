@@ -133,6 +133,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [analytics, setAnalytics] = useState<AnalyticsPayload | null>(null);
   const [analyticsPeriod, setAnalyticsPeriod] = useState<"today" | "week" | "month" | "all">("week");
   const [autoReviewBusy, setAutoReviewBusy] = useState(false);
+  const [bulkReviewBusy, setBulkReviewBusy] = useState<"publish" | "delete" | null>(null);
   const { accessToken } = useSupabaseAuth();
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<{
@@ -418,6 +419,61 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       setJobActionMsg("Auto-check failed.");
     } finally {
       setAutoReviewBusy(false);
+    }
+  };
+
+  const reloadAdminJobs = async () => {
+    if (!accessToken) return;
+    const jobsResp = await authFetch("/api/admin/jobs", {}, accessToken);
+    if (!jobsResp.ok) return;
+    const payload = (await jobsResp.json()) as { jobs?: Job[] };
+    if (payload.jobs) setJobs(payload.jobs);
+  };
+
+  const runBulkWaitingAction = async (action: "publish" | "delete") => {
+    if (!accessToken || pendingJobs.length === 0 || bulkReviewBusy) return;
+    const count = pendingJobs.length;
+    const confirmed =
+      action === "publish"
+        ? confirm(`Publish all ${count} waiting roles to the board?`)
+        : confirm(`Delete all ${count} waiting roles permanently?`);
+    if (!confirmed) return;
+    setBulkReviewBusy(action);
+    try {
+      const response = await authFetch(
+        "/api/admin/jobs/pending",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        },
+        accessToken,
+      );
+      const data = (await response.json()) as {
+        published?: number;
+        held?: number;
+        deleted?: number;
+        error?: string;
+      };
+      if (!response.ok) {
+        setJobActionTone("error");
+        setJobActionMsg(data.error || "Action failed.");
+        return;
+      }
+      await reloadAdminJobs();
+      setJobActionTone("success");
+      if (action === "publish") {
+        const published = data.published ?? 0;
+        const held = data.held ?? 0;
+        setJobActionMsg(held > 0 ? `${published} on the board. ${held} still waiting.` : `${published} on the board.`);
+      } else {
+        setJobActionMsg(`${data.deleted ?? 0} waiting roles deleted.`);
+      }
+    } catch {
+      setJobActionTone("error");
+      setJobActionMsg("Action failed.");
+    } finally {
+      setBulkReviewBusy(null);
     }
   };
 
@@ -785,9 +841,31 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       {tab === "review" && (
         <div className="space-y-6">
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-semibold text-slate-900">Waiting for confirm</h2>
-              <span className="text-xs text-amber-700">{pendingJobs.length}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {pendingJobs.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void runBulkWaitingAction("publish")}
+                      disabled={Boolean(bulkReviewBusy)}
+                      className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-xs font-medium disabled:opacity-50"
+                    >
+                      {bulkReviewBusy === "publish" ? "Publishing…" : "Publish all"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void runBulkWaitingAction("delete")}
+                      disabled={Boolean(bulkReviewBusy)}
+                      className="h-8 px-3 rounded-lg bg-rose-600 text-white text-xs font-medium disabled:opacity-50"
+                    >
+                      {bulkReviewBusy === "delete" ? "Deleting…" : "Delete all"}
+                    </button>
+                  </>
+                ) : null}
+                <span className="text-xs text-amber-700">{pendingJobs.length}</span>
+              </div>
             </div>
             {pendingJobs.length === 0 ? (
               <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center">
