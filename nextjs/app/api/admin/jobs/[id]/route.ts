@@ -3,8 +3,7 @@ import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { mapSupabaseJob, SupabaseJobRow } from "../../../../../lib/supabaseJobs";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
-import { isOnNicheJob, NICHE_REJECT_MESSAGE } from "../../../../../lib/nicheScope";
-import { adminCanApproveListing, featuredForPaidPlan } from "../../../../../lib/employerPlans";
+import { waitingPublishDecision, waitingPublishPatch } from "../../../../../lib/adminPendingJobs";
 
 export const runtime = "nodejs";
 
@@ -31,11 +30,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     keywords?: string;
   };
 
-  const { data: existing } = await supabaseAdmin
-    .from("jobs")
-    .select("id,status,title,category,description,stripe_payment_status,plan_price,plan_type,created_by,published_at")
-    .eq("id", id)
-    .single();
+  const selectWithOrigin =
+    "id,status,title,category,description,origin,apply_url,stripe_payment_status,plan_price,plan_type,created_by,published_at";
+  const selectFallback =
+    "id,status,title,category,description,apply_url,stripe_payment_status,plan_price,plan_type,created_by,published_at";
+  const first = await supabaseAdmin.from("jobs").select(selectWithOrigin).eq("id", id).single();
+  const existing =
+    first.error && /origin/i.test(first.error.message || "")
+      ? (await supabaseAdmin.from("jobs").select(selectFallback).eq("id", id).single()).data
+      : first.data;
   if (!existing) {
     return NextResponse.json({ error: "Job not found." }, { status: 404 });
   }
@@ -61,38 +64,34 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   if (body.status) {
     if (body.status === "published") {
-      const nextTitle = typeof body.title === "string" ? body.title : String((existing as { title?: string | null }).title || "");
-      const nextCategory = String((existing as { category?: string | null }).category || "");
-      const nextDescription =
-        typeof body.description === "string"
-          ? body.description
-          : String((existing as { description?: string | null }).description || "");
-      if (!isOnNicheJob({ title: nextTitle, category: nextCategory, description: nextDescription })) {
-        return NextResponse.json({ error: NICHE_REJECT_MESSAGE }, { status: 400 });
-      }
-      const paymentStatus = String((existing as { stripe_payment_status?: string | null }).stripe_payment_status || "");
-      const planPrice = typeof (existing as { plan_price?: unknown }).plan_price === "number" ? (existing as { plan_price: number }).plan_price : null;
-      const createdBy = (existing as { created_by?: string | null }).created_by || null;
-      const ownUnpaidDraft = Boolean(createdBy && createdBy === auth.profile.id && planPrice === 0 && paymentStatus !== "paid");
-      const row = existing as { stripe_payment_status?: string | null; plan_type?: string | null; plan_price?: number | null };
-      if (!adminCanApproveListing(row) && !ownUnpaidDraft) {
-        return NextResponse.json({ error: "Payment not confirmed." }, { status: 400 });
+      const row = existing as {
+        id: string;
+        title?: string | null;
+        category?: string | null;
+        description?: string | null;
+        origin?: string | null;
+        apply_url?: string | null;
+        stripe_payment_status?: string | null;
+        plan_price?: number | null;
+        plan_type?: string | null;
+        created_by?: string | null;
+        published_at?: string | null;
+      };
+      const decision = waitingPublishDecision(
+        {
+          ...row,
+          title: typeof body.title === "string" ? body.title : row.title,
+          description: typeof body.description === "string" ? body.description : row.description,
+        },
+        auth.profile.id,
+      );
+      if (!decision.ok) {
+        return NextResponse.json({ error: decision.error }, { status: 400 });
       }
     }
     updateData.status = body.status;
-    const now = new Date();
     if (body.status === "published" && existing.status !== "published") {
-      const alreadyPublishedAt = (existing as { published_at?: string | null }).published_at;
-      if (!alreadyPublishedAt) {
-        updateData.published_at = now.toISOString();
-        updateData.posted_at_text = "Just now";
-        updateData.timestamp = Date.now();
-      }
-      const planType = String((existing as { plan_type?: string | null }).plan_type || "");
-      const cents = typeof (existing as { plan_price?: unknown }).plan_price === "number"
-        ? Math.round((existing as { plan_price: number }).plan_price * 100)
-        : 0;
-      updateData.is_featured = featuredForPaidPlan(planType, cents);
+      Object.assign(updateData, waitingPublishPatch(existing as { published_at?: string | null; plan_type?: string | null; plan_price?: number | null }));
     }
   }
 
