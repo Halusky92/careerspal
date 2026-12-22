@@ -1512,6 +1512,25 @@ body:has([data-compass-fit]) nav {
   border-radius: 999px;
 }
 
+/* Compact homepage offer: a few chip rows, then the rest scroll. */
+.cp-home-offer {
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
+}
+
+.cp-home-offer::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cp-home-offer::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+}
+
 .cp-job-stack {
   display: flex;
   flex-direction: column;
