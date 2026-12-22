@@ -4,6 +4,7 @@ import { CATEGORY_SLUGS } from "../lib/categories";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
 import { indexableProfessionPages } from "../lib/professionPages";
 import { indexableTitleHubPages } from "../lib/titleHubPages";
+import { indexableUnitedStatesMarketPages } from "../lib/unitedStatesMarketPages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isFreshSourcePosting } from "../lib/jobPostingLd";
@@ -95,6 +96,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   for (const entry of indexableProfessionPages(live)) {
+    let lastModified: Date | undefined;
+    for (const job of entry.jobs) {
+      if (!isFreshSourcePosting(job)) continue;
+      const stamp = sitemapLastModified(job);
+      if (stamp && (!lastModified || stamp.getTime() > lastModified.getTime())) lastModified = stamp;
+    }
+    entries.push({
+      url: `${baseUrl}${entry.page.path}`,
+      ...(lastModified ? { lastModified } : {}),
+    });
+  }
+
+  for (const entry of indexableUnitedStatesMarketPages(live)) {
     let lastModified: Date | undefined;
     for (const job of entry.jobs) {
       if (!isFreshSourcePosting(job)) continue;

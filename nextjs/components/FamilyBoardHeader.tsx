@@ -17,7 +17,7 @@ export default function FamilyBoardHeader({
   line: string;
   detail?: string | null;
   count: number;
-  countAttribute: "data-remote-role-count" | "data-profession-count" | "data-title-hub-count";
+  countAttribute: "data-remote-role-count" | "data-profession-count" | "data-title-hub-count" | "data-us-market-count";
   salaryCount?: number | null;
   alertsHref: string;
   active: number;

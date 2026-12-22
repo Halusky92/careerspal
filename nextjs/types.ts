@@ -68,6 +68,11 @@ export interface Job {
    * Board cards drop the description and apply URL, so the sitemap reads this instead.
    */
   offersGoogleJobPosting?: boolean;
+  /**
+   * True when the listing is a United States role.
+   * Board cards drop the description, so US pages read this instead.
+   */
+  unitedStatesMarket?: boolean;
   updatedAt?: string;
   companyLocation?: string;
 }

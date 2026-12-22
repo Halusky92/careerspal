@@ -20,6 +20,7 @@ import {
 } from "./homeBoardCounts";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
 import { isOnNicheJob } from "./nicheScope";
+import { jobIsUnitedStatesMarket } from "./unitedStatesMarket";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { listingPayIsZero } from "./formatSalary";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
@@ -76,6 +77,7 @@ export async function loadBoardIndex(sb: AdminSb): Promise<Job[]> {
     const mapped = mapSupabaseJob({ ...row, description: descriptions.get(row.id) || "" });
     if (!isOnNicheJob(mapped) || listingPayIsZero(mapped)) continue;
     const card = toBoardCard(mapped);
+    card.unitedStatesMarket = jobIsUnitedStatesMarket(mapped);
     card.offersGoogleJobPosting = Boolean(
       publicJobPostingLd(mapped, `${getCanonicalSiteUrl()}/jobs/${createJobSlug({ id: mapped.id, title: mapped.title || "role" })}`),
     );
@@ -393,7 +395,9 @@ export async function getBoardCatalog() {
     const fresh = meta.builtAt > 0 && age < 300_000 && covers;
     const coalesced = meta.builtAt > 0 && age < 15_000 && !covers;
     const knowsPosting = (cards: Job[]) =>
-      cards.length === 0 || cards.some((job) => Object.prototype.hasOwnProperty.call(job, "offersGoogleJobPosting"));
+      cards.length === 0 ||
+      (cards.some((job) => Object.prototype.hasOwnProperty.call(job, "offersGoogleJobPosting")) &&
+        cards.some((job) => Object.prototype.hasOwnProperty.call(job, "unitedStatesMarket")));
     if ((fresh || coalesced) && localCards?.builtAt === meta.builtAt && knowsPosting(localCards.cards)) {
       return withoutZeroPay(localCards.cards);
     }
@@ -416,7 +420,7 @@ export async function getBoardCatalog() {
  * One board for every category and profession page.
  * A hit does not read Supabase. The pages are prerendered from this result.
  */
-const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["public-board-catalog-v1"], {
+const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["public-board-catalog-v2"], {
   revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
 });
 

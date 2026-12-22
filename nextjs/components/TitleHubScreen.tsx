@@ -17,6 +17,7 @@ import {
   titleHubBySlug,
   titleHubPageIsIndexable,
 } from "../lib/titleHubPages";
+import { indexableUnitedStatesMarketPages } from "../lib/unitedStatesMarketPages";
 import { salaryRoleForBoard } from "../lib/salaryBoardCache";
 import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
@@ -119,6 +120,7 @@ export default async function TitleHubScreen({ slug }: { slug: string }) {
   const relatedRemote = indexableRemoteRolePages(catalog).filter((item) => item.page.path === page.remotePath);
   const relatedProfession = indexableProfessionPages(catalog).filter((item) => item.page.path === page.remotePath);
   const salaryRole = page.salarySlug ? await salaryRoleForBoard(page.salarySlug).catch(() => null) : null;
+  const unitedStates = indexableUnitedStatesMarketPages(catalog).find((item) => item.page.globalPath === page.path);
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
   const offered = professionJobsForGoogle(entry.jobs);
@@ -217,6 +219,13 @@ export default async function TitleHubScreen({ slug }: { slug: string }) {
                 </Link>
               </li>
             ))}
+            {unitedStates ? (
+              <li>
+                <Link href={unitedStates.page.path} prefetch className="hover:text-white">
+                  {unitedStates.page.heading}
+                </Link>
+              </li>
+            ) : null}
             {salaryRole ? (
               <li>
                 <Link href={`/salary-insights/${salaryRole.slug}`} prefetch className="hover:text-white">
