@@ -12,6 +12,7 @@ import { publicBoardModel } from "../../../lib/boardFilterIndex";
 import { boardStripStats } from "../../../lib/boardStrip";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
 import { indexableTitleHubPages } from "../../../lib/titleHubPages";
+import { indexableUnitedStatesMarketPages } from "../../../lib/unitedStatesMarketPages";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -70,6 +71,9 @@ async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCa
     categoryJobs = [];
   }
   const titleHubs = indexableTitleHubPages(catalog).filter((entry) => entry.page.hub === hub.slug);
+  const unitedStates = indexableUnitedStatesMarketPages(catalog).filter(
+    (entry) => entry.page.hub === hub.slug && !entry.page.titlePattern,
+  );
 
   const model = publicBoardModel(categoryJobs);
   const strip = boardStripStats(model.index);
@@ -107,6 +111,19 @@ async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCa
           />
         </div>
       </section>
+      {unitedStates.length > 0 ? (
+        <nav className="mx-auto max-w-6xl px-4 pt-4 sm:px-6" aria-label="United States">
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-white/80">
+            {unitedStates.map((entry) => (
+              <li key={entry.page.path}>
+                <Link href={entry.page.path} prefetch className="hover:text-white">
+                  {entry.page.heading}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       {titleHubs.length > 0 ? (
         <nav className="mx-auto max-w-6xl px-4 pt-4 sm:px-6" aria-label="Role families">
           <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-white/80">

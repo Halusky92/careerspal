@@ -19,6 +19,7 @@ import {
 } from "../lib/professionPages";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
 import { indexableTitleHubPages, titleHubForRemotePath } from "../lib/titleHubPages";
+import { indexableUnitedStatesMarketPages } from "../lib/unitedStatesMarketPages";
 import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
@@ -125,6 +126,7 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
   const shippedHub = titleHub
     ? indexableTitleHubPages(catalog).find((item) => item.page.slug === titleHub.slug)
     : null;
+  const unitedStates = indexableUnitedStatesMarketPages(catalog).find((item) => item.page.globalPath === page.path);
   const baseUrl = getCanonicalSiteUrl();
   const canonical = `${baseUrl}${page.path}`;
   const offered = professionJobsForGoogle(entry.jobs);
@@ -199,6 +201,13 @@ export default async function ProfessionScreen({ slug }: { slug: string }) {
               <li>
                 <Link href={`/categories/${hub.slug}`} prefetch className="hover:text-white">
                   All {hub.label} roles
+                </Link>
+              </li>
+            ) : null}
+            {unitedStates ? (
+              <li>
+                <Link href={unitedStates.page.path} prefetch className="hover:text-white">
+                  {unitedStates.page.heading}
                 </Link>
               </li>
             ) : null}

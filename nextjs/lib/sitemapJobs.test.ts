@@ -98,6 +98,7 @@ test("robots.txt points at the XML sitemap", () => {
   assert.match(sitemap, /salary-insights\/united-states/);
   assert.match(sitemap, /companiesForViewer/);
   assert.match(sitemap, /indexableTitleHubPages/);
+  assert.match(sitemap, /indexableUnitedStatesMarketPages/);
 });
 
 test("onboard steps stay out of search and company cards link to role pages", () => {
