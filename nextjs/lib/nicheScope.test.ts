@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isOnNicheJob, titleNeedsBoardDetail } from "./nicheScope";
+import { isListedOnNicheJob, isOnNicheJob, titleNeedsBoardDetail } from "./nicheScope";
 
 test("board detail is fetched for niche titles and skipped for the rest", () => {
   assert.equal(titleNeedsBoardDetail("Revenue Operations Manager"), true);
@@ -73,6 +73,20 @@ test("a generic GTM Engineer title is on-niche only when the posting is GTM or p
     false,
   );
   assert.equal(isOnNicheJob({ title: "Senior AI Enablement Engineer", description: "Build internal workflow automations for every team." }), false);
+});
+
+test("a catalog card keeps a GTM Engineer after the posting body is dropped", () => {
+  assert.equal(isListedOnNicheJob({ title: "GTM Engineer" }), true);
+  assert.equal(isListedOnNicheJob({ title: "Senior Enterprise Applications Engineer" }), true);
+  assert.equal(isListedOnNicheJob({ title: "GTM Engineer, Advisor Recruiting" }), false);
+  assert.equal(isListedOnNicheJob({ title: "Software Engineer" }), false);
+  assert.equal(
+    isListedOnNicheJob({
+      title: "GTM Engineer",
+      description: "Build the product API and the frontend.",
+    }),
+    false,
+  );
 });
 
 test("marketing operations and campaign delivery on that team stay in the niche", () => {

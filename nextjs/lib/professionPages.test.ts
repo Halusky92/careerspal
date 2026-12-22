@@ -52,15 +52,17 @@ test("profession paths stay off category and remote URLs, and off seniority page
     assert.equal(page.path, `/remote-jobs/${page.slug}`);
     assert.equal(CATEGORY_SLUGS.includes(page.slug as (typeof CATEGORY_SLUGS)[number]), false);
     assert.equal(REMOTE_ROLE_PAGES.some((remote) => remote.path === page.path), false);
-    assert.equal(/senior|manager|analyst|director|junior|united|salary|resume|tool/.test(page.slug), false);
+    assert.equal(/senior|manager|director|junior|united|salary|resume|tool/.test(page.slug), false);
   }
   assert.equal(professionBySlug("chief-of-staff"), null);
   assert.equal(professionBySlug("product-operations"), null);
   assert.equal(professionBySlug("business-operations"), null);
   assert.equal(professionBySlug("revops-manager"), null);
-  assert.equal(professionBySlug("revenue-operations-analyst"), null);
+  assert.ok(professionBySlug("revenue-operations-analyst"));
+  assert.ok(professionBySlug("sales-operations-analyst"));
   assert.equal(professionBySlug("operations-manager"), null);
   assert.ok(professionBySlug("revenue-operations"));
+  assert.ok(professionBySlug("gtm-engineer"));
 });
 
 test("a page lists remote public roles in that profession and leaves the others out", () => {

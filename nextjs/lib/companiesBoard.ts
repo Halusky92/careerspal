@@ -4,7 +4,7 @@ import type { BoardTier } from "./boardAccess";
 import type { BoardCompany } from "./companyBoard";
 import { BOARD_INDEX_REVALIDATE_SECONDS } from "./boardListQuery";
 import { listingsForViewer } from "./listingWindow";
-import { isOnNicheJob } from "./nicheScope";
+import { isListedOnNicheJob } from "./nicheScope";
 import { companiesFromBoard, getBoardCatalog } from "./publicBoardCatalog";
 import { withoutHiddenStatuses } from "./publicListPreview";
 import type { Job } from "../types";
@@ -19,7 +19,7 @@ export function companyForList(company: BoardCompany): BoardCompany {
 
 export function companiesForViewer(jobs: Job[], tier: BoardTier): BoardCompany[] {
   const visible = listingsForViewer(
-    withoutHiddenStatuses(jobs.filter((job) => isOnNicheJob(job))),
+    withoutHiddenStatuses(jobs.filter((job) => isListedOnNicheJob(job))),
     tier,
   );
   return companiesFromBoard(visible).map(companyForList);

@@ -25,6 +25,9 @@ export type TitleHubPage = {
   titlesLine: string;
   remotePath: string | null;
   salarySlug: string | null;
+  /** Wider hub this page sits under, when the family is a slice of another hub. */
+  parentPath?: string | null;
+  parentLabel?: string | null;
 };
 
 export const TITLE_HUB_PAGES: TitleHubPage[] = [
@@ -138,6 +141,96 @@ export const TITLE_HUB_PAGES: TitleHubPage[] = [
     titlesLine: "Titles that name marketing operations or marketing ops.",
     remotePath: "/remote-jobs/marketing-operations",
     salarySlug: "marketing-operations-manager",
+  },
+  {
+    slug: "sales-operations",
+    path: "/sales-operations-jobs",
+    label: "sales operations",
+    heading: "Sales operations jobs",
+    hub: "revops",
+    titlePattern: /\b(sales operations|sales ops)\b/i,
+    titlesLine: "Titles that name sales operations or sales ops.",
+    remotePath: "/remote-jobs/sales-operations",
+    salarySlug: "sales-operations-manager",
+  },
+  {
+    slug: "gtm-engineer",
+    path: "/gtm-engineer-jobs",
+    label: "GTM Engineer",
+    heading: "GTM Engineer jobs",
+    hub: "revops",
+    titlePattern: /\bgtm engineer\b/i,
+    titlesLine: "Titles that name a GTM Engineer.",
+    remotePath: "/remote-jobs/gtm-engineer",
+    salarySlug: "gtm-engineer",
+  },
+  {
+    slug: "automation-engineer",
+    path: "/automation-engineer-jobs",
+    label: "automation engineer",
+    heading: "Automation engineer jobs",
+    hub: "automation",
+    titlePattern: /\bautomation engineer\b/i,
+    titlesLine: "Titles that name an automation engineer.",
+    remotePath: "/remote-jobs/automation-engineer",
+    salarySlug: "automation-engineer",
+  },
+  {
+    slug: "sales-operations-analyst",
+    path: "/sales-operations-analyst-jobs",
+    label: "sales operations analyst",
+    heading: "Sales operations analyst jobs",
+    hub: "revops",
+    titlePattern: /\b(?:sales operations|sales ops)\s+analyst\b/i,
+    titlesLine: "Titles that name a sales operations analyst or sales ops analyst.",
+    remotePath: "/remote-jobs/sales-operations-analyst",
+    salarySlug: "sales-operations-analyst",
+  },
+  {
+    slug: "revenue-operations-analyst",
+    path: "/revenue-operations-analyst-jobs",
+    label: "revenue operations analyst",
+    heading: "Revenue operations analyst jobs",
+    hub: "revops",
+    titlePattern: /\b(?:revenue operations|revops)\s+analyst\b/i,
+    titlesLine: "Titles that name a revenue operations analyst or RevOps analyst.",
+    remotePath: "/remote-jobs/revenue-operations-analyst",
+    salarySlug: "revenue-operations-analyst",
+  },
+  {
+    slug: "customer-operations",
+    path: "/customer-operations-jobs",
+    label: "customer operations",
+    heading: "Customer operations jobs",
+    hub: "revops",
+    titlePattern: /\b(customer operations|customer success operations|cs ops)\b/i,
+    titlesLine: "Titles that name customer operations, customer success operations, or CS ops.",
+    remotePath: "/remote-jobs/customer-operations",
+    salarySlug: null,
+  },
+  {
+    slug: "salesforce-developer",
+    path: "/salesforce-developer-jobs",
+    label: "Salesforce developer",
+    heading: "Salesforce developer jobs",
+    hub: "systems",
+    titlePattern: /\bsalesforce\s+developers?\b/i,
+    titlesLine: "Titles that name a Salesforce developer.",
+    remotePath: "/remote-jobs/salesforce-developer",
+    salarySlug: "salesforce-developer",
+  },
+  {
+    slug: "gtm-strategy-and-operations",
+    path: "/gtm-strategy-and-operations-jobs",
+    label: "GTM strategy and operations",
+    heading: "GTM strategy and operations jobs",
+    hub: "operations",
+    titlePattern: /\bgtm strategy\s*(?:(?:and|&)\s*)?(?:operations|ops)\b/i,
+    titlesLine: "Titles that name GTM strategy and operations, or GTM strategy ops.",
+    remotePath: null,
+    salarySlug: "gtm-strategy-operations",
+    parentPath: "/strategy-and-operations-jobs",
+    parentLabel: "Strategy and operations jobs",
   },
 ];
 

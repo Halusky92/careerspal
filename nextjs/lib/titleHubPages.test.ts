@@ -44,7 +44,7 @@ function role(partial: Partial<Job> & { id: string; title: string }): Job {
 }
 
 test("title hub paths stay off existing category, remote, and profession URLs", () => {
-  assert.equal(TITLE_HUB_PAGES.length, 10);
+  assert.equal(TITLE_HUB_PAGES.length, 18);
   assert.equal(titleHubPathsCollide().length, 0);
   assert.equal(titleHubBySlug("salesforce-administrator"), null);
   assert.equal(
@@ -104,11 +104,53 @@ test("fewer than eight live roles is not a title hub", () => {
   assert.equal(pages[0].count, 8);
 });
 
+test("new title hubs match the live profession phrases and keep analyst lists narrower", () => {
+  const sales = titleHubBySlug("sales-operations")!;
+  const analyst = titleHubBySlug("sales-operations-analyst")!;
+  const gtm = titleHubBySlug("gtm-engineer")!;
+  const strategy = titleHubBySlug("gtm-strategy-and-operations")!;
+  const jobs = [
+    role({ id: "som", title: "Sales Operations Manager" }),
+    role({ id: "analyst", title: "Senior Sales Operations Analyst" }),
+    role({ id: "ops-analyst", title: "Sr. Sales Ops Analyst, West Coast" }),
+    role({ id: "gtm", title: "GTM Engineer" }),
+    role({ id: "growth", title: "Growth GTM Engineer, Revenue Operations" }),
+    role({ id: "systems", title: "GTM Systems Engineer" }),
+    role({ id: "strategy", title: "GTM Strategy & Operations Manager" }),
+    role({ id: "plain", title: "Strategy and Operations Manager" }),
+    role({ id: "product", title: "Product Operations Manager II, GTM Strategy" }),
+  ];
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, sales, now)
+      .map((job) => job.id)
+      .sort(),
+    ["analyst", "ops-analyst", "som"],
+  );
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, analyst, now)
+      .map((job) => job.id)
+      .sort(),
+    ["analyst", "ops-analyst"],
+  );
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, gtm, now)
+      .map((job) => job.id)
+      .sort(),
+    ["growth", "gtm"],
+  );
+  assert.deepEqual(
+    jobsOnTitleHubPage(jobs, strategy, now).map((job) => job.id),
+    ["strategy"],
+  );
+});
+
 test("salary aliases point at the matching title hub", () => {
   assert.equal(titleHubForSalarySlug("sales-operations-manager")?.path, "/sales-operations-manager-jobs");
   assert.equal(titleHubForSalarySlug("revops-manager")?.path, "/revenue-operations-jobs");
   assert.equal(titleHubForSalarySlug("gtm-systems-engineer")?.path, "/gtm-systems-jobs");
-  assert.equal(titleHubForSalarySlug("salesforce-developer"), null);
+  assert.equal(titleHubForSalarySlug("salesforce-developer")?.path, "/salesforce-developer-jobs");
+  assert.equal(titleHubForSalarySlug("gtm-engineer")?.path, "/gtm-engineer-jobs");
+  assert.equal(titleHubForSalarySlug("gtm-strategy-operations")?.path, "/gtm-strategy-and-operations-jobs");
 });
 
 test("title hub routes, sitemap, and directory links stay wired", () => {

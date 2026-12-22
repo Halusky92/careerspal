@@ -7,7 +7,7 @@ import { jobListsUnitedStates, preferUnitedStates } from "./locationFilter";
 import { companySpreadKey, spreadCompanies } from "./companySpread";
 import { isPriorityListing, listingsForViewer } from "./listingWindow";
 import { applyLiveBoardFilter, isLiveBoardJob } from "./liveBoard";
-import { isOnNicheJob } from "./nicheScope";
+import { isListedOnNicheJob, isOnNicheJob } from "./nicheScope";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { listingPayIsZero } from "./formatSalary";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
@@ -24,7 +24,7 @@ const HOME_CARD_SELECT =
 
 export function selectHomeCards(jobs: Job[], tier: BoardTier, now = Date.now()) {
   const live = listingsForViewer(jobs, tier, now)
-    .filter((job) => isOnNicheJob(job))
+    .filter((job) => isListedOnNicheJob(job))
     .sort((a, b) => {
       const country = Number(jobListsUnitedStates(b)) - Number(jobListsUnitedStates(a));
       if (country !== 0) return country;

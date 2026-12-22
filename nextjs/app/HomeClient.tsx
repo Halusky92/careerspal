@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Compass from "../components/Compass";
 import HomePreviewCard from "../components/HomePreviewCard";
 import { Job } from "../types";
-import { isOnNicheJob } from "../lib/nicheScope";
+import { isListedOnNicheJob } from "../lib/nicheScope";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import { isPriorityListing } from "../lib/listingWindow";
 import { HOME_STACK_COUNT } from "../lib/homePreview";
@@ -220,7 +220,7 @@ export default function HomeClient({
     () =>
       jobsForHomeViewer(
         [...jobs]
-          .filter((job) => isOnNicheJob(job))
+          .filter((job) => isListedOnNicheJob(job))
           .sort((a, b) => {
             const country = Number(jobListsUnitedStates(b)) - Number(jobListsUnitedStates(a));
             if (country !== 0) return country;
@@ -241,7 +241,7 @@ export default function HomeClient({
       if (job?.id) byId.set(job.id, job);
     }
     return jobsForHomeViewer(
-      [...byId.values()].filter((job) => isOnNicheJob(job)),
+      [...byId.values()].filter((job) => isListedOnNicheJob(job)),
       tier,
     );
   }, [jobs, searchJobs, tier]);

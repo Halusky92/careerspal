@@ -6,7 +6,7 @@ import { boardToolsMentioned, canonicalBoardTool, KNOWN_TOOL_LABELS, roleMention
 import { spreadCompanies } from "./companySpread";
 import { relevanceLead, shownPostedAtMs } from "./listingWindow";
 import { jobMatchesLocationQuery, locationFacet, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
-import { isOnNicheJob } from "./nicheScope";
+import { isListedOnNicheJob } from "./nicheScope";
 import { rolePreviewBullets } from "./sourcing/normalization/description";
 import { canonicalApplyUrl } from "./jobDuplicate";
 import { isLiveBoardJob } from "./liveBoard";
@@ -479,7 +479,7 @@ export function jobMatchesBoardListFilters(
   descriptionIds?: ReadonlySet<string>,
 ): boolean {
   if (job.status && job.status !== "published") return false;
-  if (!isOnNicheJob(job)) return false;
+  if (!isListedOnNicheJob(job)) return false;
   const queries = boardOrParts(filters.query).map((item) => item.toLowerCase());
   const categoryOr = queries.includes(BOARD_CATEGORY_OR);
   const phrases = queries.filter((item) => item !== BOARD_CATEGORY_OR);

@@ -139,6 +139,25 @@ test("default order leads with a US role when no location is chosen, and a chose
   );
 });
 
+test("a catalog GTM Engineer card stays on the board after the posting body is dropped", () => {
+  const gtm = role({
+    id: "gtm",
+    title: "GTM Engineer",
+    location: "Remote • United States",
+    remotePolicy: "Remote",
+    description: "",
+    category: "Other",
+    timestamp: now - 60 * 60 * 1000,
+  });
+  const software = role({
+    id: "swe",
+    title: "Software Engineer",
+    description: "",
+    timestamp: now - 60 * 60 * 1000,
+  });
+  assert.deepEqual(filterAndSortBoard([gtm, software], EMPTY_BOARD_FILTERS, now).map((job) => job.id), ["gtm"]);
+});
+
 test("default order shows one role from a company before its next role", () => {
   const tekionA = role({
     id: "tekion-a",
