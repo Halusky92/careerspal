@@ -794,6 +794,115 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   animation: cp-detail-in 220ms ease-out;
 }
 
+/* Job description type on the /jobs panel and the full role page. */
+.cp-job-desc {
+  color: #e2dfeb;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+.cp-job-desc p,
+.cp-job-desc li,
+.cp-job-desc-list {
+  color: #e2dfeb;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+.cp-job-desc p + p,
+.cp-job-desc p + .cp-job-desc-list,
+.cp-job-desc .cp-job-desc-list + p,
+.cp-job-desc .cp-job-desc-heading + p,
+.cp-job-desc .cp-job-desc-heading + .cp-job-desc-list,
+.cp-job-desc p + .cp-job-desc-heading,
+.cp-job-desc .cp-job-desc-list + .cp-job-desc-heading {
+  margin-top: 0.85rem;
+}
+
+.cp-job-desc-heading {
+  color: #f5f3fa;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cp-job-desc-list {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.cp-job-desc-list li + li {
+  margin-top: 0.4rem;
+}
+
+.cp-job-desc-em {
+  color: #f5f3fa;
+  font-weight: 600;
+}
+
+.cp-job-desc a {
+  color: #5eead4;
+}
+
+/* The /jobs detail sheet is still a light description surface. Match the board cards. */
+[data-job-sheet] {
+  background-color: #282241;
+}
+
+@media (min-width: 1024px) {
+  [data-job-sheet] {
+    background-color: transparent;
+  }
+}
+
+[data-job-sheet] aside {
+  background-color: #353050;
+  color: #f4f1fa;
+  border-color: #4a4568;
+}
+
+[data-job-sheet] .border-slate-100,
+[data-job-sheet] .border-slate-200 {
+  border-color: #4a4568;
+}
+
+[data-job-sheet] .text-slate-900,
+[data-job-sheet] .text-slate-800 {
+  color: #f4f1fa;
+}
+
+[data-job-sheet] .text-slate-700,
+[data-job-sheet] .text-slate-600,
+[data-job-sheet] .text-slate-500,
+[data-job-sheet] .text-slate-400 {
+  color: #c4bed4;
+}
+
+[data-job-sheet] .text-\[\#0F766E\] {
+  color: #5eead4;
+}
+
+[data-job-sheet] .hover\:bg-slate-100:hover {
+  background-color: #3c375a;
+}
+
+[data-job-sheet] .hover\:bg-teal-50\/40:hover {
+  background-color: #3c375a;
+}
+
+[data-job-sheet] .bg-white {
+  background-color: #353050;
+}
+
+[data-job-sheet] .h-12.w-12.overflow-hidden.rounded-md.border.bg-white,
+[data-job-sheet] .h-full.w-full.bg-white {
+  background-color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cp-detail-in {
     animation: none;

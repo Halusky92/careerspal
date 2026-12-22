@@ -153,6 +153,16 @@ function explodeInlineBullets(out: string): string {
   return s;
 }
 
+/** Keep paired **emphasis**. Drop leftover unpaired markers from ATS copy. */
+function keepPairedEmphasis(text: string): string {
+  const kept: string[] = [];
+  const protectedText = (text || "").replace(/\*\*([^*]+)\*\*/g, (_match, inner: string) => {
+    kept.push(inner);
+    return `\u0000${kept.length - 1}\u0000`;
+  });
+  return protectedText.replace(/\*\*/g, "").replace(/\u0000(\d+)\u0000/g, (_match, index: string) => `**${kept[Number(index)]}**`);
+}
+
 function fingerprint(text: string): string {
   return (text || "")
     .toLowerCase()
@@ -418,7 +428,7 @@ export function formatSourcedDescription(input: string, opts: FormatOpts = {}): 
       .split("\n")
       .map((l) => l.replace(/\s+/g, " ").trim());
     let normalized = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-    normalized = normalized.replace(/\*\*/g, "");
+    normalized = keepPairedEmphasis(normalized);
     normalized = promoteInlineHyphenBullets(normalized);
     normalized = promoteStrayListLines(joinIntroducingBullets(attachOrphanBullets(normalized)));
     normalized = promoteListLabels(normalized);
@@ -437,6 +447,13 @@ export function formatSourcedDescription(input: string, opts: FormatOpts = {}): 
   s = decodeEntities(s);
   if (s.includes("&lt;") || s.includes("&gt;")) s = decodeEntities(s);
   s = keepSafeHttpsLinks(s);
+  s = s.replace(/<(strong|b)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi, (_full, _tag, _attrs, inner: string) => {
+    const label = String(inner || "")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return label ? `**${label}**` : " ";
+  });
 
   // 3) Convert common structural tags into newlines/bullets BEFORE stripping tags.
   s = s
@@ -469,7 +486,7 @@ export function formatSourcedDescription(input: string, opts: FormatOpts = {}): 
 
   let out = lines.join("\n");
   // Collapse too many blank lines.
-  out = out.replace(/\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  out = keepPairedEmphasis(out).replace(/\n{3,}/g, "\n\n").trim();
   out = promoteListLabels(promoteStrayListLines(joinIntroducingBullets(attachOrphanBullets(promoteInlineHyphenBullets(out)))));
 
   out = dropSeparatorLines(repairFalseHeadings(out));
