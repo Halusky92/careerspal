@@ -461,8 +461,9 @@ export function publicJobPostingLd(job: Job, canonicalUrl: string, now = Date.no
 }
 
 export function buildJobPostingLd(job: Job, canonicalUrl: string, now = Date.now()) {
-  void now;
   if (!shouldEmitJobPosting(job)) return null;
+  // Expired markup comes off. The public description stays on the page.
+  if (!isFreshSourcePosting(job, now)) return null;
 
   const posted = postedDate(job);
   const datePosted = posted ? posted.toISOString() : undefined;

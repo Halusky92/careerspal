@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import HoverLink from "../../components/HoverLink";
 import CompanyLogo from "../../components/CompanyLogo";
 import SaveCompanyButton, { useSavedCompanies } from "../../components/SaveCompanyButton";
@@ -266,7 +266,9 @@ const CompaniesClient = ({ companies }: Props) => {
           </aside>
 
           <div className="min-w-0 max-w-xl">
-            <AlertNewRoles kind="companies" />
+            <Suspense fallback={null}>
+              <AlertNewRoles kind="companies" />
+            </Suspense>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-white">Companies</h2>
               <input

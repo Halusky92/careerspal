@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import HomeClient, { PublishHomeLiveTotal } from "../HomeClient";
@@ -12,6 +13,11 @@ import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
 import type { StoredLocationMenu } from "../../lib/homeBoardCounts";
+import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
+
+export const metadata: Metadata = {
+  alternates: { canonical: getCanonicalSiteUrl() },
+};
 
 /**
  * Public HTML is cached at the edge.

@@ -59,7 +59,20 @@ async function CompaniesResults() {
     );
   }
 
-  return <CompaniesClient companies={companies} />;
+  return (
+    <>
+      <nav className="sr-only" aria-label="Company pages">
+        <ul>
+          {companies.map((company) => (
+            <li key={company.slug}>
+              <Link href={`/companies/${company.slug}`}>{company.name}</Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <CompaniesClient companies={companies} />
+    </>
+  );
 }
 
 export default function CompaniesPage() {

@@ -100,7 +100,7 @@ test("a live sourced role marked noindex is read again", () => {
     ...old,
     description: "Own RevOps systems and reporting.",
   });
-  assert.equal(posted.visibility, "job_posting");
+  assert.equal(posted.visibility, "past_source");
   assert.equal(posted.publishedAt, old.published_at);
 });
 
@@ -129,7 +129,7 @@ test("a role without a real JobPosting is not indexed", () => {
     published_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
     description: "Own RevOps systems and reporting.",
   });
-  assert.equal(oldSource.visibility, "job_posting");
+  assert.equal(oldSource.visibility, "past_source");
   const oldWithoutCountry = toIndexSnapshot({
     ...row(),
     location: "Remote",
