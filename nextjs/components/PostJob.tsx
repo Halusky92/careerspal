@@ -75,15 +75,15 @@ const AccordionRow = ({
 }) => {
   const isOpen = openId === id;
   return (
-    <div className="rounded-2xl border border-slate-200/60 bg-white overflow-hidden">
+    <div className="rounded-2xl border border-[#4A4568] bg-[#2A2544] overflow-hidden">
       <button
         type="button"
         onClick={() => onToggle(id)}
         className="w-full px-3 py-2.5 flex items-center justify-between gap-3 text-left"
         aria-expanded={isOpen}
       >
-        <span className="text-sm font-black text-slate-900">{title}</span>
-        <span className="text-slate-400 font-black">{isOpen ? "−" : "+"}</span>
+        <span className="text-sm font-black text-white">{title}</span>
+        <span className="text-[#C4BED4] font-black">{isOpen ? "−" : "+"}</span>
       </button>
       {isOpen && <div className="px-3 pb-3">{children}</div>}
     </div>
@@ -385,9 +385,9 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
 
   const fieldMark = (field: "title" | "salary" | "description" | "company" | "applyUrl") => {
     const checking = (field === "title" || field === "description") && aiChecking && titleLocalOk;
-    if (checking && field === "description") return { label: "…", className: "text-slate-400" };
+    if (checking && field === "description") return { label: "…", className: "text-[#C4BED4]" };
     if (fieldReady(field) && !(field === "description" && hateBlocked)) {
-      return { label: "✓", className: "text-emerald-600" };
+      return { label: "✓", className: "text-teal-300" };
     }
     return { label: "", className: "" };
   };
@@ -635,7 +635,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   const fieldTone = (field: string) => {
     const mark = fieldMark(field as "title" | "salary" | "description" | "company" | "applyUrl");
     if (mark.label === "✓") return " border-emerald-300";
-    if (showIssue(field)) return " border-rose-300 ring-1 ring-rose-200";
+    if (showIssue(field)) return " border-rose-300 ring-1 ring-rose-400/40";
     return "";
   };
   const Mark = ({ field }: { field: "title" | "salary" | "description" | "company" | "applyUrl" }) => {
@@ -645,7 +645,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
   };
 
   return (
-    <div className="mx-auto max-w-5xl rounded-2xl bg-white px-4 py-3 text-slate-900 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-3 text-[#F4F1FA] sm:px-6">
       {foundingStatus?.enabled && foundingEligible ? (
         <div className="mb-4">
           <StartPackMeter status={foundingStatus} pendingUse={showStartPack} />
@@ -656,15 +656,15 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
           <div className="mb-3">
             <div className="flex items-start justify-between gap-6">
               <div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
                   Post a role
                 </h1>
               </div>
 
               <div className="sm:hidden">
-                <div className="inline-flex items-center gap-2 rounded-2xl bg-white border border-slate-200/70 px-3 py-2 shadow-sm">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Step</span>
-                  <span className="text-[10px] font-black text-indigo-700">{step} / {steps.length}</span>
+                <div className="inline-flex items-center gap-2 rounded-2xl bg-[#221E38] border border-[#4A4568] px-3 py-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#C4BED4]">Step</span>
+                  <span className="text-[10px] font-black text-teal-300">{step} / {steps.length}</span>
                 </div>
               </div>
             </div>
@@ -686,17 +686,17 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       }}
                       className={[
                         "h-6 w-6 rounded-md flex items-center justify-center text-[11px] font-semibold",
-                        isActive ? "bg-indigo-600 text-white" : isDone ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-400",
-                        canJump ? "hover:bg-indigo-200 cursor-pointer" : "cursor-default",
+                        isActive ? "bg-[#0D9488] text-white" : isDone ? "bg-teal-900/70 text-teal-200" : "bg-[#353050] text-[#C4BED4]",
+                        canJump ? "hover:bg-teal-800 cursor-pointer" : "cursor-default",
                       ].join(" ")}
                       aria-current={isActive ? "step" : undefined}
                     >
                       {isDone ? "✓" : s.id}
                     </button>
-                    <span className={["text-xs font-medium truncate", isActive ? "text-slate-900" : "text-slate-500"].join(" ")}>
+                    <span className={["text-xs font-medium truncate", isActive ? "text-white" : "text-[#C4BED4]"].join(" ")}>
                       {s.title}
                     </span>
-                    {s.id !== steps.length && <span className="px-1 text-slate-300">/</span>}
+                    {s.id !== steps.length && <span className="px-1 text-[#6F6984]">/</span>}
                   </div>
                 );
               })}
@@ -704,11 +704,11 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
           </div>
 
           {showTestPlan ? (
-            <div className={`mb-3 rounded-xl border p-3 ${selectedPlan.price === 1 ? "border-emerald-300 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+            <div className={`mb-3 rounded-xl border p-3 ${selectedPlan.price === 1 ? "border-teal-500/50 bg-teal-950/40" : "border-amber-400/40 bg-amber-950/30"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-800">Only you</p>
-                  <p className="text-sm font-medium text-slate-900">$1 Stripe test for a live post</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-200">Only you</p>
+                  <p className="text-sm font-medium text-white">$1 Stripe test for a live post</p>
                 </div>
                 <button
                   type="button"
@@ -721,7 +721,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
             </div>
           ) : null}
 
-          <div className="bg-[#F8F7FC] rounded-xl border border-[#D5CDE3] overflow-hidden">
+          <div className="bg-[#221E38] rounded-xl border border-[#4A4568] overflow-hidden">
             {step === 1 && (
               <div className="p-4 space-y-3">
                 <h2 className="text-sm font-semibold tracking-tight">1. Job details</h2>
@@ -729,7 +729,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   {(["title", "salary", "description"] as const).map((field) => {
                     const mark = fieldMark(field);
                     return (
-                      <span key={field} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${mark.label === "✓" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-500"}`}>
+                      <span key={field} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${mark.label === "✓" ? "border-teal-500/50 bg-teal-950/50 text-teal-200" : "border-[#4A4568] text-[#C4BED4]"}`}>
                         {mark.label === "✓" ? "✓" : "○"} {field[0].toUpperCase() + field.slice(1)}
                       </span>
                     );
@@ -738,7 +738,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Category</label>
+                      <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest">Category</label>
                       <select
                         className="cp-field w-full h-10 rounded-lg px-3 text-sm outline-none"
                         value={formData.category}
@@ -748,10 +748,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                           <option key={cat} value={cat}>{CATEGORY_FILTER_LABELS[cat] || cat}</option>
                         ))}
                       </select>
-                      <p className="text-[11px] text-slate-500">Pick this first. Title suggestions follow the category.</p>
+                      <p className="text-[11px] text-[#C4BED4]">Pick this first. Title suggestions follow the category.</p>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Job Type</label>
+                      <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest">Job Type</label>
                       <select className="cp-field w-full h-10 rounded-lg px-3 text-sm outline-none" value={formData.type} onChange={e => setFormData({...formData, type: e.target.value as Job['type']})}>
                         <option>Full-time</option>
                         <option>Contract</option>
@@ -760,7 +760,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                     </div>
                   </div>
                   <div className="space-y-2" ref={titleBoxRef}>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">Job Title * <Mark field="title" /></label>
+                    <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest flex items-center gap-2">Job Title * <Mark field="title" /></label>
                     <div className="relative">
                       <input
                         type="text"
@@ -778,12 +778,12 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                         aria-expanded={titleMenuOpen && titleSuggestions.length > 0}
                       />
                       {titleMenuOpen && titleSuggestions.length > 0 && (
-                        <ul className="absolute z-30 mt-1 w-full max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                        <ul className="absolute z-30 mt-1 w-full max-h-56 overflow-auto rounded-lg border border-[#4A4568] bg-[#221E38] py-1 shadow-lg">
                           {titleSuggestions.map((title) => (
                             <li key={title}>
                               <button
                                 type="button"
-                                className="w-full px-3 py-2 text-left text-sm text-slate-800 hover:bg-indigo-50 hover:text-indigo-800"
+                                className="w-full px-3 py-2 text-left text-sm text-[#F4F1FA] hover:bg-[#353050] hover:text-white"
                                 onMouseDown={(event) => {
                                   event.preventDefault();
                                   setFormData({ ...formData, title });
@@ -798,13 +798,13 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       )}
                     </div>
                     {showIssue("title") ? (
-                      <p className="text-[11px] font-medium text-rose-700">{issueFor("title")}</p>
+                      <p className="text-[11px] font-medium text-rose-300">{issueFor("title")}</p>
                     ) : (
-                      <p className="text-[11px] text-slate-500">Suggestions are optional. Type your own title or pick one from the list.</p>
+                      <p className="text-[11px] text-[#C4BED4]">Suggestions are optional. Type your own title or pick one from the list.</p>
                     )}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tools & skills</label>
+                    <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest">Tools & skills</label>
                     <div className="flex flex-wrap gap-1.5">
                       {toolChips.map((name) => {
                         const on = (formData.tools || []).some((item) => item.toLowerCase() === name.toLowerCase());
@@ -817,7 +817,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                               setFormData({ ...formData, tools: next, tags: next, keywords: toolsToKeywords(next) });
                             }}
                             className={`h-8 px-2.5 rounded-full border text-xs font-medium ${
-                              on ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:border-slate-400"
+                              on ? "bg-[#0F766E] text-white border-[#0D9488]" : "bg-[#2A2544] text-[#F4F1FA] border-[#4A4568] hover:border-[#0D9488]"
                             }`}
                           >
                             {name}
@@ -842,7 +842,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       />
                       <button
                         type="button"
-                        className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700"
+                        className="h-9 px-3 rounded-lg border border-[#4A4568] bg-[#2A2544] text-xs font-medium text-[#F4F1FA] hover:border-[#0D9488]"
                         onClick={() => {
                           const next = toggleTool(formData.tools || [], customTool);
                           setFormData({ ...formData, tools: next, tags: next, keywords: toolsToKeywords(next) });
@@ -853,17 +853,17 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       </button>
                     </div>
                     {(formData.tools || []).length > 0 ? (
-                      <p className="text-[11px] text-slate-500">Selected: {(formData.tools || []).join(", ")}</p>
+                      <p className="text-[11px] text-[#C4BED4]">Selected: {(formData.tools || []).join(", ")}</p>
                     ) : (
-                      <p className="text-[11px] text-slate-500">Click tools the role actually uses. Add your own if it is missing.</p>
+                      <p className="text-[11px] text-[#C4BED4]">Click tools the role actually uses. Add your own if it is missing.</p>
                     )}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest flex items-center gap-2">
                       Salary range * <Mark field="salary" />
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">{paySymbol}</span>
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#C4BED4]">{paySymbol}</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -878,26 +878,26 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       />
                       <button
                         type="button"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-[#F4F1FA] hover:bg-[#353050]"
                         aria-expanded={currencyOpen}
                         onClick={() => setCurrencyOpen((open) => !open)}
                       >
                         {payCurrency}
                       </button>
                       {currencyOpen ? (
-                        <ul className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                        <ul className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-lg border border-[#4A4568] bg-[#221E38] shadow-lg">
                           {payOptions.map((option) => (
                             <li key={option.code}>
                               <button
                                 type="button"
-                                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50"
+                                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-[#F4F1FA] hover:bg-[#353050]"
                                 onClick={() => {
                                   setPayCurrency(option.code);
                                   setCurrencyOpen(false);
                                 }}
                               >
                                 <span>{option.label}</span>
-                                <span className="text-xs font-semibold text-slate-500">{option.code}</span>
+                                <span className="text-xs font-semibold text-[#C4BED4]">{option.code}</span>
                               </button>
                             </li>
                           ))}
@@ -905,22 +905,22 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       ) : null}
                     </div>
                     {showIssue("salary") ? (
-                      <p className="text-[11px] font-semibold text-rose-700">{issueFor("salary")}</p>
+                      <p className="text-[11px] font-semibold text-rose-300">{issueFor("salary")}</p>
                     ) : (
-                      <p className="text-[11px] text-slate-500">Yearly range. Hourly only if you write / hour.</p>
+                      <p className="text-[11px] text-[#C4BED4]">Yearly range. Hourly only if you write / hour.</p>
                     )}
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between items-center gap-3">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">Role write-up * <Mark field="description" /></label>
-                      <span className={`text-[11px] ${formData.description.length >= DESCRIPTION_MAX ? "text-rose-700 font-medium" : "text-slate-400"}`}>
+                      <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest flex items-center gap-2">Role write-up * <Mark field="description" /></label>
+                      <span className={`text-[11px] ${formData.description.length >= DESCRIPTION_MAX ? "text-rose-300 font-medium" : "text-[#C4BED4]"}`}>
                         {formData.description.length} / {DESCRIPTION_MAX}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500">What we do is enough to continue. The other boxes are optional. We only block abusive copy.</p>
-                    <div className={`rounded-xl border bg-slate-50/70 p-3 space-y-1.5${showIssue("description") ? " border-rose-300" : " border-slate-200"}`}>
-                      <label className="text-[11px] font-semibold text-slate-800">What we do</label>
-                      <p className="text-[11px] text-slate-500">Write as the company. Day-to-day work of this role.</p>
+                    <p className="text-[11px] text-[#C4BED4]">What we do is enough to continue. The other boxes are optional. We only block abusive copy.</p>
+                    <div className={`rounded-xl border bg-[#2A2544] p-3 space-y-1.5${showIssue("description") ? " border-rose-300" : " border-[#4A4568]"}`}>
+                      <label className="text-[11px] font-semibold text-white">What we do</label>
+                      <p className="text-[11px] text-[#C4BED4]">Write as the company. Day-to-day work of this role.</p>
                       <textarea
                         rows={4}
                         maxLength={SECTION_MAX}
@@ -929,17 +929,17 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                         value={formData.workScope || ""}
                         onChange={(e) => applySections({ workScope: e.target.value })}
                       />
-                      <p className="text-[10px] text-slate-400 text-right">{(formData.workScope || "").length} / {SECTION_MAX}</p>
+                      <p className="text-[10px] text-[#C4BED4] text-right">{(formData.workScope || "").length} / {SECTION_MAX}</p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                    <div className="rounded-xl border border-[#4A4568] bg-[#2A2544] p-3 space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <label className="text-[11px] font-semibold text-slate-800">Who you are</label>
-                          <p className="text-[11px] text-slate-500">Optional. Minimums vs preferred. Paste bullets if you have them.</p>
+                          <label className="text-[11px] font-semibold text-white">Who you are</label>
+                          <p className="text-[11px] text-[#C4BED4]">Optional. Minimums vs preferred. Paste bullets if you have them.</p>
                         </div>
                         <button
                           type="button"
-                          className="shrink-0 text-[11px] font-medium text-indigo-600 hover:text-indigo-800"
+                          className="shrink-0 text-[11px] font-medium text-teal-300 hover:text-teal-200"
                           onClick={() => {
                             if (formData.whoYouNeed?.trim()) return;
                             applySections({ whoYouNeed: EXAMPLE_WHO_YOU_ARE });
@@ -956,17 +956,17 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                         value={formData.whoYouNeed || ""}
                         onChange={(e) => applySections({ whoYouNeed: e.target.value })}
                       />
-                      <p className="text-[10px] text-slate-400 text-right">{(formData.whoYouNeed || "").length} / {SECTION_MAX}</p>
+                      <p className="text-[10px] text-[#C4BED4] text-right">{(formData.whoYouNeed || "").length} / {SECTION_MAX}</p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                    <div className="rounded-xl border border-[#4A4568] bg-[#2A2544] p-3 space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <label className="text-[11px] font-semibold text-slate-800">Pay and benefits</label>
-                          <p className="text-[11px] text-slate-500">Optional. Salary range is above. Add equity, health, bonus, location notes.</p>
+                          <label className="text-[11px] font-semibold text-white">Pay and benefits</label>
+                          <p className="text-[11px] text-[#C4BED4]">Optional. Salary range is above. Add equity, health, bonus, location notes.</p>
                         </div>
                         <button
                           type="button"
-                          className="shrink-0 text-[11px] font-medium text-indigo-600 hover:text-indigo-800"
+                          className="shrink-0 text-[11px] font-medium text-teal-300 hover:text-teal-200"
                           onClick={() => {
                             if (formData.payAndBenefits?.trim()) return;
                             applySections({ payAndBenefits: EXAMPLE_PAY_AND_BENEFITS });
@@ -983,11 +983,11 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                         value={formData.payAndBenefits || ""}
                         onChange={(e) => applySections({ payAndBenefits: e.target.value })}
                       />
-                      <p className="text-[10px] text-slate-400 text-right">{(formData.payAndBenefits || "").length} / {SECTION_MAX}</p>
+                      <p className="text-[10px] text-[#C4BED4] text-right">{(formData.payAndBenefits || "").length} / {SECTION_MAX}</p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
-                      <label className="text-[11px] font-semibold text-slate-800">About the team</label>
-                      <p className="text-[11px] text-slate-500">Optional. How the team works.</p>
+                    <div className="rounded-xl border border-[#4A4568] bg-[#2A2544] p-3 space-y-1.5">
+                      <label className="text-[11px] font-semibold text-white">About the team</label>
+                      <p className="text-[11px] text-[#C4BED4]">Optional. How the team works.</p>
                       <textarea
                         rows={3}
                         maxLength={SECTION_MAX}
@@ -996,12 +996,12 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                         value={formData.aboutTeam || ""}
                         onChange={(e) => applySections({ aboutTeam: e.target.value })}
                       />
-                      <p className="text-[10px] text-slate-400 text-right">{(formData.aboutTeam || "").length} / {SECTION_MAX}</p>
+                      <p className="text-[10px] text-[#C4BED4] text-right">{(formData.aboutTeam || "").length} / {SECTION_MAX}</p>
                     </div>
-                    {showIssue("description") && <p className="text-[11px] font-semibold text-rose-700">{issueFor("description")}</p>}
+                    {showIssue("description") && <p className="text-[11px] font-semibold text-rose-300">{issueFor("description")}</p>}
                   </div>
                 </div>
-                <button onClick={handleStep1} disabled={!step1Ready || aiChecking} className="w-full h-10 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60">
+                <button onClick={handleStep1} disabled={!step1Ready || aiChecking} className="w-full h-10 rounded-lg bg-[#0D9488] text-white text-sm font-medium hover:bg-[#0F766E] disabled:opacity-60">
                   {aiChecking ? "Checking listing…" : "Next"}
                 </button>
               </div>
@@ -1014,7 +1014,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   {(["company", "applyUrl"] as const).map((field) => {
                     const mark = fieldMark(field);
                     return (
-                      <span key={field} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${mark.label === "✓" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-500"}`}>
+                      <span key={field} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${mark.label === "✓" ? "border-teal-500/50 bg-teal-950/50 text-teal-200" : "border-[#4A4568] text-[#C4BED4]"}`}>
                         {mark.label === "✓" ? "✓" : "○"} {field === "applyUrl" ? "Apply" : "Company"}
                       </span>
                     );
@@ -1022,13 +1022,13 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">Company name <Mark field="company" /></label>
+                    <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest flex items-center gap-2">Company name <Mark field="company" /></label>
                     <input type="text" placeholder="Your Company Name" className={`cp-field w-full h-10 rounded-lg px-3 text-sm outline-none${fieldTone("company")}`} value={formData.company} onChange={e => { setFormData({...formData, company: e.target.value}); setScreenIssues((prev) => prev.filter((issue) => issue.field !== "company")); }} />
-                    {companyNotice ? <p className="text-[11px] leading-5 text-slate-600">{companyNotice}</p> : null}
+                    {companyNotice ? <p className="text-[11px] leading-5 text-[#C4BED4]">{companyNotice}</p> : null}
                     {companyMatchId && accessToken ? (
                       <button
                         type="button"
-                        className="text-[11px] font-medium text-slate-900 underline"
+                        className="text-[11px] font-medium text-white underline"
                         onClick={() => {
                           void authFetch(
                             "/api/employer/company/access",
@@ -1043,12 +1043,12 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                         Request access
                       </button>
                     ) : null}
-                    {showIssue("company") && <p className="text-[11px] font-semibold text-rose-700">{issueFor("company")}</p>}
+                    {showIssue("company") && <p className="text-[11px] font-semibold text-rose-300">{issueFor("company")}</p>}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <label className="text-[11px] font-bold text-slate-700">Work mode</label>
+                    <label className="text-[11px] font-bold text-[#C4BED4]">Work mode</label>
                     <select
                       className="cp-field w-full h-10 rounded-lg px-3 text-sm outline-none"
                       value={formData.remotePolicy}
@@ -1073,7 +1073,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[11px] font-bold text-slate-700">City / region (optional)</label>
+                    <label className="text-[11px] font-bold text-[#C4BED4]">City / region (optional)</label>
                     <input
                       type="text"
                       placeholder="Only if needed — e.g. Europe, US, Berlin"
@@ -1084,7 +1084,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Company Website</label>
+                  <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest">Company Website</label>
                   <input
                     type="text"
                     inputMode="url"
@@ -1103,7 +1103,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 
                 {/* Optional Logo Input */}
                 <div className="space-y-2">
-                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Company Logo (Optional)</label>
+                   <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest">Company Logo (Optional)</label>
                    <div className="flex gap-4 items-center">
                       <input 
                         type="url" 
@@ -1118,8 +1118,8 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                           }))
                         }
                       />
-                      <div className="w-12 h-12 bg-white border border-slate-100 rounded-xl p-1 flex-shrink-0 flex items-center justify-center">
-                         <img src={previewLogo} className="max-w-full max-h-full object-contain" alt="Preview" />
+                      <div className={`w-12 h-12 border border-[#4A4568] rounded-xl p-1 flex-shrink-0 flex items-center justify-center ${previewLogo ? "bg-white" : "bg-[#2A2544]"}`}>
+                         {previewLogo ? <img src={previewLogo} className="max-w-full max-h-full object-contain" alt="Preview" /> : null}
                       </div>
                    </div>
                    <div className="flex flex-wrap items-center gap-3">
@@ -1132,12 +1132,12 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                      />
                      <label
                        htmlFor="cp-logo-upload"
-                       className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-indigo-200 hover:text-indigo-600 cursor-pointer"
+                       className="inline-flex items-center justify-center rounded-full border border-[#4A4568] bg-[#2A2544] px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#F4F1FA] hover:border-[#0D9488] hover:text-teal-200 cursor-pointer"
                      >
                        Upload from computer
                      </label>
                      {logoFileName && (
-                       <span className="text-[10px] font-bold text-slate-400 truncate max-w-[220px]" title={logoFileName}>
+                       <span className="text-[10px] font-bold text-[#C4BED4] truncate max-w-[220px]" title={logoFileName}>
                          {logoFileName}
                        </span>
                      )}
@@ -1145,19 +1145,19 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                        <button
                          type="button"
                          onClick={() => setFormData(prev => ({ ...prev, logo: "" }))}
-                         className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600"
+                         className="text-[10px] font-black uppercase tracking-widest text-[#C4BED4] hover:text-white"
                        >
                          Remove logo
                        </button>
                      )}
                    </div>
-                   <p className="text-[9px] text-slate-400 font-bold">
+                   <p className="text-[9px] text-[#C4BED4] font-bold">
                      Paste a logo URL or upload from your computer (PNG/JPG/SVG).
                    </p>
                 </div>
 
                 <div className="space-y-4">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">Apply link * <Mark field="applyUrl" /></label>
+                  <label className="text-[10px] font-black text-[#C4BED4] uppercase tracking-widest flex items-center gap-2">Apply link * <Mark field="applyUrl" /></label>
                   <input
                     type="text"
                     inputMode="url"
@@ -1176,14 +1176,14 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                     }
                   />
                   {showIssue("applyUrl") ? (
-                    <p className="text-[11px] font-semibold text-rose-700">{issueFor("applyUrl")}</p>
+                    <p className="text-[11px] font-semibold text-rose-300">{issueFor("applyUrl")}</p>
                   ) : (
-                    <p className="text-[9px] text-slate-400 font-bold">Auto-formats after you leave the field.</p>
+                    <p className="text-[9px] text-[#C4BED4] font-bold">Auto-formats after you leave the field.</p>
                   )}
                 </div>
                 <div className="flex gap-2 pt-2">
-                  <button onClick={() => setStep(1)} className="h-10 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">Back</button>
-                  <button onClick={handleStep2} disabled={screening} className="flex-1 h-10 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60">
+                  <button onClick={() => setStep(1)} className="h-10 px-4 rounded-lg border border-[#4A4568] bg-[#2A2544] text-sm font-medium text-[#F4F1FA] hover:border-[#0D9488]">Back</button>
+                  <button onClick={handleStep2} disabled={screening} className="flex-1 h-10 rounded-lg bg-[#0D9488] text-white text-sm font-medium hover:bg-[#0F766E] disabled:opacity-60">
                     {screening ? "Checking listing…" : "Review listing"}
                   </button>
                 </div>
@@ -1192,22 +1192,22 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
 
             {step === 3 && (
               <div className="p-4 sm:p-5 text-center space-y-3">
-                <div className="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-100 inline-block text-[11px] font-semibold uppercase tracking-wide">
+                <div className="bg-teal-950/50 text-teal-200 px-3 py-1.5 rounded-lg border border-teal-500/40 inline-block text-[11px] font-semibold uppercase tracking-wide">
                   {selectedPlan.price === 1
                     ? "Admin $1 Stripe test"
                     : showStartPack
                       ? "Ready to send for review"
                       : "Ready for checkout"}
                 </div>
-                <h2 className="text-lg font-semibold text-slate-900 tracking-tight">How it will look on the board</h2>
+                <h2 className="text-lg font-semibold text-white tracking-tight">How it will look on the board</h2>
                 <div
                   className={[
                     "relative rounded-xl border p-3 text-left",
                     selectedPlan.type === "Elite Managed"
-                      ? "border-[#E5D69E] bg-[#E9E5F0]"
+                      ? "border-[#E5D69E] bg-[#353050]"
                       : selectedPlan.type === "Featured Pro"
-                        ? "border-[#D5CDE3] bg-[#F1EEF7]"
-                        : "border-slate-200 bg-white",
+                        ? "border-[#4A4568] bg-[#353050]"
+                        : "border-[#4A4568] bg-[#353050]",
                   ].join(" ")}
                 >
                   {selectedPlan.type !== "Standard" ? (
@@ -1216,7 +1216,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                     </span>
                   ) : null}
                   <div className={["flex items-start gap-3", selectedPlan.type !== "Standard" ? "pt-4" : ""].join(" ")}>
-                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/70 bg-white p-1">
+                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#4A4568] bg-white p-1">
                       <CompanyLogo
                         name={formData.company || "Company"}
                         logoUrl={previewLogo}
@@ -1227,26 +1227,26 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold leading-snug text-slate-900">{formData.title || "Role title"}</p>
-                      <p className="mt-1 text-xs font-semibold text-slate-700">{formData.company || "Company"}</p>
-                      <p className="mt-1 text-xs text-slate-500">{[salaryPreview, previewPlaceLabel].filter(Boolean).join(" · ")}</p>
+                      <p className="text-sm font-bold leading-snug text-white">{formData.title || "Role title"}</p>
+                      <p className="mt-1 text-xs font-semibold text-[#F4F1FA]">{formData.company || "Company"}</p>
+                      <p className="mt-1 text-xs text-[#C4BED4]">{[salaryPreview, previewPlaceLabel].filter(Boolean).join(" · ")}</p>
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#C4BED4]">
                   {selectedPlan.type === "Standard"
                     ? "This is the card on the public board for all 30 days."
                     : "This is the card for all 30 days. A newer listing of the same plan sits above an older one."}
                 </p>
                 <div className="flex flex-col gap-3">
                 {submitError && !(/company name|company mail|jobs@/i.test(submitError) && formData.company.trim()) && (
-                  <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 text-left">{submitError}</p>
+                  <p className="rounded-lg border border-rose-400/40 bg-rose-950/40 px-3 py-2 text-sm text-rose-200 text-left">{submitError}</p>
                 )}
                 <button
                   type="button"
                   disabled={Boolean(submitting)}
                   onClick={handleFinalSubmit}
-                  className="w-full h-11 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full h-11 rounded-lg bg-[#0D9488] text-white text-sm font-medium hover:bg-[#0F766E] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                     {submitting
                       ? "Submitting…"
@@ -1256,7 +1256,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                       ? "Submit with Start pack"
                       : `Proceed to Payment (${formatPrice(selectedPlan.price)})`}
                   </button>
-                  <button type="button" disabled={Boolean(submitting)} onClick={() => setStep(2)} className="text-slate-600 font-medium hover:text-indigo-600 transition-colors disabled:opacity-50">Edit details</button>
+                  <button type="button" disabled={Boolean(submitting)} onClick={() => setStep(2)} className="text-[#C4BED4] font-medium hover:text-teal-200 transition-colors disabled:opacity-50">Edit details</button>
                 </div>
               </div>
             )}
@@ -1265,10 +1265,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
 
         <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-20 self-start">
            {showTestPlan ? (
-             <div className={`rounded-xl border p-4 ${selectedPlan.price === 1 ? "border-emerald-400 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
-               <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Admin only</p>
-               <p className="mt-1 text-sm font-medium text-slate-900">Stripe test — $1</p>
-               <p className="mt-1 text-xs text-slate-600">Real checkout and confirm emails. Not the $79 plan.</p>
+             <div className={`rounded-xl border p-4 ${selectedPlan.price === 1 ? "border-teal-500/50 bg-teal-950/40" : "border-amber-400/40 bg-amber-950/30"}`}>
+               <p className="text-xs font-semibold uppercase tracking-wide text-amber-200">Admin only</p>
+               <p className="mt-1 text-sm font-medium text-white">Stripe test — $1</p>
+               <p className="mt-1 text-xs text-[#C4BED4]">Real checkout and confirm emails. Not the $79 plan.</p>
                <button
                  type="button"
                  onClick={() => onUpgradePlan("Standard", 1)}
@@ -1278,12 +1278,12 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                </button>
              </div>
            ) : null}
-           <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200">
+           <div className="bg-[#221E38] p-4 sm:p-5 rounded-xl border border-[#4A4568]">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-indigo-600">For employers</div>
-                  <h3 className="text-base font-semibold text-slate-900 mt-1">Reviewed before publish.</h3>
-                  <p className="mt-2 text-sm font-medium text-slate-600">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-teal-300">For employers</div>
+                  <h3 className="text-base font-semibold text-white mt-1">Reviewed before publish.</h3>
+                  <p className="mt-2 text-sm font-medium text-[#C4BED4]">
                     Same board bar as pipeline listings. Candidates apply on your link.
                   </p>
                 </div>
@@ -1296,10 +1296,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                   onToggle={toggleInfo}
                   title={`What you get (${showStartPack ? "Start pack" : employerPlanLabel(selectedPlan.type)})`}
                 >
-                  <ul className="space-y-2 text-sm font-medium text-slate-700">
+                  <ul className="space-y-2 text-sm font-medium text-[#F4F1FA]">
                     {planHighlights.map((x) => (
                       <li key={x} className="flex items-start gap-2">
-                        <span className="text-emerald-600 font-semibold mt-0.5">✓</span>
+                        <span className="text-teal-300 font-semibold mt-0.5">✓</span>
                         <span>{x}</span>
                       </li>
                     ))}
@@ -1307,28 +1307,28 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 </AccordionRow>
 
                 <AccordionRow id="requirements" openId={openInfoId} onToggle={toggleInfo} title="Requirements (for approval)">
-                  <ul className="space-y-2 text-sm font-medium text-slate-700">
-                    <li className="flex items-start gap-2"><span className="text-slate-900 font-semibold mt-0.5">•</span> Salary range included</li>
-                    <li className="flex items-start gap-2"><span className="text-slate-900 font-semibold mt-0.5">•</span> Clear scope + responsibilities</li>
-                    <li className="flex items-start gap-2"><span className="text-slate-900 font-semibold mt-0.5">•</span> Working apply link (URL or email)</li>
-                    <li className="flex items-start gap-2"><span className="text-slate-900 font-semibold mt-0.5">•</span> No spam / vague listings</li>
+                  <ul className="space-y-2 text-sm font-medium text-[#F4F1FA]">
+                    <li className="flex items-start gap-2"><span className="text-white font-semibold mt-0.5">•</span> Salary range included</li>
+                    <li className="flex items-start gap-2"><span className="text-white font-semibold mt-0.5">•</span> Clear scope + responsibilities</li>
+                    <li className="flex items-start gap-2"><span className="text-white font-semibold mt-0.5">•</span> Working apply link (URL or email)</li>
+                    <li className="flex items-start gap-2"><span className="text-white font-semibold mt-0.5">•</span> No spam / vague listings</li>
                   </ul>
                 </AccordionRow>
 
                 <AccordionRow id="review" openId={openInfoId} onToggle={toggleInfo} title="Review & publish timeline">
-                  <div className="space-y-2 text-sm font-medium text-slate-700">
-                    <div className="flex items-start gap-2"><span className="text-indigo-600 font-semibold mt-0.5">1</span> Green ticks appear as each field meets the bar. Fix the red note and send again — no cooldown.</div>
-                    <div className="flex items-start gap-2"><span className="text-indigo-600 font-semibold mt-0.5">2</span> When every required field is ticked, preview and send. Start pack and paid listings wait for a last check before they appear on the board.</div>
-                    <div className="flex items-start gap-2"><span className="text-indigo-600 font-semibold mt-0.5">3</span> Apply stays on your link. No timed SLA.</div>
-                    <p className="mt-3 text-xs text-slate-600">
+                  <div className="space-y-2 text-sm font-medium text-[#F4F1FA]">
+                    <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">1</span> Green ticks appear as each field meets the bar. Fix the red note and send again — no cooldown.</div>
+                    <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">2</span> When every required field is ticked, preview and send. Start pack and paid listings wait for a last check before they appear on the board.</div>
+                    <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">3</span> Apply stays on your link. No timed SLA.</div>
+                    <p className="mt-3 text-xs text-[#C4BED4]">
                       A Start pack slot is used only after the listing is live. Failed checks stay as a draft so you can fix them.
                     </p>
                   </div>
                 </AccordionRow>
               </div>
 
-              <div className="mt-5 text-xs font-medium text-slate-600">
-                Questions or edits? Email <span className="font-semibold text-slate-800">info@careerspal.com</span>.
+              <div className="mt-5 text-xs font-medium text-[#C4BED4]">
+                Questions or edits? Email <span className="font-semibold text-white">info@careerspal.com</span>.
               </div>
            </div>
            
@@ -1374,10 +1374,10 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                           <button
                             type="button"
                             onClick={() => onUpgradePlan(plan.type, plan.price)}
-                            className="w-full rounded-lg border border-white bg-white px-3 py-2 text-left text-slate-950 hover:border-indigo-300"
+                            className="w-full rounded-lg border border-[#4A4568] bg-[#2A2544] px-3 py-2 text-left text-[#F4F1FA] hover:border-[#0D9488]"
                           >
-                            <span className="block text-sm font-semibold text-slate-950">{plan.label}</span>
-                            <span className="block text-xs font-medium text-slate-700">{plan.note}</span>
+                            <span className="block text-sm font-semibold text-white">{plan.label}</span>
+                            <span className="block text-xs font-medium text-[#C4BED4]">{plan.note}</span>
                           </button>
                         </li>
                       ))}

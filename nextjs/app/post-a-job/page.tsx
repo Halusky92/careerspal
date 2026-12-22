@@ -375,7 +375,7 @@ const PostJobPageInner = () => {
   };
 
   return (
-    <div className="pt-3 pb-8">
+    <div className="cp-post-role pt-3 pb-8">
       <PostJob
         key={initialJob?.id || "new"}
         onComplete={handleJobSubmission}
@@ -406,7 +406,7 @@ const PostJobPageInner = () => {
 };
 
 const PostJobPage = () => (
-  <Suspense fallback={<div className="py-24 text-center text-slate-500 font-bold">Loading…</div>}>
+  <Suspense fallback={<div className="py-24 text-center text-[#C4BED4] font-bold">Loading…</div>}>
     <PostJobPageInner />
   </Suspense>
 );
