@@ -88,6 +88,9 @@ export function usdYearlyRange(job: {
   description?: string | null;
   location?: string | null;
   remotePolicy?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
 }): { low: number; high: number; mid: number } | null {
   return yearlyRange(job);
 }
