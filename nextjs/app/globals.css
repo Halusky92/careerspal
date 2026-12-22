@@ -65,6 +65,56 @@ textarea::placeholder {
   outline: none;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
 }
+
+/* Post a role: dark fields on the employer form only. */
+.cp-post-role .cp-field {
+  border-color: #4A4568;
+  background: #2A2544;
+  color: #F4F1FA;
+  color-scheme: dark;
+}
+.cp-post-role .cp-field::placeholder {
+  color: #9A94AE;
+  opacity: 1;
+}
+.cp-post-role .cp-field:focus,
+.cp-post-role .cp-field:focus-within {
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.22);
+}
+.cp-post-role select.cp-field option {
+  background: #221E38;
+  color: #F4F1FA;
+}
+.cp-post-role .cp-field.border-emerald-300 {
+  border-color: #0D9488;
+}
+.cp-post-role .cp-field.border-rose-300 {
+  border-color: #fb7185;
+}
+.cp-post-role .bg-emerald-50,
+.cp-post-role .bg-amber-50,
+.cp-post-role .bg-slate-50 {
+  background-color: #221E38;
+}
+.cp-post-role .border-emerald-200,
+.cp-post-role .border-amber-200,
+.cp-post-role .border-slate-200 {
+  border-color: #4A4568;
+}
+.cp-post-role .text-slate-900,
+.cp-post-role .text-emerald-900,
+.cp-post-role .text-amber-900,
+.cp-post-role .text-slate-700 {
+  color: #F4F1FA;
+}
+.cp-post-role .text-slate-500 {
+  color: #C4BED4;
+}
+.cp-post-role .bg-white.border-slate-200 {
+  background-color: #2A2544;
+  border-color: #4A4568;
+}
 .cp-table thead th {
   color: #0f172a;
   background: #f1f5f9;
