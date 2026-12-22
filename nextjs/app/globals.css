@@ -570,11 +570,11 @@ button.cp-filter-set[aria-expanded] {
   color: #231F33 !important;
 }
 
-/* Open filter menus stay a light list. A hovered or picked row is pale mint. */
+/* Open filter menus. Same size and layout; dark panel with readable type. */
 .cp-choice-menu {
-  background-color: #FFFFFF !important;
-  border-color: #E5E7EB !important;
-  color: #231F33 !important;
+  background-color: #302B46 !important;
+  border-color: #514A68 !important;
+  color: #E2DFEB !important;
 }
 
 .cp-choice-menu button:not(.bg-\[\#0D9488\]),
@@ -582,28 +582,32 @@ button.cp-filter-set[aria-expanded] {
 .cp-choice-menu p,
 .cp-choice-menu li,
 .cp-choice-menu button:not(.bg-\[\#0D9488\]) span,
-.cp-choice-menu label span {
-  color: #231F33 !important;
+.cp-choice-menu label span,
+.cp-choice-menu .text-\[\#231F33\] {
+  color: #E2DFEB !important;
 }
 
 .cp-choice-menu .text-\[\#5F5A6B\],
 .cp-choice-menu .text-\[\#6B7280\],
-.cp-choice-menu .tabular-nums {
-  color: #6B7280 !important;
+.cp-choice-menu .text-slate-400,
+.cp-choice-menu .tabular-nums,
+.cp-choice-menu button:not(.bg-\[\#0D9488\]) .tabular-nums,
+.cp-choice-menu label .tabular-nums {
+  color: #BDB7CD !important;
 }
 
 .cp-choice-menu button:hover,
 .cp-choice-menu label:hover,
 .cp-choice-menu .cp-choice-on,
 .cp-choice-menu .cp-choice-on:hover {
-  background-color: #ECFDF5 !important;
-  color: #231F33 !important;
+  background-color: #3D3755 !important;
+  color: #E2DFEB !important;
 }
 
 .cp-choice-menu .cp-choice-on span,
 .cp-choice-menu button:hover span,
 .cp-choice-menu label:hover span {
-  color: #231F33 !important;
+  color: #E2DFEB !important;
 }
 
 .cp-choice-menu .cp-choice-on .tabular-nums,
@@ -611,28 +615,37 @@ button.cp-filter-set[aria-expanded] {
 .cp-choice-menu label:hover .tabular-nums,
 .cp-choice-menu .text-\[\#5F5A6B\],
 .cp-choice-menu .text-\[\#6B7280\] {
-  color: #6B7280 !important;
+  color: #BDB7CD !important;
 }
 
 .cp-choice-menu .border-\[\#E5E7EB\],
 .cp-choice-menu .border-\[\#D5CDE3\],
 .cp-choice-menu .border-b {
-  border-color: #E5E7EB !important;
+  border-color: #514A68 !important;
 }
 
 .cp-choice-menu input:not([type="checkbox"]):not([type="radio"]) {
-  background-color: #FFFFFF !important;
-  border-color: #E5E7EB !important;
-  color: #231F33 !important;
+  background-color: #302B46 !important;
+  border-color: #514A68 !important;
+  color: #E2DFEB !important;
+  font-size: 16px !important;
 }
 
 .cp-choice-menu input::placeholder {
-  color: #6B7280 !important;
+  color: #BDB7CD !important;
 }
 
 .cp-choice-menu input[type="checkbox"],
 .cp-choice-menu input[type="radio"] {
-  accent-color: #0F766E;
+  accent-color: #147D7A;
+}
+
+.cp-choice-menu .hover\:bg-slate-100:hover {
+  background-color: #3D3755 !important;
+}
+
+.cp-choice-menu .bg-slate-300 {
+  background-color: #514A68 !important;
 }
 
 .cp-choice-menu button.bg-\[\#0D9488\] {

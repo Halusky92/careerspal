@@ -447,8 +447,15 @@ test("the tools filter sits between salary and posted date", () => {
 
 test("phone filter fields stay at least 16px so iOS does not zoom the page", () => {
   const ui = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
-  assert.match(ui, /placeholder="Job title, keyword, or company"[\s\S]*?text-base text-\[#231F33\][\s\S]*?sm:h-9 sm:text-sm/);
-  assert.match(ui, /placeholder="Type to search a place"[\s\S]*?text-base text-\[#231F33\] outline-none[\s\S]*?sm:h-8 sm:text-sm/);
+  const companies = fs.readFileSync(new URL("../app/companies/CompaniesClient.tsx", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(ui, /placeholder="Job title, keyword, or company"[\s\S]*?text-base text-\[#231F33\][\s\S]*?sm:h-9 lg:text-sm/);
+  assert.match(ui, /placeholder="Type to search a place"[\s\S]*?text-base text-\[#E2DFEB\] outline-none[\s\S]*?sm:h-8/);
+  assert.equal(ui.includes("sm:text-sm"), false);
+  assert.match(companies, /placeholder="Search companies…"[\s\S]*?text-base text-\[#231F33\]/);
+  assert.match(companies, /placeholder="City or country"[\s\S]*?text-base text-\[#E2DFEB\]/);
+  assert.equal(companies.includes("autoFocus"), false);
+  assert.match(css, /\.cp-choice-menu input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\) \{[\s\S]*?font-size: 16px !important;/);
 });
 
 test("phone search Enter submits the field and dismisses the keyboard", () => {
@@ -461,7 +468,7 @@ test("phone search Enter submits the field and dismisses the keyboard", () => {
   assert.match(search, /type="search"/);
   assert.match(search, /enterKeyHint="search"/);
   assert.match(search, /type="submit"/);
-  assert.match(search, /sm:text-sm/);
+  assert.match(search, /lg:text-sm/);
   assert.doesNotMatch(search, /sm:hidden/);
 });
 

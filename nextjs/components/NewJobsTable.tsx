@@ -90,7 +90,7 @@ export default function NewJobsTable({
               id="new-jobs-sort"
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as BoardListFilters["sort"])}
-              className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-[#F4F1FA]"
+              className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-base text-[#F4F1FA] lg:text-sm"
             >
               <option value="relevant">Most relevant</option>
               <option value="newest">Newest</option>

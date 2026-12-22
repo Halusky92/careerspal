@@ -770,7 +770,7 @@ test("other titles are the families already on the board and start on", () => {
   assert.equal(titleList.includes("cp-filter-panel"), false);
   assert.equal(titleList.includes("#F1EEF7"), false);
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
-  assert.match(filters, /h-3\.5 w-3\.5 accent-\[#0D9488\]/);
+  assert.match(filters, /h-3\.5 w-3\.5 accent-\[#147D7A\]/);
   assert.match(screen, /compassCompanyCallsLine\(job, matchAnswers\)/);
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import HoverLink from "../../components/HoverLink";
 import CompanyLogo from "../../components/CompanyLogo";
 import SaveCompanyButton, { useSavedCompanies } from "../../components/SaveCompanyButton";
@@ -13,6 +13,7 @@ import {
 } from "../../lib/companyBoard";
 import { locationFilterOptions } from "../../lib/locationFilter";
 import AlertNewRoles from "../../components/AlertNewRoles";
+import ChoiceMenu from "../../components/ChoiceMenu";
 
 type Props = { companies: BoardCompany[] };
 
@@ -28,6 +29,10 @@ const CompaniesClient = ({ companies }: Props) => {
   const [open, setOpen] = useState<null | "location" | "category">(null);
   const [locationPick, setLocationPick] = useState("");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const categoryAnchor = useRef<HTMLDivElement>(null);
+  const locationAnchor = useRef<HTMLDivElement>(null);
+  const sheetCategoryAnchor = useRef<HTMLDivElement>(null);
+  const sheetLocationAnchor = useRef<HTMLDivElement>(null);
 
   const locationOptions = useMemo(
     () =>
@@ -89,6 +94,7 @@ const CompaniesClient = ({ companies }: Props) => {
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node;
+      if (target instanceof Element && target.closest("[data-cp-choice-menu]")) return;
       const el = target instanceof Element ? target.closest("[data-co-filter]") : null;
       if (!el) setOpen(null);
     };
@@ -113,9 +119,9 @@ const CompaniesClient = ({ companies }: Props) => {
   };
 
   const fieldClass =
-    "h-10 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-left text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]";
+    "h-10 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-left text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488] lg:text-sm";
 
-  const Filters = () => (
+  const Filters = ({ sheet = false }: { sheet?: boolean }) => (
     <div className="rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] p-4 text-[#231F33]">
       <div className="flex items-start justify-between gap-3">
         <div className="text-sm font-semibold text-[#231F33]">Filter companies</div>
@@ -125,7 +131,7 @@ const CompaniesClient = ({ companies }: Props) => {
       </div>
 
       <div className="mt-4 space-y-3">
-        <div className="relative" data-co-filter>
+        <div className="relative" data-co-filter ref={sheet ? sheetCategoryAnchor : categoryAnchor}>
           <div className="text-[11px] font-medium text-[#5F5A6B]">Hiring for</div>
           <button
             type="button"
@@ -137,15 +143,20 @@ const CompaniesClient = ({ companies }: Props) => {
               {hub === "all" ? "Any category" : getCategoryHub(hub)?.label || hub}
             </span>
           </button>
-          {open === "category" && (
-            <div className="cp-choice-menu mt-2 overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
+          <ChoiceMenu
+            open={open === "category" && (sheet ? isFilterOpen : !isFilterOpen)}
+            anchorRef={sheet ? sheetCategoryAnchor : categoryAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={280}
+            className="overflow-hidden rounded-xl border border-[#514A68] bg-[#302B46] shadow-lg"
+          >
               <button
                 type="button"
                 onClick={() => {
                   setHub("all");
                   setOpen(null);
                 }}
-                className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === "all" ? "cp-choice-on bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
+                className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#3D3755] ${hub === "all" ? "cp-choice-on bg-[#3D3755] text-[#E2DFEB]" : "text-[#E2DFEB]"}`}
               >
                 Any category
               </button>
@@ -158,16 +169,15 @@ const CompaniesClient = ({ companies }: Props) => {
                     setOpen(null);
                     setIsFilterOpen(false);
                   }}
-                  className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${hub === item.slug ? "cp-choice-on bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
+                  className={`w-full px-3 py-2 text-left text-sm font-medium hover:bg-[#3D3755] ${hub === item.slug ? "cp-choice-on bg-[#3D3755] text-[#E2DFEB]" : "text-[#E2DFEB]"}`}
                 >
                   {item.label}
                 </button>
               ))}
-            </div>
-          )}
+          </ChoiceMenu>
         </div>
 
-        <div className="relative" data-co-filter>
+        <div className="relative" data-co-filter ref={sheet ? sheetLocationAnchor : locationAnchor}>
           <div className="text-[11px] font-medium text-[#5F5A6B]">Location</div>
           <div className="relative mt-2">
             <button
@@ -199,15 +209,19 @@ const CompaniesClient = ({ companies }: Props) => {
               </button>
             ) : null}
           </div>
-          {open === "location" && (
-            <div className="cp-choice-menu absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] shadow-lg">
-              <div className="border-b border-[#D5CDE3] p-2">
+          <ChoiceMenu
+            open={open === "location" && (sheet ? isFilterOpen : !isFilterOpen)}
+            anchorRef={sheet ? sheetLocationAnchor : locationAnchor}
+            onClose={() => setOpen(null)}
+            maxHeight={280}
+            className="overflow-hidden rounded-xl border border-[#514A68] bg-[#302B46] shadow-lg"
+          >
+              <div className="border-b border-[#514A68] p-2">
                 <input
                   value={locationPick}
                   onChange={(e) => setLocationPick(e.target.value)}
                   placeholder="City or country"
-                  className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488]"
-                  autoFocus
+                  className="h-9 w-full rounded-lg border border-[#514A68] bg-[#302B46] px-3 text-base text-[#E2DFEB] outline-none placeholder:text-[#BDB7CD] focus:border-[#0D9488]"
                 />
               </div>
               <div className="max-h-56 overflow-y-auto py-1">
@@ -217,7 +231,7 @@ const CompaniesClient = ({ companies }: Props) => {
                     setLocationQuery("");
                     setOpen(null);
                   }}
-                  className="w-full px-3 py-2 text-left text-sm text-[#5F5A6B] hover:bg-[#F1EEF7]"
+                  className="w-full px-3 py-2 text-left text-sm text-[#BDB7CD] hover:bg-[#3D3755]"
                 >
                   Any location
                 </button>
@@ -232,14 +246,13 @@ const CompaniesClient = ({ companies }: Props) => {
                         setOpen(null);
                         setIsFilterOpen(false);
                       }}
-                      className={`w-full py-2 text-left text-sm font-medium hover:bg-[#F1EEF7] ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "cp-choice-on bg-[#E9E5F0] text-[#0F766E]" : "text-[#231F33]"}`}
+                      className={`w-full py-2 text-left text-sm font-medium hover:bg-[#3D3755] ${item.depth === 2 ? "pl-9 pr-3" : item.depth === 1 ? "pl-6 pr-3" : "px-3"} ${locationQuery === item.label ? "cp-choice-on bg-[#3D3755] text-[#E2DFEB]" : "text-[#E2DFEB]"}`}
                     >
                       {item.label}
                     </button>
                   ))}
               </div>
-            </div>
-          )}
+          </ChoiceMenu>
         </div>
 
         {hasRemote && (
@@ -262,7 +275,7 @@ const CompaniesClient = ({ companies }: Props) => {
     <>
         <div className="mt-2 grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-4">
           <aside className="hidden lg:block">
-            <Filters />
+            {Filters({})}
           </aside>
 
           <div className="min-w-0 max-w-xl">
@@ -275,7 +288,7 @@ const CompaniesClient = ({ companies }: Props) => {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search companies…"
-                className="h-9 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488] sm:w-52"
+                className="h-9 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488] sm:w-52 lg:text-sm"
               />
               <button
                 type="button"
@@ -290,7 +303,7 @@ const CompaniesClient = ({ companies }: Props) => {
                   id="company-sort"
                   value={sortBy}
                   onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
-                  className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-sm text-white"
+                  className="h-9 rounded-md border border-white/20 bg-[#191629] px-2 text-base text-white lg:text-sm"
                 >
                   <option value="roles">Most roles</option>
                   <option value="favorites">Favorites</option>
@@ -399,7 +412,7 @@ const CompaniesClient = ({ companies }: Props) => {
                 Done
               </button>
             </div>
-            <Filters />
+            {Filters({ sheet: true })}
           </div>
         </div>
       )}
