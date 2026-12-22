@@ -346,16 +346,16 @@ export function HomeJobLinks({ categories, professions }: { categories: HomeLink
   if (categories.length > 0) columns.push({ title: "Categories", items: categories });
   if (professions.length > 0) columns.push({ title: "Professions", items: professions });
   return (
-    <section className="bg-[#302943] px-4 pb-16" aria-label="Jobs on the board">
+    <section className="bg-[#302943] px-4 pb-10" aria-label="Jobs on the board">
       <div className="mx-auto max-w-3xl">
         <p className="text-center text-base font-semibold text-white">
           Categories and professions with roles on the board.
         </p>
-        <div className="mt-8 space-y-8">
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
           {columns.map((column) => (
-            <div key={column.title}>
+            <div key={column.title} className="min-w-0">
               <h2 className="text-sm font-semibold text-white">{column.title}</h2>
-              <ul className="mt-3 grid grid-cols-2 gap-2">
+              <ul className="cp-home-offer mt-3 grid grid-cols-2 gap-2">
                 {column.items.map((item) => (
                   <li key={item.slug || item.href} className="min-w-0">
                     {item.slug ? (

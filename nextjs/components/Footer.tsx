@@ -103,48 +103,37 @@ export default async function Footer() {
           </Column>
         </div>
 
-        {titleHubs.length > 0 ? (
+        {titleHubs.length > 0 || unitedStates.length > 0 || professions.length > 0 ? (
           <div className="mt-10 border-t border-white/10 pt-8">
-            <h2 className="text-sm font-semibold text-white">Role families</h2>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-              {titleHubs.map((entry) => (
-                <li key={entry.path}>
-                  <Link href={entry.path} prefetch className={linkClass}>
-                    {entry.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {unitedStates.length > 0 ? (
-          <div className="mt-10 border-t border-white/10 pt-8">
-            <h2 className="text-sm font-semibold text-white">United States</h2>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-              {unitedStates.map((entry) => (
-                <li key={entry.path}>
-                  <Link href={entry.path} prefetch className={linkClass}>
-                    {entry.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {professions.length > 0 ? (
-          <div className="mt-10 border-t border-white/10 pt-8">
-            <h2 className="text-sm font-semibold text-white">Professions</h2>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-              {professions.map((entry) => (
-                <li key={entry.path}>
-                  <Link href={entry.path} prefetch className={linkClass}>
-                    {entry.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="grid gap-8 md:grid-cols-3">
+              {titleHubs.length > 0 ? (
+                <BrowseColumn title="Role families">
+                  {titleHubs.map((entry) => (
+                    <Item key={entry.path} href={entry.path} prefetch>
+                      {entry.label}
+                    </Item>
+                  ))}
+                </BrowseColumn>
+              ) : null}
+              {unitedStates.length > 0 ? (
+                <BrowseColumn title="United States">
+                  {unitedStates.map((entry) => (
+                    <Item key={entry.path} href={entry.path} prefetch>
+                      {entry.label}
+                    </Item>
+                  ))}
+                </BrowseColumn>
+              ) : null}
+              {professions.length > 0 ? (
+                <BrowseColumn title="Professions">
+                  {professions.map((entry) => (
+                    <Item key={entry.path} href={entry.path} prefetch>
+                      {entry.label}
+                    </Item>
+                  ))}
+                </BrowseColumn>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
