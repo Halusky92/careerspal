@@ -2810,6 +2810,27 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/daisy-inc",
     website: null,
   },
+  {
+    displayName: "Acoustic",
+    sourceType: "workable" as const,
+    atsIdentifier: "acoustic-3",
+    baseUrl: "https://apply.workable.com/acoustic-3",
+    website: null,
+  },
+  {
+    displayName: "Wix",
+    sourceType: "smartrecruiters" as const,
+    atsIdentifier: "Wix2",
+    baseUrl: "https://jobs.smartrecruiters.com/Wix2",
+    website: null,
+  },
+  {
+    displayName: "CompanyCam",
+    sourceType: "ashby" as const,
+    atsIdentifier: "companycam",
+    baseUrl: "https://jobs.ashbyhq.com/companycam",
+    website: null,
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
