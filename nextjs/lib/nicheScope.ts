@@ -257,6 +257,17 @@ export function isOnNicheJob(job: NicheJobInput): boolean {
   return hasPositiveNicheTitle(title);
 }
 
+/**
+ * Catalog cards drop the posting body after the niche check.
+ * A GTM Engineer or enterprise-applications card already passed that check,
+ * so an empty description is not a reason to hide the role again.
+ */
+export function isListedOnNicheJob(job: NicheJobInput): boolean {
+  if ((job.description || "").trim()) return isOnNicheJob(job);
+  if (gtmEngineerTitleNeedsPosting(job.title) || enterpriseApplicationsTitleNeedsPosting(job.title)) return true;
+  return isOnNicheJob(job);
+}
+
 export function offNicheReason(job: NicheJobInput): string {
   const title = (job.title || "").trim();
   if (!title) return "missing_title";

@@ -196,6 +196,13 @@ export default async function TitleHubScreen({ slug }: { slug: string }) {
                 </Link>
               </li>
             ) : null}
+            {page.parentPath && page.parentLabel ? (
+              <li>
+                <Link href={page.parentPath} prefetch className="hover:text-white">
+                  {page.parentLabel}
+                </Link>
+              </li>
+            ) : null}
             {relatedProfession.map((item) => (
               <li key={item.page.path}>
                 <Link href={item.page.path} prefetch className="hover:text-white">

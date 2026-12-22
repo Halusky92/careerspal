@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Job, UserSession } from '../types';
 import { createCompanySlug, createJobSlug } from '../lib/jobs';
 import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
-import { isOnNicheJob } from '../lib/nicheScope';
+import { isListedOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
 import { authFetch } from "../lib/authFetch";
 import HomePreviewCard from "./HomePreviewCard";
@@ -1018,7 +1018,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const filteredAndSorted = useMemo(() => {
     if (serverFiltered) return jobs;
     let result = jobs.filter(j => {
-      if (!isOnNicheJob(j)) return false;
+      if (!isListedOnNicheJob(j)) return false;
       const matchesQuery = boardQueryMatches(j, query);
       const matchesLocation = jobMatchesBoardPlaces(j, locationQuery);
       const matchesCat = jobMatchesBoardCategory(j, category);
@@ -1598,7 +1598,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       };
     }
     const match = (job: Job, skip: "category" | "location" | "work" | null) => {
-      if (!isOnNicheJob(job)) return false;
+      if (!isListedOnNicheJob(job)) return false;
       if (!boardQueryMatches(job, query)) return false;
       if (skip !== "location" && !jobMatchesBoardPlaces(job, locationQuery)) return false;
       if (skip !== "category" && !jobMatchesBoardCategory(job, category)) return false;

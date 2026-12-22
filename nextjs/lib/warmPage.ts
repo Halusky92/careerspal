@@ -31,6 +31,12 @@ export const BOARD_PREFETCH_HREFS = [
   "/remote-jobs/business-systems",
   "/remote-jobs/customer-operations",
   "/remote-jobs/gtm-operations",
+  "/remote-jobs/gtm-engineer",
+  "/remote-jobs/automation-engineer",
+  "/remote-jobs/sales-operations-analyst",
+  "/remote-jobs/revenue-operations-analyst",
+  "/remote-jobs/salesforce-developer",
+  "/remote-jobs/gtm-automation-engineer",
   "/sales-operations-manager-jobs",
   "/revenue-operations-jobs",
   "/strategy-and-operations-jobs",
@@ -41,6 +47,14 @@ export const BOARD_PREFETCH_HREFS = [
   "/business-systems-jobs",
   "/gtm-systems-jobs",
   "/marketing-operations-jobs",
+  "/sales-operations-jobs",
+  "/gtm-engineer-jobs",
+  "/automation-engineer-jobs",
+  "/sales-operations-analyst-jobs",
+  "/revenue-operations-analyst-jobs",
+  "/customer-operations-jobs",
+  "/salesforce-developer-jobs",
+  "/gtm-strategy-and-operations-jobs",
 ] as const;
 
 const warmed = new Set<string>();

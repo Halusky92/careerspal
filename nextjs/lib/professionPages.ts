@@ -92,6 +92,48 @@ export const PROFESSION_PAGES: ProfessionPage[] = [
     hub: "revops",
     titlePattern: /\b(gtm operations|gtm ops|go-to-market operations)\b/i,
   },
+  {
+    slug: "gtm-engineer",
+    path: "/remote-jobs/gtm-engineer",
+    label: "GTM Engineer",
+    hub: "revops",
+    titlePattern: /\bgtm engineer\b/i,
+  },
+  {
+    slug: "automation-engineer",
+    path: "/remote-jobs/automation-engineer",
+    label: "automation engineer",
+    hub: "automation",
+    titlePattern: /\bautomation engineer\b/i,
+  },
+  {
+    slug: "sales-operations-analyst",
+    path: "/remote-jobs/sales-operations-analyst",
+    label: "sales operations analyst",
+    hub: "revops",
+    titlePattern: /\b(?:sales operations|sales ops)\s+analyst\b/i,
+  },
+  {
+    slug: "revenue-operations-analyst",
+    path: "/remote-jobs/revenue-operations-analyst",
+    label: "revenue operations analyst",
+    hub: "revops",
+    titlePattern: /\b(?:revenue operations|revops)\s+analyst\b/i,
+  },
+  {
+    slug: "salesforce-developer",
+    path: "/remote-jobs/salesforce-developer",
+    label: "Salesforce developer",
+    hub: "systems",
+    titlePattern: /\bsalesforce\s+developers?\b/i,
+  },
+  {
+    slug: "gtm-automation-engineer",
+    path: "/remote-jobs/gtm-automation-engineer",
+    label: "GTM automation engineer",
+    hub: "automation",
+    titlePattern: /\bgtm automation engineer\b/i,
+  },
 ];
 
 const RESERVED_PATHS = new Set<string>([

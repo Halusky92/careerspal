@@ -54,7 +54,7 @@ const loadProfessionLinks = unstable_cache(
       })),
     };
   },
-  ["profession-footer-links-v2"],
+  ["profession-footer-links-v3"],
   { revalidate: 300 },
 );
 
