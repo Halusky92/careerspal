@@ -16,10 +16,16 @@ export type UnitedStatesMarketJob = {
 };
 
 export function jobIsUnitedStatesMarket(job: UnitedStatesMarketJob): boolean {
-  if (jobListsUnitedStates(job) || jobMatchesLocationQuery(job, "United States")) return true;
-  if (inferWorkMode(job) !== "Remote") return false;
+  const place = {
+    title: job.title,
+    location: job.location || "",
+    remotePolicy: job.remotePolicy || "",
+    description: job.description,
+  };
+  if (jobListsUnitedStates(place) || jobMatchesLocationQuery(place, "United States")) return true;
+  if (inferWorkMode(place) !== "Remote") return false;
   // A listing that already names another place is not a United States role.
-  if ([...placesOnJob(job)].some((id) => id !== "us")) return false;
+  if ([...placesOnJob(place)].some((id) => id !== "us")) return false;
   const text = `${job.description || ""}`;
   if (!/\b(united states|u\.s\.a?|usa)\b/i.test(text) && !/\bU\.S\.\b/.test(text)) return false;
   const countries = countryIdsNamedIn(text);
