@@ -178,6 +178,8 @@ test("alerts, salaries, categories, and companies use the same cached public pag
     "../app/alerts/page.tsx",
     "../app/salary-insights/page.tsx",
     "../app/salary-insights/[slug]/page.tsx",
+    "../app/salary-insights/united-states/page.tsx",
+    "../app/salary-insights/united-states/[slug]/page.tsx",
     "../app/categories/page.tsx",
     "../app/categories/[slug]/page.tsx",
     "../app/companies/page.tsx",

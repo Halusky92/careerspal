@@ -10,7 +10,7 @@ import { isFreshSourcePosting } from "../lib/jobPostingLd";
 import { getBoardCatalog } from "../lib/publicBoardCatalog";
 import { jobsForPublicSitemap, sitemapLastModified } from "../lib/sitemapJobs";
 import { companiesForViewer } from "../lib/companiesBoard";
-import { salaryIndexForBoard } from "../lib/salaryBoardCache";
+import { indexableUnitedStatesSalaryRoles, salaryIndexForBoard, salaryUnitedStatesIndexForBoard } from "../lib/salaryBoardCache";
 
 export const revalidate = 300;
 
@@ -126,6 +126,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const role of category.roles) {
         entries.push({ url: `${baseUrl}/salary-insights/${role.slug}` });
       }
+    }
+  }
+
+  const usSalaryIndex = await salaryUnitedStatesIndexForBoard().catch(() => null);
+  if (usSalaryIndex && usSalaryIndex.postings >= 3) {
+    entries.push({ url: `${baseUrl}/salary-insights/united-states` });
+    const usRoles = await indexableUnitedStatesSalaryRoles().catch(() => []);
+    for (const role of usRoles) {
+      entries.push({ url: `${baseUrl}/salary-insights/united-states/${role.slug}` });
     }
   }
 

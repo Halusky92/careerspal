@@ -111,7 +111,11 @@ export const getCategoryHubForDbCategory = (dbCategory: string): CategoryHub | n
 
 const titleHitsHub = (title: string, hub: CategoryHub) => hub.titlePatterns.some((re) => re.test(title));
 
-export function resolveCategoryHub(job: { title?: string | null; category?: string | null }): CategoryHub | null {
+export function resolveCategoryHub(job: {
+  title?: string | null;
+  category?: string | null;
+  description?: string | null;
+}): CategoryHub | null {
   const title = (job.title || "").trim();
   for (const slug of HUB_MATCH_ORDER) {
     const hub = getCategoryHub(slug);
@@ -120,7 +124,10 @@ export function resolveCategoryHub(job: { title?: string | null; category?: stri
   const fromDb = getCategoryHubForDbCategory(job.category || "");
   if (fromDb) return fromDb;
   // A public niche title still belongs in one hub when the stored category is Other.
-  if (isOnNicheJob({ title: job.title, category: job.category })) return getCategoryHub("operations");
+  // A generic GTM Engineer title needs the posting.
+  if (isOnNicheJob({ title: job.title, category: job.category, description: job.description })) {
+    return getCategoryHub("operations");
+  }
   return null;
 }
 

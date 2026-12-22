@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SalaryRoleView from "../../../components/SalaryRoleView";
-import { salaryRoleForBoard } from "../../../lib/salaryBoardCache";
+import { salaryRoleForBoard, salaryUnitedStatesRoleForBoard } from "../../../lib/salaryBoardCache";
+import { isUnitedStatesSalaryRoleSlug } from "../../../lib/unitedStatesSalary";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { indexableTitleHubPages, titleHubForSalarySlug } from "../../../lib/titleHubPages";
@@ -18,9 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const role = await salaryRoleForBoard(slug).catch(() => null);
   const canonicalUrl = `${getCanonicalSiteUrl()}/salary-insights/${slug}`;
-  if (!role) {
-    return { title: "Pay on the board — CareersPal", alternates: { canonical: canonicalUrl } };
-  }
+  if (!role) notFound();
   const title = `${role.label} pay — CareersPal`;
   const description = `The median listing midpoint for ${role.label} on CareersPal is ${money(role.median)} a year, from ${role.count} listings. USD only. Not a market-wide salary survey.`;
   return {
@@ -39,11 +38,14 @@ export default async function SalaryRolePage({ params }: PageProps) {
   const hub = titleHubForSalarySlug(slug);
   const catalog = hub ? await loadCachedBoardCatalog().catch(() => []) : [];
   const shipped = hub ? indexableTitleHubPages(catalog).find((entry) => entry.page.slug === hub.slug) : null;
+  const usRole = isUnitedStatesSalaryRoleSlug(slug) ? await salaryUnitedStatesRoleForBoard(slug).catch(() => null) : null;
   return (
     <SalaryRoleView
       role={role}
       jobsHref={shipped?.page.path ?? null}
       jobsLabel={shipped ? shipped.page.heading : null}
+      relatedHref={usRole ? `/salary-insights/united-states/${slug}` : null}
+      relatedLabel={usRole ? "United States listing pay" : null}
     />
   );
 }
