@@ -14,6 +14,7 @@ name: CareersPal - Seed board ingest
 # The Zensurance keeper was hidden by the freshness sync. This pass publishes that card again.
 # Seed Acoustic, Wix, and CompanyCam.
 # Seed the 93 discovery boards that passed the Operations gate, plus Sentient Industries.
+# Seed Veritus.
 on:
   workflow_dispatch:
     inputs:
@@ -21,7 +22,7 @@ on:
         description: Comma-separated ATS identifiers to ingest
         required: true
         type: string
-        default: "1password,9fin,aleph,brainco,campus,classdojo,hackerone,horizon3ai,livinghr,moxie,scan-com,semgrep,skydio,sparrow,standardbots,stream,taktile,thatgamecompany,vibe,wrapbook,12twenty,2k,affinipay1,agilityrobotics,align46,alloy,anthropic,attentive,avetta,billcom,bugcrowd,casechek,clever,cockroachlabs,contentstack,cordial81,defcon,definitivehc,drsquatch,extrahopnetworks,fieldwire,fingerprint,freenome,googlefiber,groupon,hypori,invoicecloud,lob,mergeworld,mongodb,natera,netbrain,omadahealth,opensesame,oura,perscholashires,redcellpartners,redventures,rqdclearingllc,rxsense,snorkelai,sollishealth,splashfinancial,syndigo,toast,tulip,updater,upkeep,waymark,yoodliinc,ziprecruiter,athletetoathlete,azul,bhhc,cents,chownow,dnb,entrata,gridware,mainspringenergy,matchgroup,metabase,miteksystems-2,corebts,pigment,protolabs,repurposeglobal,serverfarm,terrahq,USMobile,vergesense,workwave,zoox,sentient-industries"
+        default: "veritus"
   push:
     branches: [main]
     paths:
@@ -51,6 +52,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
-          SOURCING_ONLY: ${{ github.event.inputs.only || '1password,9fin,aleph,brainco,campus,classdojo,hackerone,horizon3ai,livinghr,moxie,scan-com,semgrep,skydio,sparrow,standardbots,stream,taktile,thatgamecompany,vibe,wrapbook,12twenty,2k,affinipay1,agilityrobotics,align46,alloy,anthropic,attentive,avetta,billcom,bugcrowd,casechek,clever,cockroachlabs,contentstack,cordial81,defcon,definitivehc,drsquatch,extrahopnetworks,fieldwire,fingerprint,freenome,googlefiber,groupon,hypori,invoicecloud,lob,mergeworld,mongodb,natera,netbrain,omadahealth,opensesame,oura,perscholashires,redcellpartners,redventures,rqdclearingllc,rxsense,snorkelai,sollishealth,splashfinancial,syndigo,toast,tulip,updater,upkeep,waymark,yoodliinc,ziprecruiter,athletetoathlete,azul,bhhc,cents,chownow,dnb,entrata,gridware,mainspringenergy,matchgroup,metabase,miteksystems-2,corebts,pigment,protolabs,repurposeglobal,serverfarm,terrahq,USMobile,vergesense,workwave,zoox,sentient-industries' }}
+          SOURCING_ONLY: ${{ github.event.inputs.only || 'veritus' }}
           SOURCING_LIMIT: "500"
         run: npx tsx scripts/run-greenhouse-local.ts

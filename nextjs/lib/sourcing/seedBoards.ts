@@ -3489,6 +3489,13 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://apply.workable.com/sentient-industries",
     website: null,
   },
+  {
+    displayName: "Veritus",
+    sourceType: "ashby" as const,
+    atsIdentifier: "veritus",
+    baseUrl: "https://jobs.ashbyhq.com/veritus",
+    website: "https://veritus.com",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
