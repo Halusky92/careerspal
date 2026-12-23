@@ -84,8 +84,10 @@ test("a new slice stays unpublished under the minimum and lists live matches", (
     jobsOnSeoSlicePage(jobs, band, now).map((job) => job.id),
     ["band"],
   );
-  assert.equal(seoSlicePageIsIndexable(7, "/canada-jobs", 8), false);
-  assert.equal(seoSlicePageIsIndexable(8, "/canada-jobs", 8), true);
+  assert.equal(seoSlicePageIsIndexable(7, "/toronto-jobs", 8), false);
+  assert.equal(seoSlicePageIsIndexable(8, "/toronto-jobs", 8), true);
+  assert.equal(seoSlicePageIsIndexable(7, "/canada-jobs", 8), true);
+  assert.equal(seoSlicePageIsIndexable(5, "/canada-jobs", 8), false);
   assert.equal(indexableSeoSlicePages(jobs, now).length, 0);
 });
 

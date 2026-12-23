@@ -75,6 +75,28 @@ test("published SEO paths stay available when live roles are missing", () => {
   assert.ok(paths.includes("/gtm-jobs"));
   assert.ok(paths.includes("/salary-insights/united-states"));
   assert.ok(paths.includes("/united-states-jobs"));
+  for (const path of [
+    "/canada-jobs",
+    "/business-systems-analyst-jobs",
+    "/deal-desk-analyst-jobs",
+    "/customer-success-operations-jobs",
+    "/united-states-customer-operations-jobs",
+    "/remote-austin-jobs",
+    "/boston-jobs",
+    "/seattle-jobs",
+    "/remote-seattle-jobs",
+    "/atlanta-jobs",
+    "/remote-atlanta-jobs",
+    "/palo-alto-jobs",
+    "/apac-jobs",
+    "/remote-apac-jobs",
+    "/remote-singapore-jobs",
+    "/senior-jobs",
+  ]) {
+    assert.ok(paths.includes(path), path);
+  }
+  assert.equal(paths.includes("/toronto-jobs"), false);
+  assert.equal(paths.includes("/manager-jobs"), false);
   const sitemap = fs.readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.match(sitemap, /loadSitemapCatalog/);
   assert.match(sitemap, /publishedSeoSitemapPaths/);
