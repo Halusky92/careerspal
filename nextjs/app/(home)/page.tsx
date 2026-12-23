@@ -25,7 +25,7 @@ export const metadata: Metadata = {
  * The role cards are in that first response. They come from the cached card
  * read, not from a second catalog fetch after the hero paints.
  */
-export const revalidate = 60;
+export const revalidate = 300;
 
 function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
   const top = jobs.slice(0, 4);
@@ -55,11 +55,12 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
 }
 
 async function HomeHeroBlock() {
-  const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
-  let header = ready?.header ?? null;
+  // Same catalog and headline counts as /jobs. The stored snapshot is only a fallback.
+  const catalog = await loadCachedBoardCatalog().catch(() => []);
+  let header = catalog.length > 0 ? publicBoardHeaderStats(catalog) : null;
   if (!header) {
-    const catalog = await loadCachedBoardCatalog().catch(() => []);
-    if (catalog.length > 0) header = publicBoardHeaderStats(catalog);
+    const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
+    header = ready?.header ?? null;
   }
   return <HomeHero header={header} />;
 }

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { unstable_noStore as noStore } from "next/cache";
 import { createCompanySlug, createJobSlug } from "../lib/jobs";
 import { CATEGORY_SLUGS } from "../lib/categories";
 import { indexableRemoteRolePages } from "../lib/remoteRolePages";
@@ -55,6 +56,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Every live role is listed. The board only paints the first screen and keeps the rest behind Show more.
   // A crawler opens /jobs/[slug] from this file. lastmod is the source date, even after a nightly touch. Dead roles stay out.
   const live = jobsForPublicSitemap(catalog);
+  // A fallback with no job URLs must not stay cached after the catalog recovers.
+  if (live.length === 0) noStore();
 
   for (const job of live) {
     const lastModified = sitemapLastModified(job);

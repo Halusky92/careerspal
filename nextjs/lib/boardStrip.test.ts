@@ -68,10 +68,10 @@ test("the jobs strip stays on the viewer catalog when the list is filtered", () 
   assert.equal(client.includes("You see"), false);
 
   const route = fs.readFileSync(new URL("../app/api/jobs/route.ts", import.meta.url), "utf8");
-  assert.match(route, /const strip = boardStripStats\(visible\)/);
-  assert.match(route, /catalogActive: strip\.active/);
-  assert.match(route, /companies: strip\.companies/);
-  assert.match(route, /newThisWeek: strip\.newThisWeek/);
+  assert.match(route, /const header = publicBoardHeaderStats\(visible\)/);
+  assert.match(route, /catalogActive: header\.active/);
+  assert.match(route, /companies: header\.companies/);
+  assert.match(route, /newThisWeek: header\.newThisWeek/);
   assert.match(route, /total: page\.total/);
   assert.equal(route.includes("boardCompanyCount(filtered)"), false);
   assert.equal(route.includes("countJobsNewThisWeek(filtered)"), false);

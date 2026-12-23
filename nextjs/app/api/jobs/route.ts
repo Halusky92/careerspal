@@ -9,7 +9,7 @@ import { publicListTierFromRequest } from "../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { omitPublicApplyUrl } from "../../../lib/applyAccess";
 import { boardCap, lockedBoardPreviews, PAID_JOBS_PAGE_MAX } from "../../../lib/boardAccess";
-import { boardStripStats } from "../../../lib/boardStrip";
+import { publicBoardHeaderStats } from "../../../lib/boardStrip";
 import { categoryCountsForJobs } from "../../../lib/categories";
 import {
   matchPublicBoard,
@@ -73,7 +73,7 @@ export const GET = async (request: Request) => {
       }
     }
     const visible = listingsForViewer(await getBoardCatalog(), tier);
-    const strip = boardStripStats(visible);
+    const header = publicBoardHeaderStats(visible);
     let pool = visible;
     if (company) {
       const needle = company.toLowerCase();
@@ -92,9 +92,9 @@ export const GET = async (request: Request) => {
         visible: page.visible,
         access: tier,
         locked: lockedBoardPreviews(filtered, boardCap(tier)),
-        companies: strip.companies,
-        newThisWeek: strip.newThisWeek,
-        catalogActive: strip.active,
+        companies: header.companies,
+        newThisWeek: header.newThisWeek,
+        catalogActive: header.active,
         categoryTotals: categoryCountsForJobs(filtered),
         facets: boardFacets(pool, applied),
       },

@@ -465,6 +465,15 @@ const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["p
 export async function loadCachedBoardCatalog(): Promise<Job[]> {
   try {
     const cards = await readCachedBoardCatalog();
+    if (Array.isArray(cards) && cards.length > 0) return cards;
+    // An empty cached board can outlive a recovered catalog. Read live before
+    // treating the board as empty.
+    try {
+      const live = await getBoardCatalog();
+      if (live.length > 0) return live;
+    } catch {
+      // Keep the empty cached result when the live read also fails.
+    }
     return Array.isArray(cards) ? cards : [];
   } catch {
     try {
