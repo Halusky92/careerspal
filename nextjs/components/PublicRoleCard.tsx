@@ -60,6 +60,7 @@ export default function PublicRoleCard({
   onOpen,
   href,
   selected = false,
+  hideCompany = false,
 }: {
   job: Job;
   tight?: boolean;
@@ -67,6 +68,7 @@ export default function PublicRoleCard({
   /** Role page on /jobs. Other boards leave this empty and keep the panel button. */
   href?: string;
   selected?: boolean;
+  hideCompany?: boolean;
 }) {
   const saved = useSavedJobs();
 
@@ -80,6 +82,7 @@ export default function PublicRoleCard({
       onToggleSave={() => saved.toggle(job.id)}
       onOpen={onOpen}
       selected={selected}
+      hideCompany={hideCompany}
     />
   );
 }

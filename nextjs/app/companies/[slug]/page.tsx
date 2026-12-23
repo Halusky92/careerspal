@@ -15,6 +15,7 @@ import { withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import CompanyRoleBoard from "../../../components/CompanyRoleBoard";
+import CompanyAlertCard from "../../../components/CompanyAlertCard";
 import { getCategoryHub, type CategorySlug } from "../../../lib/categories";
 import { pickRelatedCompanies } from "../../../lib/relatedCompanies";
 
@@ -203,19 +204,19 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           <span aria-hidden="true">←</span> All companies
         </Link>
 
-        <header className="mt-3 flex items-center gap-4 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4 text-[#231F33] sm:gap-5 sm:px-5 sm:py-5">
+        <header className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-3 text-[#231F33] sm:gap-4 sm:px-4 sm:py-3.5">
           <CompanyLogo
             name={companyName}
             logoUrl={company.logo}
             website={companyWebsite || undefined}
-            className="flex w-fit max-w-[48%] shrink-0 items-center rounded-xl border border-[#D5CDE3] bg-white p-2.5 sm:max-w-[18rem] sm:p-3"
-            imageClassName="h-16 w-auto max-w-full object-contain sm:h-24"
-            fallbackClassName="!h-16 !w-16 rounded-xl text-xl sm:!h-24 sm:!w-24 sm:text-2xl"
+            className="flex h-12 w-fit max-w-[7.5rem] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#D5CDE3] bg-white p-1.5 sm:h-14 sm:max-w-[8.5rem]"
+            imageClassName="h-9 w-auto max-h-full max-w-full object-contain sm:h-11"
+            fallbackClassName="!h-9 !w-9 rounded-md text-sm sm:!h-11 sm:!w-11 sm:text-base"
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-2xl font-semibold tracking-tight text-[#231F33] sm:text-3xl">{companyName}</h1>
-              <p className="text-base font-medium text-[#5F5A6B] sm:text-lg">{liveRolesLabel}</p>
+              <p className="text-base font-semibold text-[#0F766E] sm:text-lg">{liveRolesLabel}</p>
               {showVerified ? (
                 <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
                   Verified
@@ -236,7 +237,10 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               </a>
             ) : null}
           </div>
-          <SaveCompanyButton slug={slug} name={companyName} className="shrink-0 self-center" />
+          <div className="ml-auto flex shrink-0 items-center gap-2 self-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-2.5 py-1.5">
+            <SaveCompanyButton slug={slug} name={companyName} />
+            <span className="text-sm font-medium text-[#231F33]">Save company</span>
+          </div>
         </header>
 
         <CompanyRoleBoard
@@ -247,8 +251,10 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
           initialCategory={categoryQuery}
           initialWork={workQuery}
           profile={null}
-          extra={
+          sidebar={
             <>
+            <CompanyAlertCard slug={slug} name={companyName} />
+
             {companyDescription && !companyDescription.toLowerCase().includes("coming soon") ? (
             <section id="about" className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
               <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">About</div>
@@ -280,7 +286,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               <section id="benefits" className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Benefits</div>
                 <h2 className="mt-1 text-base font-semibold text-[#231F33]">Benefits mentioned in roles</h2>
-                <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2">
                   {benefits.map((b) => (
                     <li key={b} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-3 py-2 text-sm text-[#231F33]">
                       {b}
@@ -289,54 +295,54 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
                 </ul>
               </section>
             )}
+
+            {relatedCompanies.companies.length > 0 ? (
+              <section aria-label="You might also be interested">
+                <h2 className="text-sm font-semibold text-white">You might also be interested</h2>
+                {relatedHubLabel ? (
+                  <p className="mt-1 text-sm text-white/75">Other companies hiring in {relatedHubLabel}.</p>
+                ) : null}
+                <ul className="mt-3 grid grid-cols-1 gap-2">
+                  {relatedCompanies.companies.map((item) => {
+                    const roles = formatLiveRoleCount(item.liveRoles);
+                    return (
+                      <li key={item.slug} className="flex h-full items-center gap-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3 py-2.5 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)]">
+                        <Link
+                          href={`/companies/${item.slug}`}
+                          className="flex min-w-0 flex-1 items-center gap-3 transition hover:opacity-90"
+                        >
+                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#D5CDE3] bg-white">
+                            <CompanyLogo
+                              name={item.name}
+                              logoUrl={item.logoUrl}
+                              website={item.website || undefined}
+                              className="h-full w-full overflow-hidden bg-white"
+                              imageClassName="h-full w-full object-contain bg-white"
+                              fallbackClassName="text-[10px]"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="truncate text-sm font-semibold text-[#231F33]">{item.name}</div>
+                              {item.verified ? (
+                                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-800">
+                                  Verified
+                                </span>
+                              ) : null}
+                            </div>
+                            {roles ? <div className="mt-0.5 text-[12px] text-[#5F5A6B]">{roles}</div> : null}
+                          </div>
+                        </Link>
+                        <SaveCompanyButton slug={item.slug} name={item.name} className="shrink-0" />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
             </>
           }
         />
-
-        {relatedCompanies.companies.length > 0 ? (
-          <section className="mt-4" aria-label="You might also be interested">
-            <h2 className="text-sm font-semibold text-white">You might also be interested</h2>
-            {relatedHubLabel ? (
-              <p className="mt-1 text-sm text-white/75">Other companies hiring in {relatedHubLabel}.</p>
-            ) : null}
-            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {relatedCompanies.companies.map((item) => {
-                const roles = formatLiveRoleCount(item.liveRoles);
-                return (
-                  <li key={item.slug} className="flex h-full items-center gap-2 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] px-3.5 py-3 text-[#231F33] shadow-[0_2px_8px_rgba(35,31,51,0.06)]">
-                    <Link
-                      href={`/companies/${item.slug}`}
-                      className="flex min-w-0 flex-1 items-center gap-3 transition hover:opacity-90"
-                    >
-                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#D5CDE3] bg-white">
-                        <CompanyLogo
-                          name={item.name}
-                          logoUrl={item.logoUrl}
-                          website={item.website || undefined}
-                          className="h-full w-full overflow-hidden bg-white"
-                          imageClassName="h-full w-full object-contain bg-white"
-                          fallbackClassName="text-[10px]"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <div className="truncate text-sm font-semibold text-[#231F33]">{item.name}</div>
-                          {item.verified ? (
-                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-800">
-                              Verified
-                            </span>
-                          ) : null}
-                        </div>
-                        {roles ? <div className="mt-0.5 text-[12px] text-[#5F5A6B]">{roles}</div> : null}
-                      </div>
-                    </Link>
-                    <SaveCompanyButton slug={item.slug} name={item.name} className="shrink-0" />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ) : null}
       </div>
     </div>
   );

@@ -55,6 +55,7 @@ export default function CompanyRoleBoard({
   initialWork = "",
   profile,
   extra,
+  sidebar,
 }: {
   jobs: Job[];
   companyName: string;
@@ -63,7 +64,8 @@ export default function CompanyRoleBoard({
   initialCategory?: string;
   initialWork?: string;
   profile?: ReactNode;
-  extra: ReactNode;
+  extra?: ReactNode;
+  sidebar?: ReactNode;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [place, setPlace] = useState(initialPlace);
@@ -161,14 +163,15 @@ export default function CompanyRoleBoard({
   }, [visible, selectedJobId]);
 
   const selectedJob = jobs.find((job) => job.id === selectedJobId) || null;
+  const aside = sidebar ?? extra;
 
   return (
-    <div className="cp-jobs-board mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[250px_minmax(0,1fr)]">
-      <aside className="lg:w-[250px]">
-        <div className="overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-[#231F33] lg:sticky lg:top-20">
+    <div className="cp-jobs-board mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(16rem,3fr)]">
+      <div className="min-w-0 space-y-3">
+        <div className="overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-[#231F33]">
           {profile}
-          <div className={`cp-filter-panel space-y-2 bg-[#F1EEF7] px-3 py-3 text-[#231F33] ${profile ? "border-t border-[#D5CDE3]" : ""}`}>
-            <div className="flex items-center justify-between">
+          <div className={`cp-filter-panel bg-[#F1EEF7] px-3 py-2.5 text-[#231F33] ${profile ? "border-t border-[#D5CDE3]" : ""}`}>
+            <div className="mb-2 flex items-center justify-between">
               <div className="text-sm font-semibold text-[#231F33]">Filters</div>
               {filtersOn ? (
                 <button type="button" onClick={reset} className="text-xs font-medium text-[#5F5A6B] hover:text-[#0F766E]">
@@ -178,37 +181,37 @@ export default function CompanyRoleBoard({
                 <span className="text-xs text-[#5F5A6B]">Reset</span>
               )}
             </div>
-            <input
-              value={query}
-              placeholder="Title"
-              aria-label="Search roles"
-              autoComplete="off"
-              onChange={(event) => setQuery(event.target.value)}
-              className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] lg:text-sm"
-            />
-            <FilterMenu
-              label="Job categories"
-              value={category}
-              options={[{ label: "All categories", count: jobs.filter((job) => matches(job, "category")).length }, ...categories]}
-              onPick={(label) => setCategory(label === "All categories" ? "" : label)}
-            />
-            <FilterMenu
-              label="Work type"
-              value={work}
-              options={workOptions}
-              onPick={(label) => setWork((current) => (current === label ? "" : label))}
-            />
-            <FilterMenu
-              label="Location"
-              value={place}
-              options={placeOptions}
-              onPick={(label) => setPlace((current) => (current === label ? "" : label))}
-            />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <input
+                value={query}
+                placeholder="Title"
+                aria-label="Search roles"
+                autoComplete="off"
+                onChange={(event) => setQuery(event.target.value)}
+                className="h-9 w-full rounded-lg border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-base text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0D9488] lg:text-sm"
+              />
+              <FilterMenu
+                label="Job categories"
+                value={category}
+                options={[{ label: "All categories", count: jobs.filter((job) => matches(job, "category")).length }, ...categories]}
+                onPick={(label) => setCategory(label === "All categories" ? "" : label)}
+              />
+              <FilterMenu
+                label="Work type"
+                value={work}
+                options={workOptions}
+                onPick={(label) => setWork((current) => (current === label ? "" : label))}
+              />
+              <FilterMenu
+                label="Location"
+                value={place}
+                options={placeOptions}
+                onPick={(label) => setPlace((current) => (current === label ? "" : label))}
+              />
+            </div>
           </div>
         </div>
-      </aside>
-      <div className="min-w-0 space-y-3">
-        <section id="roles" className="max-w-xl">
+        <section id="roles">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-white">{companyName} roles</h2>
             <div className="flex items-center gap-2">
@@ -244,6 +247,7 @@ export default function CompanyRoleBoard({
                     href={`/jobs/${createJobSlug({ id: job.id, title: job.title || "role" })}`}
                     selected={job.id === selectedJobId}
                     onOpen={() => openJob(job.id)}
+                    hideCompany
                   />
                 </div>
               ))}
@@ -266,8 +270,8 @@ export default function CompanyRoleBoard({
             </div>
           )}
         </section>
-        {extra}
       </div>
+      {aside ? <aside className="min-w-0 space-y-3 lg:sticky lg:top-20">{aside}</aside> : null}
       {detailOpen && selectedJob ? (
         <JobDetailPanel
           job={selectedJob}
