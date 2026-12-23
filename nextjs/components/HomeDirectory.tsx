@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { CATEGORY_HUBS, categoryAvailability } from "../lib/categories";
 import { indexableProfessionPages, professionLinkLabel } from "../lib/professionPages";
 import { indexableTitleHubPages } from "../lib/titleHubPages";
+import { indexableSeoSlicePages } from "../lib/seoSlicePages";
 import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { HomeJobLinks } from "./HomeSales";
 
@@ -24,10 +25,14 @@ const loadHomeJobLinks = unstable_cache(
           href: entry.page.path,
           label: professionLinkLabel(entry.page),
         })),
+        ...indexableSeoSlicePages(jobs).map((entry) => ({
+          href: entry.page.path,
+          label: entry.page.heading,
+        })),
       ],
     };
   },
-  ["home-job-links-v3"],
+  ["home-job-links-v4"],
   { revalidate: 300 },
 );
 

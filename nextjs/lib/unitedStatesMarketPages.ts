@@ -61,6 +61,7 @@ const salesOps = titleHub("sales-operations");
 const gtmEngineer = titleHub("gtm-engineer");
 const automationEngineer = titleHub("automation-engineer");
 const revOpsAnalyst = titleHub("revenue-operations-analyst");
+const customerOps = titleHub("customer-operations");
 const gtmFamily = titleHub("gtm");
 const programManager = titleHub("program-manager");
 const remoteBusinessOps = remoteRole("/remote-business-operations-jobs");
@@ -249,6 +250,17 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
     titlePattern: revOpsAnalyst.titlePattern,
   },
   {
+    path: "/united-states-customer-operations-jobs",
+    heading: "United States customer operations jobs",
+    label: "United States customer operations",
+    hub: "revops",
+    globalPath: customerOps.path,
+    globalLabel: customerOps.heading,
+    workMode: "remote-hybrid",
+    min: 8,
+    titlePattern: customerOps.titlePattern,
+  },
+  {
     path: "/remote-united-states-operations-jobs",
     heading: "Remote United States operations jobs",
     label: "remote United States operations",
@@ -416,7 +428,6 @@ export const UNITED_STATES_MARKET_PAGES: UnitedStatesMarketPage[] = [
 
 export const HELD_UNITED_STATES_PATHS = [
   "/united-states-sales-operations-analyst-jobs",
-  "/united-states-customer-operations-jobs",
   "/united-states-salesforce-developer-jobs",
   "/remote-united-states-salesforce-developer-jobs",
   "/remote-united-states-sales-operations-manager-jobs",

@@ -7,6 +7,7 @@ import { indexableRemoteRolePages } from "../../lib/remoteRolePages";
 import { indexableProfessionPages, professionHeading } from "../../lib/professionPages";
 import { indexableTitleHubPages } from "../../lib/titleHubPages";
 import { indexableUnitedStatesMarketPages } from "../../lib/unitedStatesMarketPages";
+import { indexableSeoSlicePages } from "../../lib/seoSlicePages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 import { loadCachedBoardCatalog, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import CategoryMark from "../../components/CategoryMark";
@@ -169,6 +170,7 @@ async function CategoryBoard() {
   const professions = indexableProfessionPages(jobs);
   const titleHubs = indexableTitleHubPages(jobs);
   const unitedStates = indexableUnitedStatesMarketPages(jobs);
+  const slices = indexableSeoSlicePages(jobs);
   return (
     <>
       <HubGrid open={open} maxOpen={maxOpen} />
@@ -224,6 +226,28 @@ async function CategoryBoard() {
           </p>
           <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {unitedStates.map((entry) => (
+              <li key={entry.page.path}>
+                <HoverLink
+                  href={entry.page.path}
+                  prefetch
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 py-3 hover:border-[#0D9488] hover:bg-[#F1EEF7]"
+                >
+                  <span className="text-sm font-semibold text-[#231F33]">{entry.page.heading}</span>
+                  <span className="text-sm tabular-nums text-[#0F766E]">{entry.count}</span>
+                </HoverLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {slices.length > 0 ? (
+        <div className="mt-4 rounded-2xl border border-[#D5CDE3] bg-[#E9E5F0] px-4 py-4">
+          <h2 className="text-sm font-semibold text-[#231F33]">Location, seniority, and pay</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-5 text-[#5F5A6B]">
+            Live Operations roles by place, seniority, or stored listing-pay range. A page is linked here when enough matching roles are public.
+          </p>
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {slices.map((entry) => (
               <li key={entry.page.path}>
                 <HoverLink
                   href={entry.page.path}

@@ -324,10 +324,11 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(board, /layout="phone"/);
   const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
   assert.match(footer, /bg-\[#191629\]/);
-  assert.match(footer, /md:grid-cols-3/);
+  assert.match(footer, /lg:grid-cols-4/);
   assert.match(footer, /BrowseColumn title="Role families"/);
   assert.match(footer, /BrowseColumn title="United States"/);
   assert.match(footer, /BrowseColumn title="Professions"/);
+  assert.match(footer, /BrowseColumn title="Location, seniority, and pay"/);
   assert.equal(footer.includes("flex flex-wrap gap-x-5 gap-y-2"), false);
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.cp-chip-glow:hover/);
