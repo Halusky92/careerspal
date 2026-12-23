@@ -67,37 +67,26 @@ test("Toast zones, Twilio bands, and Dropbox currencies are not collapsed", () =
   }
 });
 
-test("a dollar sign without a named currency stays unconfirmed", () => {
-  const parsed = chooseOfficialSalary("$108,500 - $155,000 a year", "Remote");
-  assert.equal(parsed.salary_present, false);
-  assert.equal(parsed.salary_currency, null);
-  assert.ok(parsed.salary_parse_notes.includes("currency_unconfirmed"));
-  assert.equal(parsed.salary_parse_notes.includes("no_salary_pattern_match"), false);
-});
-
-test("a bare dollar range uses a clear United States or Canada location", () => {
-  const unitedStates = chooseOfficialSalary("$150,000 - $180,000 a year", "United States");
-  assert.equal(unitedStates.salary_present, true);
-  assert.equal(unitedStates.salary_currency, "USD");
-  assert.equal(unitedStates.salary_amount_min, 150000);
-  assert.equal(unitedStates.salary_amount_max, 180000);
-  const remoteUs = chooseOfficialSalary("$75,000 - $90,000 a year", "Remote, United States");
-  assert.equal(remoteUs.salary_present, true);
-  assert.equal(remoteUs.salary_currency, "USD");
-  const canada = chooseOfficialSalary("$150,500 - $215,000 a year", "Toronto, Canada");
-  assert.equal(canada.salary_present, true);
-  assert.equal(canada.salary_currency, "CAD");
-  assert.equal(canada.salary_amount_min, 150500);
-  assert.equal(canada.salary_amount_max, 215000);
-});
-
-test("a bare dollar sign stays unconfirmed when the location is not one country", () => {
-  for (const location of ["Remote", "Remote - USA or Canada", "London, United Kingdom", ""]) {
+test("a bare dollar range is dollars on Remote and in every country", () => {
+  for (const location of ["Remote", "Remote - USA or Canada", "United States", "Toronto, Canada", "London, United Kingdom", "Singapore", ""]) {
     const parsed = chooseOfficialSalary("$108,500 - $155,000 a year", location);
-    assert.equal(parsed.salary_present, false, location);
-    assert.equal(parsed.salary_currency, null);
-    assert.ok(parsed.salary_parse_notes.includes("currency_unconfirmed"));
+    assert.equal(parsed.salary_present, true, location);
+    assert.equal(parsed.salary_currency, "USD", location);
+    assert.equal(parsed.salary_amount_min, 108500, location);
+    assert.equal(parsed.salary_amount_max, 155000, location);
+    assert.equal(parsed.salary_parse_notes.includes("currency_unconfirmed"), false, location);
   }
+});
+
+test("a Canada dollar range stays dollars unless the posting names CAD", () => {
+  const dollars = chooseOfficialSalary("$150,500 - $215,000 a year", "Toronto, Canada");
+  assert.equal(dollars.salary_present, true);
+  assert.equal(dollars.salary_currency, "USD");
+  assert.equal(dollars.salary_amount_min, 150500);
+  assert.equal(dollars.salary_amount_max, 215000);
+  const named = chooseOfficialSalary("CA$150,500 - CA$215,000 a year", "Toronto, Canada");
+  assert.equal(named.salary_present, true);
+  assert.equal(named.salary_currency, "CAD");
 });
 
 test("a posting with no pay stays missing pay when the location is the United States", () => {

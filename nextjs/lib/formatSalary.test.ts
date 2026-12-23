@@ -113,6 +113,17 @@ test("a stored floor without a range is labeled From", () => {
   assert.match(shown, /^From \$95k a year$/);
 });
 
+test("a Canada role that writes dollars keeps the dollar sign", () => {
+  const shown = formatSalaryDisplay(
+    "$150k–$180k a year",
+    "The base salary for this Toronto role is $150,000 - $180,000 a year.",
+    "Toronto, Canada",
+  );
+  assert.match(shown, /\$150k/);
+  assert.match(shown, /\$180k/);
+  assert.equal(shown.includes("CA$"), false);
+});
+
 test("a Canada role shows the Canadian band instead of the US band", () => {
   const shown = formatSalaryDisplay(
     "$109k–$155k a year",
