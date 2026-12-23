@@ -189,6 +189,8 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
 
   const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   assert.match(home, /loadHomeBoardSnapshot\("guest"\)/);
+  assert.match(home, /loadCachedBoardCatalog\(\)/);
+  assert.match(home, /publicBoardHeaderStats\(catalog\)/);
   assert.match(home, /header=\{header\}/);
   const client = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.match(client, /For candidates/);
@@ -212,4 +214,14 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
 
   const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(catalog, /header: publicBoardHeaderStats\(snap\.stamps, now\)/);
+});
+
+test("the homepage header falls back to the stored snapshot or the cached board catalog", () => {
+  const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
+  assert.match(home, /loadCachedBoardCatalog\(\)/);
+  assert.match(home, /publicBoardHeaderStats\(catalog\)/);
+  const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
+  assert.match(catalog, /return \(await fromStored\(\)\) \?\? empty/);
+  assert.match(catalog, /snapshotFromCards\(cards, Date\.now\(\), source, now\)/);
+  assert.match(catalog, /The last stored snapshot still has the live headline counts/);
 });

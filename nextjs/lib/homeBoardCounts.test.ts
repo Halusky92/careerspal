@@ -202,6 +202,9 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(catalog, /built_at,source_updated_at,counts/);
   assert.equal(catalog.includes('select("payload,built_at,source_updated_at,counts")'), false);
+  assert.match(catalog, /The last stored snapshot still has the live headline counts/);
+  assert.match(catalog, /loadCachedBoardCatalog\(\)/);
+  assert.match(catalog, /A catalog miss must not hide them/);
 
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.equal(home.includes("You see a new role as soon as it is published."), false);
