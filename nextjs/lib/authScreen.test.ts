@@ -20,5 +20,7 @@ test("sign-in is one card on the skyline, with the real Google and email actions
   assert.match(page, /fixed inset-0/);
   assert.match(page, /if \(desiredFrom\) warmPage\(router, desiredFrom\)/);
   assert.match(page, /const handingOff = Boolean\(desiredFrom && accessToken && profile\?\.email\)/);
-  assert.match(page, /loading \|\| handingOff/);
+  assert.match(page, /Checking session…/);
+  assert.match(page, /Try again/);
+  assert.match(page, /sessionError/);
 });
