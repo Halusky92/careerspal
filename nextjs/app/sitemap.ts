@@ -9,10 +9,15 @@ import { indexableSeoSlicePages } from "../lib/seoSlicePages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isFreshSourcePosting } from "../lib/jobPostingLd";
-import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { jobsForPublicSitemap, sitemapLastModified } from "../lib/sitemapJobs";
 import { companiesForViewer } from "../lib/companiesBoard";
 import { indexableUnitedStatesSalaryRoles, salaryIndexForBoard, salaryUnitedStatesIndexForBoard } from "../lib/salaryBoardCache";
+import {
+  loadSitemapCatalog,
+  publishedSeoSitemapPaths,
+  readBeforeTimeout,
+  SITEMAP_SALARY_TIMEOUT_MS,
+} from "../lib/sitemapCatalog";
 
 export const revalidate = 300;
 
@@ -43,7 +48,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}${path}`,
   }));
 
-  const catalog = await loadCachedBoardCatalog().catch(() => []);
+  // A slow or failed jobs read must not fail the production build. Prefer the
+  // cached catalog, then the last good snapshot. Published SEO paths stay listed
+  // even when live roles are briefly unavailable.
+  const catalog = await loadSitemapCatalog();
   // Every live role is listed. The board only paints the first screen and keeps the rest behind Show more.
   // A crawler opens /jobs/[slug] from this file. lastmod is the source date, even after a nightly touch. Dead roles stay out.
   const live = jobsForPublicSitemap(catalog);
@@ -148,7 +156,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  const salaryIndex = await salaryIndexForBoard().catch(() => null);
+  const salaryIndex = await readBeforeTimeout(salaryIndexForBoard(), SITEMAP_SALARY_TIMEOUT_MS);
   if (salaryIndex) {
     for (const category of salaryIndex.categories) {
       for (const role of category.roles) {
@@ -157,13 +165,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  const usSalaryIndex = await salaryUnitedStatesIndexForBoard().catch(() => null);
+  const usSalaryIndex = await readBeforeTimeout(salaryUnitedStatesIndexForBoard(), SITEMAP_SALARY_TIMEOUT_MS);
   if (usSalaryIndex && usSalaryIndex.postings >= 3) {
     entries.push({ url: `${baseUrl}/salary-insights/united-states` });
-    const usRoles = await indexableUnitedStatesSalaryRoles().catch(() => []);
+    const usRoles = (await readBeforeTimeout(indexableUnitedStatesSalaryRoles(), SITEMAP_SALARY_TIMEOUT_MS)) || [];
     for (const role of usRoles) {
       entries.push({ url: `${baseUrl}/salary-insights/united-states/${role.slug}` });
     }
+  }
+
+  const seen = new Set(entries.map((entry) => entry.url));
+  for (const path of publishedSeoSitemapPaths()) {
+    const url = `${baseUrl}${path}`;
+    if (seen.has(url)) continue;
+    entries.push({ url });
+    seen.add(url);
   }
 
   return entries;
