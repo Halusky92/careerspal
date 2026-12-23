@@ -162,6 +162,11 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
 
 const loadPublicJob = cache(fetchPublishedJobBySlug);
 
+const jobApplyButtonClass =
+  "inline-flex w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 py-3.5 text-sm font-medium text-white hover:bg-[#0D9488]";
+const jobApplyStickyClass =
+  "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D9488]";
+
 type ViewerTier = Awaited<ReturnType<typeof viewerTier>>;
 
 const loadJobDetailExtras = cache(async (job: Job, tier: ViewerTier) => {
@@ -528,7 +533,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                     tier={tier}
                     note={false}
                     wrapClassName="hidden min-w-0 flex-1 lg:flex"
-                    className="inline-flex w-full items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
+                    className={jobApplyButtonClass}
                   >
                     Apply now
                   </ApplyRoleButton>
@@ -602,7 +607,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
               tier={tier}
               note={false}
               wrapClassName="inline-flex min-w-0 sm:max-w-xs"
-              className="inline-flex w-full items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
+              className={jobApplyButtonClass}
             >
               Apply now
             </ApplyRoleButton>
@@ -630,7 +635,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
             tier={tier}
             note={false}
             wrapClassName="inline-flex"
-            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
+            className={jobApplyStickyClass}
           >
             Apply now
           </ApplyRoleButton>
