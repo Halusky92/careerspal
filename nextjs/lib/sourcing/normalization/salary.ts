@@ -1,5 +1,3 @@
-import { parsePlaceText } from "../../placeCatalog";
-
 export type SalaryPeriod = "year" | "month" | "day" | "hour";
 export type SalaryConfidence = "high" | "medium" | "low" | "unknown";
 export type SalaryDetectedFrom = "ats_structured" | "official_json" | "text_comp_section" | "text_body" | "metadata" | "unknown";
@@ -146,7 +144,7 @@ function normalizeCurrency(symbolOrCode: string | null): string | null {
   return null;
 }
 
-/** An explicit code or an unambiguous symbol. A bare $ stays unconfirmed until the location is one country. */
+/** An explicit code or symbol. A bare $ is dollars. CAD, EUR, and GBP stay when the posting names them. */
 function currencyForSalaryMatch(symbol: string, context: string): { currency: string | null; note: string | null } {
   const prefixed = normalizeCurrency(symbol);
   const upperSymbol = symbol.toUpperCase();
@@ -160,11 +158,9 @@ function currencyForSalaryMatch(symbol: string, context: string): { currency: st
   ];
   if (codes.length > 1) return { currency: null, note: "currency_unconfirmed" };
   if (codes.length === 1) return { currency: codes[0], note: null };
-  if (symbol !== "$") {
-    const fromSymbol = normalizeCurrency(symbol);
-    return fromSymbol ? { currency: fromSymbol, note: null } : { currency: null, note: "currency_unconfirmed" };
-  }
-  return { currency: null, note: "currency_unconfirmed" };
+  if (symbol === "$") return { currency: "USD", note: null };
+  const fromSymbol = normalizeCurrency(symbol);
+  return fromSymbol ? { currency: fromSymbol, note: null } : { currency: null, note: "currency_unconfirmed" };
 }
 
 function detectPeriod(text: string): SalaryPeriod | null {
@@ -316,7 +312,7 @@ export function parseSalaryFromText(text: string): ParsedSalary {
   return usable[0] || parsedMatches[0];
 }
 
-/** "$199,660 - $249,240 CAD" is Canadian dollars. A bare $ is not, unless the location is one country. */
+/** "$199,660 - $249,240 CAD" is Canadian dollars. A bare $ stays dollars. */
 function currencyBesideAmount(symbol: string, context: string): string | null {
   const named = [...context.toUpperCase().matchAll(/\b(USD|CAD|AUD|GBP|EUR|SGD|NZD|CHF)\b/g)].map((match) => match[1]);
   const unique = [...new Set(named)];
@@ -403,49 +399,6 @@ export function parsedSalaryFromStructured(args: {
   };
 }
 
-/** A bare $ is USD or CAD only when the location names that one country. Two countries stay unconfirmed. */
-function dollarCurrencyForClearCountry(locationHint: string): "USD" | "CAD" | null {
-  const countries = [...new Set(parsePlaceText(locationHint).countries)];
-  if (countries.length !== 1) return null;
-  if (countries[0] === "United States") return "USD";
-  if (countries[0] === "Canada") return "CAD";
-  return null;
-}
-
-function bareDollarFromLocation(
-  listed: Array<{
-    ote: boolean;
-    countsAsBand: boolean;
-    bareDollarUnconfirmed: boolean;
-    rawMin: number | null;
-    rawMax: number | null;
-    period: SalaryPeriod | null;
-    parsed: ParsedSalary;
-  }>,
-  locationHint: string,
-): ParsedSalary | null {
-  const currency = dollarCurrencyForClearCountry(locationHint);
-  if (!currency) return null;
-  const bare = listed.filter((hit) => hit.bareDollarUnconfirmed && hit.countsAsBand && !hit.ote);
-  const keys = new Set(bare.map((hit) => `${hit.rawMin ?? ""}:${hit.rawMax ?? ""}`));
-  if (keys.size !== 1) return null;
-  const hit = bare.find((item) => item.rawMin != null && item.rawMax != null && item.rawMin !== item.rawMax) || bare[0];
-  if (!hit?.period) return null;
-  if (payBoundsAreZero(hit.rawMin, hit.rawMax)) return null;
-  if (isImplausibleSalary(hit.period, hit.rawMin, hit.rawMax)) return null;
-  return {
-    salary_text_raw: hit.parsed.salary_text_raw,
-    salary_amount_min: hit.rawMin,
-    salary_amount_max: hit.rawMax,
-    salary_currency: currency,
-    salary_period: hit.period,
-    salary_present: true,
-    salary_confidence: "medium",
-    salary_detected_from: "text_comp_section",
-    salary_parse_notes: ["currency_from_location"],
-  };
-}
-
 function currencyForPlace(place: string): string | null {
   const text = place.toLowerCase();
   const hits = new Set<string>();
@@ -498,7 +451,7 @@ function repeatedBand(
   };
 }
 
-/** One official base range. Several bands, an unconfirmed dollar sign, or an OTE ceiling stay unpublished. */
+/** One official base range. Several bands, a missing currency, or an OTE ceiling stay unpublished. */
 export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSalary {
   const clean = joinSplitCurrencyRanges(
     nameSalaryCurrencies(
@@ -523,7 +476,6 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     const resolved = currencyForSalaryMatch(symbol, context);
     const currency = resolved.currency;
     const period = periodAroundSalary(context, min, max);
-    const codeInContext = new RegExp(`\\b(?:${NAMED_CURRENCY})\\b`, "i").test(context);
     const present = Boolean(currency && period && (min || max));
     const implausible = present && isImplausibleSalary(period, min, max);
     const notes = [
@@ -539,7 +491,6 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     return {
       ote: precedingIsNotBase(clean, start),
       countsAsBand,
-      bareDollarUnconfirmed: symbol === "$" && resolved.note === "currency_unconfirmed" && !codeInContext,
       rawMin: min,
       rawMax: max,
       period,
@@ -592,8 +543,6 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
   }
   const base = listed.filter((hit) => hit.parsed.salary_present && !hit.ote);
   if (base.length === 0) {
-    const located = bareDollarFromLocation(listed, locationHint);
-    if (located) return located;
     if (listed.some((hit) => hit.ote)) return absentOfficialSalary("ote_not_base");
     if (listed.some((hit) => hit.parsed.salary_parse_notes.includes("currency_unconfirmed"))) {
       return absentOfficialSalary("currency_unconfirmed");

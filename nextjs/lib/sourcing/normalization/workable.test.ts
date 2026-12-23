@@ -124,9 +124,9 @@ test("a bare dollar sign in the United States is USD when Workable sends no curr
   assert.equal(symbol.salary_currency, "USD");
   assert.notEqual(symbol.salary_detected_from, "ats_structured");
 
-  const ambiguous = normalizeWorkableRawPayload({
+  const remoteDollars = normalizeWorkableRawPayload({
     sourceUrl: "https://apply.workable.com/example",
-    externalJobId: "AMBIGUOUS",
+    externalJobId: "REMOTE",
     companyName: "Example",
     rawPayload: {
       title: "Business Operations Manager",
@@ -138,9 +138,10 @@ test("a bare dollar sign in the United States is USD when Workable sends no curr
       salary_to: 125000,
     },
   });
-  assert.equal(ambiguous.salary_present, false);
-  assert.equal(ambiguous.salary_currency, null);
-  assert.ok(ambiguous.salary_parse_notes.includes("currency_unconfirmed"));
+  assert.equal(remoteDollars.salary_present, true);
+  assert.equal(remoteDollars.salary_currency, "USD");
+  assert.equal(remoteDollars.salary_amount_min, 90000);
+  assert.equal(remoteDollars.salary_amount_max, 125000);
 });
 
 test("an explicit USD code in the description still confirms pay when Workable sends no currency field", () => {
