@@ -19,6 +19,21 @@ test("new pages still need the publish minimum", () => {
   assert.equal(salaryRoleMinForSlug("gtm-operations"), 3);
 });
 
+test("PR 543 paths that shipped stay in the published set", () => {
+  for (const path of [
+    "/canada-jobs",
+    "/business-systems-analyst-jobs",
+    "/deal-desk-analyst-jobs",
+    "/customer-success-operations-jobs",
+    "/united-states-customer-operations-jobs",
+    "/senior-jobs",
+  ]) {
+    assert.equal(seoPathIsPublished(path), true, path);
+  }
+  assert.equal(seoPathIsPublished("/toronto-jobs"), false);
+  assert.equal(seoPathIsPublished("/gtm-jobs"), true);
+});
+
 test("a published URL stays live when one role closes", () => {
   assert.equal(seoPathIsPublished("/gtm-systems-jobs"), true);
   assert.equal(seoKeepMin(8), TITLE_HUB_KEEP_MIN);

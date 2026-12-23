@@ -18,7 +18,11 @@ export const REMOTE_ROLE_KEEP_MIN = 2;
 export const SALARY_ROLE_KEEP_MIN = 2;
 export const UNITED_STATES_UNIQUE_KEEP_MIN = 1;
 
-/** Paths that were live on 22 Dec 2026 after PR 531, plus salary URLs then in the sitemap. */
+/**
+ * Paths that were live on 22 Dec 2026 after PR 531, plus salary URLs then in the sitemap.
+ * PR 543 paths that returned 200 on 23 Dec 2026 are included so a failed jobs read
+ * still lists them in the sitemap fallback.
+ */
 export const PUBLISHED_SEO_PATHS = new Set<string>([
   "/remote-revops-jobs",
   "/remote-operations-jobs",
@@ -140,6 +144,22 @@ export const PUBLISHED_SEO_PATHS = new Set<string>([
   "/salary-insights/united-states",
   "/salary-insights/united-states/product-operations-manager",
   "/salary-insights/united-states/revenue-operations-analyst",
+  "/customer-success-operations-jobs",
+  "/business-systems-analyst-jobs",
+  "/deal-desk-analyst-jobs",
+  "/united-states-customer-operations-jobs",
+  "/canada-jobs",
+  "/remote-austin-jobs",
+  "/boston-jobs",
+  "/seattle-jobs",
+  "/remote-seattle-jobs",
+  "/atlanta-jobs",
+  "/remote-atlanta-jobs",
+  "/palo-alto-jobs",
+  "/apac-jobs",
+  "/remote-apac-jobs",
+  "/remote-singapore-jobs",
+  "/senior-jobs",
 ]);
 
 export function seoPathIsPublished(path: string): boolean {
