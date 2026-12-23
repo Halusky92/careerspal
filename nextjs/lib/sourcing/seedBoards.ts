@@ -3496,6 +3496,55 @@ export const SOURCING_SEED_BOARDS = [
     baseUrl: "https://jobs.ashbyhq.com/veritus",
     website: "https://veritus.com",
   },
+  {
+    displayName: "Engine",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "engine",
+    baseUrl: "https://boards.greenhouse.io/engine",
+    website: "https://engine.com",
+  },
+  {
+    displayName: "Liaison",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "liaisoninternational",
+    baseUrl: "https://boards.greenhouse.io/liaisoninternational",
+    website: "https://www.liaisonedu.com",
+  },
+  {
+    displayName: "Comfrt",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "comfrt",
+    baseUrl: "https://boards.greenhouse.io/comfrt",
+    website: null,
+  },
+  {
+    displayName: "IDT",
+    sourceType: "lever" as const,
+    atsIdentifier: "idt",
+    baseUrl: "https://jobs.lever.co/idt",
+    website: "https://www.idt.net",
+  },
+  {
+    displayName: "Rithum",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "rithum",
+    baseUrl: "https://boards.greenhouse.io/rithum",
+    website: "https://www.rithum.com",
+  },
+  {
+    displayName: "Commonwealth Fusion Systems",
+    sourceType: "lever" as const,
+    atsIdentifier: "cfsenergy",
+    baseUrl: "https://jobs.lever.co/cfsenergy",
+    website: "https://cfs.energy",
+  },
+  {
+    displayName: "Taskrabbit",
+    sourceType: "greenhouse" as const,
+    atsIdentifier: "taskrabbit",
+    baseUrl: "https://boards.greenhouse.io/taskrabbit",
+    website: "https://www.taskrabbit.com",
+  },
 ];
 
 function faviconForWebsite(website: string | null) {
