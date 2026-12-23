@@ -13,10 +13,10 @@ import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { mapSupabaseJob, type SupabaseJobRow } from "../../../lib/supabaseJobs";
 import type { Job } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
-import { formatJobSalary, listingPayIsZero } from "../../../lib/formatSalary";
+import { formatJobSalary, jobSalaryBands, listingPayIsZero } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import PublicRoleCard from "../../../components/PublicRoleCard";
-import { publicPostedLabel } from "../../../lib/formatPosted";
+import { formatShortPostedDate, publicPostedLabel } from "../../../lib/formatPosted";
 import { visiblePostingTools } from "../../../lib/postingTools";
 import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workMode";
 import { isLiveBoardJob } from "../../../lib/liveBoard";
@@ -34,7 +34,8 @@ import { JobViewTracker } from "../../../components/JobAnalytics";
 import CopyPageLink from "../../../components/CopyPageLink";
 import FeaturedBadge from "../../../components/FeaturedBadge";
 import { isPaidFeaturedListing } from "../../../lib/featuredListing";
-import { formatLiveRoleCount, liveRolesForCompany } from "../../../lib/companyBoard";
+import { formatLiveRoleCount, liveRolesForCompany, readableCompanyText } from "../../../lib/companyBoard";
+import { jobListingSourceLabel } from "../../../lib/jobListingSource";
 import { loadCompaniesForTier } from "../../../lib/companiesBoard";
 import PublicSubscriberNote from "../../../components/PublicSubscriberNote";
 import { getPublicSubscriberCount } from "../../../lib/countAlertSubscribers";
@@ -210,26 +211,36 @@ async function RoleAlerts({
 }) {
   const { subscriberCount } = await loadJobDetailExtras(job, tier);
   return (
-    <div className="mt-5 rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 sm:p-5">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <div>
-          <h2 className="text-lg font-semibold text-[#231F33]">Email for roles like this</h2>
-          <p className="mt-2 max-w-2xl font-medium text-[#5F5A6B]">
-            Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends instant matches from saved filters, and those stop when the membership ends.
-          </p>
-          <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm font-medium text-[#5F5A6B]" />
-        </div>
-        <div className="w-full sm:w-auto">
-          <Link
-            href={alertsHref}
-            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D9488] sm:w-auto"
-          >
-            Get alerts →
-          </Link>
-        </div>
-      </div>
-    </div>
+    <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
+      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Job alerts</div>
+      <h2 className="mt-1 text-base font-semibold text-[#231F33]">Email similar roles</h2>
+      <p className="mt-2 text-sm leading-5 text-[#5F5A6B]">
+        Once a week, on Tuesday, for the category, salary floor, and stored tools you choose, after a role is public. Premium sends instant matches from saved filters, and those stop when the membership ends.
+      </p>
+      <PublicSubscriberNote count={subscriberCount} className="mt-2 text-sm font-medium text-[#5F5A6B]" />
+      <Link
+        href={alertsHref}
+        className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]"
+      >
+        Get alerts →
+      </Link>
+    </section>
   );
+}
+
+function publishedActivityLabel(job: Job): string | null {
+  if (job.publishedAt) {
+    const ms = Date.parse(job.publishedAt);
+    if (Number.isFinite(ms)) {
+      const label = formatShortPostedDate(ms);
+      if (label) return label;
+    }
+  }
+  if (typeof job.timestamp === "number" && Number.isFinite(job.timestamp)) {
+    const label = formatShortPostedDate(job.timestamp);
+    if (label) return label;
+  }
+  return publicPostedLabel(job.timestamp, job.postedAt) || null;
 }
 
 async function debugResolveJob(slug: string) {
@@ -436,6 +447,21 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     company: job.company || "",
     reason: JOB_REPORT_REASON,
   };
+  const salaryBands = jobSalaryBands(job);
+  const salarySummary = formatJobSalary(job);
+  const companyBlurb = readableCompanyText(job.companyDescription || "");
+  const sourceLabel = jobListingSourceLabel(job.origin);
+  const publishedLabel = publishedActivityLabel(job);
+  const listingSurface = [
+    "overflow-hidden rounded-xl border",
+    isPaidFeaturedListing(job)
+      ? job.planType === "Elite Managed"
+        ? "border-[#E5D69E] bg-[#E9E5F0]"
+        : "border-[#D5CDE3] bg-[#F1EEF7]"
+      : early
+        ? "border-[#E5D69E] bg-[#E9E5F0]"
+        : "border-[#D5CDE3] bg-[#E9E5F0]",
+  ].join(" ");
 
   return (
     <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
@@ -445,7 +471,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScriptHtml(jobPostingLd) }} />
       ) : null}
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
         <div className="flex items-center justify-between gap-3">
           <BackToBoard
             jobId={job.id}
@@ -461,171 +487,230 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           </Link>
         </div>
 
-        <div className={["mt-3 overflow-hidden rounded-xl border", isPaidFeaturedListing(job) ? job.planType === "Elite Managed" ? "border-[#E5D69E] bg-[#E9E5F0]" : "border-[#D5CDE3] bg-[#F1EEF7]" : early ? "border-[#E5D69E] bg-[#E9E5F0]" : "border-[#D5CDE3] bg-[#E9E5F0]"].join(" ")}>
-          <div className="border-b border-[#D5CDE3] p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-start gap-6">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 overflow-hidden rounded-2xl border border-[#D5CDE3] bg-white p-1">
-                <CompanyLogo
-                  name={job.company}
-                  logoUrl={job.logo}
-                  website={job.companyWebsite}
-                  className="w-full h-full rounded-xl overflow-hidden bg-white"
-                  imageClassName="w-full h-full object-contain"
-                  fallbackClassName="text-[10px]"
-                />
+        <div className="mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(16rem,3fr)]">
+          <div className="min-w-0 space-y-4">
+            <div className={listingSurface}>
+              <div className="border-b border-[#D5CDE3] p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 overflow-hidden rounded-2xl border border-[#D5CDE3] bg-white p-1">
+                    <CompanyLogo
+                      name={job.company}
+                      logoUrl={job.logo}
+                      website={job.companyWebsite}
+                      className="w-full h-full rounded-xl overflow-hidden bg-white"
+                      imageClassName="w-full h-full object-contain"
+                      fallbackClassName="text-[10px]"
+                    />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {categoryLabel && (
+                        <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#231F33]">
+                          {categoryLabel}
+                        </span>
+                      )}
+                      {displayType && (
+                        <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
+                          {displayType}
+                        </span>
+                      )}
+                      {workMode ? (
+                        <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
+                          {workMode}
+                        </span>
+                      ) : null}
+                      {locationLabel && (
+                        <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
+                          {locationLabel}
+                        </span>
+                      )}
+                      {postedLabel ? (
+                        <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
+                          Posted {postedLabel}
+                        </span>
+                      ) : null}
+                      {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : <NewListingBadge job={job} />}
+                    </div>
+
+                    <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#231F33] sm:text-4xl">
+                      {displayJobTitle(job.title)}
+                    </h1>
+                    <Link
+                      href={companyHref}
+                      className="mt-2 inline-flex text-sm font-semibold text-[#0F766E] underline-offset-2 hover:text-[#0D9488] hover:underline sm:text-base"
+                    >
+                      {job.company}
+                    </Link>
+
+                    <div className="mt-4 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-4 py-3">
+                      {salaryBands.length > 1 ? (
+                        <ul className="space-y-1.5">
+                          {salaryBands.map((band) => (
+                            <li key={`${band.location}-${band.pay}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                              <span className="text-sm font-medium text-[#5F5A6B]">{band.location}</span>
+                              <span className="text-lg font-semibold tracking-tight text-[#0F766E] sm:text-xl">{band.pay}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xl font-semibold tracking-tight text-[#0F766E] sm:text-2xl">{salarySummary}</p>
+                      )}
+                    </div>
+
+                    <div className="mt-5 flex flex-col sm:flex-row gap-3">
+                      <ApplyRoleButton
+                        jobId={job.id}
+                        tier={tier}
+                        note={false}
+                        wrapClassName="inline-flex min-w-0 flex-1"
+                        className={jobApplyButtonClass}
+                      >
+                        Apply now
+                      </ApplyRoleButton>
+                      <CopyPageLink className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]" />
+                    </div>
+
+                    <p className="mt-4 text-xs font-medium text-[#5F5A6B]">
+                      Always verify role details on the official application page.
+                    </p>
+                    <p className="mt-2 text-xs font-medium text-[#5F5A6B]">
+                      <Link href={jobReportSupportHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
+                        Report this listing
+                      </Link>
+                      {" · "}
+                      <Link href={jobReportScamHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
+                        Scam alert
+                      </Link>
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  {categoryLabel && (
-                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#231F33]">
-                      {categoryLabel}
-                    </span>
-                  )}
-                  {displayType && (
-                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
-                      {displayType}
-                    </span>
-                  )}
-                  {workMode ? (
-                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
-                      {workMode}
-                    </span>
-                  ) : null}
-                  {locationLabel && (
-                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
-                      {locationLabel}
-                    </span>
-                  )}
-                  {postedLabel ? (
-                    <span className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#5F5A6B]">
-                      Posted {postedLabel}
-                    </span>
-                  ) : null}
-                </div>
+              <div className="p-4 sm:p-6 space-y-5">
+                {roleSections.map((section) => (
+                  <section key={section.heading}>
+                    <h2 className="cp-job-desc-heading">{section.heading}</h2>
+                    <div className="mt-3">
+                      <FormattedDescriptionStatic text={section.body} />
+                    </div>
+                  </section>
+                ))}
 
-                <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#231F33] sm:text-4xl">
-                  {displayJobTitle(job.title)}
-                </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <Link
-                    href={companyHref}
-                    className="text-sm font-black text-[#0F766E] underline-offset-2 hover:text-[#0D9488] hover:underline sm:text-base"
-                  >
-                    {job.company}
-                  </Link>
-                  {companyRolesLabel ? (
-                    <>
-                      <span className="text-[#D5CDE3]">•</span>
-                      <Link href={companyHref} className="text-sm font-semibold text-[#5F5A6B] hover:text-[#0F766E] hover:underline">
-                        {companyRolesLabel}
-                      </Link>
-                    </>
-                  ) : null}
-                  <span className="text-[#D5CDE3]">•</span>
-                  <span className="text-sm font-black text-[#0F766E] sm:text-base">{formatJobSalary(job)}</span>
-                  {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : <NewListingBadge job={job} />}
-                </div>
+                {stack.length > 0 && (
+                  <section>
+                    <h2 className="text-sm font-semibold text-[#231F33]">Tool stack</h2>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {stack.map((tag) => (
+                        <span
+                          key={tag}
+                          className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#231F33]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </section>
+                )}
 
-                <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                  <ApplyRoleButton
-                    jobId={job.id}
-                    tier={tier}
-                    note={false}
-                    wrapClassName="hidden min-w-0 flex-1 lg:flex"
-                    className={jobApplyButtonClass}
-                  >
-                    Apply now
-                  </ApplyRoleButton>
-                  <CopyPageLink className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]" />
-                  <Link
-                    href={alertsHref}
-                    className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-6 py-3.5 text-sm font-medium text-[#231F33] hover:bg-[#F1EEF7]"
-                  >
-                    Email similar roles
-                  </Link>
-                </div>
+                {benefits.length > 0 && (
+                  <section>
+                    <h2 className="text-sm font-semibold text-[#231F33]">Benefits</h2>
+                    <ul className="mt-3 grid grid-cols-1 gap-2 font-medium text-[#231F33] sm:grid-cols-2">
+                      {benefits.map((b) => (
+                        <li key={b} className="flex items-start gap-2">
+                          <span className="mt-0.5 font-black text-[#0F766E]">✓</span>
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-                <p className="mt-4 text-xs font-medium text-[#5F5A6B]">
-                  Always verify role details on the official application page.
-                </p>
-                <p className="mt-2 text-xs font-medium text-[#5F5A6B]">
-                  <Link href={jobReportSupportHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
-                    Report this listing
-                  </Link>
-                  {" · "}
-                  <Link href={jobReportScamHref(listingReport)} className="font-semibold text-[#0F766E] hover:underline">
-                    Scam alert
-                  </Link>
-                </p>
+                <ApplyRoleButton
+                  jobId={job.id}
+                  tier={tier}
+                  note={false}
+                  wrapClassName="inline-flex min-w-0 sm:max-w-xs"
+                  className={jobApplyButtonClass}
+                >
+                  Apply now
+                </ApplyRoleButton>
               </div>
             </div>
           </div>
 
-          <div className="p-4 sm:p-6 space-y-5">
-            {roleSections.map((section) => (
-              <section key={section.heading}>
-                <h2 className="cp-job-desc-heading">{section.heading}</h2>
-                <div className="mt-3">
-                  <FormattedDescriptionStatic text={section.body} />
+          <aside className="min-w-0 space-y-3 lg:sticky lg:top-20">
+            <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">About the company</div>
+              <div className="mt-3 flex items-start gap-3">
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#D5CDE3] bg-white">
+                  <CompanyLogo
+                    name={job.company}
+                    logoUrl={job.logo}
+                    website={job.companyWebsite}
+                    className="h-full w-full overflow-hidden bg-white"
+                    imageClassName="h-full w-full object-contain bg-white"
+                    fallbackClassName="text-[10px]"
+                  />
                 </div>
-              </section>
-            ))}
-
-            {stack.length > 0 && (
-              <section>
-                <h2 className="text-sm font-semibold text-[#231F33]">Tool stack</h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {stack.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center rounded-full border border-[#D5CDE3] bg-[#F8F7FC] px-2.5 py-1 text-xs font-medium text-[#231F33]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Link href={companyHref} className="truncate text-sm font-semibold text-[#231F33] hover:text-[#0F766E] hover:underline">
+                      {job.company}
+                    </Link>
+                    {job.companyVerified ? (
+                      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-800">
+                        Verified
+                      </span>
+                    ) : null}
+                  </div>
+                  {companyRolesLabel ? <p className="mt-0.5 text-[12px] text-[#5F5A6B]">{companyRolesLabel}</p> : null}
                 </div>
-              </section>
-            )}
+              </div>
+              {companyBlurb ? <p className="mt-3 text-sm leading-5 text-[#5F5A6B]">{companyBlurb}</p> : null}
+              <Link
+                href={companyHref}
+                className="mt-3 inline-flex text-sm font-medium text-[#0F766E] hover:underline"
+              >
+                View company profile
+              </Link>
+            </section>
 
-            {benefits.length > 0 && (
-              <section>
-                <h2 className="text-sm font-semibold text-[#231F33]">Benefits</h2>
-                <ul className="mt-3 grid grid-cols-1 gap-2 font-medium text-[#231F33] sm:grid-cols-2">
-                  {benefits.map((b) => (
-                    <li key={b} className="flex items-start gap-2">
-                      <span className="mt-0.5 font-black text-[#0F766E]">✓</span>
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
+            {publishedLabel || sourceLabel ? (
+              <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Job activity</div>
+                <dl className="mt-3 space-y-2 text-sm">
+                  {publishedLabel ? (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-[#5F5A6B]">Published</dt>
+                      <dd className="font-medium text-[#231F33]">{publishedLabel}</dd>
+                    </div>
+                  ) : null}
+                  {sourceLabel ? (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-[#5F5A6B]">Source</dt>
+                      <dd className="font-medium text-[#231F33]">{sourceLabel}</dd>
+                    </div>
+                  ) : null}
+                </dl>
               </section>
-            )}
+            ) : null}
 
-            <ApplyRoleButton
-              jobId={job.id}
-              tier={tier}
-              note={false}
-              wrapClassName="inline-flex min-w-0 sm:max-w-xs"
-              className={jobApplyButtonClass}
-            >
-              Apply now
-            </ApplyRoleButton>
-          </div>
+            <Suspense fallback={null}>
+              <RoleAlerts job={job} tier={tier} alertsHref={alertsHref} />
+            </Suspense>
+          </aside>
         </div>
 
         <Suspense fallback={null}>
           <SimilarRoles job={job} tier={tier} />
         </Suspense>
-
-        <Suspense fallback={null}>
-          <RoleAlerts job={job} tier={tier} alertsHref={alertsHref} />
-        </Suspense>
       </div>
 
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D5CDE3] bg-[#F1EEF7] lg:hidden">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs text-[#5F5A6B]">{job.company}</div>
             <div className="truncate text-sm font-semibold text-[#231F33]">{displayJobTitle(job.title)}</div>

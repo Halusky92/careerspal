@@ -230,6 +230,44 @@ export function formatJobSalary(job: {
   return annotatePartTimePay(formatSalaryDisplay(text, job.description, salaryPlaceHint(job)), job);
 }
 
+export type JobSalaryBand = { location: string | null; pay: string };
+
+const DISPLAY_PERIOD_TAIL = /(\s+(?:a year|\/\s*(?:year|month|day|hour))(?:\s+OTE)?|\s+OTE|, full-time equivalent.*)$/i;
+
+/** Split a formatted multi-location salary into labeled bands. Values stay as already displayed. */
+export function splitDisplayedSalaryBands(display: string): JobSalaryBand[] {
+  const text = (display || "").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  if (!/;/.test(text) || !/:/.test(text)) return [{ location: null, pay: text }];
+  const tailMatch = text.match(DISPLAY_PERIOD_TAIL);
+  const tail = tailMatch ? tailMatch[0] : "";
+  const body = tail ? text.slice(0, text.length - tail.length).trim() : text;
+  const parts = body.split(/\s*;\s*/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length < 2) return [{ location: null, pay: text }];
+  const bands: JobSalaryBand[] = [];
+  for (const part of parts) {
+    const splitAt = part.indexOf(":");
+    if (splitAt <= 0) return [{ location: null, pay: text }];
+    const location = part.slice(0, splitAt).trim();
+    const pay = part.slice(splitAt + 1).trim();
+    if (!location || !pay || !/\d/.test(pay)) return [{ location: null, pay: text }];
+    bands.push({ location, pay: `${pay}${tail}` });
+  }
+  return bands;
+}
+
+export function jobSalaryBands(job: {
+  salary?: string | null;
+  description?: string | null;
+  location?: string | null;
+  remotePolicy?: string | null;
+  title?: string | null;
+  type?: string | null;
+  hoursPerWeek?: number | null;
+}): JobSalaryBand[] {
+  return splitDisplayedSalaryBands(formatJobSalary(job));
+}
+
 export function formatSalaryForStorage(raw?: string | null): string {
   const display = formatSalaryDisplay(raw);
   return display === "Salary listed" ? (raw || "").trim() : display;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, hoursPerWeekFromText, listingPayIsZero, listingSalaryText, salaryTextForSourced } from "./formatSalary";
+import { formatEmployerSalaryForStorage, formatJobSalary, formatSalaryDisplay, hoursPerWeekFromText, jobSalaryBands, listingPayIsZero, listingSalaryText, salaryTextForSourced, splitDisplayedSalaryBands } from "./formatSalary";
 
 test("employer salary in CAD, pounds, or euros keeps that currency", () => {
   assert.match(formatEmployerSalaryForStorage("CAD 80000-120000"), /CA\$80k/);
@@ -219,4 +219,30 @@ test("cards round to thousands and the stored band stays exact", () => {
   const exact = salaryTextForSourced({ currency: "USD", min: 121500, max: 130400, period: "year" });
   assert.equal(exact, "USD 121500–130400 a year");
   assert.equal(formatSalaryDisplay(exact), "$122k–$130k a year");
+});
+
+test("multi-location pay splits by place and keeps the displayed amounts", () => {
+  const shown = formatSalaryDisplay(
+    "San Francisco: USD 153408–230112; Washington, DC: USD 127840–191760",
+  );
+  assert.equal(shown, "San Francisco: $153k–$230k; Washington, DC: $128k–$192k a year");
+  assert.deepEqual(splitDisplayedSalaryBands(shown), [
+    { location: "San Francisco", pay: "$153k–$230k a year" },
+    { location: "Washington, DC", pay: "$128k–$192k a year" },
+  ]);
+  assert.deepEqual(
+    jobSalaryBands({
+      salary: "San Francisco: USD 153408–230112; Washington, DC: USD 127840–191760",
+    }),
+    [
+      { location: "San Francisco", pay: "$153k–$230k a year" },
+      { location: "Washington, DC", pay: "$128k–$192k a year" },
+    ],
+  );
+});
+
+test("a single salary stays one unlabeled band", () => {
+  assert.deepEqual(splitDisplayedSalaryBands("$160k–$180k a year"), [
+    { location: null, pay: "$160k–$180k a year" },
+  ]);
 });
