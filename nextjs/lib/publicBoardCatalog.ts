@@ -475,6 +475,34 @@ export async function loadCachedBoardCatalog(): Promise<Job[]> {
   }
 }
 
+/** In-process catalog from the last successful read. Empty when this worker has not loaded one. */
+export function lastGoodBoardCatalog(): Job[] {
+  if (!localCards?.cards?.length) return [];
+  return withoutZeroPay(localCards.cards);
+}
+
+/**
+ * Last stored board snapshot. This does not rebuild the index, so a slow jobs
+ * table cannot pin the caller on a full catalog rebuild.
+ */
+export async function loadLastGoodBoardCatalog(): Promise<Job[]> {
+  const memory = lastGoodBoardCatalog();
+  if (!supabaseAdmin) return memory;
+  try {
+    const full = await readSnapshot(supabaseAdmin, true);
+    if (full !== "off" && Array.isArray(full.payload) && full.payload.length > 0) {
+      const cards = withoutZeroPay(full.payload);
+      if (cards.length > 0) {
+        localCards = { builtAt: full.builtAt || Date.now(), loadedAt: Date.now(), cards: full.payload };
+        return cards;
+      }
+    }
+  } catch {
+    // The in-memory catalog is still usable when the snapshot read fails.
+  }
+  return memory;
+}
+
 /** One shared fill per index generation. A hit does not read the job payload. */
 const fillHomeCountSnapshot = unstable_cache(
   async (builtAtKey: string, sourceKey: string) => {
