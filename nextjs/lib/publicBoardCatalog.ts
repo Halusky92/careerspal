@@ -184,17 +184,22 @@ function projectHomeBoard(snap: HomeCountSnapshot, tier: BoardTier, now: number)
 async function projectReady(snap: HomeCountSnapshot, tier: BoardTier, now: number) {
   let next = snap;
   if (!next.earlyByCategory || !next.places) {
-    const cards = await getBoardCatalog();
-    next = {
-      ...next,
-      earlyByCategory: next.earlyByCategory || earlyByCategoryFromJobs(cards, now),
-      places: next.places || {
-        guest: locationMenuFor(cards, "guest", now),
-        paid: locationMenuFor(cards, "paid", now),
-      },
-    };
-    countMemory = { loadedAt: now, snap: next };
-    if (supabaseAdmin) void writeBoardCounts(supabaseAdmin, next);
+    try {
+      const cards = await getBoardCatalog();
+      next = {
+        ...next,
+        earlyByCategory: next.earlyByCategory || earlyByCategoryFromJobs(cards, now),
+        places: next.places || {
+          guest: locationMenuFor(cards, "guest", now),
+          paid: locationMenuFor(cards, "paid", now),
+        },
+      };
+      countMemory = { loadedAt: now, snap: next };
+      if (supabaseAdmin) void writeBoardCounts(supabaseAdmin, next);
+    } catch {
+      // The headline counts live on the stamps. A catalog miss must not hide them.
+      return projectHomeBoard(next, tier, now);
+    }
   }
   return projectHomeBoard(next, tier, now);
 }
@@ -280,10 +285,16 @@ export async function loadHomeBoardSnapshot(
   let source: string | null = null;
   let builtAtKey = "0";
   let stale: HomeCountSnapshot | null = null;
+  if (countMemory) stale = countMemory.snap;
   if (leaseMode !== "off") {
     try {
-      const [latest, meta] = await Promise.all([latestJobUpdate(sb), readCountsMeta(sb)]);
-      source = latest;
+      try {
+        source = await latestJobUpdate(sb);
+      } catch (error) {
+        if (missingLease(error as { code?: string; message?: string })) throw error;
+        // A failed freshness read still leaves the stored counts usable.
+      }
+      const meta = await readCountsMeta(sb);
       if (meta !== "off") {
         builtAtKey = String(meta.builtAt || 0);
         const stored = meta.snap;
@@ -313,20 +324,47 @@ export async function loadHomeBoardSnapshot(
         }
       }
     } catch (error) {
-      if (!missingLease(error as { code?: string; message?: string })) throw error;
+      if (!missingLease(error as { code?: string; message?: string })) {
+        // Keep going so a snapshot or catalog fallback can still fill the header.
+      }
     }
   }
+  const fromStored = async () => {
+    const snap = stale || countMemory?.snap || null;
+    if (!snap) return null;
+    try {
+      return await show(snap);
+    } catch {
+      return projectHomeBoard(snap, tier, now);
+    }
+  };
   if (!fillCatalog) {
-    if (stale) return projectHomeBoard(stale, tier, now);
-    if (countMemory) return projectHomeBoard(countMemory.snap, tier, now);
-    return empty;
+    return (await fromStored()) ?? empty;
   }
-  const filled = parseHomeCountSnapshot(await fillHomeCountSnapshot(builtAtKey, source || ""));
-  if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
-  if (!filled) return empty;
-  countMemory = { loadedAt: now, snap: filled };
-  void writeBoardCounts(sb, filled);
-  return projectReady(filled, tier, now);
+  try {
+    const filled = parseHomeCountSnapshot(await fillHomeCountSnapshot(builtAtKey, source || ""));
+    if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return projectReady(countMemory.snap, tier, now);
+    if (filled) {
+      countMemory = { loadedAt: now, snap: filled };
+      void writeBoardCounts(sb, filled);
+      return projectReady(filled, tier, now);
+    }
+  } catch {
+    // Catalog refill failed. The last stored snapshot still has the live headline counts.
+  }
+  const kept = await fromStored();
+  if (kept) return kept;
+  try {
+    const cards = await loadCachedBoardCatalog();
+    if (cards.length > 0) {
+      const snap = snapshotFromCards(cards, Date.now(), source, now);
+      countMemory = { loadedAt: now, snap };
+      return projectHomeBoard(snap, tier, now);
+    }
+  } catch {
+    // Leave the header empty only when every count source is gone.
+  }
+  return empty;
 }
 
 /** Counts for the first homepage response. A miss reads the stored snapshot and does not open the job catalog. */

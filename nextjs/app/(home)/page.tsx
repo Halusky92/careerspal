@@ -8,7 +8,8 @@ import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { displayJobTitle } from "../../lib/displayTitle";
 import { loadHomeCards } from "../../lib/homePreview";
-import { loadCachedHomeBoard, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
+import { publicBoardHeaderStats } from "../../lib/boardStrip";
+import { loadCachedBoardCatalog, loadCachedHomeBoard, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
@@ -55,7 +56,11 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
 
 async function HomeHeroBlock() {
   const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
-  const header = ready?.header ?? null;
+  let header = ready?.header ?? null;
+  if (!header) {
+    const catalog = await loadCachedBoardCatalog().catch(() => []);
+    if (catalog.length > 0) header = publicBoardHeaderStats(catalog);
+  }
   return <HomeHero header={header} />;
 }
 
