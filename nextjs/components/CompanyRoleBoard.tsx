@@ -181,7 +181,7 @@ export default function CompanyRoleBoard({
                 <span className="text-xs text-[#5F5A6B]">Reset</span>
               )}
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
               <input
                 value={query}
                 placeholder="Title"

@@ -100,7 +100,7 @@ test("company pages use the cream header and the shared job card", () => {
   assert.match(page, /sm:text-3xl/);
   assert.match(page, /imageClassName="h-9 w-auto max-h-full max-w-full object-contain sm:h-11"/);
   assert.match(page, /SaveCompanyButton/);
-  assert.match(page, /Save company/);
+  assert.match(page, /CompanySaveControl/);
   assert.match(page, /CompanyAlertCard/);
   assert.doesNotMatch(page, /View roles/);
   assert.doesNotMatch(page, /h-8 w-8 shrink-0/);

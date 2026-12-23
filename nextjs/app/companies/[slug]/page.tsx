@@ -16,6 +16,7 @@ import { listingsForViewer } from "../../../lib/listingWindow";
 import { viewerTier } from "../../../lib/viewerTier";
 import CompanyRoleBoard from "../../../components/CompanyRoleBoard";
 import CompanyAlertCard from "../../../components/CompanyAlertCard";
+import CompanySaveControl from "../../../components/CompanySaveControl";
 import { getCategoryHub, type CategorySlug } from "../../../lib/categories";
 import { pickRelatedCompanies } from "../../../lib/relatedCompanies";
 
@@ -237,10 +238,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
               </a>
             ) : null}
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2 self-center rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-2.5 py-1.5">
-            <SaveCompanyButton slug={slug} name={companyName} />
-            <span className="text-sm font-medium text-[#231F33]">Save company</span>
-          </div>
+          <CompanySaveControl slug={slug} name={companyName} className="ml-auto shrink-0 self-center" />
         </header>
 
         <CompanyRoleBoard

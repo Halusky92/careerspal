@@ -97,9 +97,14 @@ export default function HomePreviewCard({
               ) : null}
             </div>
           </div>
-          <h3 className={`${hideCompany ? "flex items-center gap-1.5 text-base leading-5" : "mt-0.5"} font-semibold text-[#231F33] ${tight ? "line-clamp-2 text-xs leading-4" : compass || hideCompany ? "text-base leading-5" : "text-sm leading-5"}`}>
+          <h3 className={`${hideCompany ? "text-base leading-5" : "mt-0.5"} font-semibold text-[#231F33] ${tight ? "line-clamp-2 text-xs leading-4" : compass || hideCompany ? "text-base leading-5" : "text-sm leading-5"}`}>
             {title}
-            {hideCompany && isNew ? <NewListingBadge job={job} size="sm" /> : null}
+            {hideCompany && isNew ? (
+              <>
+                {" "}
+                <NewListingBadge job={job} size="sm" />
+              </>
+            ) : null}
           </h3>
           {note ? <p className="mt-1 text-sm leading-5 text-[#5F5A6B]">{note}</p> : null}
           <JobCardFacts job={job} compact={!compass} />
