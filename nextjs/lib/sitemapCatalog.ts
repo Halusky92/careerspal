@@ -1,5 +1,5 @@
 import type { Job } from "../types";
-import { lastGoodBoardCatalog, loadCachedBoardCatalog, loadLastGoodBoardCatalog } from "./publicBoardCatalog";
+import { getBoardCatalog, lastGoodBoardCatalog, loadCachedBoardCatalog, loadLastGoodBoardCatalog } from "./publicBoardCatalog";
 import { PUBLISHED_SEO_PATHS } from "./seoAvailability";
 
 /** Stay under Next's 60s static generation timeout, including salary reads. */
@@ -26,12 +26,19 @@ export async function readBeforeTimeout<T>(work: Promise<T>, ms: number): Promis
   }
 }
 
+async function loadSitemapCachedCatalog(): Promise<Job[]> {
+  const cached = await loadCachedBoardCatalog();
+  if (cached.length > 0) return cached;
+  return getBoardCatalog();
+}
+
 /**
  * Catalog for the sitemap. Prefer the cached board. If that read is slow or
- * empty, use the last good snapshot or in-memory catalog. Never rebuild here.
+ * empty, use the last good snapshot, a live catalog read, or in-memory catalog.
+ * A slow jobs read stays inside the sitemap budget and does not fail the build.
  */
 export async function loadSitemapCatalog(
-  loadCached: () => Promise<Job[]> = loadCachedBoardCatalog,
+  loadCached: () => Promise<Job[]> = loadSitemapCachedCatalog,
   loadLastGood: () => Promise<Job[]> = loadLastGoodBoardCatalog,
   memory: () => Job[] = lastGoodBoardCatalog,
   timeouts: { catalogMs?: number; snapshotMs?: number } = {},

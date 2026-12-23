@@ -302,6 +302,9 @@ export default function JobsClient({
         /* eslint-disable react-hooks/set-state-in-effect */
         setRoleCatalog(base);
         setSourceJobs(base);
+        const stats = publicBoardHeaderStats(base);
+        setCompanyCount(stats.companies);
+        setNewThisWeek(stats.newThisWeek);
         setCatalogSettled(true);
         /* eslint-enable react-hooks/set-state-in-effect */
         return;

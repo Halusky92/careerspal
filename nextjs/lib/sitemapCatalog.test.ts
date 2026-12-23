@@ -102,5 +102,19 @@ test("published SEO paths stay available when live roles are missing", () => {
   assert.match(sitemap, /publishedSeoSitemapPaths/);
   assert.match(sitemap, /readBeforeTimeout/);
   assert.match(sitemap, /SITEMAP_SALARY_TIMEOUT_MS/);
+  assert.match(sitemap, /unstable_noStore/);
+  assert.match(sitemap, /live\.length === 0/);
   assert.ok(SITEMAP_CATALOG_TIMEOUT_MS < 60_000);
+});
+
+test("an empty cached catalog still yields live roles from the last good snapshot", async () => {
+  const snapshot = [job("recovered")];
+  assert.deepEqual(
+    await loadSitemapCatalog(
+      async () => [],
+      async () => snapshot,
+      () => [],
+    ),
+    snapshot,
+  );
 });
