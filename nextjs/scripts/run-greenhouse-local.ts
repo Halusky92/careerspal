@@ -20,7 +20,11 @@ async function main() {
   const { backfillMissingCompanyLogos, backfillRecentPublishedLogos } = await import("../lib/sourcing/backfillCompanyLogos");
 
   if (!supabaseAdmin) throw new Error("Supabase not configured.");
-  await ensureSeedSourcingBoards(supabaseAdmin);
+  const onlyIds = (process.env.SOURCING_ONLY || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  await ensureSeedSourcingBoards(supabaseAdmin, onlyIds.length ? { identifiers: onlyIds } : undefined);
 
   const { data: sources, error } = await supabaseAdmin
     .from("sourcing_sources")
@@ -30,12 +34,7 @@ async function main() {
     .eq("enabled", true);
 
   if (error) throw error;
-  const only = new Set(
-    (process.env.SOURCING_ONLY || "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  const only = new Set(onlyIds.map((s) => s.toLowerCase()));
   const eligible = (sources || []).filter((s) => {
     if (!(s.enabled && s.validation_state === "allowed")) return false;
     if (only.size === 0) return true;
