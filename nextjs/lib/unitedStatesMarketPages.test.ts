@@ -42,7 +42,7 @@ function role(partial: Partial<Job> & { id: string; title: string }): Job {
 
 test("held United States URLs stay unpublished and approved paths stay unique", () => {
   assert.equal(UNITED_STATES_UNIQUE_MIN, 3);
-  assert.equal(UNITED_STATES_MARKET_PAGES.length, 32);
+  assert.equal(UNITED_STATES_MARKET_PAGES.length, 33);
   const paths = new Set(UNITED_STATES_MARKET_PAGES.map((page) => page.path));
   assert.equal(paths.size, UNITED_STATES_MARKET_PAGES.length);
   for (const held of HELD_UNITED_STATES_PATHS) {

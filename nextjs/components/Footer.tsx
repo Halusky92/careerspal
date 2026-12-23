@@ -6,6 +6,7 @@ import { CATEGORY_HUBS } from "../lib/categories";
 import { indexableProfessionPages, professionLinkLabel } from "../lib/professionPages";
 import { indexableTitleHubPages } from "../lib/titleHubPages";
 import { indexableUnitedStatesMarketPages } from "../lib/unitedStatesMarketPages";
+import { indexableSeoSlicePages } from "../lib/seoSlicePages";
 import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { BROWSE_COUNTRIES, BROWSE_REGIONS } from "../lib/placeCatalog";
 import { POSTING_TOOLS } from "../lib/postingTools";
@@ -57,14 +58,18 @@ const loadProfessionLinks = unstable_cache(
         path: entry.page.path,
         label: entry.page.heading,
       })),
+      slices: indexableSeoSlicePages(jobs).map((entry) => ({
+        path: entry.page.path,
+        label: entry.page.heading,
+      })),
     };
   },
-  ["profession-footer-links-v5"],
+  ["profession-footer-links-v6"],
   { revalidate: 300 },
 );
 
 export default async function Footer() {
-  const { professions, titleHubs, unitedStates } = await loadProfessionLinks();
+  const { professions, titleHubs, unitedStates, slices } = await loadProfessionLinks();
   return (
     <footer data-site-footer className="bg-[#191629] text-indigo-100">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -103,9 +108,9 @@ export default async function Footer() {
           </Column>
         </div>
 
-        {titleHubs.length > 0 || unitedStates.length > 0 || professions.length > 0 ? (
+        {titleHubs.length > 0 || unitedStates.length > 0 || professions.length > 0 || slices.length > 0 ? (
           <div className="mt-10 border-t border-white/10 pt-8">
-            <div className="grid gap-8 md:grid-cols-3">
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
               {titleHubs.length > 0 ? (
                 <BrowseColumn title="Role families">
                   {titleHubs.map((entry) => (
@@ -127,6 +132,15 @@ export default async function Footer() {
               {professions.length > 0 ? (
                 <BrowseColumn title="Professions">
                   {professions.map((entry) => (
+                    <Item key={entry.path} href={entry.path} prefetch>
+                      {entry.label}
+                    </Item>
+                  ))}
+                </BrowseColumn>
+              ) : null}
+              {slices.length > 0 ? (
+                <BrowseColumn title="Location, seniority, and pay">
+                  {slices.map((entry) => (
                     <Item key={entry.path} href={entry.path} prefetch>
                       {entry.label}
                     </Item>

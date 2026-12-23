@@ -44,20 +44,18 @@ function role(partial: Partial<Job> & { id: string; title: string }): Job {
 }
 
 test("title hub paths stay off existing category, remote, and profession URLs", () => {
-  assert.equal(TITLE_HUB_PAGES.length, 20);
+  assert.equal(TITLE_HUB_PAGES.length, 23);
   assert.equal(titleHubPathsCollide().length, 0);
   assert.equal(titleHubBySlug("salesforce-administrator"), null);
   assert.equal(
     TITLE_HUB_PAGES.some((page) => page.path === "/salesforce-administrator-jobs"),
     false,
   );
-  assert.equal(titleHubBySlug("business-systems-analyst"), null);
+  assert.equal(titleHubBySlug("business-systems-analyst")?.path, "/business-systems-analyst-jobs");
   assert.equal(titleHubBySlug("gtm-program-manager"), null);
   assert.equal(titleHubBySlug("product-marketing-operations"), null);
-  assert.equal(
-    TITLE_HUB_PAGES.some((page) => page.path === "/business-systems-analyst-jobs"),
-    false,
-  );
+  assert.equal(titleHubBySlug("deal-desk-analyst")?.path, "/deal-desk-analyst-jobs");
+  assert.equal(titleHubBySlug("customer-success-operations")?.path, "/customer-success-operations-jobs");
   for (const page of TITLE_HUB_PAGES) {
     assert.equal(page.path, `/${page.slug}-jobs`);
     assert.equal(CATEGORY_SLUGS.some((slug) => `/categories/${slug}` === page.path), false);
@@ -113,7 +111,7 @@ test("fewer than eight live roles is not a title hub", () => {
   const pages = indexableTitleHubPages(ready, now);
   assert.deepEqual(
     pages.map((entry) => entry.page.path),
-    ["/deal-desk-jobs"],
+    ["/deal-desk-jobs", "/deal-desk-analyst-jobs"],
   );
   assert.equal(pages[0].count, 8);
 });

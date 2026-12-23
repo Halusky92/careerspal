@@ -5,10 +5,11 @@ import { indexableRemoteRolePages } from "../lib/remoteRolePages";
 import { indexableProfessionPages } from "../lib/professionPages";
 import { indexableTitleHubPages } from "../lib/titleHubPages";
 import { indexableUnitedStatesMarketPages } from "../lib/unitedStatesMarketPages";
+import { indexableSeoSlicePages } from "../lib/seoSlicePages";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
 import { isFreshSourcePosting } from "../lib/jobPostingLd";
-import { getBoardCatalog } from "../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { jobsForPublicSitemap, sitemapLastModified } from "../lib/sitemapJobs";
 import { companiesForViewer } from "../lib/companiesBoard";
 import { indexableUnitedStatesSalaryRoles, salaryIndexForBoard, salaryUnitedStatesIndexForBoard } from "../lib/salaryBoardCache";
@@ -42,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}${path}`,
   }));
 
-  const catalog = await getBoardCatalog().catch(() => []);
+  const catalog = await loadCachedBoardCatalog().catch(() => []);
   // Every live role is listed. The board only paints the first screen and keeps the rest behind Show more.
   // A crawler opens /jobs/[slug] from this file. lastmod is the source date, even after a nightly touch. Dead roles stay out.
   const live = jobsForPublicSitemap(catalog);
@@ -109,6 +110,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   for (const entry of indexableUnitedStatesMarketPages(live)) {
+    let lastModified: Date | undefined;
+    for (const job of entry.jobs) {
+      if (!isFreshSourcePosting(job)) continue;
+      const stamp = sitemapLastModified(job);
+      if (stamp && (!lastModified || stamp.getTime() > lastModified.getTime())) lastModified = stamp;
+    }
+    entries.push({
+      url: `${baseUrl}${entry.page.path}`,
+      ...(lastModified ? { lastModified } : {}),
+    });
+  }
+
+  for (const entry of indexableSeoSlicePages(live)) {
     let lastModified: Date | undefined;
     for (const job of entry.jobs) {
       if (!isFreshSourcePosting(job)) continue;

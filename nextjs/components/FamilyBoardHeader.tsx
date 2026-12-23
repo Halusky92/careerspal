@@ -17,7 +17,12 @@ export default function FamilyBoardHeader({
   line: string;
   detail?: string | null;
   count: number;
-  countAttribute: "data-remote-role-count" | "data-profession-count" | "data-title-hub-count" | "data-us-market-count";
+  countAttribute:
+    | "data-remote-role-count"
+    | "data-profession-count"
+    | "data-title-hub-count"
+    | "data-us-market-count"
+    | "data-seo-slice-count";
   salaryCount?: number | null;
   alertsHref: string;
   active: number;
@@ -45,7 +50,11 @@ export default function FamilyBoardHeader({
             ? { "data-profession-count": count }
             : countAttribute === "data-title-hub-count"
               ? { "data-title-hub-count": count }
-              : { "data-remote-role-count": count })}
+              : countAttribute === "data-seo-slice-count"
+                ? { "data-seo-slice-count": count }
+                : countAttribute === "data-us-market-count"
+                  ? { "data-us-market-count": count }
+                  : { "data-remote-role-count": count })}
         >
           {line}
         </p>
