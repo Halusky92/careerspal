@@ -3558,44 +3558,134 @@ function faviconForWebsite(website: string | null) {
 
 type SeedWrite = { name: string; action: "inserted" | "updated" | "unchanged"; id: string };
 
+type SeedDbError = {
+  message?: string | null;
+  code?: string | null;
+  details?: string | null;
+  hint?: string | null;
+  title?: string | null;
+  detail?: string | null;
+  status?: number | string | null;
+};
+
+type SeedQueryResult<T> = {
+  data: T;
+  error: SeedDbError | null;
+  status?: number;
+  statusText?: string;
+};
+
+type SeedEnsureOptions = { retryDelayMs?: number };
+
+const SEED_DB_ATTEMPTS = 3;
+const SEED_DB_RETRY_DELAY_MS = 750;
+
 /** The evening audit asked for Augur on the public card. Other seed names stay as stored. */
 export function seedCompanyRename(atsIdentifier: string, currentName: string, displayName: string): string | null {
   if (atsIdentifier === "augurai" && currentName === "Augurai" && displayName === "Augur") return "Augur";
   return null;
 }
 
-async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SEED_BOARDS)[number]): Promise<SeedWrite> {
+function seedDbErrorText(error: SeedDbError | null | undefined, status?: number, statusText?: string) {
+  const parts = [error?.message, error?.title, error?.detail, error?.code, error?.details, error?.hint]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .filter(Boolean);
+  if (typeof status === "number" && status > 0) parts.push(`HTTP ${status}`);
+  if (statusText?.trim()) parts.push(statusText.trim());
+  if (parts.length > 0) return parts.join(" | ");
+  if (!error) return "no row returned";
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return "unreadable database error";
+  }
+}
+
+function isTransientSeedFailure(error: SeedDbError | null | undefined, status?: number) {
+  if (status === 0 || status === 408 || status === 429 || (typeof status === "number" && status >= 500)) return true;
+  const text = seedDbErrorText(error, status);
+  return /timeout|timed out|fetch failed|network|econnreset|etimedout|cloudflare|error code: 522|\b522\b|\b503\b|\b502\b|\b504\b/i.test(
+    text,
+  );
+}
+
+function waitForSeedRetry(ms: number) {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function readSeedRow<T>(
+  label: string,
+  retryDelayMs: number,
+  run: () => PromiseLike<SeedQueryResult<T>>,
+): Promise<T> {
+  let last: SeedQueryResult<T> | null = null;
+  for (let attempt = 1; attempt <= SEED_DB_ATTEMPTS; attempt += 1) {
+    const result = await run();
+    if (!result.error) return result.data;
+    last = result;
+    if (attempt === SEED_DB_ATTEMPTS || !isTransientSeedFailure(result.error, result.status)) {
+      throw new Error(`${label}: ${seedDbErrorText(result.error, result.status, result.statusText)}`);
+    }
+    await waitForSeedRetry(retryDelayMs * attempt);
+  }
+  throw new Error(`${label}: ${seedDbErrorText(last?.error, last?.status, last?.statusText)}`);
+}
+
+type SeedSourceRow = {
+  id: string;
+  enabled: boolean | null;
+  validation_state: string | null;
+  source_type: string | null;
+  ats_identifier: string | null;
+  company_id: string | null;
+  display_name: string | null;
+};
+
+async function lookupSeedSource(
+  sb: SupabaseClient,
+  board: (typeof SOURCING_SEED_BOARDS)[number],
+  retryDelayMs: number,
+): Promise<SeedSourceRow | null> {
   const normalizedUrl = seedBoardUrl(board.baseUrl);
   const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id,display_name";
-  const { data: byToken } = await sb
-    .from("sourcing_sources")
-    .select(sourceColumns)
-    .eq("ats_identifier", board.atsIdentifier)
-    .limit(1)
-    .maybeSingle();
-  const { data: byUrl } = byToken?.id
-    ? { data: byToken }
-    : await sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle();
-  const existing = byToken?.id ? byToken : byUrl;
+  const byToken = await readSeedRow(`Unable to read ${board.displayName} source`, retryDelayMs, () =>
+    sb.from("sourcing_sources").select(sourceColumns).eq("ats_identifier", board.atsIdentifier).limit(1).maybeSingle(),
+  );
+  if (byToken?.id) return byToken as SeedSourceRow;
+  const byUrl = await readSeedRow(`Unable to read ${board.displayName} source`, retryDelayMs, () =>
+    sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle(),
+  );
+  return (byUrl as SeedSourceRow | null) || null;
+}
+
+async function ensureOneSeedBoard(
+  sb: SupabaseClient,
+  board: (typeof SOURCING_SEED_BOARDS)[number],
+  options?: SeedEnsureOptions,
+): Promise<SeedWrite> {
+  const retryDelayMs = options?.retryDelayMs ?? SEED_DB_RETRY_DELAY_MS;
+  const normalizedUrl = seedBoardUrl(board.baseUrl);
+  let existing = await lookupSeedSource(sb, board, retryDelayMs);
 
   let companyRow: { id: string; website?: string | null; logo_url?: string | null; name?: string | null } | null = null;
   let companyId: string | null = null;
   if (existing?.company_id) {
-    const { data: linked } = await sb
-      .from("companies")
-      .select("id,name,website,logo_url,slug")
-      .eq("id", existing.company_id)
-      .maybeSingle();
+    const linked = await readSeedRow(`Unable to read ${board.displayName} company`, retryDelayMs, () =>
+      sb.from("companies").select("id,name,website,logo_url,slug").eq("id", existing!.company_id).maybeSingle(),
+    );
     if (linked?.id) {
       const nextName = seedCompanyRename(board.atsIdentifier, linked.name || "", board.displayName);
       if (nextName) {
-        const { data: taken } = await sb.from("companies").select("id").eq("name", nextName).neq("id", linked.id).maybeSingle();
+        const taken = await readSeedRow(`Unable to read ${nextName} company`, retryDelayMs, () =>
+          sb.from("companies").select("id").eq("name", nextName).neq("id", linked.id).maybeSingle(),
+        );
         if (!taken?.id) {
-          const { error } = await sb.from("companies").update({ name: nextName }).eq("id", linked.id);
-          if (error && !/duplicate key|companies_name_unique/i.test(error.message)) {
-            throw new Error(`Unable to rename ${linked.name || "company"} to ${nextName}: ${error.message}`);
+          const renamed = await sb.from("companies").update({ name: nextName }).eq("id", linked.id);
+          if (renamed.error && !/duplicate key|companies_name_unique/i.test(seedDbErrorText(renamed.error, renamed.status))) {
+            throw new Error(`Unable to rename ${linked.name || "company"} to ${nextName}: ${seedDbErrorText(renamed.error, renamed.status, renamed.statusText)}`);
           }
-          if (!error) linked.name = nextName;
+          if (!renamed.error) linked.name = nextName;
         }
       }
       companyId = linked.id;
@@ -3603,27 +3693,27 @@ async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SE
     }
   }
   if (!companyId) {
-    const { data: named } = await sb
-      .from("companies")
-      .select("id,website,logo_url")
-      .eq("name", board.displayName)
-      .maybeSingle();
+    const named = await readSeedRow(`Unable to read ${board.displayName} company`, retryDelayMs, () =>
+      sb.from("companies").select("id,website,logo_url").eq("name", board.displayName).maybeSingle(),
+    );
     companyId = named?.id || null;
     companyRow = named;
   }
   if (!companyId) {
-    const { data: created } = await sb
-      .from("companies")
-      .upsert(
-        {
-          name: board.displayName,
-          website: board.website,
-          logo_url: faviconForWebsite(board.website),
-        },
-        { onConflict: "name" },
-      )
-      .select("id")
-      .single();
+    const created = await readSeedRow(`Unable to save ${board.displayName} company`, retryDelayMs, () =>
+      sb
+        .from("companies")
+        .upsert(
+          {
+            name: board.displayName,
+            website: board.website,
+            logo_url: faviconForWebsite(board.website),
+          },
+          { onConflict: "name" },
+        )
+        .select("id")
+        .single(),
+    );
     companyId = created?.id || null;
   } else {
     const patch: Record<string, unknown> = {};
@@ -3652,13 +3742,27 @@ async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SE
   };
 
   if (!existing?.id) {
-    const { data: inserted, error } = await sb
-      .from("sourcing_sources")
-      .insert(payload)
-      .select("id")
-      .single();
-    if (error || !inserted?.id) throw new Error(`Unable to insert ${board.displayName}: ${error?.message || "unknown"}`);
-    return { name: board.displayName, action: "inserted", id: inserted.id };
+    let insertError: SeedDbError | null = null;
+    let insertStatus: number | undefined;
+    let insertStatusText: string | undefined;
+    for (let attempt = 1; attempt <= SEED_DB_ATTEMPTS; attempt += 1) {
+      const inserted = await sb.from("sourcing_sources").insert(payload).select("id").single();
+      if (!inserted.error && inserted.data?.id) {
+        return { name: board.displayName, action: "inserted", id: inserted.data.id };
+      }
+      insertError = inserted.error;
+      insertStatus = inserted.status;
+      insertStatusText = inserted.statusText;
+      existing = await lookupSeedSource(sb, board, retryDelayMs);
+      if (existing?.id) break;
+      if (attempt === SEED_DB_ATTEMPTS || !isTransientSeedFailure(inserted.error, inserted.status)) {
+        throw new Error(`Unable to insert ${board.displayName}: ${seedDbErrorText(inserted.error, inserted.status, inserted.statusText)}`);
+      }
+      await waitForSeedRetry(retryDelayMs * attempt);
+    }
+    if (!existing?.id) {
+      throw new Error(`Unable to insert ${board.displayName}: ${seedDbErrorText(insertError, insertStatus, insertStatusText)}`);
+    }
   }
 
   const storedDisplay = (existing.display_name || "").trim();
@@ -3671,19 +3775,30 @@ async function ensureOneSeedBoard(sb: SupabaseClient, board: (typeof SOURCING_SE
     (storedDisplay.length > 0 && storedDisplay !== board.displayName);
 
   if (needsUpdate) {
-    const { error } = await sb.from("sourcing_sources").update(payload).eq("id", existing.id);
-    if (error) throw new Error(`Unable to update ${board.displayName}: ${error.message}`);
+    const updated = await sb.from("sourcing_sources").update(payload).eq("id", existing.id);
+    if (updated.error) {
+      throw new Error(`Unable to update ${board.displayName}: ${seedDbErrorText(updated.error, updated.status, updated.statusText)}`);
+    }
     return { name: board.displayName, action: "updated", id: existing.id };
   }
 
   return { name: board.displayName, action: "unchanged", id: existing.id };
 }
 
+function seedBoardsForEnsure(identifiers?: readonly string[]) {
+  if (!identifiers || identifiers.length === 0) return SOURCING_SEED_BOARDS;
+  const wanted = new Set(identifiers.map((value) => value.trim().toLowerCase()).filter(Boolean));
+  return SOURCING_SEED_BOARDS.filter((board) => wanted.has(board.atsIdentifier.toLowerCase()));
+}
+
 /** Offline full sync used by scripts. The nightly slice uses ensureSeedSlice instead. */
-export async function ensureSeedSourcingBoards(sb: SupabaseClient) {
+export async function ensureSeedSourcingBoards(
+  sb: SupabaseClient,
+  args?: { identifiers?: readonly string[]; retryDelayMs?: number },
+) {
   const results: SeedWrite[] = [];
-  for (const board of SOURCING_SEED_BOARDS) {
-    results.push(await ensureOneSeedBoard(sb, board));
+  for (const board of seedBoardsForEnsure(args?.identifiers)) {
+    results.push(await ensureOneSeedBoard(sb, board, { retryDelayMs: args?.retryDelayMs }));
   }
   return results;
 }
@@ -3719,8 +3834,8 @@ async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly SeedBo
   for (let index = 0; index < identifiers.length; index += SEED_LOOKUP_CHUNK) {
     const chunk = identifiers.slice(index, index + SEED_LOOKUP_CHUNK);
     lookups += 1;
-    const { data, error } = await sb.from("sourcing_sources").select(columns).in("ats_identifier", chunk);
-    if (error) throw new Error(`Unable to load seed sources: ${error.message}`);
+    const { data, error, status, statusText } = await sb.from("sourcing_sources").select(columns).in("ats_identifier", chunk);
+    if (error) throw new Error(`Unable to load seed sources: ${seedDbErrorText(error, status, statusText)}`);
     for (const row of (data || []) as SourceLookupRow[]) byId.set(row.id, toStoredSeedSource(row));
   }
   const matched = new Set([...byId.values()].map((row) => row.atsIdentifier).filter((value): value is string => Boolean(value)));
@@ -3728,8 +3843,8 @@ async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly SeedBo
   for (let index = 0; index < urls.length; index += SEED_LOOKUP_CHUNK) {
     const chunk = urls.slice(index, index + SEED_LOOKUP_CHUNK);
     lookups += 1;
-    const { data, error } = await sb.from("sourcing_sources").select(columns).in("normalized_url", chunk);
-    if (error) throw new Error(`Unable to load seed sources: ${error.message}`);
+    const { data, error, status, statusText } = await sb.from("sourcing_sources").select(columns).in("normalized_url", chunk);
+    if (error) throw new Error(`Unable to load seed sources: ${seedDbErrorText(error, status, statusText)}`);
     for (const row of (data || []) as SourceLookupRow[]) {
       if (!byId.has(row.id)) byId.set(row.id, toStoredSeedSource(row));
     }
