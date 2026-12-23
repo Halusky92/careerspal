@@ -4,6 +4,11 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { authFetch } from "@/lib/authFetch";
+import {
+  AUTH_SESSION_TIMEOUT_MESSAGE,
+  AUTH_SESSION_TIMEOUT_MS,
+  withTimeout,
+} from "@/lib/authBoot";
 import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting, postingOwnerKey } from "@/lib/postingSession";
 import { trackFunnel } from "../lib/funnelTrack";
 import { shouldSyncSession } from "@/lib/authSession";
@@ -37,6 +42,8 @@ type AuthContextValue = {
   profile: Profile | null;
   accessToken: string | null;
   loading: boolean;
+  sessionError: string | null;
+  retrySessionCheck: () => void;
   refreshProfile: () => Promise<void>;
   signInWithGoogle: (options?: AuthRedirectOptions) => Promise<void>;
   signInWithEmail: (email: string, options?: AuthRedirectOptions) => Promise<{ error?: string }>;
@@ -62,6 +69,8 @@ const Providers = ({ children }: ProvidersProps) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [bootNonce, setBootNonce] = useState(0);
 
   const maybeContinuePendingAuthFlow = useCallback(async (userId?: string | null, token?: string | null) => {
     if (typeof window === "undefined") return;
@@ -93,7 +102,11 @@ const Providers = ({ children }: ProvidersProps) => {
         setProfile(null);
         return;
       }
-      const response = await authFetch("/api/account", {}, token);
+      const response = await authFetch(
+        "/api/account",
+        { signal: AbortSignal.timeout(AUTH_SESSION_TIMEOUT_MS) },
+        token,
+      );
       if (!response.ok) {
         setProfile(null);
         return;
@@ -106,28 +119,45 @@ const Providers = ({ children }: ProvidersProps) => {
 
   useEffect(() => {
     let isActive = true;
+    const finishSignedOut = () => {
+      setUser(null);
+      setAccessToken(null);
+      setProfile(null);
+    };
     const init = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (error?.message?.toLowerCase().includes("refresh token")) {
-        await supabase.auth.signOut();
+      try {
+        const { data, error } = await withTimeout(supabase.auth.getSession(), AUTH_SESSION_TIMEOUT_MS);
+        if (error?.message?.toLowerCase().includes("refresh token")) {
+          await supabase.auth.signOut();
+          if (!isActive) return;
+          finishSignedOut();
+          setSessionError(null);
+          return;
+        }
+        if (error) {
+          if (!isActive) return;
+          finishSignedOut();
+          setSessionError(AUTH_SESSION_TIMEOUT_MESSAGE);
+          return;
+        }
         if (!isActive) return;
-        setUser(null);
-        setAccessToken(null);
-        setProfile(null);
-        setLoading(false);
-        return;
+        const session = data.session;
+        setUser(session?.user ?? null);
+        setAccessToken(session?.access_token ?? null);
+        await fetchProfile(session?.access_token ?? null);
+        // If OAuth/magic-link redirect landed on home, continue flow.
+        if (session?.access_token) {
+          await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
+        }
+        if (!isActive) return;
+        setSessionError(null);
+      } catch {
+        if (!isActive) return;
+        finishSignedOut();
+        setSessionError(AUTH_SESSION_TIMEOUT_MESSAGE);
+      } finally {
+        if (isActive) setLoading(false);
       }
-      if (!isActive) return;
-      const session = data.session;
-      setUser(session?.user ?? null);
-      setAccessToken(session?.access_token ?? null);
-      await fetchProfile(session?.access_token ?? null);
-      // If OAuth/magic-link redirect landed on home, continue flow.
-      if (session?.access_token) {
-        await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
-      }
-      if (!isActive) return;
-      setLoading(false);
     };
     init();
 
@@ -135,32 +165,39 @@ const Providers = ({ children }: ProvidersProps) => {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!isActive) return;
-      setUser(session?.user ?? null);
-      setAccessToken(session?.access_token ?? null);
-      await fetchProfile(session?.access_token ?? null);
-      if (_event === "SIGNED_IN" && session?.access_token) {
-        await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
-        try {
-          const confirmedAt = Date.parse(session.user?.email_confirmed_at || "");
-          const confirmedNow = Number.isFinite(confirmedAt) && Date.now() - confirmedAt < 24 * 60 * 60 * 1000;
-          const key = `cp_signup_${session.user?.id || ""}`;
-          if (confirmedNow && session.user?.id && typeof window !== "undefined" && !window.localStorage.getItem(key)) {
-            window.localStorage.setItem(key, "1");
-            trackFunnel("signup_completed");
+      try {
+        setUser(session?.user ?? null);
+        setAccessToken(session?.access_token ?? null);
+        await fetchProfile(session?.access_token ?? null);
+        if (_event === "SIGNED_IN" && session?.access_token) {
+          await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);
+          try {
+            const confirmedAt = Date.parse(session.user?.email_confirmed_at || "");
+            const confirmedNow = Number.isFinite(confirmedAt) && Date.now() - confirmedAt < 24 * 60 * 60 * 1000;
+            const key = `cp_signup_${session.user?.id || ""}`;
+            if (confirmedNow && session.user?.id && typeof window !== "undefined" && !window.localStorage.getItem(key)) {
+              window.localStorage.setItem(key, "1");
+              trackFunnel("signup_completed");
+            }
+          } catch {
+            // ignore
           }
-        } catch {
-          // ignore
         }
+        if (!isActive) return;
+        if (session?.access_token) setSessionError(null);
+      } catch {
+        if (!isActive) return;
+        setProfile(null);
+      } finally {
+        if (isActive) setLoading(false);
       }
-      if (!isActive) return;
-      setLoading(false);
     });
 
     return () => {
       isActive = false;
       subscription.unsubscribe();
     };
-  }, [fetchProfile, maybeContinuePendingAuthFlow]);
+  }, [bootNonce, fetchProfile, maybeContinuePendingAuthFlow]);
 
   useEffect(() => {
     if (loading || !accessToken) return;
@@ -184,6 +221,12 @@ const Providers = ({ children }: ProvidersProps) => {
   const refreshProfile = useCallback(async () => {
     await fetchProfile(accessToken);
   }, [accessToken, fetchProfile]);
+
+  const retrySessionCheck = useCallback(() => {
+    setSessionError(null);
+    setLoading(true);
+    setBootNonce((value) => value + 1);
+  }, []);
 
   const buildRedirect = useCallback((options?: AuthRedirectOptions) => {
     return authLandingUrl(window.location.origin, options?.from, options?.role);
@@ -225,8 +268,19 @@ const Providers = ({ children }: ProvidersProps) => {
   }, []);
 
   const value = useMemo(
-    () => ({ user, profile, accessToken, loading, refreshProfile, signInWithGoogle, signInWithEmail, signOut }),
-    [accessToken, loading, profile, refreshProfile, signInWithGoogle, signInWithEmail, signOut, user],
+    () => ({
+      user,
+      profile,
+      accessToken,
+      loading,
+      sessionError,
+      retrySessionCheck,
+      refreshProfile,
+      signInWithGoogle,
+      signInWithEmail,
+      signOut,
+    }),
+    [accessToken, loading, profile, refreshProfile, retrySessionCheck, sessionError, signInWithGoogle, signInWithEmail, signOut, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,3 +1,5 @@
+import { AUTH_SESSION_TIMEOUT_MS } from "./authBoot";
+
 let lastSessionSyncId = 0;
 let generation = 0;
 let synced: string | null = null;
@@ -38,6 +40,7 @@ async function sendSessionCookie(token: string | null, syncId: number) {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(AUTH_SESSION_TIMEOUT_MS),
   });
   return response.ok;
 }

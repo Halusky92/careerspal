@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Auth from "../../components/Auth";
 import { useSupabaseAuth } from "../../components/Providers";
 import { authFetch } from "../../lib/authFetch";
+import { AUTH_SESSION_TIMEOUT_MESSAGE, AUTH_SESSION_TIMEOUT_MS } from "../../lib/authBoot";
 import { hasPendingPosting, postingOwnerKey } from "../../lib/postingSession";
 import { handoffPendingApplyAfterLogin, peekPendingApply } from "../../lib/applyGate";
 import { trackJobApply } from "../../lib/trackJobEvent";
@@ -15,11 +16,12 @@ import { warmPage } from "../../lib/warmPage";
 const AuthPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, profile, accessToken, loading, refreshProfile } = useSupabaseAuth();
+  const { user, profile, accessToken, loading, sessionError, retrySessionCheck, refreshProfile } = useSupabaseAuth();
   const roleParam = searchParams.get("role");
   const fromParam = searchParams.get("from");
   const desiredRole = roleParam === "employer" || roleParam === "candidate" ? roleParam : null;
   const desiredFrom = fromParam && fromParam.startsWith("/") ? fromParam : null;
+  const [handoffTimedOut, setHandoffTimedOut] = useState(false);
 
   useEffect(() => {
     if (desiredFrom) warmPage(router, desiredFrom);
@@ -104,7 +106,7 @@ const AuthPage = () => {
       }
     };
 
-    syncRoleAndRedirect();
+    void syncRoleAndRedirect();
     return () => {
       isActive = false;
     };
@@ -113,6 +115,18 @@ const AuthPage = () => {
   const handingOff = Boolean(desiredFrom && accessToken && profile?.email);
   const stage = "relative flex min-h-[calc(100dvh-4.5rem)] items-center justify-center px-4 py-16";
 
+  useEffect(() => {
+    if (!handingOff) {
+      setHandoffTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setHandoffTimedOut(true), AUTH_SESSION_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [handingOff]);
+
+  const showSessionError = Boolean(sessionError || handoffTimedOut);
+  const showChecking = (loading || handingOff) && !showSessionError;
+
   return (
     <div className={stage}>
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
@@ -120,7 +134,25 @@ const AuthPage = () => {
         <div className="absolute inset-0 bg-[#191629]/60" />
       </div>
       <div className="relative z-10 w-full">
-        {loading || handingOff ? <p className="text-center text-sm text-white/80">Checking session…</p> : <Auth />}
+        {showChecking ? (
+          <p className="text-center text-sm text-white/80">Checking session…</p>
+        ) : showSessionError ? (
+          <div className="cp-auth-card mx-auto w-full max-w-[400px] rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-7 py-8 text-center text-[#231F33]">
+            <p className="text-sm text-[#231F33]">{sessionError || AUTH_SESSION_TIMEOUT_MESSAGE}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setHandoffTimedOut(false);
+                retrySessionCheck();
+              }}
+              className="mt-5 h-11 w-full rounded-xl bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#0D9488]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <Auth />
+        )}
       </div>
     </div>
   );
