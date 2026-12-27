@@ -21,6 +21,10 @@ test("each entry page keeps one modal and changes only the copy", () => {
   const modal = fs.readFileSync(new URL("../components/HomeCardModal.tsx", import.meta.url), "utf8");
   assert.match(modal, /HOME_CARD_COMPASS_HREF/);
   assert.match(modal, /applySignupPromptPrefill/);
+  assert.match(modal, /signup_modal_view/);
+  assert.match(modal, /signup_started/);
+  assert.match(modal, /signup_modal/);
+  assert.match(modal, /viewed\.current/);
   assert.equal(modal.includes("15000"), false);
   assert.equal(modal.includes("15_000"), false);
   const layout = fs.readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");

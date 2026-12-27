@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Compass from "./Compass";
 import { HOME_CARD_COMPASS_HREF } from "../lib/homeCardOpen";
+import { trackFunnel } from "../lib/funnelTrack";
 import { applySignupPromptPrefill, signupPromptEntry, type SignupPromptEntry } from "../lib/signupPrompt";
 
 /** Same portraits already used as CareersPal faces. */
@@ -33,10 +34,18 @@ export default function HomeCardModal({
 }) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const viewed = useRef(false);
   const copy = entry || signupPromptEntry({ source: "home" });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      viewed.current = false;
+      return;
+    }
+    if (!viewed.current) {
+      viewed.current = true;
+      trackFunnel("signup_modal_view", { from: copy.source });
+    }
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
@@ -48,7 +57,7 @@ export default function HomeCardModal({
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [copy.source, open, onClose]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -99,7 +108,9 @@ export default function HomeCardModal({
         <Link
           href={HOME_CARD_COMPASS_HREF}
           onClick={() => {
+            trackFunnel("signup_started", { from: "signup_modal" });
             if (entry) applySignupPromptPrefill(entry);
+            onClose();
           }}
           className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-teal-700"
         >

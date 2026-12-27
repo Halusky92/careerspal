@@ -39,6 +39,8 @@ export default function SignupPromptProvider({ children }: { children: ReactNode
     setOpen(false);
   }, [pathname]);
 
+  const closePrompt = useCallback(() => setOpen(false), []);
+
   const openPrompt = useCallback(
     (next?: SignupPromptEntry | null) => {
       if (loading || signedIn) return false;
@@ -65,7 +67,7 @@ export default function SignupPromptProvider({ children }: { children: ReactNode
       {children}
       <HomeCardModal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={closePrompt}
         entry={entry || signupPromptEntry({ source: "home" })}
       />
     </SignupPromptContext.Provider>
