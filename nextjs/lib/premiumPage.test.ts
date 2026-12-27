@@ -7,7 +7,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   const facts = readFileSync(new URL("../components/PremiumFacts.tsx", import.meta.url), "utf8");
   const choices = readFileSync(new URL("../components/PremiumPlanChoices.tsx", import.meta.url), "utf8");
   const offer = choices.slice(choices.indexOf('if (layout === "offer")'), choices.indexOf("const Root = inline"));
-  assert.match(page, /CareersPal&apos;s price for a careful check/);
+  assert.match(page, /Find better roles\. Apply sooner\./);
   assert.match(page, /cp-premium-title/);
   assert.match(page, /Steadily more popular with candidates/);
   assert.equal(/\d[\d,]*\+/.test(page), false);
