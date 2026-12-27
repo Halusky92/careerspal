@@ -349,15 +349,8 @@ const Navbar: React.FC = () => {
             </div>
 
             <div className="hidden items-center justify-end gap-1 md:flex">
-              <Link
-                href="/pricing"
-                prefetch
-                className={`rounded-md px-2.5 py-1.5 text-sm text-white transition-colors duration-200 hover:bg-white/10 ${pathname === "/pricing" || pathname.startsWith("/post-a-job") ? "bg-white/10 font-medium" : ""}`}
-              >
-                Post a job
-              </Link>
               {premiumLink ? (
-                <Link href="/upgrade" className="inline-flex h-9 items-center rounded-md bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]">
+                <Link href="/upgrade" className="cp-header-premium inline-flex h-9 items-center rounded-md bg-[#0F766E] px-3 text-sm font-medium text-white hover:bg-[#0D9488]">
                   Premium
                 </Link>
               ) : null}
@@ -433,7 +426,7 @@ const Navbar: React.FC = () => {
                 </Link>
               )}
               {mobilePremiumLink ? (
-                <Link href="/upgrade" className="text-sm font-medium text-teal-100">
+                <Link href="/upgrade" className="cp-header-premium-mobile text-sm font-medium text-teal-100">
                   Premium
                 </Link>
               ) : null}
