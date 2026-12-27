@@ -38,7 +38,7 @@ export default function UpgradePage() {
     <div className="bg-[#282241]">
       <div className="mx-auto max-w-5xl px-4 pb-20 pt-10">
         <div className="text-center">
-          <h1 className="cp-premium-title mx-auto max-w-4xl">CareersPal&apos;s price for a careful check</h1>
+          <h1 className="cp-premium-title mx-auto max-w-4xl">Find better roles. Apply sooner.</h1>
           <div className="mt-6 flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <div className="flex -space-x-2">
