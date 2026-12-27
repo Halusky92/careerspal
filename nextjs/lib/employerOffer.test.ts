@@ -60,7 +60,15 @@ test("employer pages do not promise a 24 hour Premium window or an Elite plan", 
     assert.equal(source.includes("72 hours"), false);
     assert.equal(source.includes("Premium for"), false);
   }
-  assert.equal(hire.includes("On the public board after review."), true);
+  assert.equal(hire.includes("Reach the Ops talent you're looking for."), true);
+  assert.equal(hire.includes("Post your first job for free"), true);
+  assert.equal(hire.includes("Candidates apply on your ATS or careers page."), true);
+  assert.equal(hire.includes("Not a timed SLA"), false);
+  assert.equal(hire.includes("499"), false);
+  assert.equal(hire.includes("776"), false);
+  const hirePage = read("../app/hire-talent/page.tsx");
+  assert.match(hirePage, /loadPublicBoardHeaderStats/);
+  assert.match(hirePage, /hireTalentLogos/);
   assert.equal(pricing.includes("Post → review → the public board."), true);
   assert.equal(post.includes("For the first 72 hours the live card is gold"), false);
   assert.equal(post.includes("This is the card on the public board for all 30 days."), true);
