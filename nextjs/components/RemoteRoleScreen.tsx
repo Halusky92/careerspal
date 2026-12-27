@@ -22,6 +22,7 @@ import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
 import FamilyBoardHeader from "./FamilyBoardHeader";
+import { seoAlertsHref } from "../lib/seoAlertsHref";
 
 export async function remoteRoleMetadata(path: string): Promise<Metadata> {
   const page = remoteRolePageByPath(path);
@@ -139,7 +140,7 @@ export default async function RemoteRoleScreen({ path }: { path: string }) {
         line={`${page.intro} ${countNote}`}
         count={openCount}
         countAttribute="data-remote-role-count"
-        alertsHref={`/alerts?category=${encodeURIComponent(page.hub)}`}
+        alertsHref={seoAlertsHref({ category: page.hub, workMode: "remote" })}
         active={strip.active}
         newThisWeek={strip.newThisWeek}
         companies={strip.companies}

@@ -12,6 +12,7 @@ import AlertPlacePicker from "../../components/AlertPlacePicker";
 import { useAlertsSheet } from "../../components/AlertsSheet";
 import { tierForPublicList } from "../../lib/boardAccess";
 import { companyFollowPitch, FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
+import { alertsAuthHref, seoAlertsHref } from "../../lib/seoAlertsHref";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
@@ -130,6 +131,27 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
 
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
+  const alertsReturnPath = seoAlertsHref({
+    category: query,
+    locations,
+    workMode,
+    salaryMin: minSalary,
+    tools,
+    toolsMatch,
+    sheet,
+  });
+  const signupHref = alertsAuthHref(alertsReturnPath);
+  const companiesSignupHref = alertsAuthHref(
+    seoAlertsHref({
+      category: query,
+      locations,
+      workMode,
+      salaryMin: minSalary,
+      tools,
+      toolsMatch,
+      sheet: "companies",
+    }),
+  );
   const hasSession = Boolean(profile?.email);
   const premium =
     tierForPublicList({
@@ -340,7 +362,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
               {saving ? "Saving…" : "Save alert"}
             </button>
           ) : (
-            <Link href="/auth?from=%2Falerts" className={actionClass}>
+            <Link href={signupHref} className={actionClass}>
               Create an account
             </Link>
           )}
@@ -410,7 +432,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
                   Save a company
                 </button>
               ) : (
-                <Link href="/auth?from=%2Falerts%3Fsheet%3Dcompanies" className={actionClass}>
+                <Link href={companiesSignupHref} className={actionClass}>
                   Create an account
                 </Link>
               )}

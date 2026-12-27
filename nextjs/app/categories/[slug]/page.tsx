@@ -11,6 +11,7 @@ import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicBoardModel } from "../../../lib/boardFilterIndex";
 import { boardStripStats } from "../../../lib/boardStrip";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../../../lib/boardListQuery";
+import { seoAlertsHref } from "../../../lib/seoAlertsHref";
 import { indexableTitleHubPages } from "../../../lib/titleHubPages";
 import { indexableUnitedStatesMarketPages } from "../../../lib/unitedStatesMarketPages";
 
@@ -92,7 +93,7 @@ async function CategoryBoard({ hub }: { hub: NonNullable<ReturnType<typeof getCa
               <span aria-hidden="true">←</span> Categories
             </Link>
             <Link
-              href={`/alerts?category=${encodeURIComponent(hub.slug)}`}
+              href={seoAlertsHref({ category: hub.slug })}
               className="inline-flex h-9 items-center rounded-md bg-teal-600 px-3 text-sm font-semibold text-white hover:bg-teal-500"
             >
               Email alerts
