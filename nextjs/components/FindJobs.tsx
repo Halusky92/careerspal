@@ -21,7 +21,6 @@ import FeaturedBoardZone from "./FeaturedBoardZone";
 import CompactBoardFilters, { type CompactFilterValue } from "./CompactBoardFilters";
 import SearchTabsBar from "./SearchTabsBar";
 import { useJobsSearchTabs } from "./useJobsSearchTabs";
-import PremiumPlanChoices from "./PremiumPlanChoices";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters, BoardToolsMatch, BoardWorkMode } from "../lib/boardListQuery";
 import { BOARD_OR_SPLIT, jobHasSelectedTools, jobListsAnySelectedTool, jobMatchesBoardPlaces, jobMatchesEmployment, normalizeBoardWorkMode, normalizeEmploymentList, preserveBoardCategoryOr, salaryMeetsMinimum, salaryModeLabel, visibleBoardQuery } from "../lib/boardListQuery";
@@ -2024,7 +2023,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
             {lockedShown.length > 0 ? (
               <div className="space-y-3">
                 {lockedShown.map((job) => {
-                  const href = boardAccess === "guest" ? `/auth?from=${encodeURIComponent(boardPath || "/jobs")}` : "/upgrade";
+                  const href = boardAccess === "guest" ? `/auth?from=${encodeURIComponent(boardPath || "/jobs")}` : "/upgrade?feature=search";
                   const label = boardAccess === "guest" ? "Create a free account" : "See Premium";
                   return (
                     <div key={job.id} className="relative overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#E9E5F0]">
@@ -2075,7 +2074,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       Create a free account
                     </Link>
                   ) : (
-                    <PremiumPlanChoices from="search_limit" layout="priced" className="mx-auto mt-3 max-w-md text-left" />
+                    <Link
+                      href="/upgrade?feature=search"
+                      onClick={() => trackFunnel("premium_click", { from: "search_limit" })}
+                      className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                    >
+                      See Premium
+                    </Link>
                   )}
                 </div>
               </div>
@@ -2098,7 +2103,13 @@ const FindJobs: React.FC<FindJobsProps> = ({
                     Create a free account
                   </Link>
                 ) : (
-                  <PremiumPlanChoices from="search_limit" layout="priced" className="mt-3 max-w-md" />
+                  <Link
+                    href="/upgrade?feature=search"
+                    onClick={() => trackFunnel("premium_click", { from: "search_limit" })}
+                    className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
+                  >
+                    See Premium
+                  </Link>
                 )}
               </div>
             ) : null}

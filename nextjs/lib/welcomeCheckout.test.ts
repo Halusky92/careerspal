@@ -99,6 +99,8 @@ test("Stripe success opens the celebration and cancel returns to the plan", () =
   assert.equal(safePremiumCancelPath("https://evil.example/upgrade"), "/upgrade");
   assert.equal(safePremiumCancelPath("//evil.example"), "/upgrade");
   assert.equal(safePremiumCancelPath("/upgrade?jobId=job_1"), "/upgrade?jobId=job_1");
+  assert.equal(safePremiumCancelPath("/upgrade?jobId=job_1&feature=apply"), "/upgrade?jobId=job_1&feature=apply");
+  assert.equal(safePremiumCancelPath("/upgrade?feature=alerts"), "/upgrade?feature=alerts");
   const route = readFileSync(new URL("../app/api/stripe/checkout/route.ts", import.meta.url), "utf8");
   const board = route.slice(route.indexOf('body.purpose === "board_access"'), route.indexOf("if (!body?.jobId)"));
   assert.match(board, /boardPremiumReturnUrls/);

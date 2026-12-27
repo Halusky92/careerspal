@@ -9,13 +9,19 @@ import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
 import HomePreviewCard from "../HomePreviewCard";
 import WelcomeFireworks from "./WelcomeFireworks";
+import PremiumApplyRoleFromUrl from "../PremiumApplyRoleFromUrl";
 import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
+import PremiumPlanCompare from "../PremiumPlanCompare";
+import PremiumSalesBenefits from "../PremiumSalesBenefits";
+import PremiumSalesIntro from "../PremiumSalesIntro";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, resolveBoardTier } from "../../lib/boardAccess";
 import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
+import { createJobSlug } from "../../lib/jobs";
+import { premiumFeatureReturnPath, rememberPremiumFeature, rememberedPremiumFeature } from "../../lib/premiumApplyJob";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
 import { placeKindLabel } from "../../lib/placeCatalog";
@@ -249,7 +255,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
@@ -517,7 +523,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   useEffect(() => {
     if (!ready) return;
-    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account";
+    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account" || step.id === "premium";
     if (!needsBoard) return;
     if (step.id === "matches" && (Array.isArray(initialBoard) || initialBoard === null)) return;
     let cancelled = false;
@@ -636,8 +642,8 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
       return;
     }
     if (!jobId) return;
-    void startMonthCheckout(jobId, accessToken);
-  }, [accessToken]);
+    router.replace(`/upgrade?jobId=${encodeURIComponent(jobId)}&feature=apply`);
+  }, [accessToken, router]);
 
   const toggleWork = (id: CompassWork) => {
     const work = answers.work.includes(id) ? answers.work.filter((item) => item !== id) : [...answers.work, id];
@@ -762,7 +768,17 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
       />
     );
   }
-  if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
+  if (step.id === "premium") {
+    return (
+      <PremiumOffer
+        stepPath={step.path}
+        jobsHref={jobsHref}
+        matchCount={total}
+        matchFailed={failed || boardFailed}
+        matchReady={ready}
+      />
+    );
+  }
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
   const specificPlaces = compassSpecificLocations(answers.locations);
@@ -1136,20 +1152,17 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
             {step.id === "matches" && total != null && total > 0 ? (
               <div className="mt-6 flex flex-col gap-3">
                 <Link
-                  href="/onboard/benefits"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
-                >
-                  Save my matches
-                </Link>
-                <p className="text-center text-sm leading-5 text-[#D6CDEA]">
-                  Get notified when new roles match your preferences.
-                </p>
-                <Link
                   href={jobsHref}
                   onClick={() => markCompassSearchPending()}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
                 >
                   Browse matches
+                </Link>
+                <Link
+                  href="/upgrade?feature=matching"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
+                >
+                  See Premium for matching
                 </Link>
               </div>
             ) : null}
@@ -1265,7 +1278,7 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
           </li>
         ))}
       </ul>
-      <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-4`}>
+      <Link href="/upgrade?feature=matching" className={`${LIT_BUTTON} mt-4`}>
         See Premium plans →
       </Link>
       <Link
@@ -1377,6 +1390,31 @@ function WelcomeStep({
   }, [accessToken, attempt, authLoading, router]);
 
   const matchesHref = returnJobId ? roleHref(returnJobId) : jobsHref;
+  useEffect(() => {
+    if (phase !== "ready") return;
+    const feature = rememberedPremiumFeature();
+    if (!returnJobId) {
+      const next = premiumFeatureReturnPath(feature);
+      if (next) router.replace(next);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/jobs/${encodeURIComponent(returnJobId)}`, { headers: { accept: "application/json" } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { job?: { id?: string; title?: string } } | null) => {
+        if (cancelled) return;
+        const id = data?.job?.id || returnJobId;
+        const title = data?.job?.title || "";
+        const jobHref = title ? `/jobs/${createJobSlug({ id, title })}` : `/jobs?jobId=${encodeURIComponent(returnJobId)}`;
+        router.replace(premiumFeatureReturnPath(feature || "apply", jobHref) || jobHref);
+      })
+      .catch(() => {
+        if (!cancelled) router.replace(`/jobs?jobId=${encodeURIComponent(returnJobId)}`);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [phase, returnJobId, router]);
   if (phase === "foreign") {
     return (
       <div className="text-center">
@@ -1433,28 +1471,80 @@ function WelcomeStep({
   );
 }
 
-function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
+function PremiumOffer({
+  stepPath,
+  jobsHref,
+  matchCount,
+  matchFailed,
+  matchReady,
+}: {
+  stepPath: string;
+  jobsHref: string;
+  matchCount: number | null;
+  matchFailed: boolean;
+  matchReady: boolean;
+}) {
   const back = compassNeighbor("premium", -1);
+  const showMatchResult = matchReady && !matchFailed && matchCount != null;
+  const matchTitle =
+    matchCount == null
+      ? ""
+      : matchCount <= 0
+        ? "Your search is ready."
+        : matchCount === 1
+          ? "1 matching role found."
+          : `${matchCount.toLocaleString("en-US")} matching roles found.`;
+  const matchNote =
+    matchCount != null && matchCount <= 0
+      ? "Get notified when new matching roles become available."
+      : "Get notified when new roles match your preferences.";
   useEffect(() => {
+    rememberPremiumFeature("matching");
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
   }, []);
   return (
     <div>
-      <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium" />
+      <PremiumApplyRoleFromUrl />
+      {showMatchResult ? (
+        <aside className="cp-premium-fact mx-auto mb-3 max-w-3xl rounded-lg px-4 py-3 text-left" aria-label="Compass match result">
+          <p className="text-base font-semibold tracking-tight text-white">{matchTitle}</p>
+          <p className="mt-1 text-sm leading-5 text-[#5eead4]">{matchNote}</p>
+        </aside>
+      ) : matchFailed ? (
+        <p className="mb-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
+          The matching roles are unavailable right now.
+        </p>
+      ) : null}
+      <PremiumSalesIntro headingAs="h1" titleClassName="cp-premium-title mx-auto max-w-4xl" />
+      <ul className="mx-auto mt-3 max-w-3xl space-y-1.5 md:hidden" aria-label="Premium benefits">
+        {["Instant job alerts", "Unlimited company tracking", "Instant company alerts", "Direct applications"].map((item) => (
+          <li key={item} className="flex items-center gap-2 text-sm font-medium text-white">
+            <span className="text-[#5eead4]" aria-hidden="true">✓</span>
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 hidden md:block">
+        <PremiumSalesBenefits />
+      </div>
+      <div className="mt-3">
+        <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium?feature=matching" />
+      </div>
+      <PremiumPlanCompare className="mt-8" />
       <PremiumFacts className="mt-10" />
-      <div className="mt-8 flex items-center justify-between gap-4">
-        <Link href={back?.path || "/onboard/matches"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">
-          Back
-        </Link>
+      <div className="mt-8 flex flex-col gap-3">
         <Link
           href={jobsHref}
           onClick={() => {
             markCompassSearchPending();
             trackFunnelOnce("continue_free", { from: "onboard" });
           }}
-          className="text-sm font-semibold text-[#5eead4]"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
         >
-          See the matching public roles
+          Continue with Free
+        </Link>
+        <Link href={back?.path || "/onboard/matches"} className="inline-flex min-h-12 items-center justify-center text-sm font-medium text-[#D6CDEA] hover:text-white">
+          Back
         </Link>
       </div>
     </div>

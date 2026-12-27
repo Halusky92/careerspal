@@ -476,7 +476,7 @@ export default function AlertsClient({
           <div>
             {hasSession ? (
               <Link
-                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
+                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade?feature=alerts" : "/companies"}
                 className={actionClass}
               >
                 Save a company

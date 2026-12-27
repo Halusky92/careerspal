@@ -128,7 +128,7 @@ test("employer pages do not promise a 24 hour Premium window or an Elite plan", 
   assert.match(pro, /color: #fff/);
   assert.equal(pro.includes("text-shadow"), false);
   assert.equal(/0 0 18px/.test(pro), false);
-  const laser = css.slice(css.indexOf(".cp-premium-year,"), css.indexOf(".cp-premium-fact"));
+  const laser = css.slice(css.indexOf(".cp-premium-year.is-on"), css.indexOf(".cp-premium-fact"));
   assert.match(laser, /\.cp-plan-pro,/);
   assert.match(laser, /\.cp-plan-pro\.is-on/);
   assert.match(laser, /#0d9488/);
