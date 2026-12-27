@@ -40,6 +40,9 @@ export default function HireTalent({
           <p className="mt-2 text-sm text-[#E8E4F2] max-w-lg mx-auto leading-relaxed">
             Candidates apply on your ATS or careers page.
           </p>
+          <p className="mt-2 text-sm text-[#E8E4F2] max-w-lg mx-auto leading-relaxed">
+            Listings are reviewed before they are published.
+          </p>
 
           <div className="mt-8 flex flex-col items-center">
             <Link
@@ -49,7 +52,7 @@ export default function HireTalent({
               Post your first job for free →
             </Link>
             <p className="mt-3 text-sm text-[#E8E4F2]">
-              Standard {formatUsd(PLAN_PRICES.standard)} · Featured Pro {formatUsd(PLAN_PRICES.pro)}
+              First listing free. Then Standard {formatUsd(PLAN_PRICES.standard)} or Featured Pro {formatUsd(PLAN_PRICES.pro)}.
             </p>
             <Link
               href="/pricing"
@@ -62,11 +65,11 @@ export default function HireTalent({
           {showStats ? (
             <dl className="mt-8 flex flex-wrap items-start justify-center gap-x-10 gap-y-4" aria-label="Live board">
               <div>
-                <dd className="text-2xl font-semibold tabular-nums text-[#F4F1FA]">{companiesFigure}</dd>
+                <dd className="text-2xl font-semibold tabular-nums text-teal-300">{companiesFigure}</dd>
                 <dt className="mt-1 text-sm text-[#E8E4F2]">Companies hiring</dt>
               </div>
               <div>
-                <dd className="text-2xl font-semibold tabular-nums text-[#F4F1FA]">{jobsFigure}</dd>
+                <dd className="text-2xl font-semibold tabular-nums text-teal-300">{jobsFigure}</dd>
                 <dt className="mt-1 text-sm text-[#E8E4F2]">Active job listings</dt>
               </div>
             </dl>
@@ -87,23 +90,6 @@ export default function HireTalent({
           <p className="pb-4 text-center text-[11px] text-[#C4BED4]">Companies with live roles on the board.</p>
         </section>
       )}
-
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        <div className="flex flex-col items-center">
-          <Link
-            href="/post-a-job"
-            className="inline-flex h-11 items-center px-6 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700"
-          >
-            Post your first job for free →
-          </Link>
-          <Link
-            href="/jobs"
-            className="mt-3 text-sm font-medium text-[#E8E4F2] hover:text-teal-200"
-          >
-            See the board
-          </Link>
-        </div>
-      </section>
     </div>
   );
-};
+}

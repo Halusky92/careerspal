@@ -62,7 +62,13 @@ test("employer pages do not promise a 24 hour Premium window or an Elite plan", 
   }
   assert.equal(hire.includes("Reach the Ops talent you're looking for."), true);
   assert.equal(hire.includes("Post your first job for free"), true);
+  assert.equal(hire.split("Post your first job for free").length - 1, 1);
   assert.equal(hire.includes("Candidates apply on your ATS or careers page."), true);
+  assert.equal(hire.includes("Listings are reviewed before they are published."), true);
+  assert.equal(hire.includes("First listing free. Then Standard"), true);
+  assert.equal(hire.includes("or Featured Pro"), true);
+  assert.equal(hire.includes("text-teal-300"), true);
+  assert.equal(hire.includes("Companies with live roles on the board."), true);
   assert.equal(hire.includes("Not a timed SLA"), false);
   assert.equal(hire.includes("499"), false);
   assert.equal(hire.includes("776"), false);
