@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Compass from "../components/Compass";
 import HomePreviewCard from "../components/HomePreviewCard";
+import SignupPromptSeed from "../components/SignupPromptSeed";
+import { useSignupPrompt } from "../components/SignupPromptProvider";
 import { Job } from "../types";
 import { isListedOnNicheJob } from "../lib/nicheScope";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
@@ -19,7 +21,8 @@ import { HomeBoardFilterProvider } from "../components/HomeCategoryChip";
 import { type CompactFilterValue } from "../components/CompactBoardFilters";
 import { CATEGORY_HUBS } from "../lib/categories";
 import { homeSearchSuggestions, type HomeSearchSuggestion } from "../lib/homeSearch";
-import { homeRoleBoardHref, homeRoleTapHref } from "../lib/homeCardOpen";
+import { HOME_CARD_COMPASS_HREF, homeCardOpensSignupModal, homeRoleBoardHref, homeRoleTapHref } from "../lib/homeCardOpen";
+import { signupPromptEntry, signupPromptWithFilters } from "../lib/signupPrompt";
 import { warmPages } from "../lib/warmPage";
 import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardFacets } from "../lib/boardListQuery";
 import { jobListsUnitedStates, preferUnitedStates } from "../lib/locationFilter";
@@ -135,6 +138,19 @@ export default function HomeClient({
       filters.posted !== "any",
   );
   const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
+  const { openPrompt } = useSignupPrompt();
+  const homePrompt = useMemo(
+    () =>
+      signupPromptWithFilters(signupPromptEntry({ source: "home" }), {
+        query: filters.query,
+        location: filters.location,
+        category: filters.category,
+        workMode: filters.workMode,
+        seniority: filters.seniority,
+        salaryMin: filters.salaryMin,
+      }),
+    [filters.category, filters.location, filters.query, filters.salaryMin, filters.seniority, filters.workMode],
+  );
 
   useEffect(() => {
     void loadCompassBoard();
@@ -309,7 +325,7 @@ export default function HomeClient({
   const warmIds = openJobs.map((job) => job.id).join("\n");
   useEffect(() => {
     const ids = warmIds ? warmIds.split("\n") : [];
-    warmPages(router, ["/jobs", ...ids.map((id) => homeRoleBoardHref(id, filters.category))]);
+    warmPages(router, ["/jobs", HOME_CARD_COMPASS_HREF, ...ids.map((id) => homeRoleBoardHref(id, filters.category))]);
   }, [router, warmIds, filters.category]);
   const hasJobs = openJobs.length > 0;
   const boardKnownEmpty = !filtersActive && liveTotal === 0;
@@ -345,6 +361,10 @@ export default function HomeClient({
     const signedInNow = !authLoading
       ? tier !== "guest" || Boolean(accessToken || profile?.email || user)
       : Boolean(accessToken || profile?.email || user || rememberedAccount);
+    if (homeCardOpensSignupModal(signedInNow)) {
+      openPrompt(homePrompt);
+      return;
+    }
     router.push(homeRoleTapHref({ jobId, category: filters.category, signedIn: signedInNow }));
   };
 
@@ -561,6 +581,7 @@ export default function HomeClient({
       <StartCompass />
       {directory}
       {boardRest}
+      <SignupPromptSeed entry={homePrompt} />
       </div>
       </HomeBoardFilterProvider>
     </HomeLiveTotalContext.Provider>

@@ -4,6 +4,7 @@ import { sanitizeUtmToken } from "./visitClassify";
 const ALLOWED_EVENTS = new Set([
   "page_view",
   "signup_started",
+  "signup_modal_view",
   "signup_completed",
   "apply_click",
   "checkout_started",

@@ -3,6 +3,7 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useSupabaseAuth } from "./Providers";
+import { useSignupPrompt } from "./SignupPromptProvider";
 import { openCandidateApply, PREMIUM_APPLY_NOTE } from "../lib/candidateApply";
 import { resolveBoardTier, type BoardTier } from "../lib/boardAccess";
 
@@ -24,6 +25,7 @@ export default function ApplyRoleButton({
 }) {
   const router = useRouter();
   const { accessToken, profile, loading } = useSupabaseAuth();
+  const { openPrompt } = useSignupPrompt();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [continueApply, setContinueApply] = useState(false);
@@ -47,6 +49,7 @@ export default function ApplyRoleButton({
     event.preventDefault();
     event.stopPropagation();
     if (busy || !jobId) return;
+    if (!accessToken && openPrompt()) return;
     setBusy(true);
     setNotice("");
     void openCandidateApply({

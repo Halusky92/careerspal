@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { homeRoleBoardHref, homeRoleTapHref } from "./homeCardOpen";
+import { HOME_CARD_COMPASS_HREF, homeCardOpensSignupModal, homeRoleBoardHref, homeRoleTapHref } from "./homeCardOpen";
 import { homeFilterPool, homeHubsCovered, selectHomeCards } from "./homePreview";
 import type { Job } from "../types";
 
@@ -72,22 +72,35 @@ test("the homepage stacks 5 roles when the board has them", () => {
   assert.equal(selectHomeCards(many, "paid", now).length, 5);
 });
 
-test("a homepage card keeps the selected category and sends a guest to sign in first", () => {
+test("a homepage card keeps the selected category and opens the guest modal first", () => {
   assert.equal(homeRoleBoardHref("job-1", "All Roles"), "/jobs?jobId=job-1");
   assert.equal(homeRoleBoardHref("job-1", "operations"), "/jobs?jobId=job-1&category=operations");
   assert.equal(homeRoleBoardHref("job-1", ""), "/jobs?jobId=job-1");
-  assert.equal(
-    homeRoleTapHref({ jobId: "job-1", category: "revops", signedIn: false }),
-    `/auth?from=${encodeURIComponent("/jobs?jobId=job-1&category=revops")}`,
-  );
-  assert.equal(
-    homeRoleTapHref({ jobId: "job-1", category: "All Roles", signedIn: false }),
-    `/auth?from=${encodeURIComponent("/jobs?jobId=job-1")}`,
-  );
+  assert.equal(homeCardOpensSignupModal(false), true);
+  assert.equal(homeCardOpensSignupModal(true), false);
+  assert.equal(HOME_CARD_COMPASS_HREF, "/onboard");
+  assert.equal(homeRoleTapHref({ jobId: "job-1", category: "revops", signedIn: false }), "/jobs?jobId=job-1&category=revops");
   assert.equal(homeRoleTapHref({ jobId: "job-1", category: "systems", signedIn: true }), "/jobs?jobId=job-1&category=systems");
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
+  const modal = fs.readFileSync(new URL("../components/HomeCardModal.tsx", import.meta.url), "utf8");
   assert.match(home, /onOpen=\{\(\) => openHomeCard\(job\.id\)\}/);
+  assert.match(home, /homeCardOpensSignupModal\(signedInNow\)/);
+  assert.match(home, /openPrompt\(homePrompt\)/);
   assert.match(home, /homeRoleTapHref\(\{ jobId, category: filters\.category, signedIn: signedInNow \}\)/);
+  assert.match(home, /<SignupPromptSeed entry=\{homePrompt\}/);
+  assert.match(modal, /HOME_CARD_COMPASS_HREF/);
+  assert.match(modal, /\/upgrade-faces\/woman-glasses\.jpg/);
+  assert.match(modal, /\/upgrade-faces\/woman\.jpg/);
+  assert.match(modal, /\/upgrade-faces\/man\.jpg/);
+  assert.match(modal, /signupPromptEntry\(\{ source: "home" \}\)/);
+  assert.match(modal, /copy\.button/);
+  assert.match(modal, /role="dialog"/);
+  assert.equal(modal.includes("Loved by"), false);
+  assert.equal(modal.includes("10,000"), false);
+  assert.equal(modal.includes("Remote Rocketship"), false);
+  assert.equal(modal.includes("<form"), false);
+  assert.equal(modal.includes("type=\"email\""), false);
+  assert.equal(modal.includes("/auth"), false);
 });
 
 test("the homepage peek is five real phone cards, and a guest continues for the rest", () => {
@@ -171,7 +184,7 @@ test("homepage cards and the header prefetch the full board before a click", () 
   const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
   const warm = fs.readFileSync(new URL("./warmPage.ts", import.meta.url), "utf8");
   const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
-  assert.match(home, /warmPages\(router, \["\/jobs", \.\.\.ids\.map\(\(id\) => homeRoleBoardHref\(id, filters\.category\)\)\]\)/);
+  assert.match(home, /warmPages\(router, \["\/jobs", HOME_CARD_COMPASS_HREF, \.\.\.ids\.map\(\(id\) => homeRoleBoardHref\(id, filters\.category\)\)\]\)/);
   assert.match(nav, /warmPages\(\s*router,\s*HEADER_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\),\s*\)/);
   for (const href of ["/alerts", "/salary-insights", "/jobs", "/categories", "/companies", "/pricing"]) {
     assert.match(warm, new RegExp(`"${href.replace("/", "\\/")}"`));
