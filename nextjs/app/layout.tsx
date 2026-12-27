@@ -11,6 +11,7 @@ import AnalyticsTracker from "../components/AnalyticsTracker";
 import CanonicalHostRedirect from "../components/CanonicalHostRedirect";
 import ApplyResume from "../components/ApplyResume";
 import HashScroll from "../components/HashScroll";
+import SignupPromptProvider from "../components/SignupPromptProvider";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
@@ -108,6 +109,7 @@ export default function RootLayout({
           }}
         />
         <Providers>
+          <SignupPromptProvider>
           {/* Canonicalize apex -> www as early as possible (before client routing / RSC fetches). */}
           <Script id="cp-canonical-host" strategy="beforeInteractive">
             {`
@@ -132,6 +134,7 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <Footer />
           </Suspense>
+          </SignupPromptProvider>
         </Providers>
       </body>
     </html>
