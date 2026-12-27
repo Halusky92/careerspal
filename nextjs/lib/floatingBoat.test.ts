@@ -22,11 +22,12 @@ test("the alerts corner boat is the homepage boat and the flag follows the sheet
   assert.match(corner, /label=\{sheet === "companies" \? "COMPANIES" : "JOBS"\}/);
   assert.match(corner, /className="cp-alerts-boat"/);
   assert.match(page, /relative bg-\[#282241\]/);
-  assert.match(page, /relative mx-auto flex w-full max-w-\[860px\][\s\S]*<AlertsCornerBoat \/>/);
+  assert.match(page, /relative mx-auto flex w-full max-w-\[560px\]/);
+  assert.equal(page.includes("AlertsCornerBoat"), false);
   assert.match(boat, /fontSize="13"/);
   assert.match(boat, /scale\(0\.9155\)/);
   assert.match(alerts, /alertsSheet\?\.setSheet\(sheet\)/);
-  assert.match(alerts, /shrink-0 pb-6 text-center text-white/);
+  assert.match(alerts, /shrink-0 pb-5 text-center text-white/);
   assert.match(css, /@keyframes cp-boat-float/);
   assert.match(css, /\.cp-alerts-boat \{[\s\S]*?position:\s*absolute/);
   assert.match(

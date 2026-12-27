@@ -68,13 +68,13 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.equal(client.includes("These alerts follow this account"), false);
   assert.equal(client.includes("PremiumPlanChoices"), false);
   assert.match(client, /Your favorite companies/);
-  assert.match(client, /href="\/upgrade"/);
+  assert.match(client, /href=\{!premium && savedCompanies.length >= FREE_SAVED_COMPANIES \? "\/upgrade" : "\/companies"\}/);
   assert.equal(client.includes("Upgrade for"), false);
   assert.match(client, /Following/);
   assert.match(client, /Remove/);
   assert.match(button, /savedCompaniesFromAccount/);
   assert.match(client, /companyFollowPitch/);
-  assert.match(client, /Instant matches from these filters/);
+  assert.match(client, /Instant alerts for new matches/);
   const pitch = companyFollowPitch();
   assert.match(pitch, /save 1 to 3 companies/);
   assert.match(pitch, /one Tuesday email/);
@@ -91,7 +91,9 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   );
   assert.equal(account.includes("bg-[#E7F6F2]"), false);
   assert.match(client, /Save alert/);
-  assert.match(client, /Locations/);
+  assert.match(client, /Location/);
+  assert.match(client, /Create my free job alert/);
+  assert.equal(client.includes("Create an account"), false);
   assert.equal(client.includes("overflow-y-auto"), false);
   assert.equal(client.includes("absolute inset-0"), false);
   assert.match(client, /className="grid"/);

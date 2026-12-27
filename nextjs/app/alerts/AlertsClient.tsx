@@ -8,7 +8,7 @@ import { authFetch } from "../../lib/authFetch";
 import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
-import AlertPlacePicker from "../../components/AlertPlacePicker";
+import AlertPlaceSearch from "../../components/AlertPlaceSearch";
 import { useAlertsSheet } from "../../components/AlertsSheet";
 import { tierForPublicList } from "../../lib/boardAccess";
 import { companyFollowPitch, FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
@@ -20,7 +20,7 @@ type AlertsClientProps = {
 };
 
 const HEADLINES = {
-  jobs: "New Ops roles, without checking the board every day.",
+  jobs: "Your next job. Straight to your inbox.",
   companies: "Your favorite companies. Their next opportunity.",
 } as const;
 
@@ -57,27 +57,44 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
   );
 }
 
+function Choice({
+  pressed,
+  onClick,
+  label,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={[
+        "h-10 rounded-full border px-4 text-sm font-medium",
+        pressed
+          ? "border-[#0F766E] bg-[#0F766E] text-white"
+          : "border-[#D5CDE3] bg-white text-[#231F33] hover:border-[#0F766E]",
+      ].join(" ")}
+    >
+      {label}
+    </button>
+  );
+}
+
 function PlanSplit({ premium }: { premium: boolean }) {
   if (premium) {
     return (
       <p className="text-xs leading-5 text-[#5F5A6B]">
-        Premium is on. Instant matches from these filters. They stop when the membership ends.
+        Premium is on. Instant alerts for new matches. They stop when the membership ends.
       </p>
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <div className="rounded-md border border-[#D5CDE3] bg-white px-3 py-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5F5A6B]">Free</p>
-        <p className="mt-1 text-xs leading-5 text-[#231F33]">One email a week, on Tuesday.</p>
-      </div>
-      <div className="rounded-md border border-[#99f6e4] bg-[#f0fdfa] px-3 py-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Premium</p>
-        <p className="mt-1 text-xs leading-5 text-[#231F33]">Instant matches from these filters. They stop when the membership ends.</p>
-        <Link href="/upgrade" className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:underline">
-          Premium
-        </Link>
-      </div>
+    <div className="space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
+      <p>Free: Weekly alerts every Tuesday.</p>
+      <p>Premium: Instant alerts for new matches.</p>
     </div>
   );
 }
@@ -94,6 +111,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
   const [hybridOn, setHybridOn] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
   const [toolsMatch, setToolsMatch] = useState<AlertToolMatch>("any");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
@@ -114,6 +132,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     const toolParam = params.get("tools");
     if (toolParam) setTools(normalizeAlertTools(toolParam));
     if (params.get("toolsMatch") === "all") setToolsMatch("all");
+    if (toolParam || params.get("toolsMatch") === "all") setAdvancedOpen(true);
     const work = (params.get("workMode") || "").toLowerCase();
     if (work === "remote") {
       setRemoteOn(true);
@@ -178,13 +197,13 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     try {
       if (!hasSession || !accessToken) {
         setStatus("error");
-        setSaveMsg("Create an account to get alerts.");
+        setSaveMsg("Sign in to save this alert.");
         return;
       }
       const targetEmail = profile?.email || "";
       if (!targetEmail) {
         setStatus("error");
-        setSaveMsg("Create an account to get alerts.");
+        setSaveMsg("Sign in to save this alert.");
         return;
       }
 
@@ -240,8 +259,13 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
 
   return (
     <div className="lg:flex lg:flex-col">
-      <header className="shrink-0 pb-6 text-center text-white">
+      <header className="shrink-0 pb-5 text-center text-white">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{HEADLINES[sheet]}</h1>
+        {sheet === "jobs" ? (
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-indigo-100/85">
+            Get new roles that match your preferences. No daily searching.
+          </p>
+        ) : null}
       </header>
       <div className="flex shrink-0 items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
         {sheets.map((item) => {
@@ -267,38 +291,45 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           );
         })}
       </div>
-    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 lg:px-6 lg:py-4">
+    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
       <div className="grid">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubscribe();
         }}
-        className={`col-start-1 row-start-1 space-y-5 lg:flex lg:items-start lg:gap-6 lg:space-y-0${sheet === "companies" ? " invisible" : ""}`}
+        className={`col-start-1 row-start-1 space-y-5${sheet === "companies" ? " invisible" : ""}`}
         inert={sheet === "companies"}
         aria-hidden={sheet === "companies" ? true : undefined}
       >
-        <div className="lg:w-64 lg:shrink-0 lg:pl-3">
-          <Section title="Locations">
-            <p className="mb-2 shrink-0 text-xs leading-5 text-[#5F5A6B]">
-              Same places as the jobs board. Anywhere includes every location. A role matches if it is in any place you check.
-            </p>
-            <AlertPlacePicker fill selected={locations} onChange={setLocations} />
-          </Section>
-        </div>
-
-        <div className="space-y-5 lg:min-w-0 lg:flex-1 lg:space-y-3">
         {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
 
-        <Section title="Work mode">
-          <div className="grid grid-cols-2">
-            <Check checked={remoteOn} onChange={() => setRemoteOn((on) => !on)} label="Remote" />
-            <Check checked={hybridOn} onChange={() => setHybridOn((on) => !on)} label="Hybrid" />
-          </div>
-          <p className="mt-1 text-xs text-[#5F5A6B]">Leave both clear to include remote and hybrid.</p>
+        <Section title="Location">
+          <AlertPlaceSearch selected={locations} onChange={setLocations} />
         </Section>
 
-        <Section title="Salary">
+        <Section title="Work mode">
+          <div className="flex flex-wrap gap-2">
+            <Choice pressed={remoteOn} onClick={() => setRemoteOn((on) => !on)} label="Remote" />
+            <Choice pressed={hybridOn} onClick={() => setHybridOn((on) => !on)} label="Hybrid" />
+          </div>
+          <p className="mt-2 text-xs text-[#5F5A6B]">Leave both clear to include remote and hybrid.</p>
+        </Section>
+
+        <Section title="Job categories">
+          <div className="flex flex-wrap gap-2">
+            {CATEGORY_HUBS.map((hub) => (
+              <Choice
+                key={hub.slug}
+                pressed={allOn || selected.includes(hub.slug)}
+                onClick={() => toggleCategory(hub.slug)}
+                label={hub.label}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Minimum salary">
           <p className="text-sm font-medium text-[#231F33]">
             {minSalary > 0 ? `$${Math.round(minSalary / 1000)}k+ a year` : "Any listed salary"}
           </p>
@@ -317,44 +348,38 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           </p>
         </Section>
 
-        <Section title="Categories">
-          <div className="grid grid-cols-1 sm:grid-cols-2">
-            {CATEGORY_HUBS.map((hub) => (
+        <div>
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((open) => !open)}
+            className="text-sm font-medium text-[#0F766E] hover:underline"
+          >
+            Advanced filters & tools
+          </button>
+          {advancedOpen ? (
+            <div className="mt-3 space-y-3">
+              <p className="text-xs text-[#5F5A6B]">
+                {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {POSTING_TOOLS.map((tool) => (
+                  <Choice
+                    key={tool}
+                    pressed={tools.some((item) => item.toLowerCase() === tool.toLowerCase())}
+                    onClick={() => setTools(toggleTool(tools, tool))}
+                    label={tool}
+                  />
+                ))}
+              </div>
               <Check
-                key={hub.slug}
-                checked={allOn || selected.includes(hub.slug)}
-                onChange={() => toggleCategory(hub.slug)}
-                label={hub.label}
+                checked={toolsMatch === "all"}
+                onChange={() => setToolsMatch((mode) => (mode === "all" ? "any" : "all"))}
+                label="Match all selected tools"
               />
-            ))}
-          </div>
-        </Section>
+            </div>
+          ) : null}
         </div>
-
-        <div className="space-y-6 lg:min-w-0 lg:flex-1 lg:space-y-3">
-        <Section title="Tools">
-          <p className="mb-1 text-xs text-[#5F5A6B]">
-            {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
-          </p>
-          <div className="grid grid-cols-1 items-start sm:grid-cols-2">
-            {POSTING_TOOLS.map((tool) => (
-              <Check
-                key={tool}
-                checked={tools.some((item) => item.toLowerCase() === tool.toLowerCase())}
-                onChange={() => setTools(toggleTool(tools, tool))}
-                label={tool}
-              />
-            ))}
-          </div>
-          <div className="mt-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Advanced</p>
-            <Check
-              checked={toolsMatch === "all"}
-              onChange={() => setToolsMatch((mode) => (mode === "all" ? "any" : "all"))}
-              label="Match all selected tools"
-            />
-          </div>
-        </Section>
 
         <div>
           {showSave ? (
@@ -363,7 +388,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
             </button>
           ) : (
             <Link href={signupHref} className={actionClass}>
-              Create an account
+              Create my free job alert
             </Link>
           )}
           <div className="mt-3">
@@ -377,8 +402,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           {saveMsg ? (
             <p className={`mt-3 text-center text-sm ${status === "error" ? "text-rose-700" : "text-emerald-800"}`}>{saveMsg}</p>
           ) : null}
-          <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
-        </div>
+          <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
         </div>
       </form>
       {sheet === "companies" ? (
@@ -433,10 +457,10 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
                 </button>
               ) : (
                 <Link href={companiesSignupHref} className={actionClass}>
-                  Create an account
+                  Create my free job alert
                 </Link>
               )}
-              <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
+              <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
             </div>
           </div>
         </div>

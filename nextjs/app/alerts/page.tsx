@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AlertsClient from "./AlertsClient";
-import { AlertsCornerBoat, AlertsSheetProvider } from "../../components/AlertsSheet";
+import { AlertsSheetProvider } from "../../components/AlertsSheet";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
 
 type AlertsPageProps = {
@@ -38,8 +38,7 @@ export default async function AlertsPage({ searchParams }: AlertsPageProps) {
       className="relative bg-[#282241] lg:flex lg:min-h-[calc(100dvh-3.5rem-1px)] lg:flex-col lg:px-4"
     >
       <AlertsSheetProvider initialSheet={initialSheet}>
-        <div className="relative mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 lg:m-auto lg:px-0 lg:py-0">
-          <AlertsCornerBoat />
+        <div className="relative mx-auto flex w-full max-w-[560px] flex-col px-4 py-3 lg:m-auto lg:px-0 lg:py-0">
           <AlertsClient initialSheet={initialSheet} />
         </div>
       </AlertsSheetProvider>
