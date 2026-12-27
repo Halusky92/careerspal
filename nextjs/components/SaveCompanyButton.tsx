@@ -143,7 +143,7 @@ export function useSavedCompanies() {
             };
             if (onDevice) writeLocalSavedCompanies(resolved.companies);
           } else if (post.status === 403 || postBody.upgrade) {
-            router.push("/upgrade");
+            router.push("/upgrade?feature=alerts");
           }
         }
       }
@@ -211,7 +211,7 @@ export function useSavedCompanies() {
       intent.method === "POST" &&
       !companyFollowAllowed({ premium: viewerIsPremium(profile), savedCount: rows.length, alreadySaved })
     ) {
-      router.push("/upgrade");
+      router.push("/upgrade?feature=alerts");
       return;
     }
     generation += 1;
@@ -243,7 +243,7 @@ export function useSavedCompanies() {
       }
       publish(previous, true, previousSource);
       if (writingDevice) writeLocalSavedCompanies(previous);
-      if (res.status === 403 || body.upgrade) router.push("/upgrade");
+      if (res.status === 403 || body.upgrade) router.push("/upgrade?feature=alerts");
     });
   };
 

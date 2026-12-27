@@ -1,5 +1,10 @@
+import PremiumApplyRoleFromUrl from "../../components/PremiumApplyRoleFromUrl";
+import PremiumFeatureContext from "../../components/PremiumFeatureContext";
 import PremiumFacts from "../../components/PremiumFacts";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
+import PremiumPlanCompare from "../../components/PremiumPlanCompare";
+import PremiumSalesBenefits from "../../components/PremiumSalesBenefits";
+import PremiumSalesIntro from "../../components/PremiumSalesIntro";
 import UpgradeManageLink from "../../components/UpgradeManageLink";
 import {
   BOARD_PREMIUM_PRICE,
@@ -8,52 +13,44 @@ import {
   premiumCheckoutOpen,
   resolvePremiumStripeKey,
 } from "../../lib/boardAccess";
+import { premiumFeature, premiumJobId, premiumUpgradePath } from "../../lib/premiumApplyJob";
+import { loadPremiumApplyRole } from "../../lib/premiumApplyJobLoad";
 
 export const revalidate = 300;
 
-const FACES = ["/upgrade-faces/woman-glasses.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man.jpg"];
+type PageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
-function Face({ src }: { src: string }) {
-  return <img src={src} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#282241]" />;
-}
-
-function Stars() {
-  return (
-    <span className="inline-flex gap-0.5 text-[#22c55e]" aria-hidden="true">
-      {Array.from({ length: 5 }, (_, index) => (
-        <svg key={index} viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor">
-          <path d="M10 1.8l2.1 4.7 5.1.6-3.8 3.4.9 5-4.3-2.5L5.7 15.5l.9-5L2.8 7.1l5.1-.6L10 1.8z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
-export default function UpgradePage() {
+export default async function UpgradePage({ searchParams }: PageProps) {
   const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
   const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
   const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
+  const query = (await searchParams) || {};
+  const rawJobId = Array.isArray(query.jobId) ? query.jobId[0] : query.jobId;
+  const rawFeature = Array.isArray(query.feature) ? query.feature[0] : query.feature;
+  const jobId = premiumJobId(rawJobId);
+  const feature = premiumFeature(rawFeature) || (jobId ? "apply" : "");
+  const applyRole = jobId ? await loadPremiumApplyRole(jobId) : null;
+  const upgradePath = premiumUpgradePath(jobId, feature);
 
   return (
     <div className="bg-[#282241]">
       <div className="mx-auto max-w-5xl px-4 pb-20 pt-10">
-        <div className="text-center">
-          <h1 className="cp-premium-title mx-auto max-w-4xl">CareersPal&apos;s price for a careful check</h1>
-          <div className="mt-6 flex flex-col items-center gap-2">
-            <div className="flex items-center gap-3">
-              <div className="flex -space-x-2">
-                {FACES.map((src, index) => (
-                  <Face key={index} src={src} />
-                ))}
-              </div>
-              <Stars />
-            </div>
-            <p className="text-sm text-white/80">Steadily more popular with candidates.</p>
-          </div>
-        </div>
+        <PremiumApplyRoleFromUrl initial={applyRole} />
+        <PremiumFeatureContext initial={feature} />
+        <PremiumSalesIntro />
+        <PremiumSalesBenefits className="mt-10" />
         <div className="mt-10">
-          <PremiumPlanChoices from="upgrade" layout="offer" checkoutOpen={checkoutOpen} />
+          <PremiumPlanChoices
+            from="upgrade"
+            layout="offer"
+            checkoutOpen={checkoutOpen}
+            signInFrom={upgradePath}
+            cancelTo={upgradePath}
+          />
         </div>
+        <PremiumPlanCompare className="mt-12" />
         <div className="mt-4 flex justify-center">
           <UpgradeManageLink />
         </div>

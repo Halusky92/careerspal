@@ -28,7 +28,7 @@ export function rememberedApplyRole() {
 }
 
 export function upgradeHref(jobId: string) {
-  return `/upgrade?jobId=${encodeURIComponent(jobId)}`;
+  return `/upgrade?jobId=${encodeURIComponent(jobId)}&feature=apply`;
 }
 
 export async function openCandidateApply(args: {

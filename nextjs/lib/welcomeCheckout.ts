@@ -53,7 +53,13 @@ export function safePremiumCancelPath(value?: string) {
   if (url.pathname !== "/upgrade" && url.pathname !== "/onboard/premium") return fallback;
   const job = url.searchParams.get("jobId") || "";
   if (job && !JOB_ID.test(job)) return fallback;
-  return job ? `${url.pathname}?jobId=${encodeURIComponent(job)}` : url.pathname;
+  const feature = url.searchParams.get("feature") || "";
+  const allowedFeature = feature === "apply" || feature === "alerts" || feature === "matching" || feature === "search";
+  const params = new URLSearchParams();
+  if (job) params.set("jobId", job);
+  if (allowedFeature) params.set("feature", feature);
+  const query = params.toString();
+  return query ? `${url.pathname}?${query}` : url.pathname;
 }
 
 export function boardPremiumReturnUrls(origin: string, input: { returnJobId?: string; cancelTo?: string }) {

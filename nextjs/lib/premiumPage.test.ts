@@ -1,22 +1,43 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { premiumApplyRoleFromJob, premiumFeatureReturnPath, premiumJobId, premiumUpgradePath } from "./premiumApplyJob";
 
 test("candidate Premium is a dark two-card offer with the real prices and facts", () => {
   const page = readFileSync(new URL("../app/upgrade/page.tsx", import.meta.url), "utf8");
+  const intro = readFileSync(new URL("../components/PremiumSalesIntro.tsx", import.meta.url), "utf8");
+  const benefits = readFileSync(new URL("../components/PremiumSalesBenefits.tsx", import.meta.url), "utf8");
+  const compare = readFileSync(new URL("../components/PremiumPlanCompare.tsx", import.meta.url), "utf8");
   const facts = readFileSync(new URL("../components/PremiumFacts.tsx", import.meta.url), "utf8");
   const choices = readFileSync(new URL("../components/PremiumPlanChoices.tsx", import.meta.url), "utf8");
   const offer = choices.slice(choices.indexOf('if (layout === "offer")'), choices.indexOf("const Root = inline"));
-  assert.match(page, /CareersPal&apos;s price for a careful check/);
-  assert.match(page, /cp-premium-title/);
-  assert.match(page, /Steadily more popular with candidates/);
+  assert.match(intro, /Find better roles\. Apply sooner\./);
+  assert.match(intro, /Get instant alerts and personalized job matches\. Spend less time searching\./);
+  assert.match(page, /<PremiumSalesIntro/);
+  assert.match(page, /<PremiumSalesBenefits/);
+  assert.match(page, /<PremiumPlanCompare/);
+  assert.match(page, /<PremiumApplyRoleFromUrl/);
+  assert.match(page, /<PremiumFeatureContext/);
+  assert.match(page, /loadPremiumApplyRole/);
+  assert.match(page, /cp-premium-title|PremiumSalesIntro/);
+  assert.equal(page.includes("Steadily more popular with candidates"), false);
+  assert.equal(intro.includes("Steadily more popular with candidates"), false);
   assert.equal(/\d[\d,]*\+/.test(page), false);
+  assert.equal(/\d[\d,]*\+/.test(intro), false);
   assert.equal(/loved by/i.test(page), false);
+  assert.equal(/loved by/i.test(intro), false);
   assert.match(page, /<PremiumFacts/);
-  assert.match(page, /flex -space-x-2/);
-  assert.match(page, /h-9 w-9 rounded-full object-cover ring-2 ring-\[#282241\]/);
-  assert.match(page, /\/upgrade-faces\/man\.jpg/);
-  assert.match(page, /\/upgrade-faces\/woman\.jpg/);
+  assert.match(intro, /flex -space-x-2/);
+  assert.match(intro, /h-9 w-9 rounded-full object-cover ring-2 ring-\[#282241\]/);
+  assert.match(intro, /\/upgrade-faces\/man\.jpg/);
+  assert.match(intro, /\/upgrade-faces\/woman\.jpg/);
+  assert.match(intro, /text-\[#22c55e\]/);
+  assert.match(benefits, /Instant matches from saved filters go out until the membership ends/);
+  assert.match(benefits, /Apply is on the company site. With an upgrade, Apply opens/);
+  assert.match(compare, /Free and Premium/);
+  assert.match(compare, /One email on Tuesday/);
+  assert.match(compare, /Instant matches from saved filters, until the membership ends/);
+  assert.match(choices, /layout === "pass" \|\| layout === "offer" \? "month" : "year"/);
   assert.match(facts, /The board stays open/);
   assert.match(facts, /The board lists Operations roles worldwide/);
   assert.match(facts, /Every live role stays on the board/);
@@ -94,4 +115,49 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(year, /#0d9488/);
   assert.match(year, /#0f766e/);
   assert.match(year, /box-shadow:/);
+});
+
+test("an Apply jobId keeps the published role, company, and stored pay", () => {
+  assert.equal(premiumJobId("07c1e26f-341c-4d82-bc26-59de2fe03d9a"), "07c1e26f-341c-4d82-bc26-59de2fe03d9a");
+  assert.equal(premiumJobId("not a job"), "");
+  assert.equal(premiumUpgradePath("job_1"), "/upgrade?jobId=job_1&feature=apply");
+  assert.equal(premiumUpgradePath("", "alerts"), "/upgrade?feature=alerts");
+  const role = premiumApplyRoleFromJob({
+    id: "job_1",
+    title: "Order Operations Analyst",
+    company: "Juniper Square",
+    salary: "USD 73000–82800 a year",
+    status: "published",
+    category: "Operations",
+  } as never);
+  assert.equal(role?.title, "Order Operations Analyst");
+  assert.equal(role?.company, "Juniper Square");
+  assert.equal(role?.pay, "$73k–$83k a year");
+  const missingPay = premiumApplyRoleFromJob({
+    id: "job_2",
+    title: "Operations Manager",
+    company: "Example",
+    salary: "",
+    status: "published",
+    category: "Operations",
+  } as never);
+  assert.equal(missingPay?.pay, null);
+  assert.equal(premiumFeatureReturnPath("alerts"), "/alerts");
+  assert.equal(premiumFeatureReturnPath("matching"), "/onboard/matches");
+  assert.equal(premiumFeatureReturnPath("search"), "/jobs");
+  assert.equal(premiumFeatureReturnPath("apply", "/jobs/order-operations-analyst--job_1"), "/jobs/order-operations-analyst--job_1");
+  const live = premiumApplyRoleFromJob({
+    id: "07c1e26f-341c-4d82-bc26-59de2fe03d9a",
+    title: "Order Operations Analyst",
+    company: "Juniper Square",
+    salary: "USD 73000–82800 a year",
+    status: "published",
+    category: "Operations",
+  } as never);
+  assert.equal(live?.title, "Order Operations Analyst");
+  assert.equal(live?.company, "Juniper Square");
+  assert.equal(live?.pay, "$73k–$83k a year");
+  const loader = readFileSync(new URL("../components/PremiumApplyRoleFromUrl.tsx", import.meta.url), "utf8");
+  assert.match(loader, /\/api\/jobs\/\$\{encodeURIComponent\(jobId\)\}/);
+  assert.equal(loader.includes("https://www.careerspal.com/api/jobs"), false);
 });

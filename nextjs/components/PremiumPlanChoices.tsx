@@ -50,7 +50,7 @@ export default function PremiumPlanChoices({
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
-  const [picked, setPicked] = useState<PremiumInterval>(layout === "pass" ? "month" : "year");
+  const [picked, setPicked] = useState<PremiumInterval>(layout === "pass" || layout === "offer" ? "month" : "year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
   const pending = useRef<PremiumInterval | null>(null);
@@ -135,7 +135,7 @@ export default function PremiumPlanChoices({
   const disabled = busy !== null || open === false;
   const grid = columns === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
   const inline = layout === "inline";
-  const pickedPlan = PLANS.find((plan) => plan.interval === picked) || PLANS[1];
+  const pickedPlan = PLANS.find((plan) => plan.interval === picked) || PLANS[0];
 
   if (layout === "pass") {
     return (

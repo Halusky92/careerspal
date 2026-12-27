@@ -73,7 +73,7 @@ function PlanSplit({ premium }: { premium: boolean }) {
       <div className="rounded-md border border-[#99f6e4] bg-[#f0fdfa] px-3 py-2">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Premium</p>
         <p className="mt-1 text-xs leading-5 text-[#231F33]">Instant matches from these filters. They stop when the membership ends.</p>
-        <Link href="/upgrade" className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:underline">
+        <Link href="/upgrade?feature=alerts" className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:underline">
           Premium
         </Link>
       </div>
@@ -400,7 +400,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
             <div>
               {hasSession ? (
                 <Link
-                  href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
+                  href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade?feature=alerts" : "/companies"}
                   className={actionClass}
                 >
                   Save a company
