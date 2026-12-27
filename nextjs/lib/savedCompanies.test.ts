@@ -6,9 +6,12 @@ import {
   companyFollowAllowed,
   companyFollowPitch,
   companySaveIntent,
+  companiesFromAlertPicks,
   isCompanySlug,
   nextSavedCompanies,
+  parseAlertCompanySlugs,
   savedCompaniesFromAccount,
+  serializeAlertCompanySlugs,
 } from "./savedCompanies";
 
 test("a guest heart sends the person to sign in and keeps the company", () => {
@@ -94,6 +97,10 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(client, /Save alert/);
   assert.match(client, /Location/);
   assert.match(client, /Create my free job alert/);
+  assert.match(client, /Start following companies/);
+  assert.match(client, /AlertCompanySearch/);
+  const picker = readFileSync(new URL("../components/AlertCompanySearch.tsx", import.meta.url), "utf8");
+  assert.match(picker, /Search companies/);
   assert.equal(client.includes("Create an account"), false);
   assert.equal(client.includes("overflow-y-auto"), false);
   assert.equal(client.includes("absolute inset-0"), false);
@@ -147,6 +154,15 @@ test("a failed company table keeps the heart and a free account does not get ins
   assert.match(button, /stored === false/);
   assert.match(button, /router\.push\("\/upgrade"\)/);
   assert.equal(route.includes("sendDigest"), false);
+});
+
+test("guest company picks stay on the alerts URL and stop at the free cap", () => {
+  assert.deepEqual(parseAlertCompanySlugs("Wing, acme-ops, wing, not a slug"), ["wing", "acme-ops"]);
+  assert.equal(serializeAlertCompanySlugs(["Wing", "acme-ops", "other", "fourth"]), "wing,acme-ops,other");
+  assert.deepEqual(
+    companiesFromAlertPicks(["wing"], [{ slug: "wing", name: "Wing" }]),
+    [{ slug: "wing", name: "Wing" }],
+  );
 });
 
 test("company cards and the company page show the heart", () => {

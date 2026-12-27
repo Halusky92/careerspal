@@ -1,5 +1,6 @@
 import { ALERT_MIN_SALARIES } from "./alertPrefs";
 import { BOARD_OR_SPLIT } from "./boardListQuery";
+import { serializeAlertCompanySlugs } from "./savedCompanies";
 
 export type SeoAlertWorkMode = "remote" | "hybrid" | "remote-hybrid" | "any";
 
@@ -12,6 +13,7 @@ export type SeoAlertFilters = {
   tools?: string[] | null;
   toolsMatch?: "any" | "all" | null;
   sheet?: "jobs" | "companies" | null;
+  companies?: string[] | null;
 };
 
 function alertSalaryFloor(value: number | null | undefined): number | null {
@@ -44,6 +46,8 @@ export function seoAlertsHref(filters: SeoAlertFilters = {}): string {
   if (tools.length) params.set("tools", tools.join(","));
   if (filters.toolsMatch === "all") params.set("toolsMatch", "all");
   if (filters.sheet === "companies") params.set("sheet", "companies");
+  const companies = serializeAlertCompanySlugs(filters.companies || []);
+  if (companies) params.set("companies", companies);
 
   const qs = params.toString();
   return qs ? `/alerts?${qs}` : "/alerts";

@@ -30,6 +30,10 @@ test("SEO landing families keep the filters that define the page", () => {
   assert.equal(seoAlertsHref({ salaryMin: 150000 }), "/alerts?salaryMin=150000");
   assert.equal(seoAlertsHref({ salaryMin: 200000 }), "/alerts");
   assert.equal(seoAlertsHref({}), "/alerts");
+  assert.equal(
+    seoAlertsHref({ sheet: "companies", companies: ["Wing", "acme-ops"] }),
+    "/alerts?sheet=companies&companies=wing%2Cacme-ops",
+  );
 });
 
 test("guest signup returns to the alerts URL with the same filters", () => {

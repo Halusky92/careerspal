@@ -35,5 +35,9 @@ test("the alerts page keeps filters and uses the simpler signup layout", () => {
   assert.match(client, /pt-6 text-center text-white/);
   assert.match(client, /Free: follow up to 3 companies, weekly alerts\./);
   assert.match(client, /Premium: unlimited companies, instant alerts\./);
+  assert.match(client, /Start following companies/);
+  assert.match(client, /AlertCompanySearch/);
+  assert.match(client, /SUBHEADS\[sheet\]/);
+  assert.equal(client.includes("Sign in to see the companies you saved."), false);
   assert.equal(client.includes("invisible"), false);
 });

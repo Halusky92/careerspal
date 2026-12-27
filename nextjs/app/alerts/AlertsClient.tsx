@@ -9,19 +9,32 @@ import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/c
 import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import AlertPlaceSearch from "../../components/AlertPlaceSearch";
+import AlertCompanySearch, { type AlertCompanyChoice } from "../../components/AlertCompanySearch";
 import { useAlertsSheet } from "../../components/AlertsSheet";
 import { tierForPublicList } from "../../lib/boardAccess";
-import { FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
+import {
+  companiesFromAlertPicks,
+  FREE_SAVED_COMPANIES,
+  parseAlertCompanySlugs,
+  readLocalSavedCompanies,
+  writeLocalSavedCompanies,
+} from "../../lib/savedCompanies";
 import { alertsAuthHref, seoAlertsHref } from "../../lib/seoAlertsHref";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
   initialSheet?: "jobs" | "companies";
+  companies?: AlertCompanyChoice[];
 };
 
 const HEADLINES = {
   jobs: "Your next job. Straight to your inbox.",
   companies: "Your favorite companies. Their next opportunity.",
+} as const;
+
+const SUBHEADS = {
+  jobs: "Get new roles that match your preferences. No daily searching.",
+  companies: "CareersPal watches the companies you save, so you don't check career pages every day.",
 } as const;
 
 function authGrantInUrl(): boolean {
@@ -106,7 +119,11 @@ function PlanSplit({ premium }: { premium: boolean }) {
 
 const actionClass = "inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E] disabled:opacity-60";
 
-export default function AlertsClient({ initialCategory = null, initialSheet = "jobs" }: AlertsClientProps) {
+export default function AlertsClient({
+  initialCategory = null,
+  initialSheet = "jobs",
+  companies: companyCatalog = [],
+}: AlertsClientProps) {
   const { profile, accessToken, loading } = useSupabaseAuth();
   const saved = useSavedCompanies();
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
@@ -121,6 +138,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
   const [sheet, setSheet] = useState<"jobs" | "companies">(initialSheet);
+  const [guestCompanies, setGuestCompanies] = useState<AlertCompanyChoice[]>([]);
   const [authReturn, setAuthReturn] = useState(false);
   const alertsSheet = useAlertsSheet();
 
@@ -148,10 +166,17 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     }
     const salary = Number(params.get("salaryMin") || params.get("minSalary"));
     if (Number.isFinite(salary) && salary > 0) setMinSalary(salary);
+    const fromUrl = parseAlertCompanySlugs(params.get("companies"));
+    const stored = readLocalSavedCompanies();
+    const picks = companiesFromAlertPicks(fromUrl.length ? fromUrl : stored.map((row) => row.slug), companyCatalog, stored);
+    if (picks.length) {
+      setGuestCompanies(picks);
+      writeLocalSavedCompanies(picks);
+    }
     if (initialCategory) return;
     const raw = params.get("category") || params.get("query");
     if (raw) setSelected(parseAlertQuery(raw));
-  }, [initialCategory]);
+  }, [initialCategory, companyCatalog]);
 
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
@@ -163,6 +188,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     tools,
     toolsMatch,
     sheet,
+    companies: guestCompanies.map((row) => row.slug),
   });
   const signupHref = alertsAuthHref(alertsReturnPath);
   const companiesSignupHref = alertsAuthHref(
@@ -174,8 +200,18 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
       tools,
       toolsMatch,
       sheet: "companies",
+      companies: guestCompanies.map((row) => row.slug),
     }),
   );
+  const setGuestCompanyPicks = (next: AlertCompanyChoice[]) => {
+    const picks = companiesFromAlertPicks(
+      next.map((row) => row.slug),
+      companyCatalog,
+      next,
+    );
+    setGuestCompanies(picks);
+    writeLocalSavedCompanies(picks);
+  };
   const hasSession = Boolean(profile?.email);
   const premium =
     tierForPublicList({
@@ -265,12 +301,8 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
   return (
     <div className="lg:flex lg:flex-col">
       <header className="shrink-0 pb-5 pt-6 text-center text-white sm:pt-8">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{HEADLINES[sheet]}</h1>
-        {sheet === "jobs" ? (
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-indigo-100/85">
-            Get new roles that match your preferences. No daily searching.
-          </p>
-        ) : null}
+        <h1 className="min-h-[3.5rem] text-xl font-semibold tracking-tight sm:min-h-[4rem] sm:text-2xl">{HEADLINES[sheet]}</h1>
+        <p className="mx-auto mt-2 min-h-[4.5rem] max-w-md text-sm leading-6 text-indigo-100/85">{SUBHEADS[sheet]}</p>
       </header>
       <div className="flex shrink-0 items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
         {sheets.map((item) => {
@@ -414,11 +446,8 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
         <div className="col-start-1 row-start-1 space-y-5">
           {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
           <Section title="Saved companies">
-            <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
-              CareersPal watches the companies you save, so you don&apos;t check career pages every day.
-            </p>
             {!hasSession ? (
-              <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
+              <AlertCompanySearch catalog={companyCatalog} selected={guestCompanies} onChange={setGuestCompanyPicks} />
             ) : !saved.ready ? (
               <p className="text-sm text-[#5F5A6B]">Loading…</p>
             ) : savedCompanies.length === 0 ? (
@@ -454,11 +483,11 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
               </Link>
             ) : showSave ? (
               <button type="button" disabled className={actionClass}>
-                Save a company
+                Start following companies
               </button>
             ) : (
               <Link href={companiesSignupHref} className={actionClass}>
-                Create my free job alert
+                Start following companies
               </Link>
             )}
             <div className="mt-3 space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
