@@ -224,7 +224,8 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(hero, /Compass/);
   assert.equal(hero.includes("Post a job"), false);
   assert.match(nav, /Post a job/);
-  assert.match(nav, /href="\/pricing"/);
+  assert.match(nav, /href: "\/pricing"/);
+  assert.equal(/hidden items-center justify-end[\s\S]{0,400}Post a job/.test(nav), false);
   const sales = fs.readFileSync(new URL("../components/HomeSales.tsx", import.meta.url), "utf8");
   assert.match(sales, /Companies hiring on the board/);
   assert.match(sales, /What CareersPal requires/);

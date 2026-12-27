@@ -125,7 +125,7 @@ function paidAction(action: string) {
   );
 }
 
-/** Premium stays next to Post a job until the account is already Premium. */
+/** Header Premium stays until the account is already Premium. */
 export function showHeaderPremium(input: {
   loading: boolean;
   signedIn: boolean;
