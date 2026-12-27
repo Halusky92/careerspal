@@ -1106,8 +1106,11 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                   href="/onboard/benefits"
                   className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
                 >
-                  Last steps
+                  Save my matches
                 </Link>
+                <p className="text-center text-sm leading-5 text-[#D6CDEA]">
+                  Get notified when new roles match your preferences.
+                </p>
                 <Link
                   href={jobsHref}
                   onClick={() => markCompassSearchPending()}
