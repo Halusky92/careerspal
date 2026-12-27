@@ -1,14 +1,18 @@
 const BENEFITS = [
   {
-    title: "Be among the first to know",
-    text: "Instant job alerts from the filters you saved.",
+    title: "Instant job alerts",
+    text: "Instant email when a saved search matches.",
   },
   {
-    title: "Find roles that fit you",
-    text: "Matching public roles from the search you saved.",
+    title: "Unlimited company tracking",
+    text: "Follow companies without a cap.",
   },
   {
-    title: "Unlock direct applications",
+    title: "Instant company alerts",
+    text: "Instant email when a followed company adds a role.",
+  },
+  {
+    title: "Direct applications",
     text: "Apply on the company site from the listing.",
   },
 ] as const;
@@ -16,7 +20,7 @@ const BENEFITS = [
 export default function PremiumSalesBenefits({ className = "" }: { className?: string }) {
   return (
     <section className={className} aria-label="Premium benefits">
-      <ul className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-3">
+      <ul className="mx-auto grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {BENEFITS.map((item) => (
           <li key={item.title} className="cp-premium-fact rounded-lg px-4 py-4 text-left">
             <p className="text-sm font-semibold text-white">{item.title}</p>
