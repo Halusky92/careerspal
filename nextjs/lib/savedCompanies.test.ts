@@ -73,7 +73,8 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(client, /Following/);
   assert.match(client, /Remove/);
   assert.match(button, /savedCompaniesFromAccount/);
-  assert.match(client, /companyFollowPitch/);
+  assert.match(client, /Free: follow up to 3 companies, weekly alerts\./);
+  assert.match(client, /Premium: unlimited companies, instant alerts\./);
   assert.match(client, /Instant alerts for new matches/);
   const pitch = companyFollowPitch();
   assert.match(pitch, /save 1 to 3 companies/);

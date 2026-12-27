@@ -81,34 +81,44 @@ export default function AlertPlaceSearch({
           ))}
         </ul>
       ) : null}
-      <input
-        ref={inputRef}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls="alert-location-list"
-        aria-label="Search locations"
-        value={open ? query : summary}
-        placeholder="Search locations"
-        autoComplete="off"
-        spellCheck={false}
-        onFocus={() => {
-          setOpen(true);
-          setQuery("");
-        }}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setOpen(false);
-            inputRef.current?.blur();
-          }
-        }}
-        className="h-11 w-full rounded-md border border-[#D5CDE3] bg-white px-3 text-sm text-[#231F33] outline-none focus:border-[#0F766E]"
-      />
+      <div className="relative">
+        <input
+          ref={inputRef}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls="alert-location-list"
+          aria-label="Search locations"
+          value={open ? query : summary}
+          placeholder="Search locations"
+          autoComplete="off"
+          spellCheck={false}
+          onFocus={() => {
+            setOpen(true);
+            setQuery("");
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setOpen(false);
+              inputRef.current?.blur();
+            }
+          }}
+          className="h-11 w-full rounded-md border border-[#D5CDE3] bg-white py-0 pl-3 pr-10 text-sm text-[#231F33] outline-none focus:border-[#0F766E]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#5F5A6B]"
+        >
+          <svg viewBox="0 0 20 20" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M5 7.5 10 12.5 15 7.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </div>
       {open ? (
         <ul
           id="alert-location-list"

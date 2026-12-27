@@ -38,7 +38,7 @@ export default async function AlertsPage({ searchParams }: AlertsPageProps) {
       className="relative bg-[#282241] lg:flex lg:min-h-[calc(100dvh-3.5rem-1px)] lg:flex-col lg:px-4"
     >
       <AlertsSheetProvider initialSheet={initialSheet}>
-        <div className="relative mx-auto flex w-full max-w-[560px] flex-col px-4 py-3 lg:m-auto lg:px-0 lg:py-0">
+        <div className="relative mx-auto flex w-full max-w-[560px] flex-col px-4 pb-4 pt-6 lg:m-auto lg:px-0 lg:pb-6 lg:pt-8">
           <AlertsClient initialSheet={initialSheet} />
         </div>
       </AlertsSheetProvider>

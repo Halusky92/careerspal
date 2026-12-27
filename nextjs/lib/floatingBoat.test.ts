@@ -27,7 +27,7 @@ test("the alerts corner boat is the homepage boat and the flag follows the sheet
   assert.match(boat, /fontSize="13"/);
   assert.match(boat, /scale\(0\.9155\)/);
   assert.match(alerts, /alertsSheet\?\.setSheet\(sheet\)/);
-  assert.match(alerts, /shrink-0 pb-5 text-center text-white/);
+  assert.match(alerts, /shrink-0 pb-5 pt-6 text-center text-white/);
   assert.match(css, /@keyframes cp-boat-float/);
   assert.match(css, /\.cp-alerts-boat \{[\s\S]*?position:\s*absolute/);
   assert.match(

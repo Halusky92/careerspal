@@ -30,4 +30,10 @@ test("the alerts page keeps filters and uses the simpler signup layout", () => {
   assert.match(places, /role="combobox"/);
   assert.match(places, /Search locations/);
   assert.match(places, /Anywhere/);
+  assert.match(places, /M5 7.5 10 12.5 15 7.5/);
+  assert.match(client, /category/);
+  assert.match(client, /pt-6 text-center text-white/);
+  assert.match(client, /Free: follow up to 3 companies, weekly alerts\./);
+  assert.match(client, /Premium: unlimited companies, instant alerts\./);
+  assert.equal(client.includes("invisible"), false);
 });

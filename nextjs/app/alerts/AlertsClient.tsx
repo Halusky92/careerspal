@@ -11,7 +11,7 @@ import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
 import AlertPlaceSearch from "../../components/AlertPlaceSearch";
 import { useAlertsSheet } from "../../components/AlertsSheet";
 import { tierForPublicList } from "../../lib/boardAccess";
-import { companyFollowPitch, FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
+import { FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
 import { alertsAuthHref, seoAlertsHref } from "../../lib/seoAlertsHref";
 
 type AlertsClientProps = {
@@ -61,10 +61,12 @@ function Choice({
   pressed,
   onClick,
   label,
+  category = false,
 }: {
   pressed: boolean;
   onClick: () => void;
   label: string;
+  category?: boolean;
 }) {
   return (
     <button
@@ -72,12 +74,15 @@ function Choice({
       aria-pressed={pressed}
       onClick={onClick}
       className={[
-        "h-10 rounded-full border px-4 text-sm font-medium",
+        "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium",
         pressed
           ? "border-[#0F766E] bg-[#0F766E] text-white"
-          : "border-[#D5CDE3] bg-white text-[#231F33] hover:border-[#0F766E]",
+          : category
+            ? "border-[#C4BDD2] bg-transparent text-[#5F5A6B] hover:border-[#0F766E] hover:text-[#231F33]"
+            : "border-[#D5CDE3] bg-white text-[#231F33] hover:border-[#0F766E]",
       ].join(" ")}
     >
+      {category && pressed ? <span aria-hidden="true">✓</span> : null}
       {label}
     </button>
   );
@@ -259,7 +264,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
 
   return (
     <div className="lg:flex lg:flex-col">
-      <header className="shrink-0 pb-5 text-center text-white">
+      <header className="shrink-0 pb-5 pt-6 text-center text-white sm:pt-8">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{HEADLINES[sheet]}</h1>
         {sheet === "jobs" ? (
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-indigo-100/85">
@@ -293,14 +298,13 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
       </div>
     <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
       <div className="grid">
+      {sheet === "jobs" ? (
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubscribe();
         }}
-        className={`col-start-1 row-start-1 space-y-5${sheet === "companies" ? " invisible" : ""}`}
-        inert={sheet === "companies"}
-        aria-hidden={sheet === "companies" ? true : undefined}
+        className="col-start-1 row-start-1 space-y-5"
       >
         {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
 
@@ -321,6 +325,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
             {CATEGORY_HUBS.map((hub) => (
               <Choice
                 key={hub.slug}
+                category
                 pressed={allOn || selected.includes(hub.slug)}
                 onClick={() => toggleCategory(hub.slug)}
                 label={hub.label}
@@ -405,66 +410,65 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
         </div>
       </form>
-      {sheet === "companies" ? (
-        <div className="col-start-1 row-start-1">
-          <div className="space-y-6">
-            <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
-              {companyFollowPitch()}
+      ) : (
+        <div className="col-start-1 row-start-1 space-y-5">
+          {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
+          <Section title="Saved companies">
+            <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
+              CareersPal watches the companies you save, so you don&apos;t check career pages every day.
             </p>
-            {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
-            <Section title="Saved companies">
-              <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
-                CareersPal watches the companies you save, so you don&apos;t check career pages every day.
-              </p>
-              {!hasSession ? (
-                <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
-              ) : !saved.ready ? (
-                <p className="text-sm text-[#5F5A6B]">Loading…</p>
-              ) : savedCompanies.length === 0 ? (
-                <p className="text-sm text-[#231F33]">None saved yet.</p>
-              ) : (
-                <div className="divide-y divide-[#D5CDE3]">
-                  {savedCompanies.map((company) => (
-                    <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-[#231F33]">{company.name || company.slug}</p>
-                        <p className="text-xs text-[#5F5A6B]">Following</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => saved.remove(company.slug, company.name)}
-                        aria-label={`Remove ${company.name || company.slug}. This stops its alerts.`}
-                        className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
-                      >
-                        Remove
-                      </button>
+            {!hasSession ? (
+              <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
+            ) : !saved.ready ? (
+              <p className="text-sm text-[#5F5A6B]">Loading…</p>
+            ) : savedCompanies.length === 0 ? (
+              <p className="text-sm text-[#231F33]">None saved yet.</p>
+            ) : (
+              <div className="divide-y divide-[#D5CDE3]">
+                {savedCompanies.map((company) => (
+                  <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm text-[#231F33]">{company.name || company.slug}</p>
+                      <p className="text-xs text-[#5F5A6B]">Following</p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </Section>
-            <div>
-              {hasSession ? (
-                <Link
-                  href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
-                  className={actionClass}
-                >
-                  Save a company
-                </Link>
-              ) : showSave ? (
-                <button type="button" disabled className={actionClass}>
-                  Save a company
-                </button>
-              ) : (
-                <Link href={companiesSignupHref} className={actionClass}>
-                  Create my free job alert
-                </Link>
-              )}
-              <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
+                    <button
+                      type="button"
+                      onClick={() => saved.remove(company.slug, company.name)}
+                      aria-label={`Remove ${company.name || company.slug}. This stops its alerts.`}
+                      className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Section>
+          <div>
+            {hasSession ? (
+              <Link
+                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
+                className={actionClass}
+              >
+                Save a company
+              </Link>
+            ) : showSave ? (
+              <button type="button" disabled className={actionClass}>
+                Save a company
+              </button>
+            ) : (
+              <Link href={companiesSignupHref} className={actionClass}>
+                Create my free job alert
+              </Link>
+            )}
+            <div className="mt-3 space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
+              <p>Free: follow up to 3 companies, weekly alerts.</p>
+              <p>Premium: unlimited companies, instant alerts.</p>
             </div>
+            <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
           </div>
         </div>
-      ) : null}
+      )}
       </div>
     </div>
     </div>
