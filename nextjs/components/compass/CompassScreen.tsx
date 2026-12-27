@@ -10,7 +10,6 @@ import GlobeGround from "./GlobeGround";
 import HomePreviewCard from "../HomePreviewCard";
 import WelcomeFireworks from "./WelcomeFireworks";
 import PremiumApplyRoleFromUrl from "../PremiumApplyRoleFromUrl";
-import PremiumFeatureContext from "../PremiumFeatureContext";
 import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import PremiumPlanCompare from "../PremiumPlanCompare";
@@ -22,7 +21,7 @@ import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, reso
 import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import { createJobSlug } from "../../lib/jobs";
-import { premiumFeatureReturnPath, rememberedPremiumFeature } from "../../lib/premiumApplyJob";
+import { premiumFeatureReturnPath, rememberPremiumFeature, rememberedPremiumFeature } from "../../lib/premiumApplyJob";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
 import { placeKindLabel } from "../../lib/placeCatalog";
@@ -1454,22 +1453,37 @@ function PremiumOffer({
   matchReady: boolean;
 }) {
   const back = compassNeighbor("premium", -1);
+  const showMatchResult = matchReady && !matchFailed && matchCount != null;
   useEffect(() => {
+    rememberPremiumFeature("matching");
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
   }, []);
   return (
     <div>
       <PremiumApplyRoleFromUrl />
-      <PremiumFeatureContext initial="matching" />
-      <p className="mb-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
-        {matchFailed
-          ? "The matching roles are unavailable right now."
-          : !matchReady || matchCount == null
-            ? "Checking your matches"
-            : compassMatchCountLine(matchCount)}
-      </p>
+      {showMatchResult ? (
+        <aside className="cp-premium-fact mx-auto mb-3 max-w-3xl rounded-lg px-4 py-3 text-left" aria-label="Personalized job matches">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6ee7b7]">Job matches</p>
+          <p className="mt-1 text-base font-semibold tracking-tight text-white">Personalized job matches</p>
+          <p className="mt-1 text-sm leading-5 text-[#5eead4]">{compassMatchCountLine(matchCount)}</p>
+        </aside>
+      ) : matchFailed ? (
+        <p className="mb-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
+          The matching roles are unavailable right now.
+        </p>
+      ) : null}
       <PremiumSalesIntro headingAs="h1" titleClassName="cp-premium-title mx-auto max-w-4xl" />
-      <PremiumSalesBenefits className="mt-3" />
+      <ul className="mx-auto mt-3 max-w-3xl space-y-1.5 md:hidden" aria-label="Premium benefits">
+        {["Instant job alerts", "Unlimited company tracking", "Instant company alerts", "Direct applications"].map((item) => (
+          <li key={item} className="flex items-center gap-2 text-sm font-medium text-white">
+            <span className="text-[#5eead4]" aria-hidden="true">✓</span>
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 hidden md:block">
+        <PremiumSalesBenefits />
+      </div>
       <div className="mt-3">
         <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium?feature=matching" />
       </div>

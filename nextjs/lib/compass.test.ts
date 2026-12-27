@@ -679,6 +679,15 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(premium, /Continue with Free/);
   assert.match(premium, /href=\{jobsHref\}/);
   assert.equal(premium.includes("24"), false);
+  assert.match(premium, /md:hidden/);
+  assert.match(premium, /hidden md:block/);
+  assert.match(premium, /Instant job alerts/);
+  assert.match(premium, /Unlimited company tracking/);
+  assert.match(premium, /Instant company alerts/);
+  assert.match(premium, /Direct applications/);
+  assert.match(premium, /showMatchResult/);
+  assert.equal(premium.includes("PremiumFeatureContext"), false);
+  assert.equal(premium.includes("Compass keeps the search you saved"), false);
   assert.match(screen, /step\.id === "premium"/);
   assert.match(screen, /needsBoard = step\.id === "pay" \|\| step\.id === "location" \|\| step\.id === "matches" \|\| step\.id === "account" \|\| step\.id === "premium"/);
   assert.match(screen, /fill="#4285F4"/);
