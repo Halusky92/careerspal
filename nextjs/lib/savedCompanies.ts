@@ -98,6 +98,36 @@ export function isCompanySlug(value: string): boolean {
   return slug.length > 0 && slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 }
 
+/** Guest company picks travel on the alerts URL so signup can return to the same set. */
+export function parseAlertCompanySlugs(raw: string | null | undefined): string[] {
+  const slugs: string[] = [];
+  const seen = new Set<string>();
+  for (const part of String(raw || "").split(",")) {
+    const slug = normalizeCompanySlug(part);
+    if (!isCompanySlug(slug) || seen.has(slug)) continue;
+    seen.add(slug);
+    slugs.push(slug);
+    if (slugs.length >= FREE_SAVED_COMPANIES) break;
+  }
+  return slugs;
+}
+
+export function serializeAlertCompanySlugs(slugs: string[]): string {
+  return parseAlertCompanySlugs(slugs.join(",")).join(",");
+}
+
+export function companiesFromAlertPicks(
+  slugs: string[],
+  catalog: { slug: string; name: string }[] = [],
+  existing: LocalSavedCompany[] = [],
+): LocalSavedCompany[] {
+  return parseAlertCompanySlugs(slugs.join(",")).map((slug) => {
+    const named = catalog.find((row) => normalizeCompanySlug(row.slug) === slug)?.name?.trim();
+    const previous = existing.find((row) => row.slug === slug)?.name?.trim();
+    return { slug, name: named || previous || "" };
+  });
+}
+
 /** A guest is sent to sign in. A signed-in save only records the company. It does not send email. */
 export function companySaveIntent(input: {
   signedIn: boolean;

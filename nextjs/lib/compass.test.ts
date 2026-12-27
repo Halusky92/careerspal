@@ -584,6 +584,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /router\.replace\(COMPASS_SIGNUP_HANDOFF\)/);
   assert.equal(screen.includes("View job"), false);
   assert.equal(screen.includes("Last steps"), false);
+  assert.equal(screen.includes("Save my matches"), false);
   assert.equal(screen.includes("Last step, see Premium"), false);
   assert.match(screen, /href="\/upgrade\?feature=matching"/);
   assert.match(screen, /See Premium plans/);

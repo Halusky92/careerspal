@@ -6,9 +6,12 @@ import {
   companyFollowAllowed,
   companyFollowPitch,
   companySaveIntent,
+  companiesFromAlertPicks,
   isCompanySlug,
   nextSavedCompanies,
+  parseAlertCompanySlugs,
   savedCompaniesFromAccount,
+  serializeAlertCompanySlugs,
 } from "./savedCompanies";
 
 test("a guest heart sends the person to sign in and keeps the company", () => {
@@ -68,13 +71,14 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.equal(client.includes("These alerts follow this account"), false);
   assert.equal(client.includes("PremiumPlanChoices"), false);
   assert.match(client, /Your favorite companies/);
-  assert.match(client, /href="\/upgrade\?feature=alerts"/);
+  assert.match(client, /href=\{!premium && savedCompanies.length >= FREE_SAVED_COMPANIES \? "\/upgrade\?feature=alerts" : "\/companies"\}/);
   assert.equal(client.includes("Upgrade for"), false);
   assert.match(client, /Following/);
   assert.match(client, /Remove/);
   assert.match(button, /savedCompaniesFromAccount/);
-  assert.match(client, /companyFollowPitch/);
-  assert.match(client, /Instant matches from these filters/);
+  assert.match(client, /Free: follow up to 3 companies, weekly alerts\./);
+  assert.match(client, /Premium: unlimited companies, instant alerts\./);
+  assert.match(client, /Instant alerts for new matches/);
   const pitch = companyFollowPitch();
   assert.match(pitch, /save 1 to 3 companies/);
   assert.match(pitch, /one Tuesday email/);
@@ -91,7 +95,13 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   );
   assert.equal(account.includes("bg-[#E7F6F2]"), false);
   assert.match(client, /Save alert/);
-  assert.match(client, /Locations/);
+  assert.match(client, /Location/);
+  assert.match(client, /Create my free job alert/);
+  assert.match(client, /Start following companies/);
+  assert.match(client, /AlertCompanySearch/);
+  const picker = readFileSync(new URL("../components/AlertCompanySearch.tsx", import.meta.url), "utf8");
+  assert.match(picker, /Search companies/);
+  assert.equal(client.includes("Create an account"), false);
   assert.equal(client.includes("overflow-y-auto"), false);
   assert.equal(client.includes("absolute inset-0"), false);
   assert.match(client, /className="grid"/);
@@ -144,6 +154,15 @@ test("a failed company table keeps the heart and a free account does not get ins
   assert.match(button, /stored === false/);
   assert.match(button, /router\.push\("\/upgrade\?feature=alerts"\)/);
   assert.equal(route.includes("sendDigest"), false);
+});
+
+test("guest company picks stay on the alerts URL and stop at the free cap", () => {
+  assert.deepEqual(parseAlertCompanySlugs("Wing, acme-ops, wing, not a slug"), ["wing", "acme-ops"]);
+  assert.equal(serializeAlertCompanySlugs(["Wing", "acme-ops", "other", "fourth"]), "wing,acme-ops,other");
+  assert.deepEqual(
+    companiesFromAlertPicks(["wing"], [{ slug: "wing", name: "Wing" }]),
+    [{ slug: "wing", name: "Wing" }],
+  );
 });
 
 test("company cards and the company page show the heart", () => {

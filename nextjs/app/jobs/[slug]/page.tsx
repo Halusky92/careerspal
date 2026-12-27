@@ -38,6 +38,8 @@ import { formatLiveRoleCount, liveRolesForCompany, readableCompanyText } from ".
 import { jobListingSourceLabel } from "../../../lib/jobListingSource";
 import { loadCompaniesForTier } from "../../../lib/companiesBoard";
 import PublicSubscriberNote from "../../../components/PublicSubscriberNote";
+import SignupPromptSeed from "../../../components/SignupPromptSeed";
+import { signupPromptFromJob } from "../../../lib/signupPrompt";
 import { getPublicSubscriberCount } from "../../../lib/countAlertSubscribers";
 import {
   interpretApiFallback,
@@ -465,6 +467,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
   return (
     <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
+      <SignupPromptSeed entry={signupPromptFromJob(job, canonicalPath)} />
       <div>
       <JobViewTracker jobId={job.id} />
       {jobPostingLd ? (

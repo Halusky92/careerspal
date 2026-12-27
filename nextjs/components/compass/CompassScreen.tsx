@@ -90,6 +90,13 @@ import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassB
 import { BOARD_TOOL_GROUPS } from "../../lib/postingTools";
 import { warmPage } from "../../lib/warmPage";
 import { markCompassSearchPending, pushCompassSearchTab } from "../../lib/searchTabsSync";
+import {
+  clearSignupPromptReturn,
+  compassNeighborSkipping,
+  compassStepIsPrefillSkipped,
+  readSignupPromptReturn,
+  readSignupPromptSkip,
+} from "../../lib/signupPrompt";
 
 let stopCompassAuto: (() => void) | null = null;
 
@@ -309,8 +316,18 @@ function Actions({
   onSkip?: () => void;
 }) {
   const step = compassStep(stepId);
-  const next = step ? compassNeighbor(stepId, 1) : null;
-  const prev = step ? compassNeighbor(stepId, -1) : null;
+  const answersNow = typeof window === "undefined" ? null : parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
+  const skipNow = typeof window === "undefined" ? {} : readSignupPromptSkip();
+  const next = step
+    ? answersNow
+      ? compassNeighborSkipping(stepId, 1, answersNow, skipNow)
+      : compassNeighbor(stepId, 1)
+    : null;
+  const prev = step
+    ? answersNow
+      ? compassNeighborSkipping(stepId, -1, answersNow, skipNow)
+      : compassNeighbor(stepId, -1)
+    : null;
   if (!step) return null;
   const skip = next?.path || skipHref || "";
   const quiet = "text-sm font-medium text-white/80 hover:text-white";
@@ -554,9 +571,25 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
     if (accessToken) void pushCompassSearchTab(accessToken);
   };
   const goNext = () => {
-    const next = compassNeighbor(step.id, 1);
+    const next = compassNeighborSkipping(step.id, 1, answers, readSignupPromptSkip());
     if (next) router.push(next.path);
   };
+
+  useEffect(() => {
+    if (!ready) return;
+    const skip = readSignupPromptSkip();
+    if (!compassStepIsPrefillSkipped(step.id, answers, skip)) return;
+    const next = compassNeighborSkipping(step.id, 1, answers, skip);
+    if (next) router.replace(next.path);
+  }, [answers, ready, router, step.id]);
+
+  useEffect(() => {
+    if (step.id !== "matches" || authLoading || !accessToken) return;
+    const back = readSignupPromptReturn();
+    if (!back) return;
+    clearSignupPromptReturn();
+    router.replace(back);
+  }, [accessToken, authLoading, router, step.id]);
 
   const openRole = (href: string) => {
     if (accessToken) {
@@ -1703,6 +1736,15 @@ function useHoldScroll() {
   }, []);
 }
 
+function startStepNeighbors() {
+  const answersNow = parseCompassAnswers(typeof window === "undefined" ? "" : localStorage.getItem(COMPASS_STORAGE_KEY));
+  const flags = typeof window === "undefined" ? {} : readSignupPromptSkip();
+  return {
+    back: compassNeighborSkipping("start", -1, answersNow, flags),
+    next: compassNeighborSkipping("start", 1, answersNow, flags),
+  };
+}
+
 function OpeningScreen({ logos }: { logos: { name: string; logo: string; website: string }[] }) {
   const router = useRouter();
   useHoldScroll();
@@ -1879,8 +1921,7 @@ function StageScreen({ title }: { title: string }) {
       window.clearInterval(icons);
     };
   }, []);
-  const back = compassNeighbor("start", -1);
-  const next = compassNeighbor("start", 1);
+  const { back, next } = startStepNeighbors();
   const shown = START_FRAMES[frame] || START_FRAMES[0];
   return (
     <div className="text-center">

@@ -5,6 +5,7 @@ import {
   AUTH_SESSION_TIMEOUT_MESSAGE,
   AUTH_SESSION_TIMEOUT_MS,
   isAuthTimeoutError,
+  shouldSignOutAfterProfileFailure,
   withTimeout,
 } from "./authBoot";
 
@@ -37,4 +38,14 @@ test("the auth page stops Checking session and offers a retry", () => {
   assert.match(providers, /retrySessionCheck/);
   assert.equal(page.includes("Checking session…") && page.includes("sessionError"), true);
   assert.equal(AUTH_SESSION_TIMEOUT_MESSAGE.includes("did not respond"), true);
+});
+
+test("a slow profile read keeps a restored session and still signs out a guest", () => {
+  const providers = readFileSync(new URL("../components/Providers.tsx", import.meta.url), "utf8");
+  assert.equal(shouldSignOutAfterProfileFailure(null), true);
+  assert.equal(shouldSignOutAfterProfileFailure(""), true);
+  assert.equal(shouldSignOutAfterProfileFailure("stored-access-token"), false);
+  assert.match(providers, /shouldSignOutAfterProfileFailure\(restoredToken\)/);
+  assert.match(providers, /const restoredToken = session\?\.access_token \?\? null/);
+  assert.match(providers, /await fetchProfile\(restoredToken\)/);
 });
