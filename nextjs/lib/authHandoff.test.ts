@@ -82,6 +82,10 @@ test("an auth return on the homepage continues to matches before paint", () => {
 test("an alerts sign-in returns to /alerts before the homepage paints", () => {
   assert.equal(alertsReturnPath("/alerts"), "/alerts");
   assert.equal(alertsReturnPath("/alerts?sheet=companies"), "/alerts?sheet=companies");
+  assert.equal(
+    alertsReturnPath("/alerts?category=revops&location=United+States&workMode=remote"),
+    "/alerts?category=revops&location=United+States&workMode=remote",
+  );
   assert.equal(alertsReturnPath("/jobs"), "");
   assert.equal(alertsReturnPath("//alerts"), "");
 
@@ -109,4 +113,14 @@ test("an alerts sign-in returns to /alerts before the homepage paints", () => {
   });
   assert.deepEqual(auth.replaced, ["/alerts#access_token=token&refresh_token=refresh"]);
   assert.equal(auth.hidden, "hidden");
+
+  const filtered = runBoot({
+    pathname: "/auth",
+    search: "?role=candidate&from=%2Falerts%3Fcategory%3Drevops%26location%3DUnited%2BStates%26workMode%3Dremote",
+    hash: "#access_token=token&refresh_token=refresh",
+  });
+  assert.deepEqual(filtered.replaced, [
+    "/alerts?category=revops&location=United+States&workMode=remote#access_token=token&refresh_token=refresh",
+  ]);
+  assert.equal(filtered.hidden, "hidden");
 });
