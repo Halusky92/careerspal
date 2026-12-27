@@ -57,6 +57,7 @@ import {
   compassPersonMatchLine,
   compassOpenRoleLine,
   compassEmploymentRowCounts,
+  compassMatchCountLine,
   compassMatchJobs,
   compassRefineLine,
   compassToolRowCounts,
@@ -507,7 +508,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   useEffect(() => {
     if (!ready) return;
-    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account";
+    const needsBoard = step.id === "pay" || step.id === "location" || step.id === "matches" || step.id === "account" || step.id === "premium";
     if (!needsBoard) return;
     if (step.id === "matches" && (Array.isArray(initialBoard) || initialBoard === null)) return;
     let cancelled = false;
@@ -736,7 +737,17 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
       />
     );
   }
-  if (step.id === "premium") return <PremiumOffer stepPath={step.path} jobsHref={jobsHref} />;
+  if (step.id === "premium") {
+    return (
+      <PremiumOffer
+        stepPath={step.path}
+        jobsHref={jobsHref}
+        matchCount={total}
+        matchFailed={failed || boardFailed}
+        matchReady={ready}
+      />
+    );
+  }
 
   const matchesOnScreen = step.id === "matches" || step.id === "account";
   const specificPlaces = compassSpecificLocations(answers.locations);
@@ -1429,7 +1440,19 @@ function WelcomeStep({
   );
 }
 
-function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: string }) {
+function PremiumOffer({
+  stepPath,
+  jobsHref,
+  matchCount,
+  matchFailed,
+  matchReady,
+}: {
+  stepPath: string;
+  jobsHref: string;
+  matchCount: number | null;
+  matchFailed: boolean;
+  matchReady: boolean;
+}) {
   const back = compassNeighbor("premium", -1);
   useEffect(() => {
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
@@ -1438,6 +1461,13 @@ function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: stri
     <div>
       <PremiumApplyRoleFromUrl />
       <PremiumFeatureContext initial="matching" />
+      <p className="mb-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
+        {matchFailed
+          ? "The matching roles are unavailable right now."
+          : !matchReady || matchCount == null
+            ? "Checking your matches"
+            : compassMatchCountLine(matchCount)}
+      </p>
       <PremiumSalesIntro headingAs="h1" titleClassName="cp-premium-title mx-auto max-w-4xl" />
       <PremiumSalesBenefits className="mt-3" />
       <div className="mt-3">
@@ -1445,19 +1475,19 @@ function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: stri
       </div>
       <PremiumPlanCompare className="mt-8" />
       <PremiumFacts className="mt-10" />
-      <div className="mt-8 flex items-center justify-between gap-4">
-        <Link href={back?.path || "/onboard/matches"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">
-          Back
-        </Link>
+      <div className="mt-8 flex flex-col gap-3">
         <Link
           href={jobsHref}
           onClick={() => {
             markCompassSearchPending();
             trackFunnelOnce("continue_free", { from: "onboard" });
           }}
-          className="text-sm font-semibold text-[#5eead4]"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
         >
-          See the matching public roles
+          Continue with Free
+        </Link>
+        <Link href={back?.path || "/onboard/matches"} className="inline-flex min-h-12 items-center justify-center text-sm font-medium text-[#D6CDEA] hover:text-white">
+          Back
         </Link>
       </div>
     </div>
