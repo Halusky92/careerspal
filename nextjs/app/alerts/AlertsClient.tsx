@@ -110,9 +110,24 @@ function PlanSplit({ premium }: { premium: boolean }) {
     );
   }
   return (
-    <div className="space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
-      <p>Free: Weekly alerts every Tuesday.</p>
-      <p>Premium: Instant alerts for new matches.</p>
+    <div className="space-y-2">
+      <div className="space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
+        <p>Free: Weekly alerts every Tuesday.</p>
+        <p>Premium: Instant alerts for new matches.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-md border border-[#D5CDE3] bg-white px-3 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5F5A6B]">Free</p>
+          <p className="mt-1 text-xs leading-5 text-[#231F33]">One email a week, on Tuesday.</p>
+        </div>
+        <div className="rounded-md border border-[#99f6e4] bg-[#f0fdfa] px-3 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Premium</p>
+          <p className="mt-1 text-xs leading-5 text-[#231F33]">Instant matches from these filters. They stop when the membership ends.</p>
+          <Link href="/upgrade?feature=alerts" className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:underline">
+            Premium
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
@@ -476,7 +491,7 @@ export default function AlertsClient({
           <div>
             {hasSession ? (
               <Link
-                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
+                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade?feature=alerts" : "/companies"}
                 className={actionClass}
               >
                 Save a company

@@ -71,7 +71,8 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.equal(client.includes("These alerts follow this account"), false);
   assert.equal(client.includes("PremiumPlanChoices"), false);
   assert.match(client, /Your favorite companies/);
-  assert.match(client, /href=\{!premium && savedCompanies.length >= FREE_SAVED_COMPANIES \? "\/upgrade" : "\/companies"\}/);
+  assert.match(client, /href=\{!premium && savedCompanies.length >= FREE_SAVED_COMPANIES \? "\/upgrade\?feature=alerts" : "\/companies"\}/);
+  assert.match(client, /href="\/upgrade\?feature=alerts"/);
   assert.equal(client.includes("Upgrade for"), false);
   assert.match(client, /Following/);
   assert.match(client, /Remove/);
@@ -152,7 +153,7 @@ test("a failed company table keeps the heart and a free account does not get ins
   assert.match(route, /stored: false/);
   assert.match(route, /upgrade: true/);
   assert.match(button, /stored === false/);
-  assert.match(button, /router\.push\("\/upgrade"\)/);
+  assert.match(button, /router\.push\("\/upgrade\?feature=alerts"\)/);
   assert.equal(route.includes("sendDigest"), false);
 });
 
