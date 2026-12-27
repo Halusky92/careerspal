@@ -139,6 +139,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(title, /rgba\(13,\s*148,\s*136/);
   assert.match(title, /rgba\(15,\s*118,\s*110/);
   assert.match(title, /clamp\(2rem,\s*4\.4vw,\s*2\.875rem\)/);
+  assert.match(css, /\[data-compass-fit\] \.cp-onboard-copy h1\.cp-premium-title \{\s*font-size:\s*clamp\(2rem,\s*4\.4vw,\s*2\.875rem\)/);
   const year = css.slice(css.indexOf(".cp-premium-year.is-on"), css.indexOf(".cp-premium-fact"));
   assert.match(year, /\.cp-premium-month\.is-on/);
   assert.equal(year.includes(".cp-premium-year,"), false);
