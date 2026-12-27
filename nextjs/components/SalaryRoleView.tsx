@@ -3,6 +3,8 @@ import SalaryFigure from "./SalaryFigure";
 import PublicRoleCard from "./PublicRoleCard";
 import type { Job } from "../types";
 import type { SalaryOpenJob, SalaryRolePage } from "../lib/salaryBoardSummary";
+import SignupPromptSeed from "./SignupPromptSeed";
+import { signupPromptEntry } from "../lib/signupPrompt";
 
 function listedJob(row: SalaryOpenJob): Job {
   return {
@@ -117,6 +119,14 @@ export default function SalaryRoleView({
 
   return (
     <div className="bg-[#282241] text-white">
+      <SignupPromptSeed
+        entry={signupPromptEntry({
+          source: "salary",
+          category: role.categorySlug,
+          salaryMin: role.median,
+          location: (scope || "").includes("United States") || (indexHref || "").includes("united-states") ? "United States" : "",
+        })}
+      />
       <section className="bg-[#282241] px-4 pb-28 pt-12 text-center text-white sm:pt-16">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100">{role.categoryLabel}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{heading || `${role.label} pay`}</h1>

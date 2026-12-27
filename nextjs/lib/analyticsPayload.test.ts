@@ -36,6 +36,19 @@ test("unknown analytics event names are dropped", () => {
   assert.equal(readTrackBody(JSON.stringify({ event: "checkout_paid", path: "/", sessionId: "sid-12345" })), null);
 });
 
+test("signup modal views are kept", () => {
+  const payload = readTrackBody(
+    JSON.stringify({
+      event: "signup_modal_view",
+      path: "/",
+      sessionId: "sid-12345",
+      extra: { from: "home" },
+    }),
+  );
+  assert.equal(payload?.event, "signup_modal_view");
+  assert.deepEqual(payload?.extra, { from: "home" });
+});
+
 test("a missing event name is a page view", () => {
   const payload = readTrackBody(JSON.stringify({ path: "/", sessionId: "sid-12345" }));
   assert.equal(payload?.event, "page_view");

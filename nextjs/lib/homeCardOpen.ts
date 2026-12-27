@@ -9,13 +9,19 @@ export function homeRoleBoardHref(jobId: string, category?: string | null): stri
   return qs ? `/jobs?${qs}` : "/jobs";
 }
 
-/** Guests sign in or register first. The return address keeps the category chip. */
+/** Compass onboarding, where registration already happens. */
+export const HOME_CARD_COMPASS_HREF = "/onboard";
+
+/** Guests open the homepage card modal. Signed-in visitors go to the board. */
+export function homeCardOpensSignupModal(signedIn: boolean): boolean {
+  return !signedIn;
+}
+
+/** Signed-in visitors keep the board address. The category chip stays on the URL. */
 export function homeRoleTapHref(input: {
   jobId: string;
   category?: string | null;
   signedIn: boolean;
 }): string {
-  const board = homeRoleBoardHref(input.jobId, input.category);
-  if (!input.signedIn) return `/auth?from=${encodeURIComponent(board)}`;
-  return board;
+  return homeRoleBoardHref(input.jobId, input.category);
 }
