@@ -62,7 +62,7 @@ test("known category and country skip those Compass questions", () => {
   const answers = {
     ...emptyCompassAnswers(),
     work: ["remote" as const],
-    salaryMin: 120000,
+    salaryMin: 120000 as const,
     locations: ["United States"],
     roles: ["revops" as const],
   };
