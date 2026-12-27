@@ -1411,6 +1411,15 @@ body:has([data-compass-fit]) nav {
     font-weight: 800;
   }
 
+  [data-compass-fit] .cp-onboard-long .cp-price-card {
+    min-height: 0;
+    padding: 0.85rem 1rem;
+  }
+
+  [data-compass-fit] .cp-onboard-long .cp-price-amount {
+    margin-top: 0.35rem;
+  }
+
   [data-compass-fit] .cp-onboard-copy h1.cp-matches-headline {
     font-size: 26px;
     line-height: 1.2;

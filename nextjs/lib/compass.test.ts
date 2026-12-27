@@ -675,7 +675,14 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("cp-gold-laser"), false);
   const premium = screen.slice(screen.indexOf("function PremiumOffer"), screen.indexOf("function useHoldScroll"));
   assert.equal(premium.includes("cp-compass-panel"), false);
-  assert.match(premium, /compassMatchCountLine\(matchCount\)/);
+  assert.match(premium, /1 matching role found\./);
+  assert.match(premium, /matching roles found\./);
+  assert.match(premium, /Your search is ready\./);
+  assert.match(premium, /Get notified when new roles match your preferences\./);
+  assert.match(premium, /Get notified when new matching roles become available\./);
+  assert.equal(premium.includes("compassMatchCountLine"), false);
+  assert.match(screen, /step\.id === "premium" \? "pt-16" : "pt-24"/);
+  assert.match(css, /\[data-compass-fit\] \.cp-onboard-long \.cp-price-card \{\s*min-height:\s*0;\s*padding:\s*0\.85rem 1rem;/);
   assert.match(premium, /Continue with Free/);
   assert.match(premium, /href=\{jobsHref\}/);
   assert.equal(premium.includes("24"), false);

@@ -56,7 +56,6 @@ import {
   compassPersonMatchLine,
   compassOpenRoleLine,
   compassEmploymentRowCounts,
-  compassMatchCountLine,
   compassMatchJobs,
   compassRefineLine,
   compassToolRowCounts,
@@ -249,7 +248,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
@@ -1454,6 +1453,18 @@ function PremiumOffer({
 }) {
   const back = compassNeighbor("premium", -1);
   const showMatchResult = matchReady && !matchFailed && matchCount != null;
+  const matchTitle =
+    matchCount == null
+      ? ""
+      : matchCount <= 0
+        ? "Your search is ready."
+        : matchCount === 1
+          ? "1 matching role found."
+          : `${matchCount.toLocaleString("en-US")} matching roles found.`;
+  const matchNote =
+    matchCount != null && matchCount <= 0
+      ? "Get notified when new matching roles become available."
+      : "Get notified when new roles match your preferences.";
   useEffect(() => {
     rememberPremiumFeature("matching");
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
@@ -1462,10 +1473,9 @@ function PremiumOffer({
     <div>
       <PremiumApplyRoleFromUrl />
       {showMatchResult ? (
-        <aside className="cp-premium-fact mx-auto mb-3 max-w-3xl rounded-lg px-4 py-3 text-left" aria-label="Personalized job matches">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6ee7b7]">Job matches</p>
-          <p className="mt-1 text-base font-semibold tracking-tight text-white">Personalized job matches</p>
-          <p className="mt-1 text-sm leading-5 text-[#5eead4]">{compassMatchCountLine(matchCount)}</p>
+        <aside className="cp-premium-fact mx-auto mb-3 max-w-3xl rounded-lg px-4 py-3 text-left" aria-label="Compass match result">
+          <p className="text-base font-semibold tracking-tight text-white">{matchTitle}</p>
+          <p className="mt-1 text-sm leading-5 text-[#5eead4]">{matchNote}</p>
         </aside>
       ) : matchFailed ? (
         <p className="mb-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
