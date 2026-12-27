@@ -8,19 +8,33 @@ import { authFetch } from "../../lib/authFetch";
 import { CATEGORY_HUBS, parseAlertQuery, serializeAlertQuery } from "../../lib/categories";
 import { ALERT_MIN_SALARIES, normalizeAlertLocations, normalizeAlertTools, type AlertToolMatch, type AlertWorkMode } from "../../lib/alertPrefs";
 import { POSTING_TOOLS, toggleTool } from "../../lib/postingTools";
-import AlertPlacePicker from "../../components/AlertPlacePicker";
+import AlertPlaceSearch from "../../components/AlertPlaceSearch";
+import AlertCompanySearch, { type AlertCompanyChoice } from "../../components/AlertCompanySearch";
 import { useAlertsSheet } from "../../components/AlertsSheet";
 import { tierForPublicList } from "../../lib/boardAccess";
-import { companyFollowPitch, FREE_SAVED_COMPANIES } from "../../lib/savedCompanies";
+import {
+  companiesFromAlertPicks,
+  FREE_SAVED_COMPANIES,
+  parseAlertCompanySlugs,
+  readLocalSavedCompanies,
+  writeLocalSavedCompanies,
+} from "../../lib/savedCompanies";
+import { alertsAuthHref, seoAlertsHref } from "../../lib/seoAlertsHref";
 
 type AlertsClientProps = {
   initialCategory?: string | null;
   initialSheet?: "jobs" | "companies";
+  companies?: AlertCompanyChoice[];
 };
 
 const HEADLINES = {
-  jobs: "New Ops roles, without checking the board every day.",
+  jobs: "Your next job. Straight to your inbox.",
   companies: "Your favorite companies. Their next opportunity.",
+} as const;
+
+const SUBHEADS = {
+  jobs: "Get new roles that match your preferences. No daily searching.",
+  companies: "CareersPal watches the companies you save, so you don't check career pages every day.",
 } as const;
 
 function authGrantInUrl(): boolean {
@@ -56,34 +70,60 @@ function Check({ checked, onChange, label }: { checked: boolean; onChange: () =>
   );
 }
 
+function Choice({
+  pressed,
+  onClick,
+  label,
+  category = false,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  label: string;
+  category?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={[
+        "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium",
+        pressed
+          ? "border-[#0F766E] bg-[#0F766E] text-white"
+          : category
+            ? "border-[#C4BDD2] bg-transparent text-[#5F5A6B] hover:border-[#0F766E] hover:text-[#231F33]"
+            : "border-[#D5CDE3] bg-white text-[#231F33] hover:border-[#0F766E]",
+      ].join(" ")}
+    >
+      {category && pressed ? <span aria-hidden="true">✓</span> : null}
+      {label}
+    </button>
+  );
+}
+
 function PlanSplit({ premium }: { premium: boolean }) {
   if (premium) {
     return (
       <p className="text-xs leading-5 text-[#5F5A6B]">
-        Premium is on. Instant matches from these filters. They stop when the membership ends.
+        Premium is on. Instant alerts for new matches. They stop when the membership ends.
       </p>
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <div className="rounded-md border border-[#D5CDE3] bg-white px-3 py-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5F5A6B]">Free</p>
-        <p className="mt-1 text-xs leading-5 text-[#231F33]">One email a week, on Tuesday.</p>
-      </div>
-      <div className="rounded-md border border-[#99f6e4] bg-[#f0fdfa] px-3 py-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E]">Premium</p>
-        <p className="mt-1 text-xs leading-5 text-[#231F33]">Instant matches from these filters. They stop when the membership ends.</p>
-        <Link href="/upgrade" className="mt-1 inline-flex text-sm font-semibold text-[#0F766E] hover:underline">
-          Premium
-        </Link>
-      </div>
+    <div className="space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
+      <p>Free: Weekly alerts every Tuesday.</p>
+      <p>Premium: Instant alerts for new matches.</p>
     </div>
   );
 }
 
 const actionClass = "inline-flex h-11 w-full items-center justify-center rounded-md bg-[#0D9488] text-sm font-semibold text-white hover:bg-[#0F766E] disabled:opacity-60";
 
-export default function AlertsClient({ initialCategory = null, initialSheet = "jobs" }: AlertsClientProps) {
+export default function AlertsClient({
+  initialCategory = null,
+  initialSheet = "jobs",
+  companies: companyCatalog = [],
+}: AlertsClientProps) {
   const { profile, accessToken, loading } = useSupabaseAuth();
   const saved = useSavedCompanies();
   const [selected, setSelected] = useState<string[]>(() => parseAlertQuery(initialCategory));
@@ -93,10 +133,12 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
   const [hybridOn, setHybridOn] = useState(false);
   const [tools, setTools] = useState<string[]>([]);
   const [toolsMatch, setToolsMatch] = useState<AlertToolMatch>("any");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
   const [status, setStatus] = useState<"idle" | "ok" | "error">("idle");
   const [sheet, setSheet] = useState<"jobs" | "companies">(initialSheet);
+  const [guestCompanies, setGuestCompanies] = useState<AlertCompanyChoice[]>([]);
   const [authReturn, setAuthReturn] = useState(false);
   const alertsSheet = useAlertsSheet();
 
@@ -113,6 +155,7 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     const toolParam = params.get("tools");
     if (toolParam) setTools(normalizeAlertTools(toolParam));
     if (params.get("toolsMatch") === "all") setToolsMatch("all");
+    if (toolParam || params.get("toolsMatch") === "all") setAdvancedOpen(true);
     const work = (params.get("workMode") || "").toLowerCase();
     if (work === "remote") {
       setRemoteOn(true);
@@ -123,13 +166,52 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     }
     const salary = Number(params.get("salaryMin") || params.get("minSalary"));
     if (Number.isFinite(salary) && salary > 0) setMinSalary(salary);
+    const fromUrl = parseAlertCompanySlugs(params.get("companies"));
+    const stored = readLocalSavedCompanies();
+    const picks = companiesFromAlertPicks(fromUrl.length ? fromUrl : stored.map((row) => row.slug), companyCatalog, stored);
+    if (picks.length) {
+      setGuestCompanies(picks);
+      writeLocalSavedCompanies(picks);
+    }
     if (initialCategory) return;
     const raw = params.get("category") || params.get("query");
     if (raw) setSelected(parseAlertQuery(raw));
-  }, [initialCategory]);
+  }, [initialCategory, companyCatalog]);
 
   const workMode: AlertWorkMode = remoteOn === hybridOn ? "any" : remoteOn ? "remote" : "hybrid";
   const query = useMemo(() => serializeAlertQuery(selected), [selected]);
+  const alertsReturnPath = seoAlertsHref({
+    category: query,
+    locations,
+    workMode,
+    salaryMin: minSalary,
+    tools,
+    toolsMatch,
+    sheet,
+    companies: guestCompanies.map((row) => row.slug),
+  });
+  const signupHref = alertsAuthHref(alertsReturnPath);
+  const companiesSignupHref = alertsAuthHref(
+    seoAlertsHref({
+      category: query,
+      locations,
+      workMode,
+      salaryMin: minSalary,
+      tools,
+      toolsMatch,
+      sheet: "companies",
+      companies: guestCompanies.map((row) => row.slug),
+    }),
+  );
+  const setGuestCompanyPicks = (next: AlertCompanyChoice[]) => {
+    const picks = companiesFromAlertPicks(
+      next.map((row) => row.slug),
+      companyCatalog,
+      next,
+    );
+    setGuestCompanies(picks);
+    writeLocalSavedCompanies(picks);
+  };
   const hasSession = Boolean(profile?.email);
   const premium =
     tierForPublicList({
@@ -156,13 +238,13 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
     try {
       if (!hasSession || !accessToken) {
         setStatus("error");
-        setSaveMsg("Create an account to get alerts.");
+        setSaveMsg("Sign in to save this alert.");
         return;
       }
       const targetEmail = profile?.email || "";
       if (!targetEmail) {
         setStatus("error");
-        setSaveMsg("Create an account to get alerts.");
+        setSaveMsg("Sign in to save this alert.");
         return;
       }
 
@@ -218,8 +300,9 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
 
   return (
     <div className="lg:flex lg:flex-col">
-      <header className="shrink-0 pb-6 text-center text-white">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{HEADLINES[sheet]}</h1>
+      <header className="shrink-0 pb-5 pt-6 text-center text-white sm:pt-8">
+        <h1 className="min-h-[3.5rem] text-xl font-semibold tracking-tight sm:min-h-[4rem] sm:text-2xl">{HEADLINES[sheet]}</h1>
+        <p className="mx-auto mt-2 min-h-[4.5rem] max-w-md text-sm leading-6 text-indigo-100/85">{SUBHEADS[sheet]}</p>
       </header>
       <div className="flex shrink-0 items-end gap-1 pl-3" role="tablist" aria-label="Alert sheets">
         {sheets.map((item) => {
@@ -245,38 +328,45 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           );
         })}
       </div>
-    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7 lg:px-6 lg:py-4">
+    <div id="alert-sheet" role="tabpanel" aria-labelledby={`alert-tab-${sheet}`} className="rounded-lg border border-[#D5CDE3] bg-[#F1EEF7] px-5 py-6 text-[#231F33] sm:px-7">
       <div className="grid">
+      {sheet === "jobs" ? (
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubscribe();
         }}
-        className={`col-start-1 row-start-1 space-y-5 lg:flex lg:items-start lg:gap-6 lg:space-y-0${sheet === "companies" ? " invisible" : ""}`}
-        inert={sheet === "companies"}
-        aria-hidden={sheet === "companies" ? true : undefined}
+        className="col-start-1 row-start-1 space-y-5"
       >
-        <div className="lg:w-64 lg:shrink-0 lg:pl-3">
-          <Section title="Locations">
-            <p className="mb-2 shrink-0 text-xs leading-5 text-[#5F5A6B]">
-              Same places as the jobs board. Anywhere includes every location. A role matches if it is in any place you check.
-            </p>
-            <AlertPlacePicker fill selected={locations} onChange={setLocations} />
-          </Section>
-        </div>
-
-        <div className="space-y-5 lg:min-w-0 lg:flex-1 lg:space-y-3">
         {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
 
-        <Section title="Work mode">
-          <div className="grid grid-cols-2">
-            <Check checked={remoteOn} onChange={() => setRemoteOn((on) => !on)} label="Remote" />
-            <Check checked={hybridOn} onChange={() => setHybridOn((on) => !on)} label="Hybrid" />
-          </div>
-          <p className="mt-1 text-xs text-[#5F5A6B]">Leave both clear to include remote and hybrid.</p>
+        <Section title="Location">
+          <AlertPlaceSearch selected={locations} onChange={setLocations} />
         </Section>
 
-        <Section title="Salary">
+        <Section title="Work mode">
+          <div className="flex flex-wrap gap-2">
+            <Choice pressed={remoteOn} onClick={() => setRemoteOn((on) => !on)} label="Remote" />
+            <Choice pressed={hybridOn} onClick={() => setHybridOn((on) => !on)} label="Hybrid" />
+          </div>
+          <p className="mt-2 text-xs text-[#5F5A6B]">Leave both clear to include remote and hybrid.</p>
+        </Section>
+
+        <Section title="Job categories">
+          <div className="flex flex-wrap gap-2">
+            {CATEGORY_HUBS.map((hub) => (
+              <Choice
+                key={hub.slug}
+                category
+                pressed={allOn || selected.includes(hub.slug)}
+                onClick={() => toggleCategory(hub.slug)}
+                label={hub.label}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Minimum salary">
           <p className="text-sm font-medium text-[#231F33]">
             {minSalary > 0 ? `$${Math.round(minSalary / 1000)}k+ a year` : "Any listed salary"}
           </p>
@@ -295,44 +385,38 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           </p>
         </Section>
 
-        <Section title="Categories">
-          <div className="grid grid-cols-1 sm:grid-cols-2">
-            {CATEGORY_HUBS.map((hub) => (
+        <div>
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((open) => !open)}
+            className="text-sm font-medium text-[#0F766E] hover:underline"
+          >
+            Advanced filters & tools
+          </button>
+          {advancedOpen ? (
+            <div className="mt-3 space-y-3">
+              <p className="text-xs text-[#5F5A6B]">
+                {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {POSTING_TOOLS.map((tool) => (
+                  <Choice
+                    key={tool}
+                    pressed={tools.some((item) => item.toLowerCase() === tool.toLowerCase())}
+                    onClick={() => setTools(toggleTool(tools, tool))}
+                    label={tool}
+                  />
+                ))}
+              </div>
               <Check
-                key={hub.slug}
-                checked={allOn || selected.includes(hub.slug)}
-                onChange={() => toggleCategory(hub.slug)}
-                label={hub.label}
+                checked={toolsMatch === "all"}
+                onChange={() => setToolsMatch((mode) => (mode === "all" ? "any" : "all"))}
+                label="Match all selected tools"
               />
-            ))}
-          </div>
-        </Section>
+            </div>
+          ) : null}
         </div>
-
-        <div className="space-y-6 lg:min-w-0 lg:flex-1 lg:space-y-3">
-        <Section title="Tools">
-          <p className="mb-1 text-xs text-[#5F5A6B]">
-            {toolsMatch === "all" ? "Optional. A role must list every tool you check." : "Optional. A role matches when it lists any tool you check."}
-          </p>
-          <div className="grid grid-cols-1 items-start sm:grid-cols-2">
-            {POSTING_TOOLS.map((tool) => (
-              <Check
-                key={tool}
-                checked={tools.some((item) => item.toLowerCase() === tool.toLowerCase())}
-                onChange={() => setTools(toggleTool(tools, tool))}
-                label={tool}
-              />
-            ))}
-          </div>
-          <div className="mt-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5F5A6B]">Advanced</p>
-            <Check
-              checked={toolsMatch === "all"}
-              onChange={() => setToolsMatch((mode) => (mode === "all" ? "any" : "all"))}
-              label="Match all selected tools"
-            />
-          </div>
-        </Section>
 
         <div>
           {showSave ? (
@@ -340,8 +424,8 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
               {saving ? "Saving…" : "Save alert"}
             </button>
           ) : (
-            <Link href="/auth?from=%2Falerts" className={actionClass}>
-              Create an account
+            <Link href={signupHref} className={actionClass}>
+              Create my free job alert
             </Link>
           )}
           <div className="mt-3">
@@ -355,70 +439,65 @@ export default function AlertsClient({ initialCategory = null, initialSheet = "j
           {saveMsg ? (
             <p className={`mt-3 text-center text-sm ${status === "error" ? "text-rose-700" : "text-emerald-800"}`}>{saveMsg}</p>
           ) : null}
-          <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
-        </div>
+          <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
         </div>
       </form>
-      {sheet === "companies" ? (
-        <div className="col-start-1 row-start-1">
-          <div className="space-y-6">
-            <p className="rounded-xl border border-[#0F766E] bg-[#E7F6F2] px-4 py-3 text-sm font-semibold leading-6 text-[#231F33]">
-              {companyFollowPitch()}
-            </p>
-            {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
-            <Section title="Saved companies">
-              <p className="mb-2 text-xs leading-5 text-[#5F5A6B]">
-                CareersPal watches the companies you save, so you don&apos;t check career pages every day.
-              </p>
-              {!hasSession ? (
-                <p className="text-sm text-[#231F33]">Sign in to see the companies you saved.</p>
-              ) : !saved.ready ? (
-                <p className="text-sm text-[#5F5A6B]">Loading…</p>
-              ) : savedCompanies.length === 0 ? (
-                <p className="text-sm text-[#231F33]">None saved yet.</p>
-              ) : (
-                <div className="divide-y divide-[#D5CDE3]">
-                  {savedCompanies.map((company) => (
-                    <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm text-[#231F33]">{company.name || company.slug}</p>
-                        <p className="text-xs text-[#5F5A6B]">Following</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => saved.remove(company.slug, company.name)}
-                        aria-label={`Remove ${company.name || company.slug}. This stops its alerts.`}
-                        className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
-                      >
-                        Remove
-                      </button>
+      ) : (
+        <div className="col-start-1 row-start-1 space-y-5">
+          {hasSession ? <p className="text-sm text-[#231F33]">{profile?.email}</p> : null}
+          <Section title="Saved companies">
+            {!hasSession ? (
+              <AlertCompanySearch catalog={companyCatalog} selected={guestCompanies} onChange={setGuestCompanyPicks} />
+            ) : !saved.ready ? (
+              <p className="text-sm text-[#5F5A6B]">Loading…</p>
+            ) : savedCompanies.length === 0 ? (
+              <p className="text-sm text-[#231F33]">None saved yet.</p>
+            ) : (
+              <div className="divide-y divide-[#D5CDE3]">
+                {savedCompanies.map((company) => (
+                  <div key={company.slug} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm text-[#231F33]">{company.name || company.slug}</p>
+                      <p className="text-xs text-[#5F5A6B]">Following</p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </Section>
-            <div>
-              {hasSession ? (
-                <Link
-                  href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
-                  className={actionClass}
-                >
-                  Save a company
-                </Link>
-              ) : showSave ? (
-                <button type="button" disabled className={actionClass}>
-                  Save a company
-                </button>
-              ) : (
-                <Link href="/auth?from=%2Falerts%3Fsheet%3Dcompanies" className={actionClass}>
-                  Create an account
-                </Link>
-              )}
-              <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime from the email.</p>
+                    <button
+                      type="button"
+                      onClick={() => saved.remove(company.slug, company.name)}
+                      aria-label={`Remove ${company.name || company.slug}. This stops its alerts.`}
+                      className="shrink-0 text-xs text-[#5F5A6B] hover:text-rose-600"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Section>
+          <div>
+            {hasSession ? (
+              <Link
+                href={!premium && savedCompanies.length >= FREE_SAVED_COMPANIES ? "/upgrade" : "/companies"}
+                className={actionClass}
+              >
+                Save a company
+              </Link>
+            ) : showSave ? (
+              <button type="button" disabled className={actionClass}>
+                Start following companies
+              </button>
+            ) : (
+              <Link href={companiesSignupHref} className={actionClass}>
+                Start following companies
+              </Link>
+            )}
+            <div className="mt-3 space-y-1 text-center text-xs leading-5 text-[#5F5A6B]">
+              <p>Free: follow up to 3 companies, weekly alerts.</p>
+              <p>Premium: unlimited companies, instant alerts.</p>
             </div>
+            <p className="mt-3 text-center text-xs text-[#5F5A6B]">Unsubscribe anytime.</p>
           </div>
         </div>
-      ) : null}
+      )}
       </div>
     </div>
     </div>

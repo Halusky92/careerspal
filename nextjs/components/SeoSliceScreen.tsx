@@ -15,6 +15,7 @@ import { boardStripStats } from "../lib/boardStrip";
 import JobsClient from "../app/jobs/JobsClient";
 import type { BoardListIntro } from "./FindJobs";
 import FamilyBoardHeader from "./FamilyBoardHeader";
+import { seoAlertsHref } from "../lib/seoAlertsHref";
 import { publicBoardModel } from "../lib/boardFilterIndex";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, type BoardListFilters } from "../lib/boardListQuery";
 
@@ -160,7 +161,11 @@ export default async function SeoSliceScreen({ slug }: { slug: string }) {
         count={openCount}
         countAttribute="data-seo-slice-count"
         salaryCount={salary?.count ?? null}
-        alertsHref="/alerts"
+        alertsHref={seoAlertsHref({
+          location: page.placeQuery,
+          workMode: page.workMode,
+          salaryMin: page.salaryMin,
+        })}
         active={strip.active}
         newThisWeek={strip.newThisWeek}
         companies={strip.companies}
