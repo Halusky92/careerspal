@@ -1,47 +1,34 @@
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
-
-const FREE_LINES = [
-  "Every live role stays on the board.",
-  "One saved search.",
-  "One email on Tuesday.",
-  "Apply opens with Premium.",
-] as const;
-
-const PREMIUM_LINES = [
-  "Every live role stays on the board.",
-  "One saved search.",
-  "Instant matches from saved filters, until the membership ends.",
-  "Apply is on the company site. With an upgrade, Apply opens.",
+const ROWS = [
+  { feature: "Browse jobs", free: "Yes", premium: "Yes" },
+  { feature: "Published salaries", free: "Yes", premium: "Yes" },
+  { feature: "Saved search", free: "Yes", premium: "Yes" },
+  { feature: "Job alerts", free: "Weekly", premium: "Instant" },
+  { feature: "Direct applications", free: "No", premium: "Yes" },
 ] as const;
 
 export default function PremiumPlanCompare({ className = "" }: { className?: string }) {
-  const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
-
   return (
     <section className={className} aria-label="Free and Premium">
       <h2 className="text-center text-2xl font-semibold tracking-tight text-white">Free and Premium</h2>
-      <div className="mx-auto mt-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
-        <article className="rounded-lg border border-white/15 bg-white/5 px-5 py-5 text-left">
-          <p className="text-sm font-semibold text-white">Free</p>
-          <p className="mt-1 text-sm text-white/70">$0</p>
-          <ul className="mt-4 space-y-2 text-sm leading-5 text-white/80">
-            {FREE_LINES.map((line) => (
-              <li key={line}>{line}</li>
+      <div className="mx-auto mt-6 max-w-3xl overflow-x-auto">
+        <table className="w-full min-w-[20rem] border-collapse text-left text-sm text-white">
+          <thead>
+            <tr className="border-b border-white/15">
+              <th className="px-3 py-3 font-semibold">Features</th>
+              <th className="px-3 py-3 font-semibold">Free</th>
+              <th className="px-3 py-3 font-semibold">Premium</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((row) => (
+              <tr key={row.feature} className="border-b border-white/10">
+                <th className="px-3 py-3 font-medium text-white/90">{row.feature}</th>
+                <td className="px-3 py-3 text-white/80">{row.free}</td>
+                <td className="px-3 py-3 text-white">{row.premium}</td>
+              </tr>
             ))}
-          </ul>
-        </article>
-        <article className="cp-premium-fact rounded-lg px-5 py-5 text-left">
-          <p className="text-sm font-semibold text-white">Premium</p>
-          <p className="mt-1 text-sm text-white">
-            {monthly} a month or {yearly} a year
-          </p>
-          <ul className="mt-4 space-y-2 text-sm leading-5 text-white/80">
-            {PREMIUM_LINES.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </article>
+          </tbody>
+        </table>
       </div>
     </section>
   );

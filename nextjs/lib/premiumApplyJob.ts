@@ -14,7 +14,7 @@ export const PREMIUM_FEATURE_COPY: Record<PremiumFeature, { label: string; title
   apply: {
     label: "Apply",
     title: "Apply for this role",
-    text: "Apply is on the company site. With an upgrade, Apply opens.",
+    text: "Apply on the company site from this listing.",
     returnTo: "/jobs",
   },
   alerts: {

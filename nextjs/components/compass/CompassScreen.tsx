@@ -1438,15 +1438,12 @@ function PremiumOffer({ stepPath, jobsHref }: { stepPath: string; jobsHref: stri
     <div>
       <PremiumApplyRoleFromUrl />
       <PremiumFeatureContext initial="matching" />
-      <PremiumSalesIntro
-        headingAs="h1"
-        titleClassName="mx-auto max-w-xl break-words text-[2rem] font-semibold leading-[1.12] tracking-tight text-white sm:text-4xl"
-      />
-      <PremiumSalesBenefits className="mt-8" />
-      <div className="mt-8">
+      <PremiumSalesIntro headingAs="h1" titleClassName="cp-premium-title mx-auto max-w-4xl" />
+      <PremiumSalesBenefits className="mt-4" />
+      <div className="mt-4">
         <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium?feature=matching" />
       </div>
-      <PremiumPlanCompare className="mt-10" />
+      <PremiumPlanCompare className="mt-8" />
       <PremiumFacts className="mt-10" />
       <div className="mt-8 flex items-center justify-between gap-4">
         <Link href={back?.path || "/onboard/matches"} className="text-sm font-medium text-[#D6CDEA] hover:text-white">

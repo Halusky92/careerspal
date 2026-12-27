@@ -36,12 +36,12 @@ export default async function UpgradePage({ searchParams }: PageProps) {
 
   return (
     <div className="bg-[#282241]">
-      <div className="mx-auto max-w-5xl px-4 pb-20 pt-10">
+      <div className="mx-auto max-w-5xl px-4 pb-20 pt-8">
         <PremiumApplyRoleFromUrl initial={applyRole} />
         <PremiumFeatureContext initial={feature} />
         <PremiumSalesIntro />
-        <PremiumSalesBenefits className="mt-10" />
-        <div className="mt-10">
+        <PremiumSalesBenefits className="mt-6" />
+        <div className="mt-6">
           <PremiumPlanChoices
             from="upgrade"
             layout="offer"
@@ -50,7 +50,7 @@ export default async function UpgradePage({ searchParams }: PageProps) {
             cancelTo={upgradePath}
           />
         </div>
-        <PremiumPlanCompare className="mt-12" />
+        <PremiumPlanCompare className="mt-10" />
         <div className="mt-4 flex justify-center">
           <UpgradeManageLink />
         </div>

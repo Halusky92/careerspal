@@ -1288,11 +1288,18 @@ body:has([data-compass-fit]) nav {
 .cp-premium-title {
   position: relative;
   isolation: isolate;
-  font-size: clamp(2.75rem, 6.2vw, 4.75rem);
-  line-height: 1.02;
+  font-size: clamp(2rem, 4.4vw, 2.875rem);
+  line-height: 1.08;
   font-weight: 800;
   letter-spacing: -0.035em;
   color: #fff;
+}
+
+.cp-onboard-copy h1.cp-premium-title,
+[data-compass-fit] h1.cp-premium-title {
+  font-size: clamp(2rem, 4.4vw, 2.875rem);
+  line-height: 1.08;
+  font-weight: 800;
 }
 
 .cp-premium-title::before {
@@ -1354,8 +1361,8 @@ body:has([data-compass-fit]) nav {
   box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.3), 0 1px 2px rgba(25, 22, 41, 0.28);
 }
 
-.cp-premium-year,
 .cp-premium-year.is-on,
+.cp-premium-month.is-on,
 .cp-plan-pro,
 .cp-plan-pro.is-on {
   border-color: #0d9488;

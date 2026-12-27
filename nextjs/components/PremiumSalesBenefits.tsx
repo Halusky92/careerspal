@@ -1,15 +1,15 @@
 const BENEFITS = [
   {
-    title: "Instant alerts",
-    text: "Instant matches from saved filters go out until the membership ends.",
+    title: "Be among the first to know",
+    text: "Instant job alerts from the filters you saved.",
   },
   {
-    title: "Personalized job matches",
-    text: "Compass keeps the search you saved and shows the matching public roles.",
+    title: "Find roles that fit you",
+    text: "Matching public roles from the search you saved.",
   },
   {
-    title: "Apply sooner",
-    text: "Apply is on the company site. With an upgrade, Apply opens.",
+    title: "Unlock direct applications",
+    text: "Apply on the company site from the listing.",
   },
 ] as const;
 
