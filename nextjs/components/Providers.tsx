@@ -7,6 +7,7 @@ import { authFetch } from "@/lib/authFetch";
 import {
   AUTH_SESSION_TIMEOUT_MESSAGE,
   AUTH_SESSION_TIMEOUT_MS,
+  shouldSignOutAfterProfileFailure,
   withTimeout,
 } from "@/lib/authBoot";
 import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting, postingOwnerKey } from "@/lib/postingSession";
@@ -142,9 +143,21 @@ const Providers = ({ children }: ProvidersProps) => {
         }
         if (!isActive) return;
         const session = data.session;
+        const restoredToken = session?.access_token ?? null;
         setUser(session?.user ?? null);
-        setAccessToken(session?.access_token ?? null);
-        await fetchProfile(session?.access_token ?? null);
+        setAccessToken(restoredToken);
+        try {
+          await fetchProfile(restoredToken);
+        } catch {
+          if (!isActive) return;
+          setProfile(null);
+          // A slow or aborted /api/account is not a sign-out when a session was restored.
+          if (shouldSignOutAfterProfileFailure(restoredToken)) {
+            finishSignedOut();
+          }
+          setSessionError(AUTH_SESSION_TIMEOUT_MESSAGE);
+          return;
+        }
         // If OAuth/magic-link redirect landed on home, continue flow.
         if (session?.access_token) {
           await maybeContinuePendingAuthFlow(session.user?.id, session.access_token);

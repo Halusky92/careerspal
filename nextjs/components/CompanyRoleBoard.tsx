@@ -14,6 +14,8 @@ import { spreadCompanies } from "../lib/companySpread";
 import { shownWorkMode } from "../lib/workMode";
 import { createJobSlug } from "../lib/jobs";
 import type { Job } from "../types";
+import SignupPromptSeed from "./SignupPromptSeed";
+import { signupPromptFromCompany } from "../lib/signupPrompt";
 
 type RoleSort = "relevant" | "newest" | "salary";
 
@@ -166,6 +168,15 @@ export default function CompanyRoleBoard({
   const aside = sidebar ?? extra;
 
   return (
+    <>
+    <SignupPromptSeed
+      entry={signupPromptFromCompany({
+        jobs,
+        category,
+        location: place,
+        workMode: work,
+      })}
+    />
     <div className="cp-jobs-board mt-3 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(16rem,3fr)]">
       <div className="min-w-0 space-y-3">
         <div className="overflow-hidden rounded-xl border border-[#D5CDE3] bg-[#F1EEF7] text-[#231F33]">
@@ -284,5 +295,6 @@ export default function CompanyRoleBoard({
         />
       ) : null}
     </div>
+    </>
   );
 }

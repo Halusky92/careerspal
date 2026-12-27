@@ -15,7 +15,7 @@ import {
   trimSeenIds,
 } from "./headerBell";
 
-test("Premium sits next to Post a job only for guests and accounts that are not Premium", () => {
+test("header Premium shows only for guests and accounts that are not Premium", () => {
   assert.equal(showHeaderPremium({ loading: true, signedIn: false }), false);
   assert.equal(showHeaderPremium({ loading: false, signedIn: false }), true);
   assert.equal(showHeaderPremium({ loading: false, signedIn: true, role: "candidate" }), true);
@@ -164,7 +164,12 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
   assert.match(payments, /role !== "admin"/);
   const nav = readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
   const desk = readFileSync(new URL("../components/AdminDashboard.tsx", import.meta.url), "utf8");
-  assert.match(nav, /Post a job[\s\S]{0,500}href="\/upgrade"/);
+  assert.match(nav, /cp-header-premium/);
+  assert.match(nav, /href="\/upgrade"/);
+  assert.equal(/hidden items-center justify-end[\s\S]{0,400}Post a job/.test(nav), false);
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.cp-header-premium/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cp-header-premium/);
   assert.match(nav, /<HeaderBell \/>/);
   assert.match(desk, /id: "pricing", label: "Pricing"/);
   assert.match(payments, /seenIds/);

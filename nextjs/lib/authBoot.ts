@@ -11,6 +11,11 @@ export function isAuthTimeoutError(error: unknown) {
   return name === "TimeoutError" || name === "AbortError" || message === "auth_timeout";
 }
 
+/** A failed profile read signs the visitor out only when no access token was restored. */
+export function shouldSignOutAfterProfileFailure(accessToken: string | null | undefined) {
+  return !accessToken;
+}
+
 /** Resolve or reject with the original promise, unless it is still pending after `ms`. */
 export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {

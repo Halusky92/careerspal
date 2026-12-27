@@ -9,6 +9,9 @@ import { createCompanySlug, createJobSlug } from '../lib/jobs';
 import { CATEGORY_HUBS, boardCategoryLabel, boardCategorySlugs, getCategoryHub, jobMatchesBoardCategory, jobMatchesHub, normalizeBoardCategory } from '../lib/categories';
 import { isListedOnNicheJob } from '../lib/nicheScope';
 import { useSupabaseAuth } from "./Providers";
+import SignupPromptSeed from "./SignupPromptSeed";
+import { useSignupPrompt } from "./SignupPromptProvider";
+import { signupPromptEntry, signupPromptFromPath, signupPromptWithFilters } from "../lib/signupPrompt";
 import { authFetch } from "../lib/authFetch";
 import HomePreviewCard from "./HomePreviewCard";
 import JobDetailPanel from "./JobDetailPanel";
@@ -214,6 +217,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
 }) => {
   const router = useRouter();
   const { accessToken, profile, user: authUser, loading: authLoading } = useSupabaseAuth();
+  const { openPrompt } = useSignupPrompt();
   useEffect(() => {
     const read = () => {
       try {
@@ -277,6 +281,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const pauseLoadRef = useRef(false);
   const returnPlaceRef = useRef<JobsReturnPlace | null>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const boardPrompt = useMemo(() => {
+    const base = signupPromptFromPath(boardPath || "/jobs") || signupPromptEntry({ source: "jobs" });
+    return signupPromptWithFilters(base, {
+      query,
+      location: locationQuery,
+      category: lockedCategory || category,
+      workMode,
+      seniority,
+      salaryMin,
+    });
+  }, [boardPath, category, locationQuery, lockedCategory, query, salaryMin, seniority, workMode]);
   const suppressUrlUpdateRef = useRef(false);
   const phoneJobHistoryRef = useRef(false);
   const skipJobHistoryWriteRef = useRef(false);
@@ -1210,6 +1225,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   };
 
   const handleApply = async (job: Job) => {
+    if (!accessToken && openPrompt()) return;
     await openCandidateApply({
       jobId: job.id,
       accessToken,
@@ -1846,6 +1862,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
 
   return (
     <div className="cp-jobs-board cp-dark-board overflow-x-clip bg-[#282241]">
+      <SignupPromptSeed entry={boardPrompt} />
       <div className="mx-auto max-w-6xl px-4 pb-4 pt-1 sm:px-6 sm:pt-2">
         {jobsBoardRow ? (
           <div className="mb-3 flex max-w-xl flex-wrap items-end gap-x-3 gap-y-2 lg:max-w-[calc(13.75rem+1rem+36rem)] lg:flex-nowrap">
@@ -2021,9 +2038,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
                       </div>
                       <Link
                         href={href}
-                        onClick={() =>
-                          trackFunnel(boardAccess === "guest" ? "signup_started" : "premium_click", { from: "locked_job" })
-                        }
+                        onClick={(event) => {
+                          trackFunnel(boardAccess === "guest" ? "signup_started" : "premium_click", { from: "locked_job" });
+                          if (boardAccess === "guest" && openPrompt(boardPrompt)) event.preventDefault();
+                        }}
                         aria-label={label}
                         className="absolute inset-0 flex items-center justify-center bg-white/50"
                       >
@@ -2048,7 +2066,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
                   {boardAccess === "guest" ? (
                     <Link
                       href={`/auth?from=${encodeURIComponent(boardPath || "/jobs")}`}
-                      onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
+                      onClick={(event) => {
+                        trackFunnel("signup_started", { from: "search_limit" });
+                        if (openPrompt(boardPrompt)) event.preventDefault();
+                      }}
                       className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                     >
                       Create a free account
@@ -2068,7 +2089,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
                 {boardAccess === "guest" ? (
                   <Link
                     href={`/auth?from=${encodeURIComponent(boardPath || "/jobs")}`}
-                    onClick={() => trackFunnel("signup_started", { from: "search_limit" })}
+                    onClick={(event) => {
+                      trackFunnel("signup_started", { from: "search_limit" });
+                      if (openPrompt(boardPrompt)) event.preventDefault();
+                    }}
                     className="mt-3 inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700"
                   >
                     Create a free account
