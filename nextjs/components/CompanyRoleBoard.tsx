@@ -78,6 +78,20 @@ export default function CompanyRoleBoard({
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const saved = useSavedJobs();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextQuery = (params.get("q") || "").trim();
+    const rawPlace = (params.get("place") || "").trim();
+    const nextPlace = rawPlace === "Worldwide" || rawPlace === "Other locations" ? "" : rawPlace;
+    const nextCategory = (params.get("category") || "").trim();
+    const rawWork = (params.get("work") || "").trim();
+    const nextWork = rawWork === "Hybrid" || rawWork === "Remote" ? rawWork : "";
+    if (nextQuery) setQuery(nextQuery);
+    if (nextPlace) setPlace(nextPlace);
+    if (nextCategory) setCategory(nextCategory);
+    if (nextWork) setWork(nextWork);
+  }, []);
   const needle = query.trim().toLowerCase();
 
   const matches = (job: Job, skip: "place" | "category" | "work" | null) => {

@@ -106,6 +106,13 @@ test("company pages use the cream header and the shared job card", () => {
   assert.doesNotMatch(page, /h-8 w-8 shrink-0/);
   assert.doesNotMatch(page, /border-\[#e4dff2\] bg-white/);
   assert.match(page, /You might also be interested/);
+  assert.match(page, /export const revalidate = 300/);
+  assert.match(page, /export function generateStaticParams/);
+  assert.match(page, /dynamicParams = true/);
+  assert.equal(page.includes("force-dynamic"), false);
+  assert.equal(page.includes("viewerTier"), false);
+  assert.equal(page.includes("searchParams"), false);
+  assert.match(board, /URLSearchParams\(window\.location\.search\)/);
   assert.match(board, /lg:grid-cols-\[minmax\(0,7fr\)_minmax\(16rem,3fr\)\]/);
   assert.match(board, /bg-\[#F1EEF7\]/);
   assert.match(board, /PublicRoleCard/);

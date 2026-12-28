@@ -89,11 +89,7 @@ export async function loadPublicCompanyBySlug(slug: string): Promise<PublicCompa
       .limit(1)
       .maybeSingle();
     if (byName?.id) {
-      company = byName;
-      if (!byName.slug) {
-        await supabaseAdmin.from("companies").update({ slug }).eq("id", byName.id);
-        company = { ...byName, slug };
-      }
+      company = byName.slug ? byName : { ...byName, slug };
     }
   }
 
@@ -119,10 +115,8 @@ export async function loadPublicCompanyBySlug(slug: string): Promise<PublicCompa
       .maybeSingle();
     const derived = pickPublicWebsite(jobRow?.company_website || null);
     if (derived) {
-      await supabaseAdmin.from("companies").update({ website: derived }).eq("id", company.id);
       company = { ...company, website: derived };
     } else if (storedWebsite) {
-      await supabaseAdmin.from("companies").update({ website: null }).eq("id", company.id);
       company = { ...company, website: null };
     }
   }
