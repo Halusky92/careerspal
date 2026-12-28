@@ -2,8 +2,7 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { BOARD_PREFETCH_HREFS, HEADER_PREFETCH_HREFS, warmPages } from "../lib/warmPage";
+import { usePathname } from "next/navigation";
 import { beginJobsNavigation, finishJobsNavigation, jobsNavWait, subscribeJobsNavWait } from "../lib/jobsNavWait";
 import { loadBoardIndex } from "../lib/boardIndexCache";
 import Compass from "./Compass";
@@ -193,7 +192,6 @@ const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
   const jobsWait = useSyncExternalStore(subscribeJobsNavWait, jobsNavWait, jobsNavWait);
   const [jobsCountShown, setJobsCountShown] = useState(false);
   const jobsLabel = jobsCountShown && jobsWait.pending ? `${jobsWait.seconds}s` : "Jobs";
@@ -240,17 +238,6 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     void loadBoardIndex();
   }, []);
-
-  useEffect(() => {
-    warmPages(
-      router,
-      HEADER_PREFETCH_HREFS.filter((href) => href !== pathname),
-    );
-    warmPages(
-      router,
-      BOARD_PREFETCH_HREFS.filter((href) => href !== pathname),
-    );
-  }, [router, pathname]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
