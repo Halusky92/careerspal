@@ -186,10 +186,17 @@ test("category and profession routes are prerendered from one board and prefetch
   assert.match(professions, /dynamicParams = false/);
   assert.match(hub, /dynamicParams = false/);
   assert.equal(professions.includes("force-dynamic"), false);
-  assert.match(nav, /BOARD_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\)/);
+  assert.equal(nav.includes("BOARD_PREFETCH_HREFS"), false);
+  assert.equal(nav.includes("warmPages"), false);
   assert.match(footer, /href=\{`\/categories\/\$\{hub\.slug\}`\} prefetch/);
   assert.match(footer, /href=\{entry\.path\} prefetch/);
   for (const slug of CATEGORY_SLUGS) assert.match(warm, new RegExp(`"/categories/${slug}"`));
-  for (const page of PROFESSION_PAGES) assert.match(warm, new RegExp(`"${page.path}"`));
+  for (const page of PROFESSION_PAGES) {
+    if (page.path === "/remote-jobs/gtm-operations" || page.path === "/remote-jobs/partner-operations") {
+      assert.equal(warm.includes(`"${page.path}"`), false);
+      continue;
+    }
+    assert.match(warm, new RegExp(`"${page.path}"`));
+  }
   assert.match(index, /indexableTitleHubPages/);
 });
