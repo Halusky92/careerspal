@@ -11,10 +11,8 @@ import CompassLanternBoat from "./CompassLanternBoat";
 import HomePreviewCard from "../HomePreviewCard";
 import WelcomeFireworks from "./WelcomeFireworks";
 import PremiumApplyRoleFromUrl from "../PremiumApplyRoleFromUrl";
-import PremiumFacts from "../PremiumFacts";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import PremiumPlanCompare from "../PremiumPlanCompare";
-import PremiumSalesBenefits from "../PremiumSalesBenefits";
 import PremiumSalesIntro from "../PremiumSalesIntro";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
@@ -270,9 +268,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
             <LaserMark stepId={step.id} chestOpen={welcomeReady} searching={step.id === "matches" && matching} />
           </div>
-          {step.id === "pay" || step.id === "role" || step.id === "value" || step.id === "matches" || step.id === "benefits" || step.id === "premium" ? (
-            <CompassLanternBoat className="mt-3" />
-          ) : null}
+          {step.id === "benefits" ? <CompassLanternBoat className="mt-3" /> : null}
           <div className="cp-onboard-scroll mt-8">
             <OnboardCrossfade path={pathname}>
               <div className="cp-onboard-copy">{children}</div>
@@ -1519,7 +1515,7 @@ function PremiumOffer({
         heading={COMPASS_PREMIUM_HEADING}
         subheading={COMPASS_PREMIUM_BODY}
       />
-      <ul className="mx-auto mt-3 max-w-3xl space-y-1.5 md:hidden" aria-label="Premium benefits">
+      <ul className="mx-auto mt-3 max-w-3xl space-y-1.5" aria-label="Premium benefits">
         {COMPASS_PREMIUM_BENEFITS.map((item) => (
           <li key={item} className="flex items-center gap-2 text-sm font-medium text-white">
             <span className="text-[#5eead4]" aria-hidden="true">✓</span>
@@ -1527,27 +1523,10 @@ function PremiumOffer({
           </li>
         ))}
       </ul>
-      <div className="mt-3 hidden md:block">
-        <PremiumSalesBenefits
-          gridClassName="sm:grid-cols-2"
-          items={COMPASS_PREMIUM_BENEFITS.map((title) => ({
-            title,
-            text:
-              title === "Instant matching job alerts"
-                ? "Instant email when a saved search matches."
-                : title === "Unlimited company tracking"
-                  ? "Follow companies without a cap."
-                  : title === "Instant company alerts"
-                    ? "Instant email when a followed company adds a role."
-                    : "Apply on the company site from the listing.",
-          }))}
-        />
-      </div>
       <div className="mt-3">
         <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium?feature=matching" />
       </div>
-      <PremiumPlanCompare className="mt-8" />
-      <PremiumFacts className="mt-10" />
+      <PremiumPlanCompare className="mt-8" collapsed />
       <div className="mt-8 flex flex-col gap-3">
         <Link
           href={jobsHref}

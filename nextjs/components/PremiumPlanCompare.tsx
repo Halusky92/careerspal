@@ -35,10 +35,15 @@ function CompareCell({ value }: { value: string }) {
   return <>{value}</>;
 }
 
-export default function PremiumPlanCompare({ className = "" }: { className?: string }) {
-  return (
-    <section className={className} aria-label="Free and Premium">
-      <h2 className="text-center text-2xl font-semibold tracking-tight text-white">Free and Premium</h2>
+export default function PremiumPlanCompare({
+  className = "",
+  collapsed = false,
+}: {
+  className?: string;
+  collapsed?: boolean;
+}) {
+  const table = (
+    <>
       <div className="mx-auto mt-6 max-w-3xl overflow-x-auto">
         <table className="w-full min-w-[20rem] border-collapse text-left text-sm text-white">
           <thead>
@@ -71,6 +76,24 @@ export default function PremiumPlanCompare({ className = "" }: { className?: str
           ))}
         </ul>
       </div>
+    </>
+  );
+
+  if (collapsed) {
+    return (
+      <details className={className}>
+        <summary className="cursor-pointer text-center text-sm font-semibold text-white">Compare Free and Premium</summary>
+        <div className="mt-4" aria-label="Free and Premium">
+          {table}
+        </div>
+      </details>
+    );
+  }
+
+  return (
+    <section className={className} aria-label="Free and Premium">
+      <h2 className="text-center text-2xl font-semibold tracking-tight text-white">Free and Premium</h2>
+      {table}
     </section>
   );
 }

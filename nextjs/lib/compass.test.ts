@@ -620,7 +620,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /COMPASS_VALUE_POINTS/);
   assert.match(screen, /COMPASS_MATCHES_READY/);
   assert.match(screen, /Find my matches/);
-  assert.match(screen, /CompassLanternBoat/);
+  assert.match(screen, /step\.id === "benefits" \? <CompassLanternBoat className="mt-3" \/> : null/);
+  assert.equal(screen.includes('step.id === "pay" || step.id === "role"'), false);
   assert.equal(screen.includes("Browse matches"), true);
   assert.match(screen, /compassOpenRoleLine\(boardJobs\)/);
   assert.match(screen, /We found \$\{total\.toLocaleString\("en-US"\)\} jobs for you/);
@@ -677,7 +678,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /step\.id === "matches" && visibleJobs\.length > 0/);
   assert.match(screen, /function PremiumOffer/);
   assert.match(screen, /layout="offer"/);
-  assert.match(screen, /<PremiumFacts/);
+  assert.equal(screen.includes("<PremiumFacts"), false);
+  assert.equal(screen.includes("What Premium is"), false);
+  assert.match(screen, /<PremiumPlanCompare className="mt-8" collapsed \/>/);
   assert.match(screen, /Continue with Free/);
   assert.equal(screen.includes("See the matching public roles"), false);
   assert.equal(screen.includes('layout="pass"'), false);
@@ -698,12 +701,13 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(premium, /Continue with Free/);
   assert.match(premium, /href=\{jobsHref\}/);
   assert.equal(premium.includes("24"), false);
-  assert.match(premium, /md:hidden/);
-  assert.match(premium, /hidden md:block/);
+  assert.equal(premium.includes("md:hidden"), false);
+  assert.equal(premium.includes("hidden md:block"), false);
+  assert.equal(premium.includes("PremiumSalesBenefits"), false);
   assert.match(premium, /COMPASS_PREMIUM_HEADING/);
   assert.match(premium, /COMPASS_PREMIUM_BENEFITS/);
-  assert.match(premium, /Unlimited company tracking/);
-  assert.match(premium, /Instant company alerts/);
+  assert.match(screen, /Unlimited company tracking/);
+  assert.match(screen, /Instant company alerts/);
   assert.match(premium, /showMatchResult/);
   assert.equal(premium.includes("PremiumFeatureContext"), false);
   assert.equal(premium.includes("Compass keeps the search you saved"), false);
