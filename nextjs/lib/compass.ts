@@ -15,7 +15,6 @@ import {
   jobMatchesEmployment,
   matchPublicBoard,
   normalizeEmploymentList,
-  salaryMeetsMinimum,
   type BoardListFilters,
   type BoardWorkMode,
 } from "./boardListQuery";
@@ -41,6 +40,28 @@ export const COMPASS_OPEN_KEY = "cp_compass_open";
 export const COMPASS_SIGNUP_HANDOFF = COMPASS_AUTH_LANDING;
 export const COMPASS_VALUE_NOTE =
   "Every live role is on the board. A free account saves one search.";
+export const COMPASS_PAY_HEADING = "Know the salary before you apply.";
+export const COMPASS_PAY_BODY =
+  "Every role on CareersPal includes salary information, so you can focus on opportunities that meet your expectations.";
+export const COMPASS_TITLES_HEADING = "Different titles. More opportunities.";
+export const COMPASS_TITLES_BODY =
+  "Companies use different titles for similar Operations roles. CareersPal helps you discover relevant opportunities beyond your usual search terms.";
+export const COMPASS_VALUE_HEADING = "Your job search doesn't have to be a full-time job.";
+export const COMPASS_VALUE_POINTS = [
+  { title: "Company monitoring", text: "We regularly scan company career pages." },
+  { title: "Salary-first opportunities", text: "Relevant roles with transparent compensation." },
+  { title: "Stay ahead of new openings", text: "Get instant matching job alerts with Premium." },
+] as const;
+export const COMPASS_MATCHES_READY =
+  "Your search is ready. Let CareersPal notify you when new matching roles become available.";
+export const COMPASS_PREMIUM_HEADING = "Stop searching. Start discovering.";
+export const COMPASS_PREMIUM_BODY = "Let CareersPal monitor new opportunities for you.";
+export const COMPASS_PREMIUM_BENEFITS = [
+  "Instant matching job alerts",
+  "Unlimited company tracking",
+  "Instant company alerts",
+  "Direct application links",
+] as const;
 export const COMPASS_FETCH_MAX = 50;
 /** Role cards on the matches step. The rest stay on the filtered board. */
 export const COMPASS_MATCH_CARDS = 3;
@@ -391,8 +412,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/pay",
     phase: 0,
     dotted: true,
-    title: "Roles at this pay",
-    description: "How many public CareersPal roles list pay at or above the salary you chose.",
+    title: COMPASS_PAY_HEADING,
+    description: COMPASS_PAY_BODY,
     next: "Continue",
     skip: false,
   },
@@ -452,7 +473,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "What's slowing down your job search?",
-    description: "Choose any that apply. This only picks the next sentence. It does not change the roles.",
+    description: "Choose any that apply.",
     next: "Continue",
     skip: true,
   },
@@ -461,8 +482,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/value",
     phase: 2,
     dotted: true,
-    title: "Preview your Ops search",
-    description: COMPASS_VALUE_NOTE,
+    title: COMPASS_VALUE_HEADING,
+    description: COMPASS_VALUE_POINTS.map((item) => item.text).join(" "),
     next: "Continue",
     skip: false,
   },
@@ -501,7 +522,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/benefits",
     phase: 2,
     dotted: true,
-    title: "Your membership",
+    title: "Let CareersPal search for you.",
     description: `Every live role is on the board. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.`,
     next: "Continue",
     skip: false,
@@ -511,8 +532,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/premium",
     phase: 2,
     dotted: true,
-    title: "Premium",
-    description: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Every live role stays on the board.`,
+    title: COMPASS_PREMIUM_HEADING,
+    description: COMPASS_PREMIUM_BODY,
     next: "Continue",
     skip: false,
   },
@@ -824,13 +845,9 @@ export function jobMatchesCompassRole(job: { title?: string | null; category?: s
   return Boolean(specificRolePattern(roleId)?.test(title));
 }
 
-export function compassValueHeadline(blockers: CompassBlocker[]): string {
-  const first = blockers[0];
-  if (first === "pay") return "See the salary before you apply";
-  if (first === "place") return "See where remote roles are open";
-  if (first === "scope") return "See what the role involves";
-  if (first === "fresh") return "See when a role was added";
-  return "Preview your Ops search";
+export function compassValueHeadline(blockers: CompassBlocker[] = []): string {
+  void blockers;
+  return COMPASS_VALUE_HEADING;
 }
 
 /** Live open roles. Same active total as the homepage header. */
@@ -854,10 +871,8 @@ export function compassGivenName(name: string): string {
   return compassName(name).split(/\s+/)[0] || "";
 }
 
-export function compassApplyHeadline(name: string): string {
-  const who = compassGivenName(name);
-  if (!who) return "Your membership";
-  return `Your membership, ${who}`;
+export function compassApplyHeadline(): string {
+  return "Let CareersPal search for you.";
 }
 
 export function compassWelcomeHeadline(name: string): string {
@@ -872,8 +887,8 @@ export function compassPersonMatchLine(name: string, count: number): string {
   const shown = found.toLocaleString("en-US");
   const matches = found === 1 ? "1 match" : `${shown} matches`;
   const who = compassGivenName(name);
-  if (!who) return `We found ${matches}`;
-  return `${who}, we found ${matches}`;
+  if (!who) return `We found ${matches}.`;
+  return `${who}, we found ${matches}.`;
 }
 
 /** The whole public board, using the same live counts as the homepage header. */
@@ -929,10 +944,12 @@ export function compassEmploymentRowCounts(jobs: Job[], answers: CompassAnswers,
   return counts;
 }
 
+/** Same salary floor as Compass results: published starting pay at or above the chosen minimum. */
 export function compassPayCount(jobs: Job[], salaryMin: number | null, now = Date.now()): number {
-  const visible = listingsForViewer(jobs, "guest", now).filter((job) => isOnNicheJob(job));
-  if (!salaryMin || salaryMin <= 0) return visible.length;
-  return visible.filter((job) => salaryMeetsMinimum(job.salary || "", salaryMin, "floor")).length;
+  const answers = emptyCompassAnswers();
+  const parsed = parseCompassAnswers({ salaryMin });
+  if (parsed.salaryMin) answers.salaryMin = parsed.salaryMin;
+  return compassMatchJobs(jobs, answers, now).length;
 }
 
 export type CompassPlace = { label: string; kind: PlaceKind };
@@ -989,10 +1006,9 @@ export function compassSeniorityCounts(jobs: Job[], now = Date.now()): Record<Co
 }
 
 export function compassSalaryCounts(jobs: Job[], now = Date.now()): Record<number, number> {
-  const visible = guestNicheJobs(jobs, now);
   const counts: Record<number, number> = {};
   for (const band of COMPASS_SALARY_BANDS) {
-    counts[band] = visible.filter((job) => salaryMeetsMinimum(job.salary || "", band, "floor")).length;
+    counts[band] = compassPayCount(jobs, band, now);
   }
   return counts;
 }
