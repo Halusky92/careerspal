@@ -179,13 +179,15 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.match(filters, /Show my matches/);
 });
 
-test("homepage cards and the header prefetch the full board before a click", () => {
+test("homepage cards prefetch the board, and the header does not bulk-prefetch on mount", () => {
   const home = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
   const warm = fs.readFileSync(new URL("./warmPage.ts", import.meta.url), "utf8");
   const footer = fs.readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
   assert.match(home, /warmPages\(router, \["\/jobs", HOME_CARD_COMPASS_HREF, \.\.\.ids\.map\(\(id\) => homeRoleBoardHref\(id, filters\.category\)\)\]\)/);
-  assert.match(nav, /warmPages\(\s*router,\s*HEADER_PREFETCH_HREFS\.filter\(\(href\) => href !== pathname\),\s*\)/);
+  assert.equal(nav.includes("warmPages"), false);
+  assert.equal(nav.includes("HEADER_PREFETCH_HREFS"), false);
+  assert.equal(nav.includes("BOARD_PREFETCH_HREFS"), false);
   for (const href of ["/alerts", "/salary-insights", "/jobs", "/categories", "/companies", "/pricing"]) {
     assert.match(warm, new RegExp(`"${href.replace("/", "\\/")}"`));
   }
