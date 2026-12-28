@@ -203,8 +203,17 @@ export type ParsedPlace = {
   cities: { id: string; label: string }[];
 };
 
+/** Drop a stored exclusion or province suffix so those names are not read as the job city. */
+export function placeTextWithoutStoredLimit(raw: string): string {
+  return (raw || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s(?:·\s)?(?:excluding\s+.+|British Columbia,.+)$/i, "")
+    .trim();
+}
+
 export function parsePlaceText(raw: string): ParsedPlace {
-  const text = (raw || "").replace(/\s+/g, " ").trim();
+  const text = placeTextWithoutStoredLimit(raw);
   const ids = new Set<string>();
   const countries: string[] = [];
   const states: string[] = [];

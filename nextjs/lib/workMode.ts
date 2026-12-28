@@ -318,12 +318,15 @@ export function statedGeographicLimit(description: string | null | undefined): s
     const places = namedPlaces(excluded[1]);
     if (places.length) return `excluding ${places.join(", ")}`;
   }
-  const eligible = text.match(
-    /\b(?:must be based in|open to candidates located in)\s+([^.]{3,120})/i,
-  );
-  if (eligible) {
-    const places = namedPlaces(eligible[1]);
-    if (places.length >= 2) return places.join(", ");
+  const eligiblePatterns = [
+    /\bmust be based in\s+([^.]{3,160})/gi,
+    /\bopen to candidates located in\s+([^.]{3,160})/gi,
+  ];
+  for (const pattern of eligiblePatterns) {
+    for (const match of text.matchAll(pattern)) {
+      const places = namedPlaces(match[1]);
+      if (places.length >= 2) return places.join(", ");
+    }
   }
   return "";
 }
@@ -340,7 +343,8 @@ export function cardPlaceLabel(job: WorkModeInput): string {
   const location = job.location || "";
   const storedLimit = location.match(/\s·\s((?:excluding\s+).+|British Columbia.+)$/i);
   const allowed = location.match(/\b(\d+)\s+allowed states\b/i);
-  const fromLocation = formatPlaceText(location);
+  const placeSource = storedLimit ? location.slice(0, storedLimit.index).trim() : location;
+  const fromLocation = formatPlaceText(placeSource);
   const labeled = fromLocation && allowed
     ? `${fromLocation} · ${allowed[1]} allowed states`
     : fromLocation || "";

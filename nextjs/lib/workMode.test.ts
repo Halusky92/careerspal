@@ -286,6 +286,29 @@ test("unspecified remote geography is Not specified and a named country is kept"
     "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario",
   );
   assert.equal(
+    cardPlaceLabel({
+      location: "United States · excluding Washington, California, New York",
+      remotePolicy: "Remote",
+    }),
+    "United States · excluding Washington, California, New York",
+  );
+  assert.equal(
+    cardPlaceLabel({
+      location: "Remote, Canada",
+      remotePolicy: "Remote",
+      description:
+        "This role is open to candidates located in Canada, excluding Quebec. Applicants must be based in British Columbia, Alberta, Saskatchewan, Manitoba, or Ontario.",
+    }),
+    "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario",
+  );
+  assert.equal(
+    cardPlaceLabel({
+      location: "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario",
+      remotePolicy: "Remote",
+    }),
+    "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario",
+  );
+  assert.equal(
     shownWorkMode({
       location: "Toronto, ON, Canada",
       remotePolicy: "Remote",

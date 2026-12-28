@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, locationSelectionLabel, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
+import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, locationSelectionLabel, placesOnJob, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
 import { BROWSE_REGIONS } from "./placeCatalog";
 
 test("anywhere keeps every country and the default order leads with the United States", () => {
@@ -108,4 +108,13 @@ test("several selected places keep a short label and one place keeps its name", 
   assert.equal(locationSelectionLabel(["United States"]), "United States");
   assert.equal(locationSelectionLabel(["United States", "Canada"]), "United States + 1");
   assert.equal(locationSelectionLabel(["United States", "Canada", "Germany"]), "United States + 2");
+});
+
+test("a stored exclusion suffix is not treated as the job city", () => {
+  const ids = placesOnJob({
+    location: "United States · excluding Washington, California, New York",
+    remotePolicy: "Remote",
+  });
+  assert.equal(ids.has("us"), true);
+  assert.equal([...ids].some((id) => id.includes("new-york") || id.endsWith(":new-york")), false);
 });

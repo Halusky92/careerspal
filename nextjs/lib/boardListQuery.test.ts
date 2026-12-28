@@ -20,7 +20,7 @@ import {
   toBoardCard,
 } from "./boardListQuery";
 import { visibleBoardToolGroups } from "./postingTools";
-import { inferWorkMode } from "./workMode";
+import { cardPlaceLabel, inferWorkMode } from "./workMode";
 
 const now = Date.parse("2026-11-25T12:00:00Z");
 
@@ -247,6 +247,16 @@ test("expired roles are outside the live window and cards drop the description",
     description: "Juniper Square is not accepting applications for this opportunity from candidates based in Washington, California or New York at this time.",
   }));
   assert.equal(juniper.location, "United States · excluding Washington, California, New York");
+  assert.equal(cardPlaceLabel(juniper), "United States · excluding Washington, California, New York");
+  const addepar = toBoardCard(role({
+    id: "addepar",
+    location: "Remote, Canada",
+    remotePolicy: "Remote",
+    description:
+      "This role is open to candidates located in Canada, excluding Quebec. Applicants must be based in British Columbia, Alberta, Saskatchewan, Manitoba, or Ontario.",
+  }));
+  assert.equal(addepar.location, "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario");
+  assert.equal(cardPlaceLabel(addepar), "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario");
   const zensurance = toBoardCard(role({
     id: "zensurance",
     location: "Toronto, ON, Canada",
