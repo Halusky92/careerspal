@@ -1050,6 +1050,62 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   transition: left 400ms ease;
 }
 
+.cp-compass-lantern-craft {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  animation: cp-compass-lantern-rock 5.2s ease-in-out infinite;
+}
+
+.cp-compass-lantern-wave {
+  transform-box: fill-box;
+  animation: cp-wave-drift 7.5s ease-in-out infinite;
+}
+
+.cp-compass-lantern-wave-soft {
+  animation-duration: 9.5s;
+  animation-direction: reverse;
+}
+
+.cp-compass-lantern-swing {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: cp-compass-lantern-swing 2.8s ease-in-out infinite;
+}
+
+.cp-compass-lantern-glow {
+  animation: cp-compass-lantern-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes cp-compass-lantern-rock {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.4deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(1.5deg);
+  }
+}
+
+@keyframes cp-compass-lantern-swing {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes cp-compass-lantern-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
 .cp-compass-island {
   transform: translate(-50%, -78%);
 }
@@ -1130,6 +1186,10 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   .cp-globe-turn,
   .cp-globe-dot,
   .cp-compass-boat,
+  .cp-compass-lantern-craft,
+  .cp-compass-lantern-wave,
+  .cp-compass-lantern-swing,
+  .cp-compass-lantern-glow,
   .cp-onboard-out,
   .cp-onboard-in {
     animation: none;
