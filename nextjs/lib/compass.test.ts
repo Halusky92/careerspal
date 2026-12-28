@@ -93,9 +93,7 @@ test("matches line uses the person's count and the live board counts", () => {
   assert.equal(compassPersonMatchLine("  ", 24), "We found 24 matches.");
   assert.equal(compassPersonMatchLine("a@b.com", 3), "We found 3 matches.");
   assert.equal(compassPersonMatchLine("Marek Halusky", 222), "Marek, we found 222 matches.");
-  assert.equal(compassApplyHeadline("Marek Halusky"), "Your membership, Marek");
-  assert.equal(compassApplyHeadline(""), "Your membership");
-  assert.equal(compassApplyHeadline("a@b.com"), "Your membership");
+  assert.equal(compassApplyHeadline(), "Let CareersPal search for you.");
   assert.equal(compassWelcomeHeadline("Marek"), "Congratulations, Marek!");
   assert.equal(compassWelcomeHeadline("Marek@careerspal.com"), "Congratulations!");
   assert.equal(compassGivenName("A".repeat(80)), "A".repeat(80));
@@ -595,9 +593,13 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /See Premium plans/);
   assert.match(screen, /See Premium for matching/);
   assert.match(screen, /Keep browsing for free/);
+  assert.match(screen, /Continue browsing for free/);
   assert.match(screen, /COMPASS_PREMIUM_HEADING/);
   assert.match(screen, /COMPASS_PREMIUM_BODY/);
-  assert.match(screen, /Your membership,/);
+  assert.match(screen, /Let CareersPal search for you\./);
+  assert.equal(screen.includes("Your membership"), false);
+  assert.equal(screen.includes("This only picks the next sentence"), false);
+  assert.match(screen, /Choose any that apply\./);
   assert.match(screen, /Get notified when a new role matches\./);
   assert.match(screen, /Premium sends instant alerts from your saved search instead of weekly updates\./);
   assert.match(screen, /Follow the companies you care about\./);

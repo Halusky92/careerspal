@@ -764,7 +764,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   if (step.id === "open") return <OpeningScreen logos={logos} />;
   if (step.id === "start") return <StageScreen title={step.title} />;
-  if (step.id === "benefits") return <BenefitsStep name={profile?.name || ""} jobsHref={jobsHref} />;
+  if (step.id === "benefits") return <BenefitsStep jobsHref={jobsHref} />;
   if (step.id === "welcome") {
     return (
       <WelcomeStep
@@ -1013,7 +1013,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
         ) : null}
 
         {step.id === "board" ? (
-          <Question title="What's slowing down your job search?" hint="Choose any that apply. This only picks the next sentence. It does not change the roles.">
+          <Question title="What's slowing down your job search?" hint="Choose any that apply.">
             {COMPASS_BLOCKERS.map((item) => (
               <Choice key={item.id} mark="•" pressed={answers.blockers.includes(item.id)} onClick={() => toggleBlocker(item.id)}>
                 {item.label}
@@ -1150,6 +1150,16 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
               >
                 Already have an account? Sign in
               </Link>
+              <Link
+                href={jobsHref}
+                onClick={() => {
+                  markCompassSearchPending();
+                  trackFunnelOnce("continue_free", { from: "onboard" });
+                }}
+                className="inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]"
+              >
+                Continue browsing for free
+              </Link>
               </>
             ) : null}
             {step.id === "matches" && total != null && total > 0 ? (
@@ -1242,9 +1252,8 @@ function BenefitMark({ name }: { name: "link" | "bell" }) {
   );
 }
 
-function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
+function BenefitsStep({ jobsHref }: { jobsHref: string }) {
   const router = useRouter();
-  const who = compassGivenName(name);
   const cards = [
     { icon: "bell" as const, title: "Get notified when a new role matches.", text: "Premium sends instant alerts from your saved search instead of weekly updates." },
     { icon: "bell" as const, title: "Follow the companies you care about.", text: "Track unlimited companies with Premium and receive instant company alerts." },
@@ -1258,13 +1267,7 @@ function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
     <div className="text-center">
       <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">CAREERSPAL PREMIUM</p>
       <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
-        {who ? (
-          <>
-            Your membership, <span className="text-[#5eead4]">{who}</span>
-          </>
-        ) : (
-          "Your membership"
-        )}
+        Let CareersPal search for you.
       </h1>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
         Every live role is on the board. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.

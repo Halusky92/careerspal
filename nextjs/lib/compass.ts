@@ -473,7 +473,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "What's slowing down your job search?",
-    description: "Choose any that apply. This only picks the next sentence. It does not change the roles.",
+    description: "Choose any that apply.",
     next: "Continue",
     skip: true,
   },
@@ -522,7 +522,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/benefits",
     phase: 2,
     dotted: true,
-    title: "Your membership",
+    title: "Let CareersPal search for you.",
     description: `Every live role is on the board. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.`,
     next: "Continue",
     skip: false,
@@ -871,10 +871,8 @@ export function compassGivenName(name: string): string {
   return compassName(name).split(/\s+/)[0] || "";
 }
 
-export function compassApplyHeadline(name: string): string {
-  const who = compassGivenName(name);
-  if (!who) return "Your membership";
-  return `Your membership, ${who}`;
+export function compassApplyHeadline(): string {
+  return "Let CareersPal search for you.";
 }
 
 export function compassWelcomeHeadline(name: string): string {
