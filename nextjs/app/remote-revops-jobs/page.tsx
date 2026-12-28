@@ -3,7 +3,7 @@ import RemoteRoleScreen, { remoteRoleMetadata } from "../../components/RemoteRol
 
 const PATH = "/remote-revops-jobs";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export function generateMetadata(): Promise<Metadata> {
   return remoteRoleMetadata(PATH);
