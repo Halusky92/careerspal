@@ -233,6 +233,34 @@ test("expired roles are outside the live window and cards drop the description",
   assert.equal(card.description, "");
   assert.equal(card.preview && card.preview.length > 0, true);
   assert.deepEqual(card.tools, ["Notion", "Slack"]);
+  const earnIn = toBoardCard(role({
+    id: "earnin",
+    location: "Mountain View, US",
+    remotePolicy: "Hybrid",
+    description: "This is a hybrid position based in our Mountain View, CA office, with a minimum of 2-3 days per week in the office.",
+  }));
+  assert.equal(earnIn.location, "Mountain View, United States");
+  const juniper = toBoardCard(role({
+    id: "juniper",
+    location: "USA",
+    remotePolicy: "Remote",
+    description: "Juniper Square is not accepting applications for this opportunity from candidates based in Washington, California or New York at this time.",
+  }));
+  assert.equal(juniper.location, "United States · excluding Washington, California, New York");
+  const zensurance = toBoardCard(role({
+    id: "zensurance",
+    location: "Toronto, ON, Canada",
+    remotePolicy: "Remote",
+    description: "This is a remote-first role, meaning you can primarily work from home, but should expect to join us in the office (Located in the GTA) occasionally for high impact meetings and team events.",
+  }));
+  assert.equal(zensurance.remotePolicy, "Hybrid");
+  const keptRemote = toBoardCard(role({
+    id: "kept-remote",
+    location: "United States",
+    remotePolicy: "Remote",
+    description: "This role is remote in the United States.",
+  }));
+  assert.equal(keptRemote.remotePolicy, "Remote");
 });
 
 test("search keeps keywords, description matches, and a stored tool", () => {

@@ -281,11 +281,14 @@ export function parsePlaceText(raw: string): ParsedPlace {
   const cityTokens = leftovers.filter((token) => {
     const key = token.toLowerCase();
     if (regionWord.test(key) || JUNK.test(token) || /^[A-Z]{2,5}$/.test(token) || /\bonly\b/i.test(token)) return false;
+    if (/^\d/.test(token) || /\ballowed states\b/i.test(token) || /\bexcluding\b/i.test(token)) return false;
     if (COUNTRIES.some((country) => key === country.label.toLowerCase() || key.startsWith(`${country.label.toLowerCase()} `))) return false;
     return true;
   });
   const cityToken = cityTokens[0];
-  if (stateCountry && cityToken && cities.length === 0) addCity(titleCity(cityToken), stateCountry);
+  const countryFromLabel = countries.length === 1 ? COUNTRIES.find((country) => country.label === countries[0]) : undefined;
+  const leftoverCountry = stateCountry || countryFromLabel?.id || "";
+  if (leftoverCountry && cityToken && cities.length === 0) addCity(titleCity(cityToken), leftoverCountry);
   return { ids, countries, states, cities };
 }
 

@@ -144,6 +144,30 @@ test("a bare dollar sign in the United States is USD when Workable sends no curr
   assert.equal(remoteDollars.salary_amount_max, 125000);
 });
 
+test("Workable keeps base pay and OTE separate when the structured range mixes them", () => {
+  const row = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/coursedog-1",
+    externalJobId: "95DF3785FE",
+    companyName: "Coursedog",
+    rawPayload: {
+      title: "GTM Engineer",
+      description:
+        "<p>This position offers a competitive base salary between 110,000 - 130,000, based on experience and qualifications. The role also includes a performance-based variable compensation component, bringing total on-target earnings (OTE) to 120,000 - 140,000 when performance objectives are achieved.</p>",
+      telecommuting: true,
+      country: "United States",
+      salary_currency_iso_code: "USD",
+      salary_frequency: "year",
+      salary_from: 110000,
+      salary_to: 140000,
+    },
+  });
+  assert.equal(row.salary_currency, "USD");
+  assert.equal(row.salary_amount_min, 110000);
+  assert.equal(row.salary_amount_max, 130000);
+  assert.match(String(row.salary_text_raw), /Base: USD 110000–130000/);
+  assert.match(String(row.salary_text_raw), /OTE: USD 120000–140000/);
+});
+
 test("an explicit USD code in the description still confirms pay when Workable sends no currency field", () => {
   const row = normalizeWorkableRawPayload({
     sourceUrl: "https://apply.workable.com/example",

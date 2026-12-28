@@ -189,6 +189,26 @@ test("part-time pay keeps the full-time band and says it is prorated", () => {
   assert.match(shown, /20 hours a week/);
 });
 
+test("Coursedog base pay stays separate from OTE, and the structured currency stays USD", () => {
+  const job = {
+    salary: "USD 110000–140000 a year",
+    salaryCurrency: "USD",
+    location: "United States",
+    remotePolicy: "Remote",
+    description:
+      "This position offers a competitive base salary between 110,000 - 130,000, based on experience and qualifications. The role also includes a performance-based variable compensation component, bringing total on-target earnings (OTE) to 120,000 - 140,000 when performance objectives are achieved.",
+  };
+  assert.equal(listingSalaryText(job), "Base: USD 110000–130000; OTE: USD 120000–140000 a year");
+  const shown = formatJobSalary(job);
+  assert.match(shown, /Base:/);
+  assert.match(shown, /OTE:/);
+  assert.match(shown, /\$110k/);
+  assert.match(shown, /\$130k/);
+  assert.match(shown, /\$120k/);
+  assert.match(shown, /\$140k/);
+  assert.equal(shown.includes("$110k–$140k"), false);
+});
+
 test("a stored floor uses the Credo.AI dollar range that names USD after the ceiling", () => {
   const job = {
     salary: "USD 160000 a year",

@@ -101,6 +101,26 @@ test("JobPosting salary keeps both bounds and skips an OTE ceiling", () => {
   assert.equal(ote?.baseSalary, undefined);
 });
 
+test("JobPosting uses the base band when the posting also states OTE", () => {
+  const ld = buildJobPostingLd(
+    job({
+      salary: "USD 110000–140000 a year",
+      salaryCurrency: "USD",
+      salaryMin: 110000,
+      salaryMax: 140000,
+      location: "United States",
+      remotePolicy: "Remote",
+      description:
+        "This position offers a competitive base salary between 110,000 - 130,000. Total on-target earnings (OTE) to 120,000 - 140,000.",
+    }),
+    "https://www.careerspal.com/jobs/coursedog",
+  );
+  const value = ld?.baseSalary as { value: { minValue: number; maxValue: number }; currency: string };
+  assert.equal(value.currency, "USD");
+  assert.equal(value.value.minValue, 110000);
+  assert.equal(value.value.maxValue, 130000);
+});
+
 test("a base-pay range split by /year keeps both bounds in JobPosting", () => {
   const ld = buildJobPostingLd(
     job({

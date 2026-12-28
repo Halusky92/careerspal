@@ -25,6 +25,13 @@ const onsiteWord =
   /\b(?:on-site|onsite)\b|\bon site\b(?!\s+staff\b)|\bin-office\b|\bin office\b|\boffice-based\b|#li-onsite\b/i;
 const daysFromHome =
   /\b(?:one|two|three|[1-3])\s+days?\s+(?:(?:a|per)\s+week\s+)?(?:working\s+)?(?:from home|wfh)\b/i;
+/** Occasional office attendance is hybrid, even when the posting also says remote-first. */
+const occasionalOffice =
+  /\b(?:join(?:ing)? us in the office|in the office|office presence)\b[^.]{0,80}\boccasionally\b|\boccasionally\b[^.]{0,80}\b(?:office|in[- ]person)\b|\bexpect to join us in the office\b/i;
+
+export function postingRequiresOccasionalOffice(text?: string | null) {
+  return occasionalOffice.test(text || "");
+}
 const remotePhrase =
   /\bfully remote\b|\bremote-first\b|\bremote \(global\)\b|\bwork from home\b|\bworking from home\b|\bwfh\b|\bdistributed team\b|#li-remote\b|\blocation:\s*remote\b(?!-)|\b(?:this|the) (?:role|position) is remote\b/i;
 const explicitHybridPhrase =
@@ -100,7 +107,8 @@ function textMode(job: WorkModeInput): WorkMode | "" | "mixed" {
       requiredHybrid.test(blob) ||
       daysFromHome.test(raw) ||
       hybridRoleIsOffice.test(blob) ||
-      splitWeek.test(raw));
+      splitWeek.test(raw) ||
+      occasionalOffice.test(raw));
   const modes = new Set<WorkMode>();
   if (weekOnsite) modes.add("Onsite");
   else if (scheduleHybrid) modes.add("Hybrid");
@@ -280,16 +288,71 @@ export function geographyLabel(job: WorkModeInput): string {
   return mode === "Remote" || mode === "Hybrid" ? "Not specified" : "";
 }
 
+const STATE_NAME_TO_LABEL: Record<string, string> = {
+  washington: "Washington",
+  california: "California",
+  "new york": "New York",
+  "british columbia": "British Columbia",
+  alberta: "Alberta",
+  saskatchewan: "Saskatchewan",
+  manitoba: "Manitoba",
+  ontario: "Ontario",
+};
+
+function namedPlaces(text: string): string[] {
+  const found: string[] = [];
+  const lower = text.toLowerCase();
+  for (const [name, label] of Object.entries(STATE_NAME_TO_LABEL)) {
+    if (new RegExp(`\\b${name}\\b`, "i").test(lower) && !found.includes(label)) found.push(label);
+  }
+  return found;
+}
+
+/** Geographic limits the posting itself states. A bare country line is left unchanged. */
+export function statedGeographicLimit(description: string | null | undefined): string {
+  const text = (description || "").replace(/\s+/g, " ");
+  const excluded = text.match(
+    /\bnot accepting applications\b[^.]{0,80}\b(?:candidates based in|from candidates based in)\s+([^.]{3,80})/i,
+  );
+  if (excluded) {
+    const places = namedPlaces(excluded[1]);
+    if (places.length) return `excluding ${places.join(", ")}`;
+  }
+  const eligible = text.match(
+    /\b(?:must be based in|open to candidates located in)\s+([^.]{3,120})/i,
+  );
+  if (eligible) {
+    const places = namedPlaces(eligible[1]);
+    if (places.length >= 2) return places.join(", ");
+  }
+  return "";
+}
+
+function withGeographicLimit(place: string, job: WorkModeInput): string {
+  const limit = statedGeographicLimit(job.description);
+  if (!place || !limit) return place;
+  if (place.toLowerCase().includes(limit.toLowerCase())) return place;
+  return `${place} · ${limit}`;
+}
+
 /** Place beside the work-mode mark. The same catalog feeds the location filter. */
 export function cardPlaceLabel(job: WorkModeInput): string {
   const location = job.location || "";
+  const storedLimit = location.match(/\s·\s((?:excluding\s+).+|British Columbia.+)$/i);
   const allowed = location.match(/\b(\d+)\s+allowed states\b/i);
   const fromLocation = formatPlaceText(location);
-  if (fromLocation && allowed) return `${fromLocation} · ${allowed[1]} allowed states`;
-  if (fromLocation) return fromLocation;
+  const labeled = fromLocation && allowed
+    ? `${fromLocation} · ${allowed[1]} allowed states`
+    : fromLocation || "";
+  if (labeled) {
+    const withLimit = withGeographicLimit(labeled, job);
+    if (withLimit !== labeled) return withLimit;
+    if (storedLimit) return `${labeled} · ${storedLimit[1]}`;
+    return labeled;
+  }
   const geo = geographyLabel(job);
   if (!geo || geo === "Not specified") return "";
-  return formatPlaceText(geo) || geo;
+  return withGeographicLimit(formatPlaceText(geo) || geo, job);
 }
 
 /** Explicit Hybrid disagrees with the posting when the body states a different mode and never says hybrid. */
@@ -303,6 +366,7 @@ export function hybridPostingConflict(description: string | null | undefined): "
 
 /** Remote and Hybrid need a real cue. A city alone does not become Onsite. */
 export function shownWorkMode(job: WorkModeInput): WorkMode | "" {
+  if (occasionalOffice.test(`${job.title || ""}\n${job.description || ""}`)) return "Hybrid";
   const mode = inferWorkMode(job);
   if (mode === "Remote" || mode === "Hybrid" || mode === "Onsite") return mode;
   const place = `${job.location || ""} ${job.remotePolicy || ""}`;

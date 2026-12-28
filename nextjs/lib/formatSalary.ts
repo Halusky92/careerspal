@@ -160,8 +160,38 @@ export function hoursPerWeekFromText(value?: string | null): number | null {
  * Cards, company profiles, and the job page share this text.
  * A stored floor that is only one end of the posting's band is replaced by that band.
  */
+function amountToken(raw: string): number | null {
+  const n = Number(raw.replace(/,/g, ""));
+  return Number.isFinite(n) && n >= 1000 ? n : null;
+}
+
+/** Keep base pay and OTE as separate bands when the posting states both. */
+export function baseAndOteSalaryText(description: string, stored = "", salaryCurrency?: string | null): string | null {
+  const text = (description || "").replace(/\s+/g, " ");
+  if (!/\bOTE\b|\bon-target earnings\b/i.test(text) || !/\bbase salary\b/i.test(text)) return null;
+  const base = text.match(
+    /\bbase salary\b[^.]{0,80}?([0-9][0-9,]{3,})\s*(?:[-–]|to)\s*([0-9][0-9,]{3,})/i,
+  );
+  const ote = text.match(
+    /\b(?:OTE|on-target earnings)\b[^.]{0,80}?([0-9][0-9,]{3,})\s*(?:[-–]|to)\s*([0-9][0-9,]{3,})/i,
+  );
+  if (!base || !ote) return null;
+  const baseMin = amountToken(base[1]);
+  const baseMax = amountToken(base[2]);
+  const oteMin = amountToken(ote[1]);
+  const oteMax = amountToken(ote[2]);
+  if (baseMin == null || baseMax == null || oteMin == null || oteMax == null) return null;
+  if (baseMin === oteMin && baseMax === oteMax) return null;
+  const storedParsed = stored ? parseSalaryFromText(stored) : null;
+  const named = text.match(/\b(USD|CAD|GBP|EUR)\b/);
+  const currency = (salaryCurrency || storedParsed?.salary_currency || named?.[1] || "").toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) return null;
+  return `Base: ${currency} ${baseMin}–${baseMax}; OTE: ${currency} ${oteMin}–${oteMax} a year`;
+}
+
 export function listingSalaryText(job: {
   salary?: string | null;
+  salaryCurrency?: string | null;
   description?: string | null;
   location?: string | null;
   remotePolicy?: string | null;
@@ -169,6 +199,8 @@ export function listingSalaryText(job: {
   const stored = (job.salary || "").trim();
   const description = (job.description || "").trim();
   if (/;/.test(stored) && /:/.test(stored)) return stored;
+  const split = baseAndOteSalaryText(description, stored, job.salaryCurrency);
+  if (split) return split;
   if (!description) return stored;
   const official = chooseOfficialSalary(description, salaryPlaceHint(job));
   if (!official.salary_present || official.salary_amount_min == null || !official.salary_currency) return stored;
@@ -219,6 +251,7 @@ export function salaryPlaceHint(job: {
 
 export function formatJobSalary(job: {
   salary?: string | null;
+  salaryCurrency?: string | null;
   description?: string | null;
   location?: string | null;
   remotePolicy?: string | null;
