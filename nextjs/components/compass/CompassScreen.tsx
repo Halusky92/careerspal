@@ -1172,7 +1172,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                   Browse matches
                 </Link>
                 <Link
-                  href="/upgrade?feature=matching"
+                  href="/onboard/benefits"
                   className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
                 >
                   See Premium for matching
@@ -1285,7 +1285,7 @@ function BenefitsStep({ jobsHref }: { jobsHref: string }) {
           </li>
         ))}
       </ul>
-      <Link href="/upgrade?feature=matching" className={`${LIT_BUTTON} mt-4`}>
+      <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-4`}>
         See Premium plans →
       </Link>
       <Link

@@ -1066,16 +1066,6 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   animation-direction: reverse;
 }
 
-.cp-compass-lantern-swing {
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-  animation: cp-compass-lantern-swing 2.8s ease-in-out infinite;
-}
-
-.cp-compass-lantern-glow {
-  animation: cp-compass-lantern-glow 2.8s ease-in-out infinite;
-}
-
 .cp-compass-lantern-beam {
   transform-box: fill-box;
   transform-origin: 0% 50%;
@@ -1089,26 +1079,6 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   }
   50% {
     transform: translateY(3px) rotate(1.5deg);
-  }
-}
-
-@keyframes cp-compass-lantern-swing {
-  0%,
-  100% {
-    transform: rotate(-16deg);
-  }
-  50% {
-    transform: rotate(16deg);
-  }
-}
-
-@keyframes cp-compass-lantern-glow {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 0.9;
   }
 }
 
@@ -1211,8 +1181,6 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   .cp-compass-boat,
   .cp-compass-lantern-craft,
   .cp-compass-lantern-wave,
-  .cp-compass-lantern-swing,
-  .cp-compass-lantern-glow,
   .cp-compass-lantern-beam,
   .cp-onboard-out,
   .cp-onboard-in {

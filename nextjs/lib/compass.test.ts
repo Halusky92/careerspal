@@ -577,6 +577,8 @@ test("compass copy does not invent a hidden-job market", () => {
   const browseAt = matchesTail.indexOf("Browse matches");
   const premiumAt = matchesTail.indexOf("See Premium for matching");
   assert.ok(cardsAt >= 0 && moreAt > cardsAt && browseAt > moreAt && premiumAt > browseAt);
+  assert.match(matchesTail, /href="\/onboard\/benefits"[\s\S]*See Premium for matching/);
+  assert.equal(matchesTail.includes("/upgrade"), false);
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
   assert.match(screen, /href=\{compassRoleHref\(answers, job\.id\)\}/);
   assert.match(screen, /onOpen=\{accessToken \? undefined : \(\) => openRole\(compassRoleHref\(answers, job\.id\)\)\}/);
@@ -589,7 +591,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("Last steps"), false);
   assert.equal(screen.includes("Save my matches"), false);
   assert.equal(screen.includes("Last step, see Premium"), false);
-  assert.match(screen, /href="\/upgrade\?feature=matching"/);
+  assert.equal(screen.includes('href="/upgrade?feature=matching"'), false);
+  assert.match(screen, /href="\/onboard\/benefits"/);
+  assert.match(screen, /href="\/onboard\/premium"/);
   assert.match(screen, /See Premium plans/);
   assert.match(screen, /See Premium for matching/);
   assert.match(screen, /Keep browsing for free/);
@@ -597,6 +601,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /COMPASS_PREMIUM_HEADING/);
   assert.match(screen, /COMPASS_PREMIUM_BODY/);
   assert.match(screen, /Let CareersPal search for you\./);
+  assert.match(screen, /CAREERSPAL PREMIUM/);
   assert.equal(screen.includes("Your membership"), false);
   assert.equal(screen.includes("This only picks the next sentence"), false);
   assert.match(screen, /Choose any that apply\./);
@@ -660,10 +665,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(css, /\.cp-onboard-globe \{[\s\S]*?position:\s*fixed/);
   const boat = fs.readFileSync(new URL("../components/compass/CompassLanternBoat.tsx", import.meta.url), "utf8");
   assert.match(boat, /M22 3\.6C11 3\.6-2 7\.2-20 6\.8L-12 0-20-6\.8C-2-7\.2 11-3\.6 22-3\.6Z/);
-  assert.match(boat, /cp-compass-lantern-swing/);
+  assert.equal(boat.includes("cp-compass-lantern-swing"), false);
+  assert.equal(boat.includes("#5eead4"), false);
   assert.match(boat, /cp-compass-lantern-beam/);
   assert.match(boat, /#FACC15/);
-  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.cp-compass-lantern-swing/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.cp-compass-lantern-beam/);
   assert.match(css, /@keyframes cp-compass-lantern-beam/);
   assert.match(screen, /cp-onboard-long/);
