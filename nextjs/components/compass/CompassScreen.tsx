@@ -16,7 +16,7 @@ import PremiumPlanCompare from "../PremiumPlanCompare";
 import PremiumSalesIntro from "../PremiumSalesIntro";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
-import { resolveBoardTier } from "../../lib/boardAccess";
+import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, resolveBoardTier } from "../../lib/boardAccess";
 import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import { createJobSlug } from "../../lib/jobs";
@@ -1242,13 +1242,13 @@ function BenefitMark({ name }: { name: "link" | "bell" }) {
   );
 }
 
-function BenefitsStep({ jobsHref }: { name: string; jobsHref: string }) {
+function BenefitsStep({ name, jobsHref }: { name: string; jobsHref: string }) {
   const router = useRouter();
+  const who = compassGivenName(name);
   const cards = [
-    { icon: "bell" as const, title: "Instant matching job alerts", text: "Get instant matching job alerts with Premium." },
-    { icon: "bell" as const, title: "Unlimited company tracking", text: "Follow companies without a cap." },
-    { icon: "bell" as const, title: "Instant company alerts", text: "Instant email when a followed company adds a role." },
-    { icon: "link" as const, title: "Direct application links", text: "Apply on the company site from the listing." },
+    { icon: "bell" as const, title: "Get notified when a new role matches.", text: "Premium sends instant alerts from your saved search instead of weekly updates." },
+    { icon: "bell" as const, title: "Follow the companies you care about.", text: "Track unlimited companies with Premium and receive instant company alerts." },
+    { icon: "link" as const, title: "Apply on the company's site.", text: "Premium opens direct application links." },
   ];
   useEffect(() => {
     warmPage(router, "/onboard/premium");
@@ -1257,8 +1257,18 @@ function BenefitsStep({ jobsHref }: { name: string; jobsHref: string }) {
   return (
     <div className="text-center">
       <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">CAREERSPAL PREMIUM</p>
-      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">{COMPASS_PREMIUM_HEADING}</h1>
-      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">{COMPASS_PREMIUM_BODY}</p>
+      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
+        {who ? (
+          <>
+            Your membership, <span className="text-[#5eead4]">{who}</span>
+          </>
+        ) : (
+          "Your membership"
+        )}
+      </h1>
+      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
+        Every live role is on the board. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.
+      </p>
       <ul className="mt-5 grid gap-2.5 text-left">
         {cards.map((card) => (
           <li key={card.title} className="flex items-center gap-4 rounded-[14px] border border-[#46415f] bg-gradient-to-br from-[#322e4d] to-[#25223f] px-4 py-4">
