@@ -28,14 +28,6 @@ export default function CompassLanternBoat({ className = "" }: { className?: str
             <path d="M22 3.6C11 3.6-2 7.2-20 6.8L-12 0-20-6.8C-2-7.2 11-3.6 22-3.6Z" fill="#0D9488" stroke="#083344" strokeWidth="0.9" />
             <path d="M-3 -2 L-3 -24 L14 -2.4 Z" fill="#99f6e4" />
           </g>
-          <g transform="translate(118 46)">
-            <g className="cp-compass-lantern-swing">
-              <path d="M0 0V12" stroke="#c4b5fd" strokeWidth="1.2" strokeLinecap="round" />
-              <rect x="-5.5" y="11" width="11" height="13" rx="2.2" fill="#5eead4" stroke="#083344" strokeWidth="0.8" />
-              <path d="M-3 15.5H3" stroke="#0F766E" strokeWidth="0.8" />
-              <circle className="cp-compass-lantern-glow" cx="0" cy="17.5" r="7.5" fill="rgba(94,234,212,0.22)" />
-            </g>
-          </g>
           <g transform="translate(109 54)">
             <g className="cp-compass-lantern-beam">
               <path d="M1.5 0 L40 -14 L40 14 Z" fill="url(#cp-compass-lantern-beam-fill)" />
