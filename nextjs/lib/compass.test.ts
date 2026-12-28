@@ -659,7 +659,11 @@ test("compass copy does not invent a hidden-job market", () => {
   const boat = fs.readFileSync(new URL("../components/compass/CompassLanternBoat.tsx", import.meta.url), "utf8");
   assert.match(boat, /M22 3\.6C11 3\.6-2 7\.2-20 6\.8L-12 0-20-6\.8C-2-7\.2 11-3\.6 22-3\.6Z/);
   assert.match(boat, /cp-compass-lantern-swing/);
+  assert.match(boat, /cp-compass-lantern-beam/);
+  assert.match(boat, /#FACC15/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.cp-compass-lantern-swing/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.cp-compass-lantern-beam/);
+  assert.match(css, /@keyframes cp-compass-lantern-beam/);
   assert.match(screen, /cp-onboard-long/);
   assert.match(screen, /max-w-3xl/);
   assert.equal(/\.cp-compass-jobs \.cp-job-slot:nth-child\(n \+ 2\)/.test(css), false);
