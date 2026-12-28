@@ -266,6 +266,34 @@ test("unspecified remote geography is Not specified and a named country is kept"
     "United States or New Zealand or Australia or Canada or United Kingdom",
   );
   assert.equal(cardPlaceLabel({ location: "United States · 46 allowed states" }), "United States · 46 allowed states");
+  assert.equal(cardPlaceLabel({ location: "Mountain View, US", remotePolicy: "Hybrid" }), "Mountain View, United States");
+  assert.equal(cardPlaceLabel({ location: "Orange County, United States", remotePolicy: "Remote" }), "Orange County, United States");
+  assert.equal(
+    cardPlaceLabel({
+      location: "USA",
+      remotePolicy: "Remote",
+      description:
+        "Juniper Square is not accepting applications for this opportunity from candidates based in Washington, California or New York at this time.",
+    }),
+    "United States · excluding Washington, California, New York",
+  );
+  assert.equal(
+    cardPlaceLabel({
+      location: "Remote, Canada",
+      remotePolicy: "Remote",
+      description: "Applicants must be based in British Columbia, Alberta, Saskatchewan, Manitoba, or Ontario.",
+    }),
+    "Canada · British Columbia, Alberta, Saskatchewan, Manitoba, Ontario",
+  );
+  assert.equal(
+    shownWorkMode({
+      location: "Toronto, ON, Canada",
+      remotePolicy: "Remote",
+      description:
+        "This is a remote-first role, meaning you can primarily work from home, but should expect to join us in the office (Located in the GTA) occasionally for high impact meetings and team events.",
+    }),
+    "Hybrid",
+  );
   assert.equal(
     workModeDecision({
       location: "San Francisco Office",

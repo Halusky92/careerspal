@@ -1,5 +1,5 @@
 import { chooseOfficialSalary, parseSalaryFromText, payBoundsAreZero, type ParsedSalary, type SalaryPeriod } from "./sourcing/normalization/salary";
-import { salaryPlaceHint } from "./formatSalary";
+import { listingSalaryText, salaryPlaceHint } from "./formatSalary";
 import { geographyLabel, inferWorkMode } from "./workMode";
 import { isLiveBoardJob } from "./liveBoard";
 import { applyUrlLooksUsable } from "./jobs/applyLinkHealth";
@@ -276,6 +276,21 @@ function salaryForGoogle(job: Job, parsed: ParsedSalary | null): ParsedSalary | 
 }
 
 function structuredSalary(job: Job): ParsedSalary | null {
+  const split = listingSalaryText(job);
+  const base = split.match(/\bBase:\s*([A-Z]{3})\s*(\d+)[–-](\d+)/);
+  if (base) {
+    return salaryForGoogle(job, {
+      salary_text_raw: split,
+      salary_amount_min: Number(base[2]),
+      salary_amount_max: Number(base[3]),
+      salary_currency: base[1],
+      salary_period: "year",
+      salary_present: true,
+      salary_confidence: "high",
+      salary_detected_from: "text_comp_section",
+      salary_parse_notes: ["base_and_ote"],
+    });
+  }
   const columnCurrency = (job.salaryCurrency || "USD").toUpperCase();
   const monthly = /\b(?:month|hour|day)\b/i.test(job.salary || "");
   if (

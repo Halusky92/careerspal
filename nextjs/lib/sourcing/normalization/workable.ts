@@ -2,6 +2,7 @@ import { structuredWorkplace, workModeDecision } from "../../workMode";
 import type { WorkableJob, WorkableLocation } from "../connectors/workable";
 import { atsEmploymentLabel } from "./atsEmployment";
 import type { NormalizedCandidate } from "./greenhouse";
+import { baseAndOteSalaryText } from "../../formatSalary";
 import { detectAndParseSalaryForGreenhouse, parsedSalaryFromStructured, type ParsedSalary } from "./salary";
 import { stripHtmlToText } from "./text";
 
@@ -49,6 +50,17 @@ function workableSalary(job: WorkableJob, plain: string | null, location: string
       rawText: `${currency} ${min ?? ""}-${max ?? ""} ${job.salary_frequency || ""}`.trim(),
     });
     if (structured.salary_parse_notes.includes("zero_not_pay")) return structured;
+    const split = baseAndOteSalaryText(plain || "", `${currency} ${min ?? ""}-${max ?? ""}`);
+    if (split && structured.salary_present && structured.salary_currency) {
+      const base = split.match(/Base:\s*[A-Z]{3}\s*(\d+)–(\d+)/);
+      return {
+        ...structured,
+        salary_text_raw: split,
+        salary_amount_min: base ? Number(base[1]) : structured.salary_amount_min,
+        salary_amount_max: base ? Number(base[2]) : structured.salary_amount_max,
+        salary_parse_notes: [...structured.salary_parse_notes, "base_and_ote"],
+      };
+    }
     if (structured.salary_present && structured.salary_currency) return structured;
   }
   return detectAndParseSalaryForGreenhouse(plain || "", location);

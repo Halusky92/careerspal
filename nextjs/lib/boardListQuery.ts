@@ -11,7 +11,7 @@ import { rolePreviewBullets } from "./sourcing/normalization/description";
 import { canonicalApplyUrl } from "./jobDuplicate";
 import { isLiveBoardJob } from "./liveBoard";
 import { hoursPerWeekFromText, listingSalaryText } from "./formatSalary";
-import { inferWorkMode, publicLocationLabel } from "./workMode";
+import { cardPlaceLabel, inferWorkMode, postingRequiresOccasionalOffice, publicLocationLabel, shownWorkMode } from "./workMode";
 import {
   emptyExperienceCounts,
   experienceLevelOf,
@@ -699,8 +699,8 @@ export function dedupeBoardJobs<T extends Job>(jobs: T[]): T[] {
 /** The place, stored tools, and short duties the card needs, without the posting body. */
 export function toBoardCard(job: Job): Job {
   const rawLocation = (job.location || "").trim();
-  const shown = !rawLocation || /^(remote|hybrid)$/i.test(rawLocation) ? publicLocationLabel(job) : rawLocation;
-  const mode = inferWorkMode(job);
+  const shown = cardPlaceLabel(job) || (!rawLocation || /^(remote|hybrid)$/i.test(rawLocation) ? publicLocationLabel(job) : rawLocation);
+  const mode = shownWorkMode(job) || inferWorkMode(job);
   const stored = (job.tools || []).map((tool) => tool.trim()).filter(Boolean).slice(0, 12);
   const seen = new Set<string>();
   const tools: string[] = [];
@@ -717,10 +717,13 @@ export function toBoardCard(job: Job): Job {
   delete card.stripeSessionId;
   delete (card as { applyUrl?: string }).applyUrl;
   const storedPolicy = (job.remotePolicy || "").trim();
+  const occasionalOffice = postingRequiresOccasionalOffice(`${job.title || ""}\n${job.description || ""}`);
   return {
     ...card,
     location: shown || job.location,
-    remotePolicy: storedPolicy || (mode === "Remote" || mode === "Hybrid" ? mode : ""),
+    remotePolicy: occasionalOffice
+      ? "Hybrid"
+      : storedPolicy || (mode === "Remote" || mode === "Hybrid" ? mode : ""),
     salary: listingSalaryText(job) || job.salary,
     hoursPerWeek: hoursPerWeekFromText(`${job.title || ""}\n${job.type || ""}\n${job.description || ""}`),
     tools,
