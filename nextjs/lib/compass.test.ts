@@ -664,6 +664,12 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /COMPASS_VALUE_POINTS/);
   assert.match(screen, /COMPASS_MATCHES_READY/);
   assert.match(screen, /Find my matches/);
+  assert.match(screen, /cp-value-step text-left/);
+  assert.match(screen, /data-value-icon=\{VALUE_POINT_ICONS\[index\]\}/);
+  assert.match(screen, /VALUE_POINT_ICONS = \["search", "wallet", "bell"\]/);
+  assert.match(screen, /text-\[#5eead4\]/);
+  assert.equal(screen.includes('step.id === "value" || step.id === "account" || step.id === "matches"'), false);
+  assert.match(screen, /step\.id === "account" \|\| step\.id === "matches" \|\| step\.id === "premium" \|\| pitch \|\| intro \? "" : "flex min-h-\[calc\(100dvh-6rem\)\] flex-col justify-center"/);
   assert.match(screen, /step\.id === "benefits" \|\| intro \? <CompassLanternBoat className=\{intro \? "mt-1" : "mt-3"\} \/> : null/);
   assert.equal(screen.includes('step.id === "pay" || step.id === "role"'), false);
   assert.equal(screen.includes("Browse matches"), true);

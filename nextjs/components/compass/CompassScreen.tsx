@@ -262,7 +262,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch || intro ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch || intro ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch || intro ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "account" || step.id === "matches" || step.id === "premium" || pitch || intro ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}${intro ? " cp-onboard-intro" : ""}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
@@ -1529,39 +1529,6 @@ function PremiumOffer({
   );
 }
 
-function ValueStep({
-  finding,
-  failed,
-  onFind,
-}: {
-  finding: boolean;
-  failed: boolean;
-  onFind: () => void;
-}) {
-  return (
-    <div>
-      <h1 className="font-semibold tracking-tight text-white">{COMPASS_VALUE_HEADING}</h1>
-      <ul className="mt-4 space-y-3">
-        {COMPASS_VALUE_POINTS.map((item) => (
-          <li key={item.title}>
-            <p className="text-sm font-semibold text-white">{item.title}</p>
-            <p className="mt-0.5 text-sm leading-6 text-[#D6CDEA]">{item.text}</p>
-          </li>
-        ))}
-      </ul>
-      <button type="button" onClick={onFind} disabled={finding} className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white disabled:opacity-60">
-        {finding ? "Looking for roles" : "Find my matches"}
-      </button>
-      {finding ? <p className="sr-only">Looking for roles</p> : null}
-      {failed ? (
-        <button type="button" onClick={onFind} className="mt-3 text-sm font-semibold text-white">
-          Retry
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 function FilterChips({ answers }: { answers: CompassAnswers }) {
   const chips = [
     ...answers.roles.filter((id) => id !== "unsure").map((id) => ({ key: `role:${id}`, label: COMPASS_ROLES.find((item) => item.id === id)?.label || "" })),
@@ -1685,6 +1652,73 @@ function useHoldScroll() {
       document.body.style.overflow = previous;
     };
   }, []);
+}
+
+const VALUE_POINT_ICONS = ["search", "wallet", "bell"] as const;
+
+function ValuePointIcon({ name }: { name: (typeof VALUE_POINT_ICONS)[number] }) {
+  if (name === "search") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+    );
+  }
+  if (name === "wallet") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+        <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+      <path d="M22 8c0-2.3-.8-4.3-2-6" />
+      <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+      <path d="M4 2C2.8 3.7 2 5.7 2 8" />
+    </svg>
+  );
+}
+
+function ValueStep({
+  finding,
+  failed,
+  onFind,
+}: {
+  finding: boolean;
+  failed: boolean;
+  onFind: () => void;
+}) {
+  return (
+    <div className="cp-value-step text-left">
+      <h1 className="font-semibold tracking-tight text-white">{COMPASS_VALUE_HEADING}</h1>
+      <ul className="mt-4 space-y-3">
+        {COMPASS_VALUE_POINTS.map((item, index) => (
+          <li key={item.title} className="flex items-start gap-3 text-left">
+            <span className="mt-0.5 shrink-0 text-[#5eead4]" data-value-icon={VALUE_POINT_ICONS[index]}>
+              <ValuePointIcon name={VALUE_POINT_ICONS[index]} />
+            </span>
+            <span>
+              <p className="text-sm font-semibold text-white">{item.title}</p>
+              <p className="mt-0.5 text-sm leading-6 text-[#D6CDEA]">{item.text}</p>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={onFind} disabled={finding} className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white disabled:opacity-60">
+        {finding ? "Looking for roles" : "Find my matches"}
+      </button>
+      {finding ? <p className="sr-only">Looking for roles</p> : null}
+      {failed ? (
+        <button type="button" onClick={onFind} className="mt-3 text-sm font-semibold text-white">
+          Retry
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function startStepNeighbors() {
