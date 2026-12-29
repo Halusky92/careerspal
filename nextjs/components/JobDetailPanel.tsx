@@ -36,6 +36,9 @@ type JobDetailPanelProps = {
   isSaved?: (jobId: string) => boolean;
   roleCatalog?: Job[];
   onLeaveBoard?: () => void;
+  /** Compass onboarding keeps the panel, hides exits, and continues to benefits. */
+  compassOnboard?: boolean;
+  onContinue?: () => void;
 };
 
 const formatPosted = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
@@ -65,6 +68,8 @@ export default function JobDetailPanel({
   isSaved,
   roleCatalog = [],
   onLeaveBoard,
+  compassOnboard = false,
+  onContinue,
 }: JobDetailPanelProps) {
   const router = useRouter();
   const detailScrollRef = useRef<HTMLDivElement>(null);
@@ -190,7 +195,12 @@ export default function JobDetailPanel({
   return createPortal(
     <div
       data-job-sheet=""
-      className="pointer-events-none fixed inset-0 z-[110] flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#282241] lg:z-[80] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+      data-compass-onboard={compassOnboard ? "" : undefined}
+      className={
+        compassOnboard
+          ? "pointer-events-none fixed inset-0 z-[140] flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#282241] lg:z-[140] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+          : "pointer-events-none fixed inset-0 z-[110] flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#282241] lg:z-[80] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+      }
     >
       <div className="pointer-events-none absolute inset-0 hidden bg-slate-900/30 lg:block" aria-hidden="true" />
       <aside
@@ -247,19 +257,35 @@ export default function JobDetailPanel({
             </div>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold leading-snug text-slate-900">{title}</h2>
-              <a href={companyPath} className="mt-0.5 block truncate text-sm font-medium text-[#0F766E] hover:underline">
-                {job.company}
-              </a>
-              {companyRolesLabel ? (
+              {compassOnboard ? (
+                <p className="mt-0.5 truncate text-sm font-medium text-[#0F766E]">{job.company}</p>
+              ) : (
+                <a href={companyPath} className="mt-0.5 block truncate text-sm font-medium text-[#0F766E] hover:underline">
+                  {job.company}
+                </a>
+              )}
+              {companyRolesLabel && !compassOnboard ? (
                 <a href={companyPath} className="mt-0.5 block truncate text-xs font-medium text-slate-500 hover:text-[#0F766E] hover:underline">
                   {companyRolesLabel}
                 </a>
+              ) : companyRolesLabel ? (
+                <p className="mt-0.5 truncate text-xs font-medium text-slate-500">{companyRolesLabel}</p>
               ) : null}
               {place ? <p className="truncate text-sm text-slate-500">{place}</p> : null}
             </div>
           </div>
 
           <div className="mt-4 flex items-center justify-start gap-2">
+            {compassOnboard ? (
+              <button
+                type="button"
+                onClick={() => onContinue?.()}
+                className="inline-flex h-9 items-center rounded-md bg-[#0F766E] px-4 text-sm font-semibold text-white hover:brightness-95"
+              >
+                Continue →
+              </button>
+            ) : (
+              <>
             <ApplyRoleButton
               jobId={job.id}
               note={false}
@@ -274,6 +300,8 @@ export default function JobDetailPanel({
             <Link href={detailPath} onClick={() => onLeaveBoard?.()} className="ml-auto text-sm font-medium text-[#0F766E] hover:underline">
               Full page
             </Link>
+              </>
+            )}
           </div>
 
           {facts.length > 0 ? (
@@ -306,6 +334,17 @@ export default function JobDetailPanel({
             </div>
           </div>
 
+          {compassOnboard ? (
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => onContinue?.()}
+                className="inline-flex h-9 items-center rounded-md bg-[#0F766E] px-4 text-sm font-semibold text-white hover:brightness-95"
+              >
+                Continue →
+              </button>
+            </div>
+          ) : (
           <div className="mt-5">
             <ApplyRoleButton
               jobId={job.id}
@@ -316,8 +355,9 @@ export default function JobDetailPanel({
               Apply
             </ApplyRoleButton>
           </div>
+          )}
 
-          {similarJobs.length > 0 ? (
+          {!compassOnboard && similarJobs.length > 0 ? (
             <div className="mt-6">
               <div className="text-xs font-medium text-slate-500">Similar roles</div>
               <div className="mt-2 space-y-1.5">

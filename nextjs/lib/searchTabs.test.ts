@@ -253,8 +253,8 @@ test("Save stays off All jobs and a finished Compass flow stores that search", (
   assert.match(hook, /id === "blank" \? emptySearchTabFilters\(\)/);
   assert.match(hook, /filtersToApplyOnOpen\(open, committedCompass\.current\)/);
   assert.match(screen, /markCompassSearchPending\(\)/);
-  assert.match(screen, /Browse matches/);
-  assert.match(screen, /Keep browsing for free/);
+  assert.match(screen, /Continue →/);
+  assert.match(screen, /Continue with Free/);
 });
 
 test("the jobs board puts sort and saved on the tab row", () => {

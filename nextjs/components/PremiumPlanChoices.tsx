@@ -32,6 +32,7 @@ export default function PremiumPlanChoices({
   signInFrom = "/upgrade",
   cancelTo = "/upgrade",
   applyGreen = false,
+  compact = false,
 }: {
   from: string;
   layout?: "cards" | "priced" | "inline" | "offer" | "pass";
@@ -40,6 +41,8 @@ export default function PremiumPlanChoices({
   className?: string;
   /** About page only. Same green as Apply, without changing other Premium buttons. */
   applyGreen?: boolean;
+  /** Compass onboarding only. Same prices and checkout, smaller cards. */
+  compact?: boolean;
   /** Known on the server for the Premium page, so the buttons are ready in the first HTML. */
   checkoutOpen?: boolean;
   /** Where email and Google sign-in return. The upgrade page stays the default. */
@@ -50,7 +53,7 @@ export default function PremiumPlanChoices({
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
-  const [picked, setPicked] = useState<PremiumInterval>(layout === "pass" || layout === "offer" ? "month" : "year");
+  const [picked, setPicked] = useState<PremiumInterval>(compact && layout === "offer" ? "year" : layout === "pass" || layout === "offer" ? "month" : "year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
   const pending = useRef<PremiumInterval | null>(null);
@@ -232,7 +235,7 @@ export default function PremiumPlanChoices({
     const savePercent = premiumYearlySavePercent();
     return (
       <div className={className}>
-        <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={`mx-auto grid grid-cols-1 sm:grid-cols-2 ${compact ? "max-w-[560px] gap-2" : "max-w-3xl gap-4"}`}>
           {PLANS.map((plan) => {
             const yearly = plan.interval === "year";
             const selected = picked === plan.interval;
@@ -244,33 +247,33 @@ export default function PremiumPlanChoices({
                 data-premium-plan={plan.interval}
                 aria-pressed={selected}
                 onClick={() => setPicked(plan.interval)}
-                className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} flex min-h-44 w-full flex-col rounded-lg border p-6 text-left`}
+                className={`cp-price-card ${yearly ? "cp-premium-year" : "cp-premium-month"} ${selected ? "is-on" : ""} ${selected && !yearly ? "cp-premium-month-on" : ""} ${compact && yearly ? "cp-compass-year" : ""} flex w-full flex-col rounded-lg border text-left ${compact ? "min-h-0 p-3" : "min-h-44 p-6"}`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <h2 className="cp-price-name">{plan.label}</h2>
+                  <h2 className="cp-price-name">{compact ? `${plan.label === "Yearly" ? "Annual" : plan.label} membership` : plan.label}</h2>
                   {yearly ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white">Save {savePercent}%</span> : null}
                 </span>
-                <p className="cp-price-amount">
+                <p className={`cp-price-amount ${compact ? "mt-2 text-[1.65rem]" : ""}`}>
                   {formatPremiumUsd(shown)}
                   <span className="cp-price-cadence"> / month</span>
                 </p>
-                <p className="mt-3 text-sm text-white">{yearly ? `${formatPremiumUsd(plan.amount)} billed annually` : plan.billed}</p>
+                <p className={`${compact ? "mt-1 text-xs" : "mt-3 text-sm"} text-white`}>{yearly ? `${formatPremiumUsd(plan.amount)} billed annually` : plan.billed}</p>
               </button>
             );
           })}
         </div>
-        <div className="mt-6 flex justify-center">
+        <div className={`${compact ? "mt-3" : "mt-6"} flex justify-center`}>
           <button
             type="button"
             disabled={disabled}
             aria-busy={busy === picked}
             onClick={() => void startCheckout(picked)}
-            className="inline-flex h-12 w-full max-w-3xl items-center justify-center rounded-lg bg-[#0D9488] px-6 text-sm font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
+            className={`inline-flex w-full items-center justify-center rounded-lg bg-[#0D9488] px-6 font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60 ${compact ? "h-[50px] max-w-[560px] text-base shadow-[0_0_16px_rgba(13,148,136,0.28)]" : "h-12 max-w-3xl text-sm"}`}
           >
-            {busy === picked ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
+            {busy === picked ? "Redirecting…" : compact ? `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}/${pickedPlan.cadence}` : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
           </button>
         </div>
-        <ul className="mx-auto mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/80">
+        <ul className={`mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-white/80 ${compact ? "mt-2 max-w-[560px] text-xs" : "mt-4 max-w-3xl text-sm"}`}>
           <li className="inline-flex items-center gap-2">
             <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#22c55e]" aria-hidden="true">
               <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" />

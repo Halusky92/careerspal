@@ -1,8 +1,8 @@
 /** CareersPal sailboat. Hull and sail match the homepage boat. The lantern shines ahead. */
-export default function CompassLanternBoat({ className = "" }: { className?: string }) {
+export default function CompassLanternBoat({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   return (
     <div className={`cp-compass-lantern-boat pointer-events-none mx-auto ${className}`.trim()} aria-hidden="true">
-      <svg viewBox="0 0 292 92" className="mx-auto block h-[88px] w-[280px] overflow-visible sm:h-[100px] sm:w-[316px]" fill="none">
+      <svg viewBox="0 0 292 92" className={`mx-auto block overflow-visible ${compact ? "h-[68px] w-[220px] sm:h-[76px] sm:w-[248px]" : "h-[88px] w-[280px] sm:h-[100px] sm:w-[316px]"}`} fill="none">
         <defs>
           <linearGradient id="cp-compass-lantern-beam-fill" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="rgba(250,204,21,0.92)" />

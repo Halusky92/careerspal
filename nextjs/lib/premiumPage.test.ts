@@ -64,7 +64,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(compare, /reviewed before it goes on the public board/);
   assert.equal(compare.includes("With an upgrade, Apply opens"), false);
   assert.equal(/AI matching/i.test(compare), false);
-  assert.match(choices, /layout === "pass" \|\| layout === "offer" \? "month" : "year"/);
+  assert.match(choices, /compact && layout === "offer" \? "year" : layout === "pass" \|\| layout === "offer" \? "month" : "year"/);
   assert.match(facts, /The board stays open/);
   assert.match(facts, /The board lists Operations roles worldwide/);
   assert.match(facts, /Every live role stays on the board/);
@@ -125,6 +125,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(offer.includes("per year"), false);
   assert.match(offer, /\/ month/);
   assert.match(offer, /Upgrade for \$\{formatPremiumUsd\(pickedPlan\.amount\)\}/);
+  assert.match(offer, /compact \? `Upgrade for \$\{formatPremiumUsd\(pickedPlan\.amount\)\}\/\$\{pickedPlan\.cadence\}`/);
   assert.match(choices, /Billed monthly\./);
   assert.equal(offer.includes("and open all"), false);
   assert.equal(offer.includes("Continue ·"), false);

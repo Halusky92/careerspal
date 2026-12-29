@@ -46,16 +46,25 @@ export const COMPASS_PAY_BODY =
 export const COMPASS_TITLES_HEADING = "Different titles. More opportunities.";
 export const COMPASS_TITLES_BODY =
   "Companies use different titles for similar Operations roles. CareersPal helps you discover relevant opportunities beyond your usual search terms.";
-export const COMPASS_VALUE_HEADING = "Your job search doesn't have to be a full-time job.";
-export const COMPASS_VALUE_POINTS = [
-  { title: "Company monitoring", text: "We regularly scan company career pages." },
-  { title: "Salary-first opportunities", text: "Relevant roles with transparent compensation." },
-  { title: "Stay ahead of new openings", text: "Get instant matching job alerts with Premium." },
+export const COMPASS_VALUE_HEADING = "Let CareersPal search for you.";
+export const COMPASS_VALUE_SUBTITLE = "Your job search doesn't have to be a full-time job.";
+export const COMPASS_VALUE_PROCESS = [
+  { id: "discover", label: "Discover" },
+  { id: "verify", label: "Verify" },
+  { id: "match", label: "Match" },
 ] as const;
+export const COMPASS_VALUE_POINTS = [
+  { title: "Company monitoring", text: "Discover new roles directly from company career pages." },
+  { title: "Salary transparency", text: "Know what a role pays before you apply." },
+  { title: "Matching job alerts", text: "Stay ahead of new openings with Premium." },
+] as const;
+export const COMPASS_FINDING_HEADING = "Finding opportunities that fit you...";
+export const COMPASS_BOARD_HEADING = "What makes your job search frustrating?";
+export const COMPASS_BOARD_HINT = "Select what applies to you.";
 export const COMPASS_MATCHES_READY =
   "Your search is ready. Let CareersPal notify you when new matching roles become available.";
 export const COMPASS_PREMIUM_HEADING = "Stop searching. Start discovering.";
-export const COMPASS_PREMIUM_BODY = "Let CareersPal monitor new opportunities for you.";
+export const COMPASS_PREMIUM_BODY = "Keep discovering opportunities that match your career goals.";
 export const COMPASS_PREMIUM_BENEFITS = [
   "Instant matching job alerts",
   "Unlimited company tracking",
@@ -64,7 +73,7 @@ export const COMPASS_PREMIUM_BENEFITS = [
 ] as const;
 export const COMPASS_FETCH_MAX = 50;
 /** Role cards on the matches step. The rest stay on the filtered board. */
-export const COMPASS_MATCH_CARDS = 3;
+export const COMPASS_MATCH_CARDS = 4;
 
 export const COMPASS_SALARY_BANDS = [60000, 80000, 100000, 120000] as const;
 
@@ -253,10 +262,11 @@ export type CompassApplied = (typeof COMPASS_APPLIED)[number]["id"];
 
 /** Answers only choose the value-screen sentence. They never narrow the search. */
 export const COMPASS_BLOCKERS = [
-  { id: "scope", label: "Finding roles that fit my experience" },
-  { id: "pay", label: "Figuring out what jobs pay" },
-  { id: "place", label: "Knowing where I can work remotely" },
-  { id: "fresh", label: "Finding new openings early" },
+  { id: "irrelevant", label: "Too many irrelevant job listings", icon: "eye-off" },
+  { id: "pay", label: "Salaries are rarely disclosed", icon: "wallet" },
+  { id: "time", label: "Spending hours searching for jobs", icon: "clock" },
+  { id: "ops", label: "Difficulty finding relevant Ops roles", icon: "search-x" },
+  { id: "fresh", label: "Missing new opportunities", icon: "bell-off" },
 ] as const;
 
 export type CompassBlocker = (typeof COMPASS_BLOCKERS)[number]["id"];
@@ -336,6 +346,7 @@ export type CompassStepId =
   | "applied"
   | "board"
   | "value"
+  | "finding"
   | "account"
   | "name"
   | "matches"
@@ -472,8 +483,8 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     path: "/onboard/board",
     phase: 2,
     dotted: true,
-    title: "What's slowing down your job search?",
-    description: "Choose any that apply.",
+    title: COMPASS_BOARD_HEADING,
+    description: COMPASS_BOARD_HINT,
     next: "Continue",
     skip: true,
   },
@@ -483,7 +494,17 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: COMPASS_VALUE_HEADING,
-    description: COMPASS_VALUE_POINTS.map((item) => item.text).join(" "),
+    description: COMPASS_VALUE_SUBTITLE,
+    next: "Continue",
+    skip: false,
+  },
+  {
+    id: "finding",
+    path: "/onboard/finding",
+    phase: 2,
+    dotted: true,
+    title: COMPASS_FINDING_HEADING,
+    description: "CareersPal is matching the preferences saved on this device.",
     next: "Continue",
     skip: false,
   },
@@ -826,6 +847,20 @@ export function compassMoreLabel(total: number, shown: number): string | null {
   return `+ ${rest.toLocaleString("en-US")} more`;
 }
 
+/** Matches preview remainder. Hidden when every match is already on screen. */
+export function compassMatchesMoreLine(total: number, shown: number): string | null {
+  const rest = Math.max(0, Math.floor(total) - Math.max(0, Math.floor(shown)));
+  if (rest < 1) return null;
+  if (rest === 1) return "+ 1 more matching role";
+  return `+ ${rest.toLocaleString("en-US")} more matching roles`;
+}
+
+export function compassMatchesHeading(name: string): string {
+  const who = compassGivenName(name);
+  if (!who) return "Your next opportunity is closer.";
+  return `${who}, your next opportunity is closer.`;
+}
+
 function seniorityLevels(id: CompassSeniority): readonly ExperienceLevel[] {
   return COMPASS_SENIORITY.find((item) => item.id === id)?.levels || [];
 }
@@ -848,6 +883,41 @@ export function jobMatchesCompassRole(job: { title?: string | null; category?: s
 export function compassValueHeadline(blockers: CompassBlocker[] = []): string {
   void blockers;
   return COMPASS_VALUE_HEADING;
+}
+
+/** Benefit lines stay truthful. Frustration answers only swap a fitting line. */
+export function compassValueBenefits(blockers: CompassBlocker[] = []): Array<{ title: string; text: string }> {
+  const monitoring =
+    blockers.includes("ops") || blockers.includes("irrelevant")
+      ? "Focus on relevant Operations roles."
+      : blockers.includes("time")
+        ? "Spend less time searching company career pages."
+        : COMPASS_VALUE_POINTS[0].text;
+  const salary = COMPASS_VALUE_POINTS[1].text;
+  const alerts =
+    blockers.includes("fresh") && !blockers.includes("pay")
+      ? "See new openings without checking every career page."
+      : COMPASS_VALUE_POINTS[2].text;
+  return [
+    { title: COMPASS_VALUE_POINTS[0].title, text: monitoring },
+    { title: COMPASS_VALUE_POINTS[1].title, text: salary },
+    { title: COMPASS_VALUE_POINTS[2].title, text: alerts },
+  ];
+}
+
+/** One line from the frustration answers. Empty when nothing was selected. */
+export function compassValuePersonalLine(blockers: CompassBlocker[] = []): string | null {
+  if (blockers.includes("pay")) return "Know what a role pays before you apply.";
+  if (blockers.includes("fresh")) return "See new openings without checking every career page.";
+  if (blockers.includes("ops") || blockers.includes("irrelevant")) return "Focus on relevant Operations roles.";
+  if (blockers.includes("time")) return "Spend less time searching company career pages.";
+  return null;
+}
+
+export function compassAccountCatalogLine(activeRoles: number): string {
+  const count = Math.max(0, Math.floor(activeRoles));
+  if (count === 1) return "Matching your preferences from 1 active role.";
+  return `Matching your preferences from ${count.toLocaleString("en-US")} active roles.`;
 }
 
 /** Live open roles. Same active total as the homepage header. */

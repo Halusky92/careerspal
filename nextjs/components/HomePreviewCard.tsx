@@ -23,6 +23,7 @@ export default function HomePreviewCard({
   tight = false,
   note = "",
   hideCompany = false,
+  hideApply = false,
 }: {
   job: Job;
   isSaved?: boolean;
@@ -42,6 +43,8 @@ export default function HomePreviewCard({
   note?: string;
   /** Company profile already names the employer, so the card can lead with the role. */
   hideCompany?: boolean;
+  /** Compass onboarding cards open the role panel and do not show Apply. */
+  hideApply?: boolean;
 }) {
   const compass = layout === "compass";
   const href = hrefOverride || `/jobs?jobId=${encodeURIComponent(job.id)}`;
@@ -55,7 +58,7 @@ export default function HomePreviewCard({
   };
 
   return (
-    <div className={`cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] text-[#231F33] ${hideCompany ? "px-3 py-2.5 sm:px-3.5 sm:py-3" : "px-3 py-3 sm:px-4 sm:py-4"} ${selected ? "is-selected" : ""}`}>
+    <div className={`cp-job-card group relative rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] text-[#231F33] ${hideCompany || compass ? "px-3 py-2.5 sm:px-3.5 sm:py-3" : "px-3 py-3 sm:px-4 sm:py-4"} ${selected ? "is-selected" : ""}`}>
       {onOpen && hrefOverride ? (
         <a href={href} onClick={openInPlace} className="absolute inset-0 z-0 rounded-xl" aria-label={title} aria-current={selected ? "true" : undefined} />
       ) : onOpen ? (
@@ -114,7 +117,9 @@ export default function HomePreviewCard({
             ) : (
               <span />
             )}
-            {onApply ? (
+            {hideApply ? (
+              <span className="cp-compass-card-chevron text-lg leading-none text-[#5F5A6B]" aria-hidden="true">›</span>
+            ) : onApply ? (
               <button
                 type="button"
                 onClick={(event) => {
