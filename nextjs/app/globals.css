@@ -1865,6 +1865,35 @@ body[data-hide-site-footer] [data-job-sheet][data-compass-onboard] {
   }
 }
 
+.cp-compass-year {
+  border-color: rgba(94, 234, 212, 0.55);
+  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.28), 0 0 14px rgba(13, 148, 136, 0.16);
+}
+
+[data-compass-fit] .cp-compass-paywall h1 {
+  font-size: 26px;
+  line-height: 1.25;
+}
+
+.cp-compass-card-chevron {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .cp-onboard-paywall {
+    padding-top: 3.25rem;
+  }
+
+  .cp-onboard-paywall .cp-onboard-pinned {
+    padding-top: 3rem;
+  }
+
+  .cp-compass-card-chevron {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 /* Wide-tracked micro labels read as a template. Keep them quiet. */
 .tracking-widest,
 .tracking-\[0\.2em\],

@@ -64,7 +64,7 @@ export const COMPASS_BOARD_HINT = "Select what applies to you.";
 export const COMPASS_MATCHES_READY =
   "Your search is ready. Let CareersPal notify you when new matching roles become available.";
 export const COMPASS_PREMIUM_HEADING = "Stop searching. Start discovering.";
-export const COMPASS_PREMIUM_BODY = "Let CareersPal monitor new opportunities for you.";
+export const COMPASS_PREMIUM_BODY = "Keep discovering opportunities that match your career goals.";
 export const COMPASS_PREMIUM_BENEFITS = [
   "Instant matching job alerts",
   "Unlimited company tracking",

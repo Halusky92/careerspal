@@ -16,7 +16,7 @@ import PremiumPlanCompare from "../PremiumPlanCompare";
 import PremiumSalesIntro from "../PremiumSalesIntro";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd, resolveBoardTier } from "../../lib/boardAccess";
+import { resolveBoardTier } from "../../lib/boardAccess";
 import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import { createJobSlug } from "../../lib/jobs";
@@ -267,14 +267,14 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : step.id === "matches" ? "max-w-[600px]" : "max-w-[540px]"}`}>
-        <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}${intro ? " cp-onboard-intro" : ""}${intro ? "" : " cp-onboard-pinned"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}${step.id === "matches" || step.id === "benefits" || step.id === "premium" ? "cp-onboard-paywall " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "matches" || step.id === "benefits" || step.id === "premium" ? "max-w-[600px]" : "max-w-[540px]"}`}>
+        <div className={`cp-onboard-column w-full${intro ? " cp-onboard-intro" : ""}${intro ? "" : " cp-onboard-pinned"}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
             {intro ? null : <LaserMark stepId={step.id} chestOpen={welcomeReady} searching={(step.id === "matches" || step.id === "finding") && matching} />}
           </div>
-          {step.id === "benefits" || intro ? <CompassLanternBoat className={intro ? "mt-1" : "mt-3"} /> : null}
-          <div className={`cp-onboard-scroll ${intro ? "mt-4" : "mt-8"}`}>
+          {step.id === "benefits" || intro ? <CompassLanternBoat className={intro ? "mt-1" : "mt-2"} compact={step.id === "benefits"} /> : null}
+          <div className={`cp-onboard-scroll ${intro ? "mt-4" : step.id === "benefits" || step.id === "premium" || step.id === "matches" ? "mt-4" : "mt-8"}`}>
             <OnboardCrossfade path={pathname}>
               <div className="cp-onboard-copy">{children}</div>
             </OnboardCrossfade>
@@ -743,7 +743,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 
   if (step.id === "open") return <OpeningScreen />;
   if (step.id === "start") return <StageScreen title={step.title} />;
-  if (step.id === "benefits") return <BenefitsStep jobsHref={jobsHref} />;
+  if (step.id === "benefits") return <BenefitsStep name={profile?.name || ""} answers={matchAnswers} />;
   if (step.id === "welcome") {
     return (
       <WelcomeStep
@@ -1271,61 +1271,71 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
 }
 
 const LIT_BUTTON =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5eead4]";
+  "inline-flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_rgba(15,118,110,0.7),0_0_16px_rgba(13,148,136,0.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5eead4]";
 
-function BenefitMark({ name }: { name: "link" | "bell" }) {
+function BenefitMark({ name }: { name: "link" | "bell" | "building" }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      {name === "link" ? <path d="M14 4H4V20H20V11M10 14L21 3M14 3H21V10" /> : <path d="M3 17H21Q18 14 18 9A6 6 0 0 0 6 9Q6 14 3 17M10 20Q12 23 14 20" />}
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      {name === "link" ? (
+        <path d="M14 4H4V20H20V11M10 14L21 3M14 3H21V10" />
+      ) : name === "building" ? (
+        <path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5H14v15M14 9h4.5A1.5 1.5 0 0 1 20 10.5V20M8 9h2M8 13h2M8 17h2M16 13h1.5M16 17h1.5M3 20h18" />
+      ) : (
+        <path d="M3 17H21Q18 14 18 9A6 6 0 0 0 6 9Q6 14 3 17M10 20Q12 23 14 20" />
+      )}
     </svg>
   );
 }
 
-function BenefitsStep({ jobsHref }: { jobsHref: string }) {
+function BenefitsStep({ name, answers }: { name: string; answers: CompassAnswers }) {
   const router = useRouter();
+  const who = compassGivenName(name);
+  const role = answers.roles.find((id) => id !== "unsure");
+  const roleLabel = COMPASS_ROLES.find((item) => item.id === role)?.label || "";
+  const notice = roleLabel
+    ? `A new ${roleLabel} opportunity matches your search.`
+    : "A new opportunity matches your search.";
   const cards = [
-    { icon: "bell" as const, title: "Get notified when a new role matches.", text: "Premium sends instant alerts from your saved search instead of weekly updates." },
-    { icon: "bell" as const, title: "Follow the companies you care about.", text: "Track unlimited companies with Premium and receive instant company alerts." },
-    { icon: "link" as const, title: "Apply on the company's site.", text: "Premium opens direct application links." },
+    { icon: "bell" as const, title: "Instant matching alerts", text: "Get notified when new matching jobs are added." },
+    { icon: "building" as const, title: "Follow your favorite companies", text: "Track unlimited companies with Premium." },
+    { icon: "link" as const, title: "Direct application links", text: "Apply on the employer's website." },
   ];
   useEffect(() => {
     warmPage(router, "/onboard/premium");
-    warmPage(router, jobsHref);
-  }, [jobsHref, router]);
+  }, [router]);
   return (
-    <div className="text-center">
-      <p className="text-[11px] font-bold tracking-[0.16em] text-[#5eead4]">CAREERSPAL PREMIUM</p>
-      <h1 className="mt-3 break-words font-semibold tracking-tight text-white">
-        Let CareersPal search for you.
+    <div className="cp-compass-paywall text-center">
+      <h1 className="break-words font-semibold tracking-tight text-white">
+        {who ? `${who}, your search doesn't have to stop here.` : "Your search doesn't have to stop here."}
       </h1>
-      <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">
-        Every live role is on the board. You buy Premium for {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.
+      <p className="mx-auto mt-2 max-w-[460px] text-sm leading-5 text-[#D6CDEA]">
+        Let CareersPal notify you when new roles match your preferences.
       </p>
-      <ul className="mt-5 grid gap-2.5 text-left">
+      <aside className="mt-4 flex items-center gap-3 rounded-xl border border-[#5eead4]/45 bg-[#1b2c38] px-3 py-2.5 text-left shadow-[0_0_16px_rgba(13,148,136,0.18)]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#19464f] text-[#6bebd8]">
+          <BenefitMark name="bell" />
+        </span>
+        <span>
+          <span className="block text-[11px] font-semibold text-[#5eead4]">Example Premium notification</span>
+          <span className="mt-0.5 block text-sm font-semibold leading-5 text-white">{notice}</span>
+          <span className="block text-xs leading-4 text-[#cbc9de]">Based on your saved filters.</span>
+        </span>
+      </aside>
+      <ul className="mt-3 grid gap-2 text-left">
         {cards.map((card) => (
-          <li key={card.title} className="flex items-center gap-4 rounded-[14px] border border-[#46415f] bg-gradient-to-br from-[#322e4d] to-[#25223f] px-4 py-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#19464f] text-[#6bebd8]">
+          <li key={card.title} className="flex items-center gap-3 rounded-xl border border-[#46415f] bg-gradient-to-br from-[#322e4d] to-[#25223f] px-3 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#19464f] text-[#6bebd8]">
               <BenefitMark name={card.icon} />
             </span>
             <span>
               <span className="block text-sm font-semibold text-white">{card.title}</span>
-              <span className="mt-0.5 block text-sm leading-5 text-[#cbc9de]">{card.text}</span>
+              <span className="mt-0.5 block text-xs leading-4 text-[#cbc9de]">{card.text}</span>
             </span>
           </li>
         ))}
       </ul>
       <Link href="/onboard/premium" className={`${LIT_BUTTON} mt-4`}>
-        See Premium plans →
-      </Link>
-      <Link
-        href={jobsHref}
-        onClick={() => {
-          markCompassSearchPending();
-          trackFunnelOnce("continue_free", { from: "onboard" });
-        }}
-        className="inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4]"
-      >
-        Keep browsing for free
+        I&apos;m Ready
       </Link>
     </div>
   );
@@ -1528,59 +1538,55 @@ function PremiumOffer({
       : matchCount <= 0
         ? "Your search is ready."
         : matchCount === 1
-          ? "1 matching role found."
-          : `${matchCount.toLocaleString("en-US")} matching roles found.`;
-  const matchNote =
-    matchCount != null && matchCount <= 0
-      ? "Get notified when new matching roles become available."
-      : "Get notified when new roles match your preferences.";
+          ? "1 matching role found"
+          : `${matchCount.toLocaleString("en-US")} matching roles found`;
   useEffect(() => {
     rememberPremiumFeature("matching");
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
   }, []);
   return (
-    <div>
+    <div className="cp-compass-paywall text-center">
       <PremiumApplyRoleFromUrl />
-      {showMatchResult ? (
-        <aside className="cp-premium-fact mx-auto mb-3 max-w-3xl rounded-lg px-4 py-3 text-left" aria-label="Compass match result">
-          <p className="text-base font-semibold tracking-tight text-white">{matchTitle}</p>
-          <p className="mt-1 text-sm leading-5 text-[#5eead4]">{matchNote}</p>
-        </aside>
-      ) : matchFailed ? (
-        <p className="mb-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
-          The matching roles are unavailable right now.
-        </p>
-      ) : null}
       <PremiumSalesIntro
         headingAs="h1"
-        titleClassName="cp-premium-title mx-auto max-w-4xl"
+        titleClassName="mx-auto max-w-[560px] font-semibold tracking-tight text-white"
         heading={COMPASS_PREMIUM_HEADING}
         subheading={COMPASS_PREMIUM_BODY}
       />
-      <ul className="mx-auto mt-3 max-w-3xl space-y-1.5" aria-label="Premium benefits">
+      {showMatchResult ? (
+        <aside className="cp-premium-fact mx-auto mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5" aria-label="Compass match result">
+          <span className="text-[#5eead4]" aria-hidden="true">✓</span>
+          <p className="text-sm font-semibold tracking-tight text-white">{matchTitle}</p>
+        </aside>
+      ) : matchFailed ? (
+        <p className="mt-3 text-center text-sm font-semibold text-[#5eead4]" aria-live="polite">
+          The matching roles are unavailable right now.
+        </p>
+      ) : null}
+      <ul className="mx-auto mt-3 flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5" aria-label="Premium benefits">
         {COMPASS_PREMIUM_BENEFITS.map((item) => (
-          <li key={item} className="flex items-center gap-2 text-sm font-medium text-white">
+          <li key={item} className="inline-flex items-center gap-1.5 text-xs font-medium text-white">
             <span className="text-[#5eead4]" aria-hidden="true">✓</span>
             {item}
           </li>
         ))}
       </ul>
       <div className="mt-3">
-        <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" cancelTo="/onboard/premium?feature=matching" />
+        <PremiumPlanChoices from="onboard" signInFrom={stepPath} layout="offer" compact cancelTo="/onboard/premium?feature=matching" />
       </div>
-      <PremiumPlanCompare className="mt-8" collapsed />
-      <div className="mt-8 flex flex-col gap-3">
+      <PremiumPlanCompare className="mt-4" collapsed />
+      <div className="mt-4 flex flex-col gap-2">
         <Link
           href={jobsHref}
           onClick={() => {
             markCompassSearchPending();
             trackFunnelOnce("continue_free", { from: "onboard" });
           }}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
+          className="inline-flex h-[50px] w-full items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
         >
           Continue with Free
         </Link>
-        <Link href={back?.path || "/onboard/matches"} className="inline-flex min-h-12 items-center justify-center text-sm font-medium text-[#D6CDEA] hover:text-white">
+        <Link href={back?.path || "/onboard/benefits"} className="inline-flex min-h-10 items-center justify-center text-sm font-medium text-[#D6CDEA] hover:text-white">
           Back
         </Link>
       </div>

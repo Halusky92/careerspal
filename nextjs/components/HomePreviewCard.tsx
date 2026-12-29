@@ -117,7 +117,9 @@ export default function HomePreviewCard({
             ) : (
               <span />
             )}
-            {hideApply ? null : onApply ? (
+            {hideApply ? (
+              <span className="cp-compass-card-chevron text-lg leading-none text-[#5F5A6B]" aria-hidden="true">›</span>
+            ) : onApply ? (
               <button
                 type="button"
                 onClick={(event) => {
