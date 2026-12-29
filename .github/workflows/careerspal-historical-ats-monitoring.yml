@@ -1,0 +1,66 @@
+name: CareersPal - Historical ATS Monitoring
+
+# Read-only daily scanner. Does not publish, enable boards, write production jobs, or call AI/Tavily.
+# 00:00 Europe/Bratislava via Vercel Schedules → /api/cron/dispatch-github/historical.
+# Own concurrency group. Does not share careerspal-nightly-sourcing.
+# Immediate off switch: repository variable HISTORICAL_ATS_MONITORING=0.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: careerspal-historical-ats-monitoring
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nextjs/package-lock.json
+      - name: Install
+        working-directory: nextjs
+        run: npm ci
+      - name: Restore previous snapshots
+        uses: actions/cache/restore@v4
+        with:
+          path: nextjs/historical-ats-prev
+          key: historical-ats-snapshots-${{ github.run_id }}
+          restore-keys: |
+            historical-ats-snapshots-
+      - name: Run read-only historical ATS scan
+        working-directory: nextjs
+        env:
+          HISTORICAL_ATS_MONITORING: ${{ vars.HISTORICAL_ATS_MONITORING }}
+          HISTORICAL_ATS_OUT: ${{ github.workspace }}/nextjs/historical-ats-out
+          HISTORICAL_ATS_PREV: ${{ github.workspace }}/nextjs/historical-ats-prev/snapshots.json
+          SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/historical-ats-scan.ts
+      - name: Keep snapshots for the next run
+        if: always()
+        run: |
+          mkdir -p nextjs/historical-ats-prev
+          if [ -f nextjs/historical-ats-out/snapshots.json ]; then
+            cp nextjs/historical-ats-out/snapshots.json nextjs/historical-ats-prev/snapshots.json
+          fi
+      - name: Save snapshots
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: nextjs/historical-ats-prev
+          key: historical-ats-snapshots-${{ github.run_id }}
+      - name: Upload monitoring artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-ats-monitoring
+          path: nextjs/historical-ats-out
+          if-no-files-found: warn
