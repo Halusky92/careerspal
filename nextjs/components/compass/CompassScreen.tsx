@@ -23,7 +23,6 @@ import { createJobSlug } from "../../lib/jobs";
 import { premiumFeatureReturnPath, rememberPremiumFeature, rememberedPremiumFeature } from "../../lib/premiumApplyJob";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
-import { placeKindLabel } from "../../lib/placeCatalog";
 import {
   COMPASS_ANY_SENIORITY,
   COMPASS_APPLIED,
@@ -425,7 +424,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
   const [count, setCount] = useState<number | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [places, setPlaces] = useState<Array<CompassPlace & { count?: number }> | null>(null);
+  const [places, setPlaces] = useState<Array<CompassPlace & { count?: number; value?: string }> | null>(null);
   const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? (Array.isArray(initialBoard) ? initialBoard : null));
   const [boardFailed, setBoardFailed] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -901,10 +900,8 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                   ? [{ id: COMPASS_EVERYWHERE, label: COMPASS_EVERYWHERE, icon: "globe" as const }]
                   : []),
                 ...placeOptions.map((place) => ({
-                  id: place.label,
+                  id: place.value || place.label,
                   label: place.label,
-                  hint: placeKindLabel(place.kind, place.label),
-                  count: compassThinCount(place.count || 0),
                 })),
               ]}
               selected={answers.locations}
