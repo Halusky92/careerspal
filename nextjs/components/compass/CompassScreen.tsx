@@ -1779,6 +1779,7 @@ function OpeningScreen() {
           </div>
           <IntroStars />
         </div>
+        <p className="text-sm font-medium text-[#D6CDEA]">Built for Operations professionals worldwide.</p>
         {companyLine ? <p className="text-sm font-medium text-white/90">{companyLine}</p> : null}
       </div>
     </div>

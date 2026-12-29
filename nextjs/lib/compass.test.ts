@@ -700,6 +700,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(opening, /\/upgrade-faces\/woman\.jpg/);
   assert.match(opening, /\/upgrade-faces\/man\.jpg/);
   assert.match(opening, /text-\[#22c55e\]/);
+  assert.match(opening, /Built for Operations professionals worldwide\./);
+  assert.match(opening, /text-\[#D6CDEA\]/);
   assert.match(opening, /heroCompanyLine/);
   assert.equal(opening.includes("go()"), false);
   assert.equal(opening.includes("router.push"), false);
