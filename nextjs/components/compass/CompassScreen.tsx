@@ -264,7 +264,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
       </div>
       <CompassHeader />
       <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch || intro ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch || intro ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
-        <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
+        <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}${intro ? " cp-onboard-intro" : ""}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
             {intro ? null : <LaserMark stepId={step.id} chestOpen={welcomeReady} searching={step.id === "matches" && matching} />}

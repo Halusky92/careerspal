@@ -734,6 +734,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(premium, /Get notified when new matching roles become available\./);
   assert.equal(premium.includes("compassMatchCountLine"), false);
   assert.match(screen, /step\.id === "premium" \? "pt-16" : "pt-24"/);
+  assert.match(screen, /intro \? " cp-onboard-intro"/);
+  assert.match(css, /\.cp-onboard-column\.cp-onboard-intro \{[\s\S]*?justify-content:\s*center/);
   assert.match(css, /\[data-compass-fit\] \.cp-onboard-long \.cp-price-card \{\s*min-height:\s*0;\s*padding:\s*0\.85rem 1rem;/);
   assert.match(premium, /Continue with Free/);
   assert.match(premium, /href=\{jobsHref\}/);

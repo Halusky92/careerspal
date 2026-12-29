@@ -1042,6 +1042,14 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   .cp-onboard-column.cp-onboard-long {
     transform: none;
   }
+
+  .cp-onboard-column.cp-onboard-intro {
+    display: flex;
+    min-height: calc(100dvh - 7.5rem);
+    flex-direction: column;
+    justify-content: center;
+    transform: none;
+  }
 }
 
 .cp-compass-boat {
