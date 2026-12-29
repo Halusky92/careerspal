@@ -165,7 +165,7 @@ test("card counts follow the filtered set and marketing answers do not change id
   assert.equal(compassMoreLabel(2, 2), null);
   assert.equal(compassMoreLabel(8, 5), "+ 3 more");
   const withPay = compassMatchJobs(pool, answers, now).map((job) => job.id);
-  const withPlace = compassMatchJobs(pool, { ...answers, blockers: ["place", "fresh"] }, now).map((job) => job.id);
+  const withPlace = compassMatchJobs(pool, { ...answers, blockers: ["ops", "fresh"] }, now).map((job) => job.id);
   assert.deepEqual(withPay, withPlace);
 });
 

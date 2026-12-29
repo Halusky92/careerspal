@@ -45,6 +45,12 @@ import {
   compassPayCount,
   compassPayLine,
   compassValueHeadline,
+  compassValueBenefits,
+  compassValuePersonalLine,
+  compassAccountCatalogLine,
+  COMPASS_VALUE_HEADING,
+  COMPASS_VALUE_SUBTITLE,
+  COMPASS_BLOCKERS,
   COMPASS_ANY_SENIORITY,
   COMPASS_EVERYWHERE,
   compassPlaces,
@@ -107,8 +113,25 @@ test("matches line uses the person's count and the live board counts", () => {
   assert.equal(compassBoardOpenLine(catalog).includes("560"), false);
   assert.equal(compassBoardOpenLine(catalog).includes("319"), false);
   assert.equal(COMPASS_VALUE_NOTE, "Every live role is on the board. A free account saves one search.");
-  assert.equal(compassValueHeadline(["pay"]), "Your job search doesn't have to be a full-time job.");
-  assert.equal(compassValueHeadline([]), "Your job search doesn't have to be a full-time job.");
+  assert.equal(compassValueHeadline(["pay"]), "Let CareersPal search for you.");
+  assert.equal(compassValueHeadline([]), "Let CareersPal search for you.");
+  assert.equal(COMPASS_VALUE_HEADING, "Let CareersPal search for you.");
+  assert.equal(COMPASS_VALUE_SUBTITLE, "Your job search doesn't have to be a full-time job.");
+  assert.equal(compassValuePersonalLine(["pay"]), "Know what a role pays before you apply.");
+  assert.equal(compassValuePersonalLine([]), null);
+  assert.equal(compassValueBenefits(["pay"])[1]?.text, "Know what a role pays before you apply.");
+  assert.equal(compassValueBenefits([])[0]?.text, "Discover new roles directly from company career pages.");
+  assert.equal(compassAccountCatalogLine(3), "Matching your preferences from 3 active roles.");
+  assert.deepEqual(
+    COMPASS_BLOCKERS.map((item) => item.label),
+    [
+      "Too many irrelevant job listings",
+      "Salaries are rarely disclosed",
+      "Spending hours searching for jobs",
+      "Difficulty finding relevant Ops roles",
+      "Missing new opportunities",
+    ],
+  );
   const source = fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8");
   assert.equal(source.includes("560"), false);
   assert.equal(source.includes("319"), false);
@@ -134,7 +157,7 @@ test("each compass step has its own URL", () => {
   assert.equal(COMPASS_FLOW.find((step) => step.id === "account")?.skip, false);
   assert.deepEqual(
     COMPASS_FLOW.map((step) => step.id),
-    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "account", "name", "matches", "benefits", "premium", "welcome"],
+    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "finding", "account", "name", "matches", "benefits", "premium", "welcome"],
   );
 });
 
@@ -567,7 +590,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(menu, /!selected\.includes\(item\.id\)/);
   assert.equal(menu.includes("cp-compass-picks"), false);
   assert.equal(screen.includes("absolute inset-x-0 top-full"), false);
-  assert.match(screen, /What's slowing down your job search/);
+  assert.match(screen, /COMPASS_BOARD_HEADING/);
+  assert.match(fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8"), /What makes your job search frustrating\?/);
   assert.equal(screen.includes("flooded with applicants"), false);
   const boardCopy = screen.slice(screen.indexOf('step.id === "board"'), screen.indexOf("matchesOnScreen"));
   assert.equal(boardCopy.includes("11.99"), false);
@@ -634,6 +658,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("Your membership"), false);
   assert.equal(screen.includes("This only picks the next sentence"), false);
   assert.match(screen, /Choose any that apply\./);
+  assert.match(screen, /COMPASS_BOARD_HINT/);
+  assert.match(fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8"), /Select what applies to you\./);
   assert.match(screen, /Get notified when a new role matches\./);
   assert.match(screen, /Premium sends instant alerts from your saved search instead of weekly updates\./);
   assert.match(screen, /Follow the companies you care about\./);
@@ -661,20 +687,29 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("jobs match your search"), false);
   assert.equal(screen.includes("Browse roles for free"), false);
   assert.match(screen, /COMPASS_VALUE_HEADING/);
-  assert.match(screen, /COMPASS_VALUE_POINTS/);
+  assert.match(screen, /COMPASS_VALUE_SUBTITLE/);
+  assert.match(screen, /COMPASS_VALUE_PROCESS/);
+  assert.match(screen, /compassValueBenefits/);
   assert.match(screen, /COMPASS_MATCHES_READY/);
-  assert.match(screen, /Find my matches/);
+  assert.match(screen, /Find my matches →/);
   assert.match(screen, /cp-value-step text-left/);
   assert.match(screen, /data-value-icon=\{VALUE_POINT_ICONS\[index\]\}/);
   assert.match(screen, /VALUE_POINT_ICONS = \["search", "wallet", "bell"\]/);
   assert.match(screen, /text-\[#5eead4\]/);
+  assert.match(screen, /COMPASS_VALUE_PROCESS/);
+  assert.match(screen, /Show my matches/);
+  assert.match(fs.readFileSync(new URL("./compass.ts", import.meta.url), "utf8"), /label: "Discover"/);
+  assert.match(screen, /COMPASS_FINDING_HEADING/);
+  assert.match(screen, /\/onboard\/finding/);
   assert.equal(screen.includes('step.id === "value" || step.id === "account" || step.id === "matches"'), false);
-  assert.match(screen, /step\.id === "account" \|\| step\.id === "matches" \|\| step\.id === "premium" \|\| pitch \|\| intro \? "" : "flex min-h-\[calc\(100dvh-6rem\)\] flex-col justify-center"/);
+  assert.match(screen, /cp-onboard-pinned/);
+  assert.equal(screen.includes("flex min-h-[calc(100dvh-6rem)] flex-col justify-center"), false);
+  assert.match(screen, /max-w-\[540px\]/);
   assert.match(screen, /step\.id === "benefits" \|\| intro \? <CompassLanternBoat className=\{intro \? "mt-1" : "mt-3"\} \/> : null/);
   assert.equal(screen.includes('step.id === "pay" || step.id === "role"'), false);
   assert.equal(screen.includes("Browse matches"), true);
-  assert.match(screen, /compassOpenRoleLine\(boardJobs\)/);
-  assert.match(screen, /We found \$\{total\.toLocaleString\("en-US"\)\} jobs for you/);
+  assert.match(screen, /compassAccountCatalogLine\(compassOpenRoleCount\(boardJobs\)\)/);
+  assert.match(screen, /We found \$\{total\.toLocaleString\("en-US"\)\} jobs for you\./);
   assert.equal(screen.includes("Apply links require Premium"), false);
   assert.equal(screen.includes("Browse public jobs"), false);
   assert.match(screen, /Already have an account\? Sign in/);
@@ -790,7 +825,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(premium.includes("PremiumFeatureContext"), false);
   assert.equal(premium.includes("Compass keeps the search you saved"), false);
   assert.match(screen, /step\.id === "premium"/);
-  assert.match(screen, /needsBoard = step\.id === "pay" \|\| step\.id === "location" \|\| step\.id === "matches" \|\| step\.id === "account" \|\| step\.id === "premium"/);
+  assert.match(screen, /needsBoard = step\.id === "pay" \|\| step\.id === "location" \|\| step\.id === "matches" \|\| step\.id === "account" \|\| step\.id === "finding" \|\| step\.id === "premium"/);
   assert.match(screen, /fill="#4285F4"/);
   assert.match(screen, /Continue with Google/);
   assert.equal(screen.includes("bg-slate-900"), false);
@@ -981,7 +1016,7 @@ test("operations keeps its own roles and adds the other titles beside them", () 
 test("refine stays on the matches step", () => {
   assert.deepEqual(
     COMPASS_FLOW.map((step) => step.id),
-    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "account", "name", "matches", "benefits", "premium", "welcome"],
+    ["open", "start", "work", "seniority", "salary", "pay", "location", "role", "ready", "looking", "applied", "board", "value", "finding", "account", "name", "matches", "benefits", "premium", "welcome"],
   );
   assert.match(COMPASS_FLOW.find((step) => step.id === "start")?.description || "", /Takes about 2 minutes\./);
   const screen = fs.readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
@@ -1105,7 +1140,7 @@ test("saved compass answers keep tools and employment and ignore the reserved ax
     roles: ["revops", "operations", "deal-desk"],
     looking: "longer",
     applied: "many",
-    blockers: ["scope", "pay", "place", "fresh"],
+    blockers: ["irrelevant", "pay", "time", "ops", "fresh"],
     tools: BOARD_TOOL_NAMES.slice(0, 8),
     employment: [...COMPASS_EMPLOYMENT],
     duties: [...COMPASS_DUTIES],
