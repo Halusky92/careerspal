@@ -4,7 +4,7 @@
  * Does not edit scoring, discoveryPublishGate, publishing rules, or the 00:30 pipeline.
  * Does not call close/sync. Scanner does not publish.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 import {
@@ -12,6 +12,8 @@ import {
   autoHandoffReadiness,
   bratislavaClock,
   companyAddedReason,
+  deferredOffersFromQueue,
+  duplicateOffersFromQueue,
   exactRejectionReason,
   mergeLedger,
   morningReportMarkdown,
@@ -27,7 +29,25 @@ import {
 import { TEMPORARY_HANDOFF_NOTE } from "../lib/historicalAts/activation";
 import { currencyNeedsSeparateReview } from "../lib/historicalAts/currency";
 import { evaluateHistoricalCandidate } from "../lib/historicalAts/evaluate";
-import { officialBoardUrl } from "../lib/historicalAts/identity";
+import { identityKey, officialBoardUrl } from "../lib/historicalAts/identity";
+import {
+  applyProbeNeedsRecheck,
+  applyUrlConfirmedAvailable,
+  descriptionDutyHash,
+  qualityDecision,
+} from "../lib/historicalAts/quality";
+import {
+  collectQueuesFromScanRuns,
+  companiesFromOpenQueue,
+  markCityVariantDuplicates,
+  mergeCandidateQueues,
+  openQueueRows,
+  parseCandidateQueue,
+  publishedIdentitiesFromQueue,
+  queueHasOpenWork,
+  updateQueueRow,
+  type CandidateQueueRow,
+} from "../lib/historicalAts/queue";
 import { restoreBoardEnabledAfterHandoff } from "../lib/historicalAts/handoff";
 import { keepSummaryEmailSentRecord, type SummaryEmailSentRecord } from "../lib/historicalAts/handoffMail";
 import {
@@ -42,8 +62,10 @@ import { boardsNeedingRecovery, shouldSkipHandoffForOpenRun } from "../lib/histo
 import { historicalAutoPublishEnabled } from "../lib/historicalAts/switches";
 
 const SCAN_DIR = process.env.HISTORICAL_ATS_SCAN_DIR || join(process.cwd(), "historical-ats-scan");
+const SCAN_HISTORY = process.env.HISTORICAL_ATS_SCAN_HISTORY || join(process.cwd(), "historical-ats-scan-history");
 const OUT = process.env.HISTORICAL_ATS_OUT || join(process.cwd(), "historical-ats-out");
 const LEDGER = process.env.HISTORICAL_ATS_LEDGER || join(OUT, "handoff-ledger.json");
+const PREV_QUEUE = process.env.HISTORICAL_ATS_QUEUE || join(OUT, "prev-candidate-queue.json");
 const PUBLISHED_TODAY = process.env.HISTORICAL_ATS_PUBLISHED_TODAY || join(OUT, "prev-published-today.json");
 const IN_PROGRESS = process.env.HISTORICAL_ATS_IN_PROGRESS || join(OUT, "in-progress.json");
 const DRY_RUN = ["1", "true", "yes", "on"].includes((process.env.HISTORICAL_ATS_AUTO_HANDOFF_DRY_RUN || "").trim().toLowerCase());
@@ -81,6 +103,40 @@ function scanFinishedAt(summary: Record<string, unknown> | null) {
   return typeof summary.finished_at === "string" ? summary.finished_at : null;
 }
 
+function loadScanHistoryRuns() {
+  if (!existsSync(SCAN_HISTORY)) return [];
+  return readdirSync(SCAN_HISTORY)
+    .map((scanRunId) => {
+      const dir = join(SCAN_HISTORY, scanRunId);
+      const summary = readJson<Record<string, unknown> | null>(join(dir, "summary.json"), null);
+      return {
+        scanRunId,
+        scanFinishedAt: scanFinishedAt(summary),
+        queue: readJson(join(dir, "candidate-queue.json"), []),
+        publishCandidates: readJson(join(dir, "publish-candidates.json"), []),
+      };
+    })
+    .filter((run) => (Array.isArray(run.queue) && run.queue.length > 0) || (Array.isArray(run.publishCandidates) && run.publishCandidates.length > 0));
+}
+
+function loadDurableQueue(args: {
+  previousQueue: CandidateQueueRow[];
+  latestScanQueue: unknown;
+  latestPublishCandidates: unknown;
+  latestScanFinishedAt: string | null;
+}) {
+  const history = collectQueuesFromScanRuns(loadScanHistoryRuns());
+  const latest = collectQueuesFromScanRuns([
+    {
+      scanRunId: "latest",
+      scanFinishedAt: args.latestScanFinishedAt,
+      queue: args.latestScanQueue,
+      publishCandidates: args.latestPublishCandidates,
+    },
+  ]);
+  return markCityVariantDuplicates(mergeCandidateQueues(history, latest, args.previousQueue));
+}
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const now = new Date();
@@ -88,13 +144,26 @@ async function main() {
   const summary = readJson<Record<string, unknown> | null>(join(SCAN_DIR, "summary.json"), null);
   const inProgress = readJson<Array<{ workflowName?: string; name?: string; path?: string }>>(IN_PROGRESS, []);
   const previousLedger = readJson<HandoffLedgerRow[]>(LEDGER, []);
+  const previousQueue = parseCandidateQueue(readJson(PREV_QUEUE, []));
   const previousPublishedToday = readJson<PublishedTodayRow[]>(PUBLISHED_TODAY, []).filter((row) => row.date === clock.date);
   const runStartedAt = now.toISOString();
-  const selected = selectedCompaniesFromScan({
-    boardsForActivation: readJson(join(SCAN_DIR, "boards-for-activation.json"), []),
-    publishCandidates: readJson(join(SCAN_DIR, "publish-candidates.json"), []),
+  const latestPublishCandidates = readJson(join(SCAN_DIR, "publish-candidates.json"), []);
+  let queue = loadDurableQueue({
+    previousQueue,
+    latestScanQueue: readJson(join(SCAN_DIR, "candidate-queue.json"), []),
+    latestPublishCandidates,
+    latestScanFinishedAt: scanFinishedAt(summary),
   });
-  const scanCandidates = parseScanOffers(readJson(join(SCAN_DIR, "publish-candidates.json"), []));
+  const selectedFromQueue = companiesFromOpenQueue(queue);
+  const selected = selectedFromQueue.length
+    ? selectedFromQueue
+    : selectedCompaniesFromScan({
+        boardsForActivation: readJson(join(SCAN_DIR, "boards-for-activation.json"), []),
+        publishCandidates: latestPublishCandidates,
+      });
+  const scanCandidates = parseScanOffers(
+    openQueueRows(queue).length > 0 ? openQueueRows(queue) : latestPublishCandidates,
+  );
   const scanHeld = parseScanOffers(readJson(join(SCAN_DIR, "held.json"), []));
   const scanCurrency = parseScanOffers(readJson(join(SCAN_DIR, "currency-review.json"), []));
 
@@ -106,6 +175,7 @@ async function main() {
     scanInProgress: workflowInProgress(inProgress, "careerspal-historical-ats-monitoring.yml", "Historical ATS Monitoring"),
     nightlyInProgress: workflowInProgress(inProgress, "careerspal-greenhouse-daily.yml", "Greenhouse daily pipeline"),
     discoveryInProgress: workflowInProgress(inProgress, "careerspal-discovery-daily.yml", "Discovery daily"),
+    queueHasOpenWork: queueHasOpenWork(queue),
   });
 
   if (!readiness.ready) {
@@ -117,11 +187,14 @@ async function main() {
       selected_companies: selected.length,
       published: [],
       rejected: [],
+      duplicate: duplicateOffersFromQueue(queue),
+      deferred_offers: deferredOffersFromQueue(queue, { skipped: true, skipReason: readiness.reason }),
       production_write: false,
       blocked_nightly_pipeline: false,
     };
     writeJson("summary.json", report);
     writeJson("handoff-ledger.json", previousLedger);
+    writeJson("candidate-queue.json", queue);
     writeJson("published-today.json", previousPublishedToday);
     const currentCheck = await runLaterCurrentCheck({
       date: clock.date,
@@ -137,6 +210,8 @@ async function main() {
       published: [],
       rejectedCompanies: [],
       rejected: [],
+      duplicate: duplicateOffersFromQueue(queue),
+      deferred: deferredOffersFromQueue(queue, { skipped: true, skipReason: readiness.reason }),
       currentCheck: currentCheckReportRows(currentCheck),
     });
     writeKeptOrUnsentEmail(clock.date, { sent: false, reason: readiness.reason, one_summary_email: true });
@@ -145,8 +220,10 @@ async function main() {
   }
 
   if (DRY_RUN) {
-    const dry = dryRunRecheck({ selected, scanCandidates, scanHeld, scanCurrency, ledger: previousLedger, date: clock.date });
+    const dry = dryRunRecheck({ selected, scanCandidates, scanHeld, scanCurrency, ledger: previousLedger, date: clock.date, queue });
+    queue = dry.queue;
     writeOutputs(dry, previousLedger);
+    writeJson("candidate-queue.json", queue);
     writeJson("published-today.json", previousPublishedToday);
     writeJson("current-check.json", []);
     writeKeptOrUnsentEmail(clock.date, { sent: false, reason: "dry_run", one_summary_email: true });
@@ -212,10 +289,11 @@ async function main() {
       });
       await evaluateCandidates(supabaseAdmin, { sourceId: ensured.id, limit: 400 });
 
+      const { probeApplyUrl } = await import("../lib/jobs/applyLinkHealth");
       const { data: stored } = await supabaseAdmin
         .from("sourcing_sourced_job_candidates")
         .select(
-          "id,external_job_id,title,company_name,apply_url,salary_currency,publish_status,publish_notes,published_job_id,sourcing_candidate_scores(score_total),sourcing_candidate_decisions(decision)",
+          "id,external_job_id,title,company_name,apply_url,job_url,location_text,description_clean,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_text_raw,publish_status,publish_notes,published_job_id,sourcing_candidate_scores(score_total),sourcing_candidate_decisions(decision)",
         )
         .eq("source_id", ensured.id);
       const rows = (stored || []) as Array<{
@@ -224,7 +302,14 @@ async function main() {
         title: string | null;
         company_name: string | null;
         apply_url: string | null;
+        job_url: string | null;
+        location_text: string | null;
+        description_clean: string | null;
+        salary_amount_min: number | null;
+        salary_amount_max: number | null;
         salary_currency: string | null;
+        salary_period: string | null;
+        salary_text_raw: string | null;
         publish_status: string | null;
         publish_notes: string | null;
         published_job_id: string | null;
@@ -232,8 +317,30 @@ async function main() {
         sourcing_candidate_decisions?: { decision?: string } | null;
       }>;
 
+      const queuedForCompany = openQueueRows(queue).filter(
+        (offer) => offer.ats === company.ats && offer.slug.toLowerCase() === company.slug.toLowerCase() && offer.region === company.region,
+      );
+      const queuedIds = new Set(queuedForCompany.map((offer) => offer.jobId));
+      const liveIds = new Set(rows.map((row) => String(row.external_job_id || "")).filter(Boolean));
+      const publishedIds = publishedIdentitiesFromQueue(queue);
       const publishIds: string[] = [];
       const publishExternal: string[] = [];
+      for (const offer of queuedForCompany) {
+        if (!liveIds.has(offer.jobId)) {
+          rejected.push({
+            company: offer.company,
+            ats: offer.ats,
+            slug: offer.slug,
+            region: offer.region,
+            jobId: offer.jobId,
+            title: offer.title,
+            score: offer.score,
+            reason: "offer_not_current",
+          });
+          queue = updateQueueRow(queue, offer.identity, { state: "rejected", reason: "offer_not_current" });
+          ledgerUpdates.push({ identity: offer.identity, status: "rejected", reason: "offer_not_current", at: new Date().toISOString() });
+        }
+      }
       for (const row of rows) {
         const identity = {
           ats: company.ats,
@@ -241,9 +348,10 @@ async function main() {
           region: company.region,
           jobId: String(row.external_job_id || ""),
         };
-        if (!identity.jobId) continue;
+        if (!identity.jobId || !queuedIds.has(identity.jobId)) continue;
+        const key = identityKey(identity);
         const score = Number(row.sourcing_candidate_scores?.score_total ?? 0);
-        if (alreadyPublished(identity, previousLedger) || row.published_job_id) {
+        if (alreadyPublished(identity, previousLedger) || publishedIds.has(key) || row.published_job_id) {
           rejected.push({
             company: row.company_name || company.company,
             ats: company.ats,
@@ -254,6 +362,7 @@ async function main() {
             score,
             reason: "already_published",
           });
+          queue = updateQueueRow(queue, key, { state: "published", reason: "already_published" });
           continue;
         }
         if (currencyNeedsSeparateReview(row.salary_currency)) {
@@ -267,6 +376,55 @@ async function main() {
             score,
             reason: "currency_separate_review",
           });
+          queue = updateQueueRow(queue, key, { state: "rejected", reason: "currency_separate_review" });
+          continue;
+        }
+        const applyProbe = row.apply_url ? await probeApplyUrl(row.apply_url) : { ok: false, dead: true, reason: "missing" };
+        const quality = qualityDecision({
+          ats: company.ats,
+          slug: company.slug,
+          company: row.company_name || company.company,
+          title: row.title,
+          description: row.description_clean,
+          applyUrl: row.apply_url,
+          jobUrl: row.job_url,
+          location: row.location_text,
+          salaryMin: row.salary_amount_min,
+          salaryMax: row.salary_amount_max,
+          salaryCurrency: row.salary_currency,
+          salaryPeriod: row.salary_period,
+          salaryTextRaw: row.salary_text_raw,
+          applyProbe,
+        });
+        queue = updateQueueRow(queue, key, {
+          description: row.description_clean,
+          descriptionHash: descriptionDutyHash(row.description_clean),
+          applyLive: applyProbe.reason,
+          title: row.title,
+          company: row.company_name || company.company,
+          score,
+        });
+        if (!applyProbe.dead && (!applyUrlConfirmedAvailable(applyProbe) || applyProbeNeedsRecheck(applyProbe))) {
+          const otherReasons = quality.reasons.filter((reason) => reason !== "apply_unconfirmed");
+          if (otherReasons.length === 0) {
+            queue = updateQueueRow(queue, key, { state: "waiting_recheck", reason: "apply_unconfirmed" });
+            ledgerUpdates.push({ identity: key, status: "waiting_recheck", reason: "apply_unconfirmed", at: new Date().toISOString() });
+            continue;
+          }
+        }
+        if (!quality.pass) {
+          rejected.push({
+            company: row.company_name || company.company,
+            ats: company.ats,
+            slug: company.slug,
+            region: company.region,
+            jobId: identity.jobId,
+            title: row.title,
+            score,
+            reason: quality.reason,
+          });
+          queue = updateQueueRow(queue, key, { state: "rejected", reason: quality.reason });
+          ledgerUpdates.push({ identity: key, status: "rejected", reason: quality.reason, at: new Date().toISOString() });
           continue;
         }
         publishIds.push(row.id);
@@ -304,6 +462,10 @@ async function main() {
         const publishedThisRun = publishIds.includes(row.id) || publishExternal.includes(jobId);
         if (publishedThisRun && (row.publish_status === "auto_published" || row.publish_status === "updated") && row.published_job_id) {
           published.push({ ...reportRow, reason: row.publish_notes || "passed_existing_qualification_gate" });
+          queue = updateQueueRow(queue, `${company.ats}|${company.slug.toLowerCase()}|${company.region}|${jobId}`, {
+            state: "published",
+            reason: reportRow.reason,
+          });
           ledgerUpdates.push({
             identity: `${company.ats}|${company.slug.toLowerCase()}|${company.region}|${jobId}`,
             status: "published",
@@ -326,6 +488,10 @@ async function main() {
           });
         } else if (publishExternal.includes(jobId) || publishIds.includes(row.id)) {
           rejected.push(reportRow);
+          queue = updateQueueRow(queue, `${company.ats}|${company.slug.toLowerCase()}|${company.region}|${jobId}`, {
+            state: "rejected",
+            reason: reportRow.reason,
+          });
           ledgerUpdates.push({
             identity: `${company.ats}|${company.slug.toLowerCase()}|${company.region}|${jobId}`,
             status: "rejected",
@@ -359,6 +525,8 @@ async function main() {
     selected_companies: selected.length,
     published,
     rejected,
+    duplicate: duplicateOffersFromQueue(queue),
+    deferred: deferredOffersFromQueue(queue),
     recovered,
     production_write: published.length > 0,
     blocked_nightly_pipeline: false,
@@ -366,10 +534,13 @@ async function main() {
     scanner_published: false,
     current_check: currentCheck.length,
   };
+  writeJson("candidate-queue.json", queue);
   writeOutputs({
     summary: result,
     published,
     rejected,
+    duplicate: duplicateOffersFromQueue(queue),
+    deferred: deferredOffersFromQueue(queue),
     ledger: nextLedger,
     date: clock.date,
     selected,
@@ -377,7 +548,7 @@ async function main() {
     currentCheck: currentCheckReportRows(currentCheck),
   }, nextLedger);
   const mail = await sendOneMorningSummaryEmail(clock.date);
-  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, current_check: currentCheck.length, mail }));
+  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, duplicate: duplicateOffersFromQueue(queue).length, deferred: deferredOffersFromQueue(queue).length, current_check: currentCheck.length, mail }));
 }
 
 function dryRunRecheck(args: {
@@ -387,9 +558,11 @@ function dryRunRecheck(args: {
   scanCurrency: ScanOffer[];
   ledger: HandoffLedgerRow[];
   date: string;
+  queue: CandidateQueueRow[];
 }) {
   const published: ReportRow[] = [];
   const rejected: ReportRow[] = [];
+  let queue = markCityVariantDuplicates(args.queue);
   const selectedKeys = new Set(args.selected.map((row) => `${row.ats}|${row.slug.toLowerCase()}|${row.region}`));
   for (const offer of [...args.scanHeld, ...args.scanCurrency]) {
     rejected.push({
@@ -404,6 +577,9 @@ function dryRunRecheck(args: {
     });
   }
   for (const offer of args.scanCandidates) {
+    const key = identityKey(offer);
+    const queued = queue.find((row) => row.identity === key);
+    if (queued?.state === "duplicate") continue;
     const board = `${offer.ats}|${offer.slug.toLowerCase()}|${offer.region}`;
     if (!selectedKeys.has(board)) {
       rejected.push({
@@ -416,9 +592,10 @@ function dryRunRecheck(args: {
         score: offer.score,
         reason: "company_not_selected",
       });
+      queue = updateQueueRow(queue, key, { state: "rejected", reason: "company_not_selected" });
       continue;
     }
-    if (alreadyPublished(offer, args.ledger)) {
+    if (alreadyPublished(offer, args.ledger) || queued?.state === "published") {
       rejected.push({
         company: offer.company,
         ats: offer.ats,
@@ -441,11 +618,18 @@ function dryRunRecheck(args: {
         publishedApply: new Set(),
         publishedJobs: [],
       });
+      const applyLive = offer.applyLive || queued?.applyLive || "";
+      const applyProbe = /temporary\s*403|\b403\b/i.test(applyLive)
+        ? { ok: true, dead: false, reason: "temporary 403" }
+        : { ok: true, dead: false, reason: applyLive || "ok" };
       const gate = recheckThroughPublishGate({
         candidate: { ...evaluated.candidate, source_enabled: true, source_validation_state: "allowed" },
         scoreTotal: evaluated.scoring.total,
         decision: evaluated.decision.decision,
         duplicateConfidence: evaluated.dedupe.confidence,
+        applyProbe,
+        ats: offer.ats,
+        slug: offer.slug,
       });
       const row = {
         company: evaluated.candidate.company_name || offer.company,
@@ -457,8 +641,50 @@ function dryRunRecheck(args: {
         score: evaluated.scoring.total,
         reason: gate.reason,
       };
-      if (gate.pass) published.push(row);
-      else rejected.push(row);
+      if (gate.reasons.includes("apply_unconfirmed") && gate.reasons.every((reason) => reason === "apply_unconfirmed")) {
+        queue = updateQueueRow(queue, key, { state: "waiting_recheck", reason: "apply_unconfirmed" });
+      } else if (gate.pass) {
+        published.push(row);
+        queue = updateQueueRow(queue, key, { state: "waiting", reason: "dry_run_pass_not_published" });
+      } else {
+        rejected.push(row);
+        queue = updateQueueRow(queue, key, { state: "rejected", reason: gate.reason });
+      }
+      continue;
+    }
+    const quality = qualityDecision({
+      ats: offer.ats,
+      slug: offer.slug,
+      company: offer.company,
+      title: offer.title,
+      description: offer.description,
+      applyUrl: offer.applyUrl,
+      location: offer.location,
+      salaryMin: offer.salaryMin,
+      salaryMax: offer.salaryMax,
+      salaryCurrency: offer.salaryCurrency,
+      applyProbe: /temporary\s*403|\b403\b/i.test(offer.applyLive || "")
+        ? { ok: true, dead: false, reason: "temporary 403" }
+        : offer.applyLive
+          ? { ok: true, dead: false, reason: offer.applyLive }
+          : null,
+    });
+    if (quality.recheck) {
+      queue = updateQueueRow(queue, key, { state: "waiting_recheck", reason: "apply_unconfirmed" });
+      continue;
+    }
+    if (!quality.pass) {
+      rejected.push({
+        company: offer.company,
+        ats: offer.ats,
+        slug: offer.slug,
+        region: offer.region,
+        jobId: offer.jobId,
+        title: offer.title,
+        score: offer.score,
+        reason: quality.reason,
+      });
+      queue = updateQueueRow(queue, key, { state: "rejected", reason: quality.reason });
       continue;
     }
     rejected.push({
@@ -481,14 +707,19 @@ function dryRunRecheck(args: {
       selected_companies: args.selected.length,
       published,
       rejected,
+      duplicate: duplicateOffersFromQueue(queue),
+      deferred: deferredOffersFromQueue(queue),
       production_write: false,
       blocked_nightly_pipeline: false,
     },
     published,
     rejected,
+    duplicate: duplicateOffersFromQueue(queue),
+    deferred: deferredOffersFromQueue(queue),
     ledger: args.ledger,
     selected: args.selected,
     scanCandidates: args.scanCandidates,
+    queue,
   };
 }
 
@@ -586,6 +817,8 @@ function writeMorningReport(args: {
   published: ReportRow[];
   rejectedCompanies: ReportRow[];
   rejected: ReportRow[];
+  duplicate?: ReportRow[];
+  deferred?: ReportRow[];
   currentCheck?: ReportRow[];
 }) {
   const markdown = morningReportMarkdown(args);
@@ -603,6 +836,8 @@ function writeOutputs(
     summary: Record<string, unknown>;
     published: ReportRow[];
     rejected: ReportRow[];
+    duplicate?: ReportRow[];
+    deferred?: ReportRow[];
     ledger: HandoffLedgerRow[];
     date: string;
     selected: SelectedCompany[];
@@ -625,7 +860,12 @@ function writeOutputs(
   });
   writeJson("published.json", result.published);
   writeJson("rejected.json", result.rejected);
+  writeJson("duplicate.json", result.duplicate || []);
+  writeJson("deferred.json", result.deferred || []);
   writeJson("handoff-ledger.json", ledger);
+  if (!existsSync(join(OUT, "candidate-queue.json"))) {
+    writeJson("candidate-queue.json", []);
+  }
   writeMorningReport({
     date: result.date,
     addedCompanies,
@@ -633,6 +873,8 @@ function writeOutputs(
     published: result.published,
     rejectedCompanies,
     rejected: result.rejected,
+    duplicate: result.duplicate || [],
+    deferred: result.deferred || [],
     currentCheck: result.currentCheck,
   });
 }

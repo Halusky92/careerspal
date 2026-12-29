@@ -59,7 +59,25 @@ jobs:
             if [ -n "$pri" ]; then
               cp "$pri" nextjs/historical-ats-prev/priority-queue.json
             fi
+            queue=$(find /tmp/historical-ats-prev -name candidate-queue.json | head -n 1)
+            if [ -n "$queue" ]; then
+              cp "$queue" nextjs/historical-ats-prev/candidate-queue.json
+            fi
+            publish=$(find /tmp/historical-ats-prev -name publish-candidates.json | head -n 1)
+            if [ -n "$publish" ]; then
+              cp "$publish" nextjs/historical-ats-prev/publish-candidates.json
+            fi
             break
+          done
+          handoff_ids=$(gh run list --workflow=careerspal-historical-ats-auto-handoff.yml --branch="${{ github.ref_name }}" --status=success --limit=20 --json databaseId --jq '.[].databaseId')
+          for run_id in $handoff_ids; do
+            rm -rf /tmp/historical-ats-handoff-prev
+            gh run download "$run_id" -n historical-ats-auto-handoff -D /tmp/historical-ats-handoff-prev || continue
+            hqueue=$(find /tmp/historical-ats-handoff-prev -name candidate-queue.json | head -n 1)
+            if [ -n "$hqueue" ]; then
+              cp "$hqueue" nextjs/historical-ats-prev/handoff-candidate-queue.json
+              break
+            fi
           done
       - name: Run read-only historical ATS scan
         working-directory: nextjs
@@ -71,6 +89,9 @@ jobs:
           HISTORICAL_ATS_PREV_DERIVERGE: ${{ github.workspace }}/nextjs/historical-ats-prev/deriverge-snapshot.json
           HISTORICAL_ATS_PREV_ADDITIONS: ${{ github.workspace }}/nextjs/historical-ats-prev/registry-additions.json
           HISTORICAL_ATS_PREV_PRIORITY: ${{ github.workspace }}/nextjs/historical-ats-prev/priority-queue.json
+          HISTORICAL_ATS_PREV_QUEUE: ${{ github.workspace }}/nextjs/historical-ats-prev/candidate-queue.json
+          HISTORICAL_ATS_PREV_HANDOFF_QUEUE: ${{ github.workspace }}/nextjs/historical-ats-prev/handoff-candidate-queue.json
+          HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES: ${{ github.workspace }}/nextjs/historical-ats-prev/publish-candidates.json
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
         run: npx tsx scripts/historical-ats-scan.ts

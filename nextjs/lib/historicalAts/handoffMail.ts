@@ -15,6 +15,8 @@ export type HandoffMailReport = {
   published: MorningReportRow[];
   rejectedCompanies?: MorningReportRow[];
   rejected: MorningReportRow[];
+  duplicate?: MorningReportRow[];
+  deferred?: MorningReportRow[];
   currentCheck?: MorningReportRow[];
 };
 
@@ -81,18 +83,26 @@ function line(row: MorningReportRow) {
 export function handoffMailText(report: HandoffMailReport) {
   const published = report.published || [];
   const rejected = report.rejected || [];
+  const duplicate = report.duplicate || [];
+  const deferred = report.deferred || [];
   const currentCheck = report.currentCheck || [];
   return [
     `Historical ATS morning summary for ${report.date}`,
     "",
     "One summary email. The same report is also the GitHub Actions artifact historical-ats-auto-handoff.",
-    "Published and rejected offers include the score and the exact reason so settings can be adjusted later.",
+    "Published, rejected, duplicate, and deferred offers include the score and the exact reason so settings can be adjusted later.",
     "",
     `Published: ${published.length}`,
     ...(published.length > 0 ? published.map((row) => `- ${line(row)}`) : ["- none"]),
     "",
     `Rejected: ${rejected.length}`,
     ...(rejected.length > 0 ? rejected.map((row) => `- ${line(row)}`) : ["- none"]),
+    "",
+    `Duplicate: ${duplicate.length}`,
+    ...(duplicate.length > 0 ? duplicate.map((row) => `- ${line(row)}`) : ["- none"]),
+    "",
+    `Deferred: ${deferred.length}`,
+    ...(deferred.length > 0 ? deferred.map((row) => `- ${line(row)}`) : ["- none"]),
     "",
     `Later current check: ${currentCheck.length}`,
     ...(currentCheck.length > 0 ? currentCheck.map((row) => `- ${line(row)}`) : ["- none yet"]),
