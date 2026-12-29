@@ -734,41 +734,38 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   color: #C4BED4;
 }
 
-/* Login stays the original light card. */
+/* Login card uses the same dark surfaces as the rest of the site. */
 .cp-auth-card,
-.cp-auth-card.bg-\[\#F1EEF7\],
-.cp-auth-card .bg-\[\#F1EEF7\] {
-  background-color: #F1EEF7 !important;
-  color: #231F33 !important;
-  border-color: #D5CDE3 !important;
+.cp-auth-card.bg-\[\#353050\] {
+  background-color: #353050 !important;
+  color: #F4F1FA !important;
+  border-color: #4A4568 !important;
 }
 
-.cp-auth-card .bg-\[\#F8F7FC\],
-.cp-auth-card .hover\:bg-\[\#F1EEF7\]:hover {
-  background-color: #F8F7FC !important;
-  color: #231F33 !important;
-  border-color: #D5CDE3 !important;
+.cp-auth-card .bg-\[\#2A2544\] {
+  background-color: #2A2544 !important;
+  color: #F4F1FA !important;
+  border-color: #4A4568 !important;
+  color-scheme: dark;
 }
 
-.cp-auth-card .text-\[\#231F33\],
-.cp-auth-card.text-\[\#231F33\],
-.cp-auth-card .bg-\[\#F1EEF7\].text-\[\#231F33\],
-.cp-auth-card .bg-\[\#F8F7FC\].text-\[\#231F33\] {
-  color: #231F33 !important;
+.cp-auth-card .text-\[\#F4F1FA\],
+.cp-auth-card.text-\[\#F4F1FA\] {
+  color: #F4F1FA !important;
 }
 
-.cp-auth-card .text-\[\#5F5A6B\],
-.cp-auth-card .placeholder\:text-\[\#5F5A6B\]::placeholder {
-  color: #5F5A6B !important;
+.cp-auth-card .text-\[\#C4BED4\],
+.cp-auth-card .placeholder\:text-\[\#C4BED4\]::placeholder {
+  color: #C4BED4 !important;
 }
 
-.cp-auth-card .text-\[\#0F766E\] {
-  color: #0F766E !important;
+.cp-auth-card .text-\[\#5EEAD4\] {
+  color: #5EEAD4 !important;
 }
 
-.cp-auth-card .border-\[\#D5CDE3\],
-.cp-auth-card.border-\[\#D5CDE3\] {
-  border-color: #D5CDE3 !important;
+.cp-auth-card .border-\[\#4A4568\],
+.cp-auth-card.border-\[\#4A4568\] {
+  border-color: #4A4568 !important;
 }
 
 .cp-home-ground {
@@ -1337,9 +1334,8 @@ body:has([data-compass-fit]) nav {
 
 .cp-auth-card {
   box-shadow:
-    0 0 0 1px #0f766e,
-    0 0 28px rgba(13, 148, 136, 0.6),
-    0 0 72px rgba(13, 148, 136, 0.32);
+    0 0 0 1px #4A4568,
+    0 18px 48px rgba(8, 6, 18, 0.45);
 }
 
 .cp-premium-title {
