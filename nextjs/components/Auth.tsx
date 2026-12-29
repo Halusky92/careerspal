@@ -58,10 +58,10 @@ const Auth: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[400px]">
-      <div className="cp-auth-card rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-7 py-8 text-[#231F33]">
+      <div className="cp-auth-card rounded-2xl border border-[#4A4568] bg-[#353050] px-7 py-8 text-[#F4F1FA]">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-[#231F33]">Welcome back</h1>
-          <p className="mt-2 text-sm text-[#5F5A6B]">Sign in to pick up where you left off.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-[#F4F1FA]">Welcome back</h1>
+          <p className="mt-2 text-sm text-[#C4BED4]">Sign in to pick up where you left off.</p>
         </div>
 
         <button
@@ -69,7 +69,7 @@ const Auth: React.FC = () => {
           onClick={handleGoogleSignIn}
           disabled={isLoading}
           aria-busy={isLoading}
-          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] text-sm font-medium text-[#231F33] hover:border-[#0F766E] disabled:opacity-60"
+          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#4A4568] bg-[#2A2544] text-sm font-medium text-[#F4F1FA] hover:border-[#0F766E] disabled:opacity-60"
         >
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.12 0 5.93 1.08 8.14 2.86l6.05-6.05C34.57 3.03 29.62 1 24 1 14.86 1 7.15 6.26 3.64 13.86l7.21 5.6C12.66 14.15 17.9 9.5 24 9.5z" />
@@ -82,23 +82,23 @@ const Auth: React.FC = () => {
 
         <div className="relative my-5">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-[#D5CDE3]" />
+            <div className="w-full border-t border-[#4A4568]" />
           </div>
           <div className="relative flex justify-center">
-            <span className="bg-[#F1EEF7] px-2 text-xs text-[#5F5A6B]">or</span>
+            <span className="bg-[#353050] px-2 text-xs text-[#C4BED4]">or</span>
           </div>
         </div>
 
         <form onSubmit={handleEmailSignIn} className="space-y-3">
           <label className="block">
-            <span className="text-sm font-medium text-[#231F33]">Email</span>
+            <span className="text-sm font-medium text-[#F4F1FA]">Email</span>
             <input
               type="email"
               inputMode="email"
               autoComplete="email"
               required
               placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#D5CDE3] bg-[#F8F7FC] px-3 text-sm text-[#231F33] outline-none placeholder:text-[#5F5A6B] focus:border-[#0F766E]"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#4A4568] bg-[#2A2544] px-3 text-sm text-[#F4F1FA] outline-none placeholder:text-[#C4BED4] focus:border-[#0F766E]"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -113,19 +113,19 @@ const Auth: React.FC = () => {
         </form>
 
         {emailMessage ? (
-          <p className={`mt-3 text-center text-sm ${emailStatus === "error" ? "text-red-700" : "text-[#0F766E]"}`}>{emailMessage}</p>
+          <p className={`mt-3 text-center text-sm ${emailStatus === "error" ? "text-[#FB7185]" : "text-[#5EEAD4]"}`}>{emailMessage}</p>
         ) : null}
 
-        <p className="mt-6 text-center text-sm text-[#5F5A6B]">
+        <p className="mt-6 text-center text-sm text-[#C4BED4]">
           New here? Google or the email link opens an account.
         </p>
-        <p className="mt-2 text-center text-xs text-[#5F5A6B]">
+        <p className="mt-2 text-center text-xs text-[#C4BED4]">
           By continuing you agree to our{" "}
-          <a className="text-[#231F33] hover:underline" href="/privacy">
+          <a className="text-[#5EEAD4] underline" href="/privacy">
             Privacy
           </a>{" "}
           and{" "}
-          <a className="text-[#231F33] hover:underline" href="/terms">
+          <a className="text-[#5EEAD4] underline" href="/terms">
             Terms
           </a>
           .

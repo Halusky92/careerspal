@@ -137,8 +137,8 @@ const AuthPage = () => {
         {showChecking ? (
           <p className="text-center text-sm text-white/80">Checking session…</p>
         ) : showSessionError ? (
-          <div className="cp-auth-card mx-auto w-full max-w-[400px] rounded-2xl border border-[#D5CDE3] bg-[#F1EEF7] px-7 py-8 text-center text-[#231F33]">
-            <p className="text-sm text-[#231F33]">{sessionError || AUTH_SESSION_TIMEOUT_MESSAGE}</p>
+          <div className="cp-auth-card mx-auto w-full max-w-[400px] rounded-2xl border border-[#4A4568] bg-[#353050] px-7 py-8 text-center text-[#F4F1FA]">
+            <p className="text-sm text-[#F4F1FA]">{sessionError || AUTH_SESSION_TIMEOUT_MESSAGE}</p>
             <button
               type="button"
               onClick={() => {
