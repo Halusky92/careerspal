@@ -667,6 +667,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(boat.includes("cp-compass-lantern-swing"), false);
   assert.equal(boat.includes("#5eead4"), false);
   assert.match(boat, /cp-compass-lantern-beam/);
+  assert.match(boat, /M1\.5 0 L156 -20 L156 20 Z/);
   assert.match(boat, /#FACC15/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.cp-compass-lantern-beam/);
   assert.match(css, /@keyframes cp-compass-lantern-beam/);

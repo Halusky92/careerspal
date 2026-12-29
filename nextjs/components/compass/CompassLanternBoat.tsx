@@ -2,11 +2,12 @@
 export default function CompassLanternBoat({ className = "" }: { className?: string }) {
   return (
     <div className={`cp-compass-lantern-boat pointer-events-none mx-auto ${className}`.trim()} aria-hidden="true">
-      <svg viewBox="0 0 196 92" className="mx-auto block h-[88px] w-[188px] overflow-visible sm:h-[100px] sm:w-[212px]" fill="none">
+      <svg viewBox="0 0 292 92" className="mx-auto block h-[88px] w-[280px] overflow-visible sm:h-[100px] sm:w-[316px]" fill="none">
         <defs>
           <linearGradient id="cp-compass-lantern-beam-fill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(250,204,21,0.82)" />
-            <stop offset="100%" stopColor="rgba(250,204,21,0)" />
+            <stop offset="0%" stopColor="rgba(250,204,21,0.92)" />
+            <stop offset="48%" stopColor="rgba(250,204,21,0.5)" />
+            <stop offset="100%" stopColor="rgba(250,204,21,0.1)" />
           </linearGradient>
         </defs>
         <g className="cp-compass-lantern-waves" strokeLinecap="round">
@@ -30,7 +31,7 @@ export default function CompassLanternBoat({ className = "" }: { className?: str
           </g>
           <g transform="translate(109 54)">
             <g className="cp-compass-lantern-beam">
-              <path d="M1.5 0 L72 -16 L72 16 Z" fill="url(#cp-compass-lantern-beam-fill)" />
+              <path d="M1.5 0 L156 -20 L156 20 Z" fill="url(#cp-compass-lantern-beam-fill)" />
             </g>
             <rect x="-3.4" y="-4.4" width="6.8" height="8.6" rx="1.5" fill="#FACC15" stroke="#083344" strokeWidth="0.7" />
             <path d="M-1.7 -1.4H1.7" stroke="#A16207" strokeWidth="0.7" />
