@@ -1,0 +1,45 @@
+name: CareersPal - Historical ATS handoff
+
+# Publishes only Marek-approved candidate identities through the existing ingest, score, gate, and auto-publish path.
+# Default off. Set repository variable HISTORICAL_ATS_PUBLISH=1 to allow a run.
+# Does not call unrestricted board publish, close/sync, AI, or Tavily.
+on:
+  workflow_dispatch:
+    inputs:
+      approved_json:
+        description: JSON array of approved identities with ats, slug, region, and job_id
+        required: true
+        type: string
+
+concurrency:
+  group: careerspal-historical-ats-handoff
+  cancel-in-progress: false
+
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nextjs/package-lock.json
+      - name: Install
+        working-directory: nextjs
+        run: npm ci
+      - name: Write approved identity list
+        env:
+          APPROVED_JSON: ${{ github.event.inputs.approved_json }}
+        run: |
+          mkdir -p nextjs/historical-ats-out
+          printf '%s\n' "$APPROVED_JSON" > nextjs/historical-ats-out/approved.json
+      - name: Handoff approved candidates
+        working-directory: nextjs
+        env:
+          HISTORICAL_ATS_PUBLISH: ${{ vars.HISTORICAL_ATS_PUBLISH }}
+          HISTORICAL_ATS_APPROVED: ${{ github.workspace }}/nextjs/historical-ats-out/approved.json
+          SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/historical-ats-handoff.ts

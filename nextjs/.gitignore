@@ -47,3 +47,7 @@ next-env.d.ts
 
 # Incremental discovery writes its delta and checkpoint here.
 /output/
+
+# Historical ATS Monitoring writes local artifacts here.
+/historical-ats-out/
+/historical-ats-prev/
