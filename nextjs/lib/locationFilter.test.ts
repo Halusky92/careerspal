@@ -103,6 +103,16 @@ test("place options keep countries and cities, and leave remote to work mode", (
   assert.equal(jobMatchesLocationQuery({ location: "Austin, United States", remotePolicy: "" }, "Latin America"), false);
 });
 
+test("a disambiguated city label matches only that city", () => {
+  const massachusetts = { location: "Cambridge, United States", remotePolicy: "Hybrid" };
+  const england = { location: "Cambridge, United Kingdom", remotePolicy: "Hybrid" };
+  assert.equal(jobMatchesLocationQuery(massachusetts, "Cambridge, United States"), true);
+  assert.equal(jobMatchesLocationQuery(massachusetts, "Cambridge, United Kingdom"), false);
+  assert.equal(jobMatchesLocationQuery(england, "Cambridge, United Kingdom"), true);
+  assert.equal(jobMatchesLocationQuery(england, "Cambridge, United States"), false);
+  assert.equal(jobMatchesLocationQuery(massachusetts, "Cambridge"), true);
+});
+
 test("several selected places keep a short label and one place keeps its name", () => {
   assert.equal(locationSelectionLabel([]), "Location");
   assert.equal(locationSelectionLabel(["United States"]), "United States");

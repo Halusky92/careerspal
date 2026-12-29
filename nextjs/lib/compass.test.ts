@@ -50,6 +50,7 @@ import {
   compassPlaces,
   compassPlacesFromJobs,
   compassPlaceChoices,
+  compassPlaceChoiceLabel,
   compassSpecificLocations,
   emptyCompassAnswers,
   jobMatchesCompassRole,
@@ -477,6 +478,31 @@ test("onboard places match the jobs location filter, in the same order", () => {
     labels,
   );
   assert.equal(choices.find((item) => item.label === "Germany")?.count, menu.counts.Germany);
+  assert.equal(choices.every((item) => item.value === item.label), true);
+  const twins = compassPlaceChoices(
+    [
+      job({ id: "cam-us", title: "Operations Manager", location: "Cambridge, United States", remotePolicy: "Hybrid" }),
+      job({ id: "cam-uk", title: "Operations Manager", location: "Cambridge, United Kingdom", remotePolicy: "Hybrid" }),
+      job({ id: "austin", title: "Operations Manager", location: "Austin, United States", remotePolicy: "Hybrid" }),
+    ],
+    now,
+  );
+  assert.equal(twins.some((item) => item.label === "Austin"), true);
+  assert.equal(twins.some((item) => item.label === "Cambridge"), false);
+  assert.deepEqual(
+    twins.filter((item) => item.label.startsWith("Cambridge")).map((item) => item.label).sort(),
+    ["Cambridge, United Kingdom", "Cambridge, United States"],
+  );
+  assert.equal(
+    compassPlaceChoiceLabel(
+      { label: "Cambridge", kind: "city", country: "United States" },
+      [
+        { label: "Cambridge", kind: "city", country: "United States" },
+        { label: "Cambridge", kind: "city", country: "United Kingdom" },
+      ],
+    ),
+    "Cambridge, United States",
+  );
   const filters = fs.readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.match(filters, /LOCATION_MENU_ROWS = 6/);
   assert.match(filters, /maxHeight: LOCATION_MENU_ROWS \* LOCATION_ROW_PX/);
@@ -526,6 +552,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(locationPicker.includes("popular:"), false);
   assert.equal(locationPicker.includes("popularCities"), false);
   assert.equal(locationPicker.includes('kind !== "city"'), false);
+  assert.equal(locationPicker.includes("placeKindLabel"), false);
+  assert.equal(locationPicker.includes("hint:"), false);
+  assert.equal(locationPicker.includes("count:"), false);
+  assert.equal(screen.includes("placeKindLabel"), false);
   const menu = fs.readFileSync(new URL("../components/compass/OnboardMultiSelect.tsx", import.meta.url), "utf8");
   const menuPlace = fs.readFileSync(new URL("../components/compass/onboardMenu.ts", import.meta.url), "utf8");
   assert.match(menu, /createPortal/);

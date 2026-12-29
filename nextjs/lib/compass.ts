@@ -26,7 +26,7 @@ import { isOnNicheJob } from "./nicheScope";
 import { COMPASS_AUTH_LANDING } from "./authHandoff";
 import { publicBoardHeaderStats } from "./boardStrip";
 import { listingsForViewer } from "./listingWindow";
-import { locationFacet } from "./locationFilter";
+import { locationFacet, onboardLocationFacet } from "./locationFilter";
 import type { PlaceKind } from "./placeCatalog";
 import { inferWorkMode } from "./workMode";
 import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
@@ -952,7 +952,13 @@ export function compassPayCount(jobs: Job[], salaryMin: number | null, now = Dat
   return compassMatchJobs(jobs, answers, now).length;
 }
 
-export type CompassPlace = { label: string; kind: PlaceKind };
+export type CompassPlace = {
+  label: string;
+  kind: PlaceKind;
+  id?: string;
+  country?: string;
+  state?: string;
+};
 
 /** Keep the Jobs location-filter order. Duplicate labels collapse to the first row. */
 export function compassPlaces(options: CompassPlace[]): CompassPlace[] {
@@ -965,6 +971,23 @@ export function compassPlaces(options: CompassPlace[]): CompassPlace[] {
     out.push({ label: item.label, kind: item.kind });
   }
   return out;
+}
+
+/** Visible onboard name. A shared city name adds the state, or the country when the state is missing. */
+export function compassPlaceChoiceLabel(place: CompassPlace, places: CompassPlace[]): string {
+  if (place.kind !== "city") return place.label;
+  const twins = places.filter((item) => item.kind === "city" && item.label.toLowerCase() === place.label.toLowerCase());
+  if (twins.length < 2) return place.label;
+  const states = new Set(twins.map((item) => (item.state || "").trim()).filter(Boolean));
+  if (place.state && states.size === twins.length) return `${place.label}, ${place.state}`;
+  if (place.country) return `${place.label}, ${place.country}`;
+  if (place.state) return `${place.label}, ${place.state}`;
+  return place.label;
+}
+
+/** Stored onboard value. Unique names stay unchanged so existing matches keep working. */
+export function compassPlaceChoiceValue(place: CompassPlace, places: CompassPlace[]): string {
+  return compassPlaceChoiceLabel(place, places);
 }
 
 /** Guest jobs that feed the Jobs location menu when no other filter is set. */
@@ -1023,14 +1046,21 @@ export function compassRoleCounts(jobs: Job[], now = Date.now()): Partial<Record
   return counts;
 }
 
-export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<CompassPlace & { count: number }> {
-  const facet = locationFacet(jobsForLocationMenu(jobs, now));
-  return compassPlaces(facet.options)
-    .map((place) => ({
-      ...place,
-      count: facet.counts[place.label] || 0,
-    }))
-    .filter((place) => place.count > 0);
+export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<CompassPlace & { count: number; value: string }> {
+  const options = onboardLocationFacet(jobsForLocationMenu(jobs, now));
+  const places: Array<CompassPlace & { count: number }> = options.map((place) => ({
+    id: place.id,
+    label: place.label,
+    kind: place.kind,
+    country: place.country,
+    state: place.state,
+    count: place.count,
+  }));
+  return places.map((place) => ({
+    ...place,
+    label: compassPlaceChoiceLabel(place, places),
+    value: compassPlaceChoiceValue(place, places),
+  }));
 }
 
 export function compassBoardFilters(answers: unknown): BoardListFilters {

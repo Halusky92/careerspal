@@ -372,12 +372,18 @@ export function sharedBoardPlaces(): CatalogPlace[] {
   return locationOptionsFromIds(present);
 }
 
-export function locationOptionsFromIds(present: Set<string>): CatalogPlace[] {
+export function locationOptionsFromIds(
+  present: Set<string>,
+  optionsInit?: { keepDuplicateCityLabels?: boolean },
+): CatalogPlace[] {
   const options: CatalogPlace[] = [];
   const usedLabels = new Set<string>();
+  const keepDuplicateCityLabels = Boolean(optionsInit?.keepDuplicateCityLabels);
   const push = (id: string, label: string, kind: PlaceKind, depth: number) => {
-    if (!present.has(id) || usedLabels.has(label.toLowerCase())) return;
-    usedLabels.add(label.toLowerCase());
+    if (!present.has(id)) return;
+    const key = label.toLowerCase();
+    if (usedLabels.has(key) && !(keepDuplicateCityLabels && kind === "city")) return;
+    usedLabels.add(key);
     options.push({ id, label, kind, depth });
   };
   for (const region of REGIONS) {
@@ -404,6 +410,12 @@ function cityLabel(id: string) {
   const known = CITIES.find((city) => cityId(city.country, city.label) === id);
   if (known) return known.label;
   return slug.split("-").map((part) => titleCity(part)).join(" ");
+}
+
+/** Country name for a catalog city id such as city:uk:cambridge. */
+export function cityPlaceCountryLabel(id: string): string {
+  if (!id.startsWith("city:")) return "";
+  return COUNTRY_BY_ID.get(id.split(":")[1] || "")?.label || "";
 }
 
 const STATIC_LABELS = new Map<string, string>();
