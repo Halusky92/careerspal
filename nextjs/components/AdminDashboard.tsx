@@ -60,7 +60,7 @@ interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-type AdminTab = "review" | "jobs" | "people" | "sourcing" | "access" | "pricing" | "more";
+type AdminTab = "overview" | "review" | "jobs" | "people" | "sourcing" | "access" | "pricing" | "more";
 
 const getLocalJson = <T,>(key: string, fallback: T): T => {
   if (typeof window === "undefined") return fallback;
@@ -95,13 +95,13 @@ const statusLabel = (status?: string) => {
 const statusTone = (status?: string) => {
   switch (status) {
     case "published":
-      return "text-emerald-700 bg-emerald-50";
+      return "text-emerald-200 bg-emerald-950/40";
     case "pending_review":
-      return "text-amber-800 bg-amber-50";
+      return "text-amber-200 bg-amber-950/40";
     case "paused":
-      return "text-amber-700 bg-amber-50";
+      return "text-amber-200 bg-amber-950/40";
     default:
-      return "text-slate-600 bg-slate-100";
+      return "text-[#BDB7CD] bg-[#322C4A]";
   }
 };
 
@@ -127,8 +127,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [showJobSuggestions, setShowJobSuggestions] = useState(false);
   const [jobSort, setJobSort] = useState<"newest" | "oldest">("newest");
   const [jobFilter, setJobFilter] = useState<"all" | "live" | "review" | "draft" | "archived">("live");
-  const [tab, setTab] = useState<AdminTab>("review");
+  const [tab, setTab] = useState<AdminTab>("overview");
   const searchParams = useSearchParams();
+  const selectTab = (id: AdminTab) => {
+    setTab(id);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (id === "overview") params.delete("tab");
+    else params.set("tab", id);
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `/dashboard/admin?${qs}` : "/dashboard/admin");
+  };
   const jobSearchRef = useRef<HTMLDivElement>(null);
   const [analytics, setAnalytics] = useState<AnalyticsPayload | null>(null);
   const [analyticsPeriod, setAnalyticsPeriod] = useState<"today" | "week" | "month" | "all">("week");
@@ -309,16 +318,22 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   useEffect(() => {
     const next = searchParams.get("tab");
     if (next === "team" || next === "people") {
-      setTab("people");
+      selectTab("people");
       return;
     }
     if (next === "traffic" || next === "more") {
-      setTab("more");
+      selectTab("more");
+      return;
+    }
+    if (next === "overview") {
+      setTab("overview");
       return;
     }
     if (next === "review" || next === "jobs" || next === "sourcing" || next === "access" || next === "pricing") {
       setTab(next);
+      return;
     }
+    if (!next) setTab("overview");
   }, [searchParams]);
 
   useEffect(() => {
@@ -579,24 +594,24 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       return;
     }
     if (q === "review" || q === "confirm") {
-      setTab("review");
+      selectTab("review");
       setCmd("");
       return;
     }
     setJobQuery(raw);
-    setTab("jobs");
+    selectTab("jobs");
     setShowJobSuggestions(false);
   };
 
 
-  const fieldClass = "cp-field w-full rounded-lg px-3 py-2 text-sm";
-  const labelClass = "text-xs font-medium text-slate-500";
+  const fieldClass = "cp-field w-full rounded-lg px-3 py-2 text-sm text-[#231F33]";
+  const labelClass = "text-xs font-medium text-[#BDB7CD]";
 
   const renderJobRow = (job: Job, mode: "review" | "jobs") => {
     const open = expandedJobId === job.id;
     return (
       <React.Fragment key={job.id}>
-        <tr className="border-b border-slate-100 last:border-0">
+        <tr className="border-b border-[#514A68] last:border-0">
           <td className="pl-3 pr-1 py-2.5 w-24">
             {job.status === "pending_review" || mode === "review" ? (
               <div className="flex items-center gap-1">
@@ -628,28 +643,28 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             ) : null}
           </td>
           <td className="px-4 py-2.5">
-            <button type="button" className="text-left font-medium text-slate-900 line-clamp-2 hover:text-indigo-700" onClick={() => setExpandedJobId(open ? null : job.id)}>
+            <button type="button" className="text-left font-medium text-[#F4F1FA] line-clamp-2 hover:text-[#5EEAD4]" onClick={() => setExpandedJobId(open ? null : job.id)}>
               {job.title}
             </button>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <ListingPlanBadge job={job} packUsedByCompany={packUsedByCompany} />
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#BDB7CD]">
                 <span className="sm:hidden">{job.company} · </span>
                 <JobViewCount views={job.views} forOwner />
               </span>
             </div>
           </td>
-          <td className="px-3 py-2.5 text-slate-600 hidden sm:table-cell whitespace-nowrap">{job.company}</td>
-          <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">{formatSalaryDisplay(job.salary)}</td>
+          <td className="px-3 py-2.5 text-[#BDB7CD] hidden sm:table-cell whitespace-nowrap">{job.company}</td>
+          <td className="px-3 py-2.5 text-[#E2DFEB] whitespace-nowrap">{formatSalaryDisplay(job.salary)}</td>
           {mode === "jobs" && (
             <td className="px-3 py-2.5">
               <span className={`inline-flex text-xs font-medium px-2 py-0.5 rounded ${statusTone(job.status)}`}>{statusLabel(job.status)}</span>
             </td>
           )}
-          <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap hidden md:table-cell">{formatDate(job.timestamp)}</td>
-          <td className="px-3 py-2.5 whitespace-nowrap text-right sticky right-0 bg-white shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.12)]">
+          <td className="px-3 py-2.5 text-[#BDB7CD] whitespace-nowrap hidden md:table-cell">{formatDate(job.timestamp)}</td>
+          <td className="px-3 py-2.5 whitespace-nowrap text-right sticky right-0 bg-[#3A3454] shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.12)]">
             {mode === "review" || job.status === "pending_review" ? (
-              <span className="text-xs text-slate-400">waiting</span>
+              <span className="text-xs text-[#9A94AE]">waiting</span>
             ) : (
               <div className="flex justify-end items-center gap-1">
                 <button
@@ -659,7 +674,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     startEditJob(job);
                     setExpandedJobId(job.id);
                   }}
-                  className="h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700"
+                  className="h-8 px-2.5 rounded-lg border border-[#514A68] text-xs font-medium text-[#E2DFEB]"
                 >
                   Edit
                 </button>
@@ -683,7 +698,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       e.stopPropagation();
                       updateJobStatus(job.id, "private");
                     }}
-                    className="h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600"
+                    className="h-8 px-2.5 rounded-lg border border-[#514A68] text-xs font-medium text-[#BDB7CD]"
                   >
                     Archive
                   </button>
@@ -693,14 +708,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </td>
         </tr>
         {open && (
-          <tr className="border-b border-slate-100 bg-slate-50/70">
+          <tr className="border-b border-[#514A68] bg-[#322C4A]/70">
             <td colSpan={mode === "jobs" ? 7 : 6} className="px-4 py-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-[#E2DFEB]">
                 <p>
-                  <span className="text-slate-400">Apply</span>
+                  <span className="text-[#9A94AE]">Apply</span>
                   <br />
                   {job.applyUrl ? (
-                    <a href={job.applyUrl} target="_blank" rel="noreferrer" className="text-indigo-600 break-all">
+                    <a href={job.applyUrl} target="_blank" rel="noreferrer" className="text-[#5EEAD4] break-all">
                       {job.applyUrl}
                     </a>
                   ) : (
@@ -708,7 +723,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                   )}
                 </p>
                 <p>
-                  <span className="text-slate-400">Location</span>
+                  <span className="text-[#9A94AE]">Location</span>
                   <br />
                   {job.location || "—"} · {job.remotePolicy || "—"}
                 </p>
@@ -724,19 +739,19 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     value={editDraft.description}
                     onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })}
                   />
-                  <button onClick={() => saveJobEdits(job.id)} className="h-9 rounded-lg bg-indigo-600 text-white text-sm font-medium">
+                  <button onClick={() => saveJobEdits(job.id)} className="h-9 rounded-lg bg-[#0F766E] text-white text-sm font-medium">
                     Save
                   </button>
-                  <button onClick={cancelEditJob} className="h-9 rounded-lg border border-slate-200 text-sm font-medium">
+                  <button onClick={cancelEditJob} className="h-9 rounded-lg border border-[#514A68] text-sm font-medium">
                     Cancel
                   </button>
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-slate-600 line-clamp-4 whitespace-pre-wrap">{job.description || "No description."}</p>
+                <p className="mt-3 text-sm text-[#BDB7CD] line-clamp-4 whitespace-pre-wrap">{job.description || "No description."}</p>
               )}
               {mode === "jobs" && editingJobId !== job.id && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button onClick={() => startEditJob(job)} className="h-8 px-3 rounded-lg border border-slate-200 text-xs font-medium">
+                  <button onClick={() => startEditJob(job)} className="h-8 px-3 rounded-lg border border-[#514A68] text-xs font-medium">
                     Edit
                   </button>
                   {job.status !== "published" && (
@@ -745,7 +760,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     </button>
                   )}
                   {job.status === "published" && (
-                    <button onClick={() => updateJobStatus(job.id, "private")} className="h-8 px-3 rounded-lg border border-slate-200 text-xs font-medium">
+                    <button onClick={() => updateJobStatus(job.id, "private")} className="h-8 px-3 rounded-lg border border-[#514A68] text-xs font-medium">
                       Archive
                     </button>
                   )}
@@ -762,6 +777,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   };
 
   const tabs: { id: AdminTab; label: string; count?: number }[] = [
+    { id: "overview", label: "Overview" },
     { id: "review", label: "To confirm", count: pendingJobs.length },
     { id: "jobs", label: "Jobs", count: jobs.filter((j) => j.status === "published").length },
     { id: "people", label: "Inbox" },
@@ -771,69 +787,100 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     { id: "more", label: "Traffic" },
   ];
 
-  return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5">
-      <OwnerWeekLine />
-      <div className="sticky top-14 z-30 mb-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 shadow-lg">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <p className="text-sm font-medium text-emerald-300">Admin desk</p>
-          <div className="flex items-center gap-2">
-            <a href="/post-a-job?test=1" className="h-8 px-2.5 inline-flex items-center rounded-lg bg-amber-400 text-zinc-900 text-[11px] font-medium">
-              $1 Stripe test
-            </a>
-            <span className="text-[11px] font-mono text-amber-300">{pendingJobs.length} waiting</span>
-          </div>
-        </div>
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            runCommand();
-          }}
-        >
-          <span className="text-emerald-400 font-mono text-sm shrink-0">$</span>
-          <input
-            value={cmd}
-            onChange={(e) => setCmd(e.target.value)}
-            placeholder="search / auto-check / review"
-            className="flex-1 min-w-0 bg-transparent text-sm text-emerald-100 font-mono outline-none placeholder:text-zinc-500 h-9"
-          />
-          <button
-            type="button"
-            onClick={() => void runAutoReview()}
-            disabled={autoReviewBusy}
-            className="h-9 px-3 rounded-lg bg-emerald-700 text-white text-xs font-medium disabled:opacity-50"
-          >
-            {autoReviewBusy ? "…" : "Check"}
-          </button>
-        </form>
-        <div className="mt-2 flex gap-1 overflow-x-auto">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setTab(item.id)}
-              className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap ${
-                tab === item.id ? "bg-white text-zinc-900" : "text-zinc-400 hover:text-white"
-              }`}
-            >
-              {item.label}
-              {typeof item.count === "number" ? ` ${item.count}` : ""}
-            </button>
-          ))}
-        </div>
-      </div>
+  const tabTitle =
+    tab === "review"
+      ? "To confirm"
+      : tab === "jobs"
+        ? "Jobs"
+        : tab === "people"
+          ? "Inbox"
+          : tab === "sourcing"
+            ? "Pipeline"
+            : tab === "access"
+              ? "Access"
+              : tab === "pricing"
+                ? "Pricing"
+                : tab === "more"
+                  ? "Traffic"
+                  : "Admin overview";
 
-      <div className="mb-4">
-        <AdminDeskPulse
-          days={analytics?.weekDays}
-          subscribers={analytics?.subscribers}
-          loading={!analytics}
-          accessToken={accessToken}
-        />
-      </div>
+  return (
+    <div className="cp-admin min-h-[calc(100dvh-3.5rem)] bg-[#282241] text-[#E2DFEB]">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 lg:flex-row lg:items-start lg:px-6">
+        <aside className="lg:sticky lg:top-[4.5rem] lg:w-52 lg:shrink-0">
+          <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0" aria-label="Admin sections">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectTab(item.id)}
+                className={`flex h-10 shrink-0 items-center justify-between gap-3 rounded-xl px-3 text-sm font-medium whitespace-nowrap ${
+                  tab === item.id ? "bg-[#0F766E] text-white" : "text-[#E2DFEB] hover:bg-[#3A3454]"
+                }`}
+              >
+                <span>{item.label}</span>
+                {typeof item.count === "number" ? <span className="tabular-nums text-xs opacity-80">{item.count}</span> : null}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        <div className="min-w-0 flex-1 space-y-4">
+          {tab === "overview" ? (
+            <>
+              <OwnerWeekLine />
+              <section className="rounded-2xl border border-[#514A68] bg-[#3A3454] p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-white">Admin desk</p>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="/post-a-job?test=1"
+                      className="inline-flex h-8 items-center rounded-lg border border-amber-300/70 px-2.5 text-[11px] font-medium text-amber-200"
+                    >
+                      $1 Stripe test
+                    </a>
+                    <span className="text-[11px] text-amber-200">{pendingJobs.length} waiting</span>
+                  </div>
+                </div>
+                <form
+                  className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    runCommand();
+                  }}
+                >
+                  <input
+                    value={cmd}
+                    onChange={(e) => setCmd(e.target.value)}
+                    placeholder="search / auto-check / review"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-[#514A68] bg-[#2C2740] px-3 text-sm text-[#F4F1FA] outline-none placeholder:text-[#9A94AE]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void runAutoReview()}
+                    disabled={autoReviewBusy}
+                    className="h-10 rounded-xl bg-[#0F766E] px-4 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    {autoReviewBusy ? "…" : "Check"}
+                  </button>
+                </form>
+              </section>
+              <AdminDeskPulse
+                days={analytics?.weekDays}
+                subscribers={analytics?.subscribers}
+                loading={!analytics}
+                accessToken={accessToken}
+                variant="admin"
+              />
+            </>
+          ) : (
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-[#F4F1FA]">{tabTitle}</h1>
+            </div>
+          )}
 
       {jobActionMsg && (
-        <div className={`mb-4 rounded-lg border px-3 py-2 text-sm ${jobActionTone === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+        <div className={`rounded-lg border px-3 py-2 text-sm ${jobActionTone === "error" ? "border-rose-300/40 bg-rose-950/40 text-rose-100" : "border-emerald-300/40 bg-emerald-950/30 text-emerald-100"}`}>
           {jobActionMsg}
         </div>
       )}
@@ -842,8 +889,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         <div className="space-y-6">
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-900">Waiting for confirm</h2>
+              <h2 className="text-sm font-semibold text-[#F4F1FA]">Waiting for confirm</h2>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void runAutoReview()}
+                  disabled={autoReviewBusy}
+                  className="h-8 px-3 rounded-lg bg-[#0F766E] text-white text-xs font-medium disabled:opacity-50"
+                >
+                  {autoReviewBusy ? "…" : "Check"}
+                </button>
                 {pendingJobs.length > 0 ? (
                   <>
                     <button
@@ -868,14 +923,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
               </div>
             </div>
             {pendingJobs.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center">
-                <p className="font-medium text-slate-900">Nothing waiting</p>
-                <p className="text-sm text-slate-500 mt-1">New employer submissions land here.</p>
+              <div className="rounded-xl border border-[#514A68] bg-[#3A3454] px-4 py-8 text-center">
+                <p className="font-medium text-[#F4F1FA]">Nothing waiting</p>
+                <p className="text-sm text-[#BDB7CD] mt-1">New employer submissions land here.</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {pendingJobs.map((job) => (
-                  <article key={job.id} className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 sm:p-4">
+                  <article key={job.id} className="rounded-xl border border-amber-300/40 bg-[#3A3454] p-3 sm:p-4">
                     <div className="flex items-start gap-3">
                       <div className="flex flex-col gap-1 shrink-0">
                         <button
@@ -899,22 +954,22 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-slate-900">{job.title}</h3>
+                          <h3 className="text-base font-semibold text-[#F4F1FA]">{job.title}</h3>
                           <ListingPlanBadge job={job} packUsedByCompany={packUsedByCompany} />
                         </div>
-                        <p className="text-sm text-slate-500 mt-0.5">
+                        <p className="text-sm text-[#BDB7CD] mt-0.5">
                           {job.company} · {formatSalaryDisplay(job.salary)} · {job.location || "—"} · <JobViewCount views={job.views} forOwner />
                         </p>
-                        <p className="mt-2 text-sm text-slate-600 whitespace-pre-wrap line-clamp-5">{job.description || "No description."}</p>
+                        <p className="mt-2 text-sm text-[#BDB7CD] whitespace-pre-wrap line-clamp-5">{job.description || "No description."}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
                           {job.applyUrl ? (
-                            <a href={job.applyUrl} target="_blank" rel="noreferrer" className="text-indigo-600 break-all">
+                            <a href={job.applyUrl} target="_blank" rel="noreferrer" className="text-[#5EEAD4] break-all">
                               {job.applyUrl}
                             </a>
                           ) : (
                             <span className="text-rose-600">No apply link</span>
                           )}
-                          <button type="button" onClick={() => startEditJob(job)} className="text-slate-500 hover:text-slate-800">
+                          <button type="button" onClick={() => startEditJob(job)} className="text-[#BDB7CD] hover:text-[#F4F1FA]">
                             Edit first
                           </button>
                         </div>
@@ -929,10 +984,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                               value={editDraft.description}
                               onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })}
                             />
-                            <button onClick={() => saveJobEdits(job.id)} className="h-9 rounded-lg bg-indigo-600 text-white text-sm font-medium">
+                            <button onClick={() => saveJobEdits(job.id)} className="h-9 rounded-lg bg-[#0F766E] text-white text-sm font-medium">
                               Save
                             </button>
-                            <button onClick={cancelEditJob} className="h-9 rounded-lg border border-slate-200 text-sm font-medium">
+                            <button onClick={cancelEditJob} className="h-9 rounded-lg border border-[#514A68] text-sm font-medium">
                               Cancel
                             </button>
                           </div>
@@ -946,19 +1001,19 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">Live · 3 newest</h2>
+            <h2 className="text-sm font-semibold text-[#F4F1FA]">Live · 3 newest</h2>
             {liveNewest.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">No live listings yet.</div>
+              <div className="rounded-2xl border border-[#514A68] bg-[#3A3454] px-4 py-8 text-center text-sm text-[#BDB7CD]">No live listings yet.</div>
             ) : (
               liveNewest.map((job) => (
-                <article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <article key={job.id} className="rounded-2xl border border-[#514A68] bg-[#3A3454] p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-slate-900">{job.title}</p>
+                        <p className="font-semibold text-[#F4F1FA]">{job.title}</p>
                         <ListingPlanBadge job={job} packUsedByCompany={packUsedByCompany} />
                       </div>
-                      <p className="text-sm text-slate-500 mt-0.5">
+                      <p className="text-sm text-[#BDB7CD] mt-0.5">
                         {job.company} · {formatSalaryDisplay(job.salary)} · <JobViewCount views={job.views} forOwner />
                       </p>
                     </div>
@@ -974,16 +1029,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
               ))
             )}
             {liveOlder.length > 0 ? (
-              <details className="rounded-2xl border border-slate-200 bg-white">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-700">
+              <details className="rounded-2xl border border-[#514A68] bg-[#3A3454]">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-[#E2DFEB]">
                   Older live listings ({liveOlder.length})
                 </summary>
                 <div className="px-4 pb-4 space-y-2">
                   {liveOlder.map((job) => (
-                    <div key={job.id} className="flex items-center justify-between gap-3 py-2 border-t border-slate-100">
-                      <p className="min-w-0 truncate text-sm text-slate-800">
+                    <div key={job.id} className="flex items-center justify-between gap-3 py-2 border-t border-[#514A68]">
+                      <p className="min-w-0 truncate text-sm text-[#E2DFEB]">
                         {job.title} · <ListingPlanBadge job={job} packUsedByCompany={packUsedByCompany} /> ·{" "}
-                        <JobViewCount views={job.views} className="text-slate-500" forOwner />
+                        <JobViewCount views={job.views} className="text-[#BDB7CD]" forOwner />
                       </p>
                       <button type="button" onClick={() => handleDeleteJob(job.id)} className="text-xs text-rose-600">
                         Remove
@@ -1012,11 +1067,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 className={fieldClass}
               />
               {showJobSuggestions && jobSuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 mt-1 rounded-lg border border-slate-200 bg-white shadow-lg z-20">
+                <div className="absolute left-0 right-0 mt-1 rounded-lg border border-[#514A68] bg-[#3A3454] shadow-lg z-20">
                   {jobSuggestions.map((suggestion) => (
                     <button
                       key={suggestion}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-[#322C4A]"
                       onClick={() => {
                         setJobQuery(suggestion || "");
                         setShowJobSuggestions(false);
@@ -1030,7 +1085,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             </div>
             <button
               onClick={() => setShowAdminCreate((prev) => !prev)}
-              className="h-10 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium"
+              className="h-10 px-4 rounded-lg bg-[#0F766E] text-white text-sm font-medium"
             >
               {showAdminCreate ? "Close form" : "Add job"}
             </button>
@@ -1041,22 +1096,22 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
               <button
                 key={id}
                 onClick={() => setJobFilter(id)}
-                className={`h-8 px-3 rounded-full text-xs font-medium ${jobFilter === id ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}
+                className={`h-8 px-3 rounded-full text-xs font-medium ${jobFilter === id ? "bg-[#0F766E] text-white" : "bg-[#322C4A] text-[#BDB7CD]"}`}
               >
                 {id[0].toUpperCase() + id.slice(1)}
               </button>
             ))}
             <button
               onClick={() => setJobSort((prev) => (prev === "newest" ? "oldest" : "newest"))}
-              className="h-8 px-3 rounded-full text-xs font-medium text-slate-500"
+              className="h-8 px-3 rounded-full text-xs font-medium text-[#BDB7CD]"
             >
               {jobSort === "newest" ? "Newest first" : "Oldest first"}
             </button>
           </div>
 
           {showAdminCreate && (
-            <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-              <p className="text-sm font-medium text-slate-900">Add a listing</p>
+            <div className="mb-4 rounded-xl border border-[#514A68] bg-[#3A3454] p-4 space-y-3">
+              <p className="text-sm font-medium text-[#F4F1FA]">Add a listing</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass}>Title</label>
@@ -1084,10 +1139,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button onClick={adminCreateJob} disabled={adminCreateStatus === "saving"} className="h-9 px-4 rounded-lg bg-indigo-600 text-white text-sm font-medium disabled:opacity-60">
+                <button onClick={adminCreateJob} disabled={adminCreateStatus === "saving"} className="h-9 px-4 rounded-lg bg-[#0F766E] text-white text-sm font-medium disabled:opacity-60">
                   {adminCreateStatus === "saving" ? "Creating…" : "Create"}
                 </button>
-                <button onClick={() => setShowAdminCreate(false)} className="h-9 px-4 rounded-lg border border-slate-200 text-sm font-medium">
+                <button onClick={() => setShowAdminCreate(false)} className="h-9 px-4 rounded-lg border border-[#514A68] text-sm font-medium">
                   Cancel
                 </button>
               </div>
@@ -1097,10 +1152,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
           <div className="space-y-3">
             {listedJobs.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-12 text-center text-sm text-slate-500">No jobs in this filter.</div>
+              <div className="rounded-2xl border border-[#514A68] bg-[#3A3454] px-4 py-12 text-center text-sm text-[#BDB7CD]">No jobs in this filter.</div>
             ) : (
               (jobFilter === "live" && !showOlderLive ? listedJobs.slice(0, 3) : listedJobs).map((job) => (
-                <article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <article key={job.id} className="rounded-2xl border border-[#514A68] bg-[#3A3454] p-4">
                   <div className="flex items-start gap-3">
                     {job.status === "pending_review" ? (
                       <div className="flex flex-col gap-1 shrink-0">
@@ -1110,10 +1165,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     ) : null}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-slate-900">{job.title}</p>
+                        <p className="font-semibold text-[#F4F1FA]">{job.title}</p>
                         <ListingPlanBadge job={job} packUsedByCompany={packUsedByCompany} />
                       </div>
-                      <p className="text-sm text-slate-500 mt-0.5">
+                      <p className="text-sm text-[#BDB7CD] mt-0.5">
                         {job.company || "—"} · {formatSalaryDisplay(job.salary)} · {statusLabel(job.status)} · <JobViewCount views={job.views} forOwner />
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -1136,7 +1191,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             <button
               type="button"
               onClick={() => setShowOlderLive((prev) => !prev)}
-              className="mt-3 h-10 w-full rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700"
+              className="mt-3 h-10 w-full rounded-xl border border-[#514A68] bg-[#3A3454] text-sm font-medium text-[#E2DFEB]"
             >
               {showOlderLive ? "Hide older listings" : `Show ${listedJobs.length - 3} older listings`}
             </button>
@@ -1149,9 +1204,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       {tab === "pricing" && <AdminPricingTab />}
 
       {tab === "access" && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-medium text-slate-900">Company access</p>
-          <p className="mt-1 mb-4 text-xs text-slate-500">
+        <div className="rounded-xl border border-[#514A68] bg-[#322C4A] p-4">
+          <p className="text-sm font-medium text-[#F4F1FA]">Company access</p>
+          <p className="mt-1 mb-4 text-xs text-[#BDB7CD]">
             Approve a verified work email or written authorization. Payment stays closed until you approve. A poster can submit jobs. Only an admin can edit the company profile.
           </p>
           <AdminCompanyAccess accessToken={accessToken} />
@@ -1159,14 +1214,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       )}
 
       {tab === "sourcing" && (
-        <div className="rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 bg-white border-b border-slate-200">
-            <p className="text-sm font-medium text-slate-900">Pipeline tests</p>
-            <p className="text-xs text-slate-500 mt-0.5">
+        <div className="rounded-xl border border-[#514A68] overflow-hidden">
+          <div className="px-4 py-3 bg-[#3A3454] border-b border-[#514A68]">
+            <p className="text-sm font-medium text-[#F4F1FA]">Pipeline tests</p>
+            <p className="text-xs text-[#BDB7CD] mt-0.5">
               Morning refresh is 06:15 UTC and salary is 07:15 UTC. Discovery is 09:00 UTC.
             </p>
           </div>
-          <div className="p-4 bg-slate-50">
+          <div className="p-4 bg-[#322C4A]">
             <SourcingOverviewSection />
           </div>
           <SourcingRegistrySection />
@@ -1175,9 +1230,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
       {tab === "more" && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-1">Site traffic</p>
-            <p className="text-xs text-slate-500 mb-3">
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+            <p className="text-sm font-medium text-[#F4F1FA] mb-1">Site traffic</p>
+            <p className="text-xs text-[#BDB7CD] mb-3">
               {analytics?.method?.label || "Site measurement from 22 Dec 2026"}. Unique people, not page views.
               Historical figures stay in the older-method block.
             </p>
@@ -1193,7 +1248,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                   type="button"
                   onClick={() => setAnalyticsPeriod(key)}
                   className={`h-8 px-3 rounded-lg border text-xs font-medium ${
-                    analyticsPeriod === key ? "border-slate-900 text-slate-900" : "border-slate-200 text-slate-500"
+                    analyticsPeriod === key ? "border-[#0F766E] text-[#F4F1FA]" : "border-[#514A68] text-[#BDB7CD]"
                   }`}
                 >
                   {label}
@@ -1202,62 +1257,62 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div>
-                <div className="text-slate-400">Page views</div>
-                <div className="font-semibold text-slate-900">{analytics?.periods[analyticsPeriod].totalViews ?? "—"}</div>
+                <div className="text-[#9A94AE]">Page views</div>
+                <div className="font-semibold text-[#F4F1FA]">{analytics?.periods[analyticsPeriod].totalViews ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Unique visitors</div>
-                <div className="font-semibold text-slate-900">{analytics?.periods[analyticsPeriod].uniqueVisitors ?? "—"}</div>
+                <div className="text-[#9A94AE]">Unique visitors</div>
+                <div className="font-semibold text-[#F4F1FA]">{analytics?.periods[analyticsPeriod].uniqueVisitors ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">New / returning</div>
-                <div className="font-semibold text-slate-900">
+                <div className="text-[#9A94AE]">New / returning</div>
+                <div className="font-semibold text-[#F4F1FA]">
                   {analytics?.periods[analyticsPeriod].newVisitors ?? "—"} / {analytics?.periods[analyticsPeriod].returningVisitors ?? "—"}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">Apply events / people</div>
-                <div className="font-semibold text-slate-900">
+                <div className="text-[#9A94AE]">Apply events / people</div>
+                <div className="font-semibold text-[#F4F1FA]">
                   {analytics?.periods[analyticsPeriod].applyClicks ?? "—"} / {analytics?.periods[analyticsPeriod].applyUsers ?? "—"}
                 </div>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
               <div>
-                <div className="text-slate-400">Index sent</div>
-                <div className="font-semibold text-slate-900">{adminStats.indexing?.sent ?? "—"}</div>
+                <div className="text-[#9A94AE]">Index sent</div>
+                <div className="font-semibold text-[#F4F1FA]">{adminStats.indexing?.sent ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Index confirmed</div>
-                <div className="font-semibold text-slate-900">{adminStats.indexing?.confirmed ?? "—"}</div>
+                <div className="text-[#9A94AE]">Index confirmed</div>
+                <div className="font-semibold text-[#F4F1FA]">{adminStats.indexing?.confirmed ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Index failed</div>
-                <div className="font-semibold text-slate-900">{adminStats.indexing?.failed ?? "—"}</div>
+                <div className="text-[#9A94AE]">Index failed</div>
+                <div className="font-semibold text-[#F4F1FA]">{adminStats.indexing?.failed ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Index remaining</div>
-                <div className="font-semibold text-slate-900">{adminStats.indexing?.remainingQuota ?? "—"}</div>
+                <div className="text-[#9A94AE]">Index remaining</div>
+                <div className="font-semibold text-[#F4F1FA]">{adminStats.indexing?.remainingQuota ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Index last run</div>
-                <div className="font-semibold text-slate-900">
+                <div className="text-[#9A94AE]">Index last run</div>
+                <div className="font-semibold text-[#F4F1FA]">
                   {adminStats.indexing?.lastRunAt ? new Date(adminStats.indexing.lastRunAt).toLocaleString() : "—"}
                 </div>
               </div>
             </div>
-            <p className="mt-3 text-xs text-slate-400">Page views from the site tracker. Job listing, company, and people URLs are grouped. Index counts are stored Google Indexing notices. Remaining is today's cap after attempts. Not a marketing claim.</p>
+            <p className="mt-3 text-xs text-[#9A94AE]">Page views from the site tracker. Job listing, company, and people URLs are grouped. Index counts are stored Google Indexing notices. Remaining is today&apos;s cap after attempts. Not a marketing claim.</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-1">Conversion funnel</p>
-            <p className="text-xs text-slate-500 mb-3">
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+            <p className="text-sm font-medium text-[#F4F1FA] mb-1">Conversion funnel</p>
+            <p className="text-xs text-[#BDB7CD] mb-3">
               Events and unique people. A person can pay without clicking Apply. Paid Premium comes from the Stripe webhook, including buyers who do not return.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-slate-400">
+                  <tr className="text-left text-xs text-[#9A94AE]">
                     <th className="py-1 font-medium">Stage</th>
                     <th className="py-1 font-medium">Events</th>
                     <th className="py-1 font-medium">People</th>
@@ -1265,16 +1320,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </thead>
                 <tbody>
                   {(analytics?.funnels?.[analyticsPeriod]?.stages || analytics?.funnel?.stages || []).map((row) => (
-                    <tr key={row.key} className="border-t border-slate-100">
-                      <td className="py-1.5 text-slate-700">{row.label}</td>
-                      <td className="py-1.5 tabular-nums text-slate-900">{row.events}</td>
-                      <td className="py-1.5 tabular-nums text-slate-900">{row.users}</td>
+                    <tr key={row.key} className="border-t border-[#514A68]">
+                      <td className="py-1.5 text-[#E2DFEB]">{row.label}</td>
+                      <td className="py-1.5 tabular-nums text-[#F4F1FA]">{row.events}</td>
+                      <td className="py-1.5 tabular-nums text-[#F4F1FA]">{row.users}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-[#BDB7CD]">
               Visit to paid Premium:{" "}
               {analytics?.funnels?.[analyticsPeriod]?.conversionToPremium == null
                 ? "—"
@@ -1282,16 +1337,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-3">Visit source and country</p>
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+            <p className="text-sm font-medium text-[#F4F1FA] mb-3">Visit source and country</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
               <div>
-                <p className="text-xs font-medium text-slate-500 mb-2">Source</p>
+                <p className="text-xs font-medium text-[#BDB7CD] mb-2">Source</p>
                 <ul className="space-y-1.5">
                   {(analytics?.breakdowns?.[analyticsPeriod]?.sources || []).map((row) => (
                     <li key={row.key} className="flex items-baseline justify-between gap-3">
-                      <span className="text-slate-700">{row.label}</span>
-                      <span className="font-medium text-slate-900 tabular-nums">
+                      <span className="text-[#E2DFEB]">{row.label}</span>
+                      <span className="font-medium text-[#F4F1FA] tabular-nums">
                         {row.visitors} people · {row.views} views
                       </span>
                     </li>
@@ -1299,15 +1354,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </ul>
               </div>
               <div>
-                <p className="text-xs font-medium text-slate-500 mb-2">Country</p>
+                <p className="text-xs font-medium text-[#BDB7CD] mb-2">Country</p>
                 {(analytics?.breakdowns?.[analyticsPeriod]?.countries || []).length === 0 ? (
-                  <p className="text-slate-400">No country data yet.</p>
+                  <p className="text-[#9A94AE]">No country data yet.</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {(analytics?.breakdowns?.[analyticsPeriod]?.countries || []).map((row) => (
                       <li key={row.key} className="flex items-baseline justify-between gap-3">
-                        <span className="text-slate-700">{row.label}</span>
-                        <span className="font-medium text-slate-900 tabular-nums">
+                        <span className="text-[#E2DFEB]">{row.label}</span>
+                        <span className="font-medium text-[#F4F1FA] tabular-nums">
                           {row.visitors} people · {row.views} views
                         </span>
                       </li>
@@ -1318,62 +1373,62 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-1">Older method</p>
-            <p className="text-xs text-slate-500 mb-3">{analytics?.legacy?.label || "Before 22 Dec 2026. Older method. Not mixed with the current figures."}</p>
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+            <p className="text-sm font-medium text-[#F4F1FA] mb-1">Older method</p>
+            <p className="text-xs text-[#BDB7CD] mb-3">{analytics?.legacy?.label || "Before 22 Dec 2026. Older method. Not mixed with the current figures."}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div>
-                <div className="text-slate-400">Views</div>
-                <div className="font-semibold text-slate-900">{analytics?.legacy?.views ?? "—"}</div>
+                <div className="text-[#9A94AE]">Views</div>
+                <div className="font-semibold text-[#F4F1FA]">{analytics?.legacy?.views ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Unique keys</div>
-                <div className="font-semibold text-slate-900">{analytics?.legacy?.uniqueVisitors ?? "—"}</div>
+                <div className="text-[#9A94AE]">Unique keys</div>
+                <div className="font-semibold text-[#F4F1FA]">{analytics?.legacy?.uniqueVisitors ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Apply events</div>
-                <div className="font-semibold text-slate-900">{analytics?.legacy?.applyClicks ?? "—"}</div>
+                <div className="text-[#9A94AE]">Apply events</div>
+                <div className="font-semibold text-[#F4F1FA]">{analytics?.legacy?.applyClicks ?? "—"}</div>
               </div>
               <div>
-                <div className="text-slate-400">Paid events</div>
-                <div className="font-semibold text-slate-900">{analytics?.legacy?.paidEvents ?? "—"}</div>
+                <div className="text-[#9A94AE]">Paid events</div>
+                <div className="font-semibold text-[#F4F1FA]">{analytics?.legacy?.paidEvents ?? "—"}</div>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-1">Where people go</p>
-            <p className="text-xs text-slate-500 mb-3">Last 7 days, then today. Counts are page views, not unique people.</p>
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+            <p className="text-sm font-medium text-[#F4F1FA] mb-1">Where people go</p>
+            <p className="text-xs text-[#BDB7CD] mb-3">Last 7 days, then today. Counts are page views, not unique people.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
               <div>
-                <p className="text-xs font-medium text-slate-500 mb-2">7 days</p>
+                <p className="text-xs font-medium text-[#BDB7CD] mb-2">7 days</p>
                 {(analytics?.pages?.week || []).length === 0 ? (
-                  <p className="text-slate-400">No path data yet.</p>
+                  <p className="text-[#9A94AE]">No path data yet.</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {(analytics?.pages?.week || []).map((row) => (
                       <li key={row.path} className="flex items-baseline justify-between gap-3">
-                        <span className="text-slate-700 truncate">
-                          {row.label} <span className="text-slate-400 text-xs">{row.path}</span>
+                        <span className="text-[#E2DFEB] truncate">
+                          {row.label} <span className="text-[#9A94AE] text-xs">{row.path}</span>
                         </span>
-                        <span className="font-medium text-slate-900 tabular-nums">{row.views}</span>
+                        <span className="font-medium text-[#F4F1FA] tabular-nums">{row.views}</span>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
               <div>
-                <p className="text-xs font-medium text-slate-500 mb-2">Today</p>
+                <p className="text-xs font-medium text-[#BDB7CD] mb-2">Today</p>
                 {(analytics?.pages?.today || []).length === 0 ? (
-                  <p className="text-slate-400">No views today.</p>
+                  <p className="text-[#9A94AE]">No views today.</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {(analytics?.pages?.today || []).map((row) => (
                       <li key={row.path} className="flex items-baseline justify-between gap-3">
-                        <span className="text-slate-700 truncate">
-                          {row.label} <span className="text-slate-400 text-xs">{row.path}</span>
+                        <span className="text-[#E2DFEB] truncate">
+                          {row.label} <span className="text-[#9A94AE] text-xs">{row.path}</span>
                         </span>
-                        <span className="font-medium text-slate-900 tabular-nums">{row.views}</span>
+                        <span className="font-medium text-[#F4F1FA] tabular-nums">{row.views}</span>
                       </li>
                     ))}
                   </ul>
@@ -1382,8 +1437,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-slate-900 mb-3">Export</p>
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+            <p className="text-sm font-medium text-[#F4F1FA] mb-3">Export</p>
             <div className="flex flex-wrap gap-2">
               {[
                 { label: "Jobs CSV", href: "/api/admin/jobs/export", file: "jobs-export.csv" },
@@ -1393,7 +1448,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 <button
                   key={item.href}
                   onClick={() => handleExport(item.href, item.file)}
-                  className="h-8 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-600"
+                  className="h-8 px-3 rounded-lg border border-[#514A68] text-xs font-medium text-[#BDB7CD]"
                 >
                   {item.label}
                 </button>
@@ -1401,29 +1456,29 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-medium text-slate-900">Alert subscribers</p>
-              <p className="text-xs text-slate-500">{subscribers.length} people</p>
+          <div className="rounded-xl border border-[#514A68] bg-[#3A3454] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#514A68]">
+              <p className="text-sm font-medium text-[#F4F1FA]">Alert subscribers</p>
+              <p className="text-xs text-[#BDB7CD]">{subscribers.length} people</p>
             </div>
             {subscribers.length === 0 ? (
-              <p className="px-4 py-8 text-sm text-slate-500">No subscribers yet.</p>
+              <p className="px-4 py-8 text-sm text-[#BDB7CD]">No subscribers yet.</p>
             ) : (
               <table className="cp-table w-full text-sm">
                 <tbody>
                   {subscribers.map((sub) => (
-                    <tr key={`${sub.source || "guest"}-${sub.email}-${sub.joinedAt}`} className="border-b border-slate-100 last:border-0">
+                    <tr key={`${sub.source || "guest"}-${sub.email}-${sub.joinedAt}`} className="border-b border-[#514A68] last:border-0">
                       <td className="px-4 py-2.5">
                         <div>{sub.email}</div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-[#9A94AE]">
                           {sub.source === "account" ? "Account" : "Guest"}
                           {sub.confirmed === false ? " · pending" : ""}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-slate-500">{sub.preference}</td>
+                      <td className="px-3 py-2.5 text-[#BDB7CD]">{sub.preference}</td>
                       <td className="px-3 py-2.5 text-right">
                         {sub.source === "account" ? (
-                          <span className="text-xs text-slate-400">On account</span>
+                          <span className="text-xs text-[#9A94AE]">On account</span>
                         ) : (
                           <button onClick={() => handleDeleteSubscriber(sub.email)} className="text-xs text-rose-600">
                             Remove
@@ -1438,6 +1493,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

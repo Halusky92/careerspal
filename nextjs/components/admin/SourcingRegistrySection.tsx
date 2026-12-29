@@ -162,8 +162,8 @@ const Badge = ({ tone, children }: { tone: "slate" | "amber" | "emerald" | "red"
         : tone === "red"
           ? "text-red-300 border-red-600/40 bg-red-600/10"
           : tone === "indigo"
-            ? "text-indigo-200 border-indigo-700/40 bg-indigo-900/30"
-            : "text-slate-300 border-slate-700 bg-slate-800/60";
+            ? "text-[#99F6E4] border-indigo-700/40 bg-[#0F766E]/25"
+            : "text-[#E2DFEB] border-[#514A68] bg-[#322C4A]";
   return (
     <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${styles}`}>
       {children}
@@ -864,11 +864,11 @@ export default function SourcingRegistrySection() {
 
   return (
     <div className="lg:col-span-12 order-9">
-      <div className="bg-slate-900/60 border border-slate-800 rounded-2xl px-4 py-4 sm:px-6">
+      <div className="bg-[#3A3454] border border-[#514A68] rounded-2xl px-4 py-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-sm font-black text-white uppercase tracking-widest">Sourcing registry</h3>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1">
+            <h3 className="text-sm font-black text-[#F4F1FA] uppercase tracking-widest">Sourcing registry</h3>
+            <p className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE] mt-1">
               Official hiring sources only (ATS + employer careers)
             </p>
           </div>
@@ -878,8 +878,8 @@ export default function SourcingRegistrySection() {
               disabled={pipelineStatus === "running"}
               className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest ${
                 pipelineStatus === "running"
-                  ? "border-slate-800 text-slate-600 cursor-not-allowed"
-                  : "border-indigo-500/40 bg-indigo-900/40 text-indigo-100 hover:bg-indigo-900/60"
+                  ? "border-[#514A68] text-[#8A849C] cursor-not-allowed"
+                  : "border-[#0F766E] bg-[#0F766E]/30 text-[#99F6E4] hover:bg-[#0F766E]/40"
               }`}
             >
               {pipelineStatus === "running" ? "Running…" : "Run full pipeline now"}
@@ -887,8 +887,8 @@ export default function SourcingRegistrySection() {
             <button
               onClick={load}
               disabled={loading}
-              className={`px-4 py-2 rounded-xl border border-slate-800 text-[10px] font-black uppercase tracking-widest ${
-                loading ? "text-slate-600 opacity-60 cursor-not-allowed" : "text-slate-300 hover:border-indigo-500/40 hover:text-indigo-300"
+              className={`px-4 py-2 rounded-xl border border-[#514A68] text-[10px] font-black uppercase tracking-widest ${
+                loading ? "text-[#8A849C] opacity-60 cursor-not-allowed" : "text-[#E2DFEB] hover:border-[#0F766E] hover:text-[#5EEAD4]"
               }`}
             >
               Refresh
@@ -898,7 +898,7 @@ export default function SourcingRegistrySection() {
         {pipelineMsg ? (
           <p className={`mb-3 text-xs ${pipelineStatus === "error" ? "text-rose-300" : "text-emerald-300"}`}>{pipelineMsg}</p>
         ) : (
-          <p className="mb-3 text-xs text-slate-500">Manual run is at the top. Cron is 06:00 UTC.</p>
+          <p className="mb-3 text-xs text-[#9A94AE]">Manual run is at the top. Cron is 06:00 UTC.</p>
         )}
 
         {error && (
@@ -908,39 +908,39 @@ export default function SourcingRegistrySection() {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 bg-slate-950/40 border border-slate-800 rounded-2xl p-4">
+          <div className="lg:col-span-5 bg-[#322C4A] border border-[#514A68] rounded-2xl p-4">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Add source</div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#BDB7CD]">Add source</div>
               <Badge tone="slate">admin</Badge>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500">Careers / ATS URL</label>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Careers / ATS URL</label>
                 <input
                   value={newBaseUrl}
                   onChange={(e) => setNewBaseUrl(e.target.value)}
                   placeholder="https://jobs.lever.co/company"
-                  className="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm font-bold text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/40"
+                  className="mt-2 w-full rounded-xl border border-[#514A68] bg-[#2C2740] px-4 py-3 text-sm font-bold text-[#E2DFEB] outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#0F766E]"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500">Company ID (optional)</label>
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Company ID (optional)</label>
                   <input
                     value={newCompanyId}
                     onChange={(e) => setNewCompanyId(e.target.value)}
                     placeholder="uuid"
-                    className="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm font-bold text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/40"
+                    className="mt-2 w-full rounded-xl border border-[#514A68] bg-[#2C2740] px-4 py-3 text-sm font-bold text-[#E2DFEB] outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#0F766E]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500">Display name (optional)</label>
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Display name (optional)</label>
                   <input
                     value={newDisplayName}
                     onChange={(e) => setNewDisplayName(e.target.value)}
                     placeholder="Company careers"
-                    className="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm font-bold text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/40"
+                    className="mt-2 w-full rounded-xl border border-[#514A68] bg-[#2C2740] px-4 py-3 text-sm font-bold text-[#E2DFEB] outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#0F766E]"
                   />
                 </div>
               </div>
@@ -950,8 +950,8 @@ export default function SourcingRegistrySection() {
                 disabled={createStatus === "saving"}
                 className={`w-full rounded-xl px-4 py-3 text-[10px] font-black uppercase tracking-widest border ${
                   createStatus === "saving"
-                    ? "bg-slate-950 text-slate-600 border-slate-800 cursor-not-allowed"
-                    : "bg-indigo-600/20 text-indigo-200 border-indigo-600/40 hover:bg-indigo-600/30"
+                    ? "bg-[#2C2740] text-[#8A849C] border-[#514A68] cursor-not-allowed"
+                    : "bg-[#0F766E]/25 text-[#99F6E4] border-indigo-600/40 hover:bg-indigo-600/30"
                 }`}
               >
                 {createStatus === "saving" ? "Adding..." : "Add source"}
@@ -971,16 +971,16 @@ export default function SourcingRegistrySection() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-slate-950/40 border border-slate-800 rounded-2xl p-4">
+          <div className="lg:col-span-7 bg-[#322C4A] border border-[#514A68] rounded-2xl p-4">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Review queue</div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#BDB7CD]">Review queue</div>
               <div className="flex flex-wrap gap-2">
                 {(["open", "approved", "rejected", "held"] as const).map((s) => (
                   <button
                     key={s}
                     onClick={() => setReviewFilter(s)}
                     className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${
-                      reviewFilter === s ? "border-indigo-500/40 bg-indigo-900/30 text-indigo-200" : "border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white"
+                      reviewFilter === s ? "border-[#0F766E] bg-[#0F766E]/25 text-[#99F6E4]" : "border-[#514A68] bg-[#322C4A] text-[#E2DFEB] hover:text-[#F4F1FA]"
                     }`}
                   >
                     {s} ({reviews.filter((r) => r.status === s).length})
@@ -991,7 +991,7 @@ export default function SourcingRegistrySection() {
 
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
               {filteredReviews.length === 0 ? (
-                <div className="text-sm text-slate-600 italic py-8 text-center">No items.</div>
+                <div className="text-sm text-[#8A849C] italic py-8 text-center">No items.</div>
               ) : (
                 filteredReviews.map((r) => {
                   const src = r.sourcing_sources;
@@ -999,13 +999,13 @@ export default function SourcingRegistrySection() {
                     src?.validation_state === "denied" ? "red" : src?.validation_state === "allowed" ? "emerald" : src?.validation_state === "hold" ? "amber" : "slate";
                   const typeTone = src?.source_type && src.source_type !== "unknown" ? "indigo" : "slate";
                   return (
-                    <div key={r.id} className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4">
+                    <div key={r.id} className="rounded-2xl border border-[#514A68] bg-[#322C4A] p-4">
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-sm font-black text-white truncate">
+                          <div className="text-sm font-black text-[#F4F1FA] truncate">
                             {src?.display_name || src?.base_url || r.source_id}
                           </div>
-                          <div className="mt-1 text-xs text-slate-400 font-mono truncate">{src?.normalized_url || "—"}</div>
+                          <div className="mt-1 text-xs text-[#BDB7CD] font-mono truncate">{src?.normalized_url || "—"}</div>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <Badge tone={typeTone}>{src?.source_type || "unknown"}</Badge>
                             <Badge tone={stateTone}>{src?.validation_state || "unknown"}</Badge>
@@ -1014,7 +1014,7 @@ export default function SourcingRegistrySection() {
                           </div>
                         </div>
                         <div className="flex flex-col gap-2 w-full sm:w-auto">
-                          <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                          <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">
                             Decision: {r.decision || "—"}
                           </div>
                           <div className="grid grid-cols-2 gap-2">
@@ -1028,7 +1028,7 @@ export default function SourcingRegistrySection() {
                             <button
                               disabled={actionReviewId === r.id}
                               onClick={() => actOnReview(r.id, "approve_as_direct_custom")}
-                              className="rounded-xl border border-indigo-600/30 bg-indigo-600/10 text-indigo-200 px-3 py-2 text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600/20"
+                              className="rounded-xl border border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4] px-3 py-2 text-[10px] font-black uppercase tracking-widest hover:bg-[#0F766E]/25"
                             >
                               Approve direct
                             </button>
@@ -1051,26 +1051,26 @@ export default function SourcingRegistrySection() {
                       </div>
 
                       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                          <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Review notes</div>
+                        <div className="rounded-xl border border-[#514A68] bg-[#2C2740] p-3">
+                          <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE] mb-2">Review notes</div>
                           <textarea
                             value={actionNotes}
                             onChange={(e) => setActionNotes(e.target.value)}
                             placeholder="Optional notes (why approved/denied)"
-                            className="w-full min-h-[64px] rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/40"
+                            className="w-full min-h-[64px] rounded-lg border border-[#514A68] bg-[#2C2740] px-3 py-2 text-xs text-[#E2DFEB] outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#0F766E]"
                           />
-                          <div className="mt-2 text-[10px] text-slate-600">
+                          <div className="mt-2 text-[10px] text-[#8A849C]">
                             Reviewed: {formatTs(r.reviewed_at)} {r.reviewer_id ? `• by ${r.reviewer_id}` : ""}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                          <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Why it is in review</div>
-                          <div className="text-xs text-slate-300 font-mono whitespace-pre-wrap break-words">
+                        <div className="rounded-xl border border-[#514A68] bg-[#2C2740] p-3">
+                          <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE] mb-2">Why it is in review</div>
+                          <div className="text-xs text-[#E2DFEB] font-mono whitespace-pre-wrap break-words">
                             {src?.validation_state && src.validation_state !== "allowed"
                               ? `validation_state=${src.validation_state}`
                               : "—"}
                           </div>
-                          <div className="mt-2 text-[10px] text-slate-600">
+                          <div className="mt-2 text-[10px] text-[#8A849C]">
                             Reason codes: {r.decision_reason_codes ? "present" : "—"}
                           </div>
                         </div>
@@ -1082,15 +1082,15 @@ export default function SourcingRegistrySection() {
             </div>
           </div>
 
-          <div className="lg:col-span-12 bg-slate-950/40 border border-slate-800 rounded-2xl p-4">
+          <div className="lg:col-span-12 bg-[#322C4A] border border-[#514A68] rounded-2xl p-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Sources (latest)</div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#BDB7CD]">Sources (latest)</div>
               <Badge tone="slate">{`${sources.length} total`}</Badge>
             </div>
             <div className="mt-3 overflow-x-auto">
               <table className="min-w-[860px] w-full text-left">
                 <thead>
-                  <tr className="text-[10px] font-black uppercase tracking-widest text-slate-500 border-b border-slate-800">
+                  <tr className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE] border-b border-[#514A68]">
                     <th className="py-2 pr-3">Source</th>
                     <th className="py-2 pr-3">Type</th>
                     <th className="py-2 pr-3">State</th>
@@ -1101,10 +1101,10 @@ export default function SourcingRegistrySection() {
                 </thead>
                 <tbody>
                   {(sources || []).slice(0, 20).map((s) => (
-                    <tr key={s.id} className="border-b border-slate-900/60 text-xs text-slate-300">
+                    <tr key={s.id} className="border-b border-[#514A68] text-xs text-[#E2DFEB]">
                       <td className="py-3 pr-3 min-w-0">
-                        <div className="font-bold text-white truncate">{s.display_name || s.base_url}</div>
-                        <div className="text-[11px] font-mono text-slate-500 truncate">{s.normalized_url}</div>
+                        <div className="font-bold text-[#F4F1FA] truncate">{s.display_name || s.base_url}</div>
+                        <div className="text-[11px] font-mono text-[#9A94AE] truncate">{s.normalized_url}</div>
                       </td>
                       <td className="py-3 pr-3">
                         <Badge tone={s.source_type !== "unknown" ? "indigo" : "slate"}>{s.source_type}</Badge>
@@ -1115,38 +1115,38 @@ export default function SourcingRegistrySection() {
                         </Badge>
                       </td>
                       <td className="py-3 pr-3">
-                        <span className="text-slate-300">{s.companies?.name || s.company_id || "—"}</span>
+                        <span className="text-[#E2DFEB]">{s.companies?.name || s.company_id || "—"}</span>
                       </td>
                       <td className="py-3 pr-3">
                         <div className="flex items-center gap-2">
                           {s.enabled ? <Badge tone="emerald">yes</Badge> : <Badge tone="slate">no</Badge>}
                           <button
                             onClick={() => toggleSourceEnabled(s.id, !s.enabled)}
-                            className="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white"
+                            className="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-[#514A68] bg-[#322C4A] text-[#E2DFEB] hover:text-[#F4F1FA]"
                             title="Enable/disable this source (Greenhouse-only safety checks apply)"
                           >
                             {s.enabled ? "Disable" : "Enable"}
                           </button>
                         </div>
                       </td>
-                      <td className="py-3 pr-3 text-slate-500">{formatTs(s.created_at)}</td>
+                      <td className="py-3 pr-3 text-[#9A94AE]">{formatTs(s.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="mt-2 text-[10px] text-slate-600">Showing latest 20.</div>
+            <div className="mt-2 text-[10px] text-[#8A849C]">Showing latest 20.</div>
           </div>
 
           {/* Ingestion inspection (Greenhouse) */}
-          <div className="lg:col-span-12 bg-slate-950/40 border border-slate-800 rounded-2xl p-4">
+          <div className="lg:col-span-12 bg-[#322C4A] border border-[#514A68] rounded-2xl p-4">
             {/* Automation feed */}
-            <div className="mb-5 rounded-2xl border border-slate-800 bg-slate-950/30 p-4">
+            <div className="mb-5 rounded-2xl border border-[#514A68] bg-[#322C4A] p-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Automation</div>
-                  <div className="mt-1 text-sm font-black text-white">Daily pipeline summary</div>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-[#BDB7CD]">Automation</div>
+                  <div className="mt-1 text-sm font-black text-[#F4F1FA]">Daily pipeline summary</div>
+                  <div className="mt-1 text-xs text-[#9A94AE]">
                     Morning slices refresh one board at a time. The 16:15 UTC run looks up missing salaries, then publishes.
                   </div>
                 </div>
@@ -1157,8 +1157,8 @@ export default function SourcingRegistrySection() {
                     disabled={automationLoading}
                     className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                       automationLoading
-                        ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
-                        : "border-slate-700 bg-slate-900/30 text-slate-200 hover:bg-slate-900/50"
+                        ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
+                        : "border-[#514A68] bg-[#322C4A] text-[#E2DFEB] hover:bg-[#3A3454]"
                     }`}
                     title="Refresh automation run history"
                   >
@@ -1206,8 +1206,8 @@ export default function SourcingRegistrySection() {
 
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-[10px] uppercase tracking-widest text-slate-500">
-                    <tr className="border-b border-slate-900/60">
+                  <thead className="text-[10px] uppercase tracking-widest text-[#9A94AE]">
+                    <tr className="border-b border-[#514A68]">
                       <th className="py-2 pr-3">When</th>
                       <th className="py-2 pr-3">Sources</th>
                       <th className="py-2 pr-3">Raw</th>
@@ -1219,10 +1219,10 @@ export default function SourcingRegistrySection() {
                   </thead>
                   <tbody>
                     {(automationRuns || []).map((r) => (
-                      <tr key={r.id} className="border-b border-slate-900/60 text-slate-300 align-top">
+                      <tr key={r.id} className="border-b border-[#514A68] text-[#E2DFEB] align-top">
                         <td className="py-3 pr-3 whitespace-nowrap">
-                          <div className="font-bold text-white">{formatTs(r.createdAt)}</div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="font-bold text-[#F4F1FA]">{formatTs(r.createdAt)}</div>
+                          <div className="text-[11px] text-[#9A94AE]">
                             {r.trigger || (r.actorId ? "manual" : "cron")}
                             {r.timedOut ? " · timed out" : ""}
                           </div>
@@ -1230,13 +1230,13 @@ export default function SourcingRegistrySection() {
                         <td className="py-3 pr-3">
                           <Badge tone="indigo">{String(r.sourcesProcessed || 0)}</Badge>
                         </td>
-                        <td className="py-3 pr-3 text-[11px] text-slate-400">
+                        <td className="py-3 pr-3 text-[11px] text-[#BDB7CD]">
                           {r.ingestion.rawInserted}/{r.ingestion.rawFetched} new
                         </td>
-                        <td className="py-3 pr-3 text-[11px] text-slate-400">
+                        <td className="py-3 pr-3 text-[11px] text-[#BDB7CD]">
                           {r.normalization.inserted + r.normalization.updated}/{r.normalization.processed}
                         </td>
-                        <td className="py-3 pr-3 text-[11px] text-slate-400">
+                        <td className="py-3 pr-3 text-[11px] text-[#BDB7CD]">
                           {r.evaluation.evaluated}/{r.evaluation.processed}
                         </td>
                         <td className="py-3 pr-3">
@@ -1249,39 +1249,39 @@ export default function SourcingRegistrySection() {
                                   href={`/jobs/${jobId}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-[11px] text-indigo-200 hover:text-indigo-100 underline underline-offset-2"
+                                  className="text-[11px] text-[#99F6E4] hover:text-[#99F6E4] underline underline-offset-2"
                                 >
                                   View job {jobId.slice(0, 8)}…
                                 </a>
                               ))}
                               {r.autoPublish.publishedJobIds.length > 6 && (
-                                <div className="text-[11px] text-slate-500">{`+${r.autoPublish.publishedJobIds.length - 6} more`}</div>
+                                <div className="text-[11px] text-[#9A94AE]">{`+${r.autoPublish.publishedJobIds.length - 6} more`}</div>
                               )}
                             </div>
                           )}
                         </td>
                         <td className="py-3 pr-3">
                           {r.autoPublish.skippedTotal > 0 ? <Badge tone="amber">{String(r.autoPublish.skippedTotal)}</Badge> : <Badge tone="slate">0</Badge>}
-                          <div className="mt-2 text-[11px] text-slate-500">
+                          <div className="mt-2 text-[11px] text-[#9A94AE]">
                             {`dup ${r.autoPublish.skippedDuplicates || 0} · not eligible ${r.autoPublish.skippedNotEligible || 0}`}
                           </div>
                           {r.autoPublish.skippedNotEligible > 0 && !r.autoPublish.reasons && (
-                            <div className="mt-1 text-[11px] text-slate-500">reason split not stored</div>
+                            <div className="mt-1 text-[11px] text-[#9A94AE]">reason split not stored</div>
                           )}
                           {r.autoPublish.reasons && Object.keys(r.autoPublish.reasons).length > 0 && (
-                            <div className="mt-1 text-[11px] text-slate-400">
+                            <div className="mt-1 text-[11px] text-[#BDB7CD]">
                               {Object.entries(r.autoPublish.reasons)
                                 .map(([reason, count]) => `${reason} ${count}`)
                                 .join(" · ")}
                             </div>
                           )}
                           {r.salary && (
-                            <div className="mt-1 text-[11px] text-slate-400">
+                            <div className="mt-1 text-[11px] text-[#BDB7CD]">
                               {`salary filled ${r.salary.updated} · not found ${r.salary.notFound}`}
                             </div>
                           )}
                           {(r.freshnessUpdated != null || r.closed != null) && (
-                            <div className="mt-1 text-[11px] text-slate-400">
+                            <div className="mt-1 text-[11px] text-[#BDB7CD]">
                               {`updated ${r.freshnessUpdated ?? 0} · closed ${r.closed ?? 0}`}
                             </div>
                           )}
@@ -1291,7 +1291,7 @@ export default function SourcingRegistrySection() {
                     ))}
                     {(!automationRuns || automationRuns.length === 0) && (
                       <tr>
-                        <td colSpan={7} className="py-4 text-xs text-slate-500">
+                        <td colSpan={7} className="py-4 text-xs text-[#9A94AE]">
                           No automation runs yet.
                         </td>
                       </tr>
@@ -1303,8 +1303,8 @@ export default function SourcingRegistrySection() {
 
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Ingestion inspection</div>
-                <div className="mt-1 text-sm font-black text-white">Greenhouse raw jobs</div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-[#BDB7CD]">Ingestion inspection</div>
+                <div className="mt-1 text-sm font-black text-[#F4F1FA]">Greenhouse raw jobs</div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="indigo">read-only</Badge>
@@ -1314,8 +1314,8 @@ export default function SourcingRegistrySection() {
                   disabled={pipelineStatus === "running"}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     pipelineStatus === "running"
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
-                      : "border-indigo-500/40 bg-indigo-900/30 text-indigo-200 hover:bg-indigo-900/40"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
+                      : "border-[#0F766E] bg-[#0F766E]/25 text-[#99F6E4] hover:bg-[#0F766E]/30"
                   }`}
                   title={runFilterSourceId ? "Runs full pipeline for selected source" : "Runs full pipeline for all enabled Greenhouse sources"}
                 >
@@ -1326,7 +1326,7 @@ export default function SourcingRegistrySection() {
                   disabled={backfillStatus === "running"}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     backfillStatus === "running"
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                       : "border-amber-600/30 bg-amber-600/10 text-amber-200 hover:bg-amber-600/20"
                   }`}
                   title="Preview: finds canonical Greenhouse board sources incorrectly stored as unknown, without updating."
@@ -1338,7 +1338,7 @@ export default function SourcingRegistrySection() {
                   disabled={backfillStatus === "running" || !(backfillPreview && backfillPreview.matched > 0)}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     backfillStatus === "running" || !(backfillPreview && backfillPreview.matched > 0)
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                       : "border-red-600/30 bg-red-600/10 text-red-200 hover:bg-red-600/20"
                   }`}
                   title="Apply: updates matched sources (unknown -> greenhouse + ats_identifier). Enabled only if preview found matches."
@@ -1350,7 +1350,7 @@ export default function SourcingRegistrySection() {
                   disabled={runNowStatus === "running"}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     runNowStatus === "running"
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                       : "border-emerald-600/30 bg-emerald-600/10 text-emerald-200 hover:bg-emerald-600/20"
                   }`}
                   title={runFilterSourceId ? "Runs only the selected source" : "Runs all enabled Greenhouse sources"}
@@ -1362,8 +1362,8 @@ export default function SourcingRegistrySection() {
                   disabled={normalizeStatus === "running"}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     normalizeStatus === "running"
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
-                      : "border-indigo-600/30 bg-indigo-600/10 text-indigo-200 hover:bg-indigo-600/20"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
+                      : "border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4] hover:bg-[#0F766E]/25"
                   }`}
                   title="Normalize raw Greenhouse jobs into candidates (no scoring/publish)"
                 >
@@ -1373,19 +1373,19 @@ export default function SourcingRegistrySection() {
             </div>
 
             <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-2">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Company repair</div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Company repair</div>
               <input
                 value={repairCompanySlug}
                 onChange={(e) => setRepairCompanySlug(e.target.value)}
                 placeholder="company slug (e.g., samsara)"
-                className="w-full sm:w-64 px-3 py-2 rounded-xl border border-slate-800 bg-slate-950/60 text-slate-200 text-sm font-bold placeholder:text-slate-600"
+                className="w-full sm:w-64 px-3 py-2 rounded-xl border border-[#514A68] bg-[#2C2740] text-[#E2DFEB] text-sm font-bold placeholder:text-[#8A849C]"
               />
               <button
                 onClick={runRepairCompany}
                 disabled={repairCompanyStatus === "running"}
                 className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                   repairCompanyStatus === "running"
-                    ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                    ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                     : "border-emerald-600/30 bg-emerald-600/10 text-emerald-200 hover:bg-emerald-600/20"
                 }`}
                 title="Safely fill missing website/logo/description and relink jobs to the canonical company row."
@@ -1398,8 +1398,8 @@ export default function SourcingRegistrySection() {
                   disabled={repairCompanyStatus === "running"}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     repairCompanyStatus === "running"
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
-                      : "border-indigo-600/30 bg-indigo-600/10 text-indigo-200 hover:bg-indigo-600/20"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
+                      : "border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4] hover:bg-[#0F766E]/25"
                   }`}
                   title="Applies official Samsara description copy (trust-first)."
                 >
@@ -1439,7 +1439,7 @@ export default function SourcingRegistrySection() {
                 className={`mt-3 rounded-2xl border px-4 py-3 text-[10px] font-black uppercase tracking-widest ${
                   normalizeStatus === "error"
                     ? "border-amber-600/30 bg-amber-600/10 text-amber-200"
-                    : "border-indigo-600/30 bg-indigo-600/10 text-indigo-200"
+                    : "border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4]"
                 }`}
                 role="status"
                 aria-live="polite"
@@ -1452,7 +1452,7 @@ export default function SourcingRegistrySection() {
                 className={`mt-3 rounded-2xl border px-4 py-3 text-[10px] font-black uppercase tracking-widest ${
                   pipelineStatus === "error"
                     ? "border-red-600/30 bg-red-600/10 text-red-300"
-                    : "border-indigo-600/30 bg-indigo-600/10 text-indigo-200"
+                    : "border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4]"
                 }`}
                 role="status"
                 aria-live="polite"
@@ -1475,10 +1475,10 @@ export default function SourcingRegistrySection() {
             )}
 
             <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Latest runs</div>
+              <div className="lg:col-span-4 rounded-2xl border border-[#514A68] bg-[#2C2740] p-4">
+                <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE] mb-3">Latest runs</div>
 
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500">Filter by source</label>
+                <label className="block text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Filter by source</label>
                 <select
                   value={runFilterSourceId}
                   onChange={(e) => {
@@ -1486,7 +1486,7 @@ export default function SourcingRegistrySection() {
                     setSelectedRunId("");
                     setRawJobs([]);
                   }}
-                  className="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-3 text-xs font-black text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/40"
+                  className="mt-2 w-full rounded-xl border border-[#514A68] bg-[#2C2740] px-3 py-3 text-xs font-black text-[#E2DFEB] outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-[#0F766E]"
                 >
                   <option value="">All sources</option>
                   {filteredGreenhouseSources.map((s) => (
@@ -1511,14 +1511,14 @@ export default function SourcingRegistrySection() {
                           }}
                           className={`w-full text-left rounded-2xl border px-3 py-3 transition-colors ${
                             selectedRunId === r.id
-                              ? "border-indigo-500/40 bg-indigo-900/20"
-                              : "border-slate-800 bg-slate-950/40 hover:border-indigo-500/20"
+                              ? "border-[#0F766E] bg-[#0F766E]/20"
+                              : "border-[#514A68] bg-[#322C4A] hover:border-[#0F766E]"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <div className="text-xs font-black text-white truncate">{r.id}</div>
-                              <div className="mt-1 text-[10px] font-mono text-slate-500 truncate">
+                              <div className="text-xs font-black text-[#F4F1FA] truncate">{r.id}</div>
+                              <div className="mt-1 text-[10px] font-mono text-[#9A94AE] truncate">
                                 {formatTs(r.started_at)} → {formatTs(r.finished_at)}
                               </div>
                             </div>
@@ -1538,20 +1538,20 @@ export default function SourcingRegistrySection() {
                 </div>
               </div>
 
-              <div className="lg:col-span-8 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+              <div className="lg:col-span-8 rounded-2xl border border-[#514A68] bg-[#2C2740] p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
                   <div>
-                    <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Recent raw jobs</div>
-                    <div className="text-xs text-slate-400 font-mono mt-1">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Recent raw jobs</div>
+                    <div className="text-xs text-[#BDB7CD] font-mono mt-1">
                       {selectedRunId ? `runId=${selectedRunId}` : runFilterSourceId ? `sourceId=${runFilterSourceId}` : "latest"}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Limit</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Limit</label>
                     <select
                       value={rawLimit}
                       onChange={(e) => setRawLimit(Number(e.target.value))}
-                      className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs font-black text-slate-200"
+                      className="rounded-xl border border-[#514A68] bg-[#2C2740] px-3 py-2 text-xs font-black text-[#E2DFEB]"
                     >
                       {[25, 50, 100, 200].map((n) => (
                         <option key={n} value={n}>
@@ -1561,7 +1561,7 @@ export default function SourcingRegistrySection() {
                     </select>
                     <button
                       onClick={() => loadRawJobs({ sourceId: runFilterSourceId, runId: selectedRunId })}
-                      className="px-3 py-2 rounded-xl border border-slate-800 text-[10px] font-black uppercase tracking-widest text-slate-300 hover:border-indigo-500/20 hover:text-indigo-300"
+                      className="px-3 py-2 rounded-xl border border-[#514A68] text-[10px] font-black uppercase tracking-widest text-[#E2DFEB] hover:border-[#0F766E] hover:text-[#5EEAD4]"
                     >
                       Refresh
                     </button>
@@ -1570,7 +1570,7 @@ export default function SourcingRegistrySection() {
 
                 <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
                   {rawJobs.length === 0 ? (
-                    <div className="text-sm text-slate-600 italic py-12 text-center">
+                    <div className="text-sm text-[#8A849C] italic py-12 text-center">
                       Select a run to load raw jobs.
                     </div>
                   ) : (
@@ -1578,16 +1578,16 @@ export default function SourcingRegistrySection() {
                       <button
                         key={j.id}
                         onClick={() => openRawDetail(j.id)}
-                        className="w-full text-left rounded-2xl border border-slate-800 bg-slate-950/40 px-4 py-3 hover:border-indigo-500/20 transition-colors"
+                        className="w-full text-left rounded-2xl border border-[#514A68] bg-[#322C4A] px-4 py-3 hover:border-[#0F766E] transition-colors"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="text-sm font-black text-white truncate">{j.title || "(no title)"}</div>
-                            <div className="mt-1 text-[10px] font-mono text-slate-500 truncate">
+                            <div className="text-sm font-black text-[#F4F1FA] truncate">{j.title || "(no title)"}</div>
+                            <div className="mt-1 text-[10px] font-mono text-[#9A94AE] truncate">
                               ext={j.external_job_id} • {formatTs(j.fetched_at)}
                             </div>
                             {j.job_url ? (
-                              <div className="mt-1 text-[10px] font-mono text-indigo-300 truncate">{j.job_url}</div>
+                              <div className="mt-1 text-[10px] font-mono text-[#5EEAD4] truncate">{j.job_url}</div>
                             ) : null}
                           </div>
                           <div className="flex flex-col items-end gap-2">
@@ -1606,11 +1606,11 @@ export default function SourcingRegistrySection() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+            <div className="mt-4 rounded-2xl border border-[#514A68] bg-[#2C2740] p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Normalized candidates</div>
-                  <div className="mt-1 text-xs text-slate-400 font-mono">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Normalized candidates</div>
+                  <div className="mt-1 text-xs text-[#BDB7CD] font-mono">
                     {selectedRunId ? `runId=${selectedRunId}` : runFilterSourceId ? `sourceId=${runFilterSourceId}` : "latest"}
                   </div>
                 </div>
@@ -1620,7 +1620,7 @@ export default function SourcingRegistrySection() {
                     disabled={bulkEnrichStatus === "running"}
                     className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                       bulkEnrichStatus === "running"
-                        ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                        ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                         : "border-amber-600/30 bg-amber-600/10 text-amber-200 hover:bg-amber-600/20"
                     }`}
                     title="Fetch salary from official job pages for candidates missing salary (batched, conservative)."
@@ -1632,7 +1632,7 @@ export default function SourcingRegistrySection() {
                     disabled={evalStatus === "running"}
                     className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                       evalStatus === "running"
-                        ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                        ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                         : "border-emerald-600/30 bg-emerald-600/10 text-emerald-200 hover:bg-emerald-600/20"
                     }`}
                     title="Score + dedupe + decision prep (no publish)"
@@ -1644,8 +1644,8 @@ export default function SourcingRegistrySection() {
                     disabled={autoPublishStatus === "running"}
                     className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                       autoPublishStatus === "running"
-                        ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
-                        : "border-indigo-600/30 bg-indigo-600/10 text-indigo-200 hover:bg-indigo-600/20"
+                        ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
+                        : "border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4] hover:bg-[#0F766E]/25"
                     }`}
                     title="Conservative auto-publish (Greenhouse-only, salary required, no duplicates)"
                   >
@@ -1656,7 +1656,7 @@ export default function SourcingRegistrySection() {
                     disabled={unpublishStatus === "running" || !runFilterSourceId.trim()}
                     className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                       unpublishStatus === "running" || !runFilterSourceId.trim()
-                        ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                        ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                         : "border-red-600/30 bg-red-600/10 text-red-200 hover:bg-red-600/20"
                     }`}
                     title="Unpublish already-published sourced jobs below minScore (default 85) for the selected source."
@@ -1668,7 +1668,7 @@ export default function SourcingRegistrySection() {
                     disabled={unpublishSalaryStatus === "running" || !runFilterSourceId.trim()}
                     className={`px-3 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                       unpublishSalaryStatus === "running" || !runFilterSourceId.trim()
-                        ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                        ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                         : "border-red-600/30 bg-red-600/10 text-red-200 hover:bg-red-600/20"
                     }`}
                     title="Unpublish already-published sourced jobs with obviously wrong salary (e.g., $1-$2) for the selected source."
@@ -1680,7 +1680,7 @@ export default function SourcingRegistrySection() {
                       loadCandidates();
                       loadEvals();
                     }}
-                    className="px-3 py-2 rounded-xl border border-slate-800 text-[10px] font-black uppercase tracking-widest text-slate-300 hover:border-indigo-500/20 hover:text-indigo-300"
+                    className="px-3 py-2 rounded-xl border border-[#514A68] text-[10px] font-black uppercase tracking-widest text-[#E2DFEB] hover:border-[#0F766E] hover:text-[#5EEAD4]"
                   >
                     Refresh
                   </button>
@@ -1744,7 +1744,7 @@ export default function SourcingRegistrySection() {
                   className={`mt-3 rounded-2xl border px-4 py-3 text-[10px] font-black uppercase tracking-widest ${
                     autoPublishStatus === "error"
                       ? "border-red-600/30 bg-red-600/10 text-red-300"
-                      : "border-indigo-600/30 bg-indigo-600/10 text-indigo-200"
+                      : "border-indigo-600/30 bg-indigo-600/10 text-[#99F6E4]"
                   }`}
                   role="status"
                   aria-live="polite"
@@ -1755,7 +1755,7 @@ export default function SourcingRegistrySection() {
 
               <div className="mt-3 space-y-2 max-h-[360px] overflow-y-auto pr-1">
                 {candidates.length === 0 ? (
-                  <div className="text-sm text-slate-600 italic py-10 text-center">
+                  <div className="text-sm text-[#8A849C] italic py-10 text-center">
                     No candidates loaded yet. Run normalization, then refresh.
                   </div>
                 ) : (
@@ -1777,12 +1777,12 @@ export default function SourcingRegistrySection() {
                     <button
                       key={c.id}
                       onClick={() => openCandidateDetail(c.id)}
-                      className="w-full text-left rounded-2xl border border-slate-800 bg-slate-950/40 px-4 py-3 hover:border-indigo-500/20 transition-colors"
+                      className="w-full text-left rounded-2xl border border-[#514A68] bg-[#322C4A] px-4 py-3 hover:border-[#0F766E] transition-colors"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-sm font-black text-white truncate">{c.title || "(no title)"}</div>
-                          <div className="mt-1 text-[10px] font-mono text-slate-500 truncate">
+                          <div className="text-sm font-black text-[#F4F1FA] truncate">{c.title || "(no title)"}</div>
+                          <div className="mt-1 text-[10px] font-mono text-[#9A94AE] truncate">
                             {c.company_name || "—"} • ext={c.external_job_id} • {formatTs(c.created_at)}
                           </div>
                           <div className="mt-1 flex flex-wrap gap-2">
@@ -1829,31 +1829,31 @@ export default function SourcingRegistrySection() {
       {/* Raw payload modal */}
       {selectedRawJobId && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center">
-          <div className="w-full max-w-4xl rounded-2xl border border-slate-800 bg-[#0B1120] text-slate-200 shadow-2xl">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+          <div className="w-full max-w-4xl rounded-2xl border border-[#514A68] bg-[#322C4A] text-[#E2DFEB] shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-[#514A68] px-5 py-4">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Raw payload</div>
-                <div className="mt-1 text-sm font-black text-white">{rawDetail?.title || "(loading...)"}</div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Raw payload</div>
+                <div className="mt-1 text-sm font-black text-[#F4F1FA]">{rawDetail?.title || "(loading...)"}</div>
               </div>
               <button
                 onClick={() => {
                   setSelectedRawJobId(null);
                   setRawDetail(null);
                 }}
-                className="px-4 py-2 rounded-xl border border-slate-800 text-[10px] font-black uppercase tracking-widest text-slate-300 hover:text-white"
+                className="px-4 py-2 rounded-xl border border-[#514A68] text-[10px] font-black uppercase tracking-widest text-[#E2DFEB] hover:text-[#F4F1FA]"
               >
                 Close
               </button>
             </div>
             <div className="px-5 py-4">
               {rawDetailLoading ? (
-                <div className="py-12 text-center text-slate-500 font-bold">Loading payload…</div>
+                <div className="py-12 text-center text-[#9A94AE] font-bold">Loading payload…</div>
               ) : rawDetail ? (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Context</div>
-                      <div className="mt-2 text-xs text-slate-300 font-mono whitespace-pre-wrap break-words">
+                    <div className="rounded-xl border border-[#514A68] bg-[#322C4A] p-3">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Context</div>
+                      <div className="mt-2 text-xs text-[#E2DFEB] font-mono whitespace-pre-wrap break-words">
                         {`id=${rawDetail.id}\nsource_id=${rawDetail.source_id}\nrun_id=${rawDetail.source_run_id || "—"}\nexternal_job_id=${rawDetail.external_job_id}\nfetched_at=${rawDetail.fetched_at}`}
                       </div>
                       {rawDetail.job_url ? (
@@ -1861,30 +1861,30 @@ export default function SourcingRegistrySection() {
                           href={rawDetail.job_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-3 inline-flex text-[10px] font-black uppercase tracking-widest text-indigo-300 hover:text-indigo-200"
+                          className="mt-3 inline-flex text-[10px] font-black uppercase tracking-widest text-[#5EEAD4] hover:text-[#99F6E4]"
                         >
                           Open job URL →
                         </a>
                       ) : null}
                     </div>
-                    <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Payload</div>
-                      <div className="mt-2 text-xs text-slate-400">
+                    <div className="rounded-xl border border-[#514A68] bg-[#322C4A] p-3">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Payload</div>
+                      <div className="mt-2 text-xs text-[#BDB7CD]">
                         {rawDetail.payload_hash ? `sha256=${rawDetail.payload_hash}` : "sha256=—"}
                       </div>
-                      <div className="mt-2 text-xs text-slate-400">{`source_type=${rawDetail.source_type}`}</div>
-                      <div className="mt-2 text-xs text-slate-400 font-mono break-words">{`source_url=${rawDetail.source_url}`}</div>
+                      <div className="mt-2 text-xs text-[#BDB7CD]">{`source_type=${rawDetail.source_type}`}</div>
+                      <div className="mt-2 text-xs text-[#BDB7CD] font-mono break-words">{`source_url=${rawDetail.source_url}`}</div>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4 overflow-auto max-h-[420px]">
-                    <pre className="text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap break-words">
+                  <div className="rounded-2xl border border-[#514A68] bg-[#322C4A] p-4 overflow-auto max-h-[420px]">
+                    <pre className="text-[11px] leading-relaxed text-[#E2DFEB] whitespace-pre-wrap break-words">
                       {JSON.stringify(rawDetail.raw_payload, null, 2)}
                     </pre>
                   </div>
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-500">No payload.</div>
+                <div className="py-12 text-center text-[#9A94AE]">No payload.</div>
               )}
             </div>
           </div>
@@ -1894,11 +1894,11 @@ export default function SourcingRegistrySection() {
       {/* Candidate detail modal */}
       {selectedCandidateId && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center">
-          <div className="w-full max-w-4xl rounded-2xl border border-slate-800 bg-[#0B1120] text-slate-200 shadow-2xl">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+          <div className="w-full max-w-4xl rounded-2xl border border-[#514A68] bg-[#322C4A] text-[#E2DFEB] shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-[#514A68] px-5 py-4">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">Normalized candidate</div>
-                <div className="mt-1 text-sm font-black text-white">{(candidateDetail?.title as string) || "(loading...)"}</div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-[#9A94AE]">Normalized candidate</div>
+                <div className="mt-1 text-sm font-black text-[#F4F1FA]">{(candidateDetail?.title as string) || "(loading...)"}</div>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -1906,7 +1906,7 @@ export default function SourcingRegistrySection() {
                   disabled={enrichStatus === "running"}
                   className={`px-4 py-2 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-colors ${
                     enrichStatus === "running"
-                      ? "border-slate-800 bg-slate-950 text-slate-600 cursor-not-allowed"
+                      ? "border-[#514A68] bg-[#2C2740] text-[#8A849C] cursor-not-allowed"
                       : "border-emerald-600/30 bg-emerald-600/10 text-emerald-200 hover:bg-emerald-600/20"
                   }`}
                   title="Fetch salary from the official job page (job_url) if present. Never inferred."
@@ -1920,7 +1920,7 @@ export default function SourcingRegistrySection() {
                     setEnrichStatus("idle");
                     setEnrichMsg("");
                   }}
-                  className="px-4 py-2 rounded-xl border border-slate-800 text-[10px] font-black uppercase tracking-widest text-slate-300 hover:text-white"
+                  className="px-4 py-2 rounded-xl border border-[#514A68] text-[10px] font-black uppercase tracking-widest text-[#E2DFEB] hover:text-[#F4F1FA]"
                 >
                   Close
                 </button>
@@ -1941,15 +1941,15 @@ export default function SourcingRegistrySection() {
                 </div>
               )}
               {candidateDetailLoading ? (
-                <div className="py-12 text-center text-slate-500 font-bold">Loading…</div>
+                <div className="py-12 text-center text-[#9A94AE] font-bold">Loading…</div>
               ) : candidateDetail ? (
-                <div className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4 overflow-auto max-h-[520px]">
-                  <pre className="text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap break-words">
+                <div className="rounded-2xl border border-[#514A68] bg-[#322C4A] p-4 overflow-auto max-h-[520px]">
+                  <pre className="text-[11px] leading-relaxed text-[#E2DFEB] whitespace-pre-wrap break-words">
                     {JSON.stringify(candidateDetail, null, 2)}
                   </pre>
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-500">No candidate.</div>
+                <div className="py-12 text-center text-[#9A94AE]">No candidate.</div>
               )}
             </div>
           </div>

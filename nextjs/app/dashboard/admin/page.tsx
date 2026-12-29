@@ -27,8 +27,8 @@ const AdminDashboardPage = () => {
   if (authLoading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-24 text-center">
-        <div className="inline-flex items-center gap-3 text-slate-500 font-bold">
-          <span className="h-3 w-3 rounded-full bg-indigo-500 animate-pulse"></span>
+        <div className="inline-flex items-center gap-3 text-[#BDB7CD] font-medium">
+          <span className="h-3 w-3 rounded-full bg-[#0F766E] animate-pulse"></span>
           Loading admin console...
         </div>
       </div>
@@ -38,7 +38,7 @@ const AdminDashboardPage = () => {
   return (
     <Suspense
       fallback={
-        <div className="max-w-3xl mx-auto px-4 py-24 text-center text-slate-500">Loading admin console...</div>
+        <div className="max-w-3xl mx-auto px-4 py-24 text-center text-[#BDB7CD]">Loading admin console...</div>
       }
     >
       <AdminDashboard

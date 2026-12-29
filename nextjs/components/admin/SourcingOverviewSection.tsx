@@ -47,11 +47,11 @@ export default function SourcingOverviewSection() {
   const windows = overview?.windows;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-sm font-medium text-slate-900">Sourcing overview</p>
-      <p className="mt-0.5 text-xs text-slate-500">UTC. A dash means the history was not recorded.</p>
-      {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
-      {!overview && !error ? <p className="mt-3 text-sm text-slate-500">Loading…</p> : null}
+    <section className="rounded-xl border border-[#514A68] bg-[#3A3454] p-4">
+      <p className="text-sm font-medium text-[#F4F1FA]">Sourcing overview</p>
+      <p className="mt-0.5 text-xs text-[#BDB7CD]">UTC. A dash means the history was not recorded.</p>
+      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+      {!overview && !error ? <p className="mt-3 text-sm text-[#BDB7CD]">Loading…</p> : null}
       {overview ? (
         <div className="mt-3 space-y-3 text-sm">
           {windows ? (
@@ -63,40 +63,40 @@ export default function SourcingOverviewSection() {
                   ["30 days", windows.days30],
                 ] as Array<[string, WindowCounts]>
               ).map(([label, item]) => (
-                <div key={label} className="rounded-lg bg-slate-50 px-3 py-2">
-                  <div className="text-xs text-slate-400">{label}</div>
-                  <div className="mt-1 text-slate-700">{cell(item.companies)} companies</div>
-                  <div className="text-slate-700">{cell(item.sources)} ATS sources</div>
-                  <div className="text-slate-700">{cell(item.published)} published</div>
-                  <div className="text-slate-700">{cell(item.closed)} closed</div>
+                <div key={label} className="rounded-lg bg-[#322C4A] px-3 py-2">
+                  <div className="text-xs text-[#9A94AE]">{label}</div>
+                  <div className="mt-1 text-[#E2DFEB]">{cell(item.companies)} companies</div>
+                  <div className="text-[#E2DFEB]">{cell(item.sources)} ATS sources</div>
+                  <div className="text-[#E2DFEB]">{cell(item.published)} published</div>
+                  <div className="text-[#E2DFEB]">{cell(item.closed)} closed</div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-slate-500">Period counts are unavailable.</p>
+            <p className="text-[#BDB7CD]">Period counts are unavailable.</p>
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div><div className="text-xs text-slate-400">Boards seen</div><div className="font-medium">{cell(overview.discoveredBoards)}</div></div>
-            <div><div className="text-xs text-slate-400">Waiting review</div><div className="font-medium">{cell(overview.pendingReview)}</div></div>
-            <div><div className="text-xs text-slate-400">Auto-approved</div><div className="font-medium">{cell(overview.autoApproved)}</div></div>
-            <div><div className="text-xs text-slate-400">Live jobs</div><div className="font-medium">{cell(overview.publishedJobs)}</div></div>
+            <div><div className="text-xs text-[#9A94AE]">Boards seen</div><div className="font-medium text-[#F4F1FA]">{cell(overview.discoveredBoards)}</div></div>
+            <div><div className="text-xs text-[#9A94AE]">Waiting review</div><div className="font-medium text-[#F4F1FA]">{cell(overview.pendingReview)}</div></div>
+            <div><div className="text-xs text-[#9A94AE]">Auto-approved</div><div className="font-medium text-[#F4F1FA]">{cell(overview.autoApproved)}</div></div>
+            <div><div className="text-xs text-[#9A94AE]">Live jobs</div><div className="font-medium text-[#F4F1FA]">{cell(overview.publishedJobs)}</div></div>
           </div>
           {(overview.approvals || []).length > 0 ? (
             <div>
-              <div className="text-xs text-slate-400">Auto-approved sources</div>
+              <div className="text-xs text-[#9A94AE]">Auto-approved sources</div>
               {overview.approvals?.map((item) => (
-                <p key={`${item.at}-${item.identifier}`} className="text-slate-700">
+                <p key={`${item.at}-${item.identifier}`} className="text-[#E2DFEB]">
                   {item.at.slice(0, 16).replace("T", " ")} UTC · {item.identifier || "source"} · {item.title}
                 </p>
               ))}
             </div>
           ) : null}
-          <p className="text-slate-700">Tavily {cell(overview.tavily.used)} / {overview.tavily.cap} this month</p>
+          <p className="text-[#E2DFEB]">Tavily {cell(overview.tavily.used)} / {overview.tavily.cap} this month</p>
           <div>
-            <div className="text-xs text-slate-400">Recent runs</div>
-            {overview.runs.length === 0 ? <p className="text-slate-500">No pipeline runs recorded.</p> : null}
+            <div className="text-xs text-[#9A94AE]">Recent runs</div>
+            {overview.runs.length === 0 ? <p className="text-[#BDB7CD]">No pipeline runs recorded.</p> : null}
             {overview.runs.map((run) => (
-              <p key={run.createdAt} className="text-slate-700">
+              <p key={run.createdAt} className="text-[#E2DFEB]">
                 {new Date(run.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC · {run.trigger || "run"}
                 {run.error ? ` · ${run.error}` : ""}
               </p>
