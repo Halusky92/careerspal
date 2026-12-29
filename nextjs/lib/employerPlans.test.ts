@@ -94,6 +94,16 @@ test("unpaid and duplicate sessions do not publish", () => {
     planType: "Standard",
   });
   assert.deepEqual(late, { ignore: true });
+  const live = employerCheckoutPatch({
+    job: { status: "published", stripe_payment_status: "paid", stripe_session_id: "cs_old" },
+    sessionId: "cs_new",
+    paymentStatus: "paid",
+    currency: "usd",
+    amountTotal: 7900,
+    expectedCents: 7900,
+    planType: "Standard",
+  });
+  assert.deepEqual(live, { ignore: true });
 });
 
 test("admin approval requires a verified payment, founding pack, or admin test", () => {

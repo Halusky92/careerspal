@@ -145,6 +145,7 @@ export function employerCheckoutPatch(input: {
   const alreadyApplied =
     input.job.stripe_session_id === input.sessionId && input.job.stripe_payment_status === "paid";
   if (alreadyApplied) return { ignore: true };
+  if (input.job.status === "published") return { ignore: true };
 
   const paid = paidCheckoutMatches({
     paymentStatus: input.paymentStatus,

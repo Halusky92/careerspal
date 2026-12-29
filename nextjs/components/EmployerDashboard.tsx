@@ -310,7 +310,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
         setMessageTone("ok");
         setMessage("Listing removed.");
         setMyJobs((prev) => prev.filter((item) => item.id !== job.id));
-      } else if (action === "publish" && job.status === "draft") {
+      } else if (action === "publish" && (job.status === "draft" || job.status === "pending_review")) {
         const submit = await authFetch(
           `/api/employer/jobs/${job.id}/submit`,
           { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) },
@@ -407,7 +407,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
 
   const renderJobCard = (job: Job) => {
     const busy = busyId === job.id;
-    const canSubmit = job.status === "draft";
+    const canSubmit = job.status === "draft" || job.status === "pending_review";
     const paymentDue =
       canSubmit &&
       job.stripePaymentStatus !== "paid" &&
@@ -528,7 +528,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
     const canRenew = job.status === "paused" || job.status === "closed" || job.status === "archived";
     const canEdit = job.status === "draft" || job.status === "pending_review";
     const paymentDue =
-      job.status === "draft" &&
+      (job.status === "draft" || job.status === "pending_review") &&
       job.stripePaymentStatus !== "paid" &&
       job.stripePaymentStatus !== "founding" &&
       typeof job.plan?.price === "number" &&
@@ -564,6 +564,10 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
           {paymentDue ? (
             <button type="button" disabled={busy} onClick={() => runAction(job, "publish")} className="text-indigo-700 disabled:opacity-50">
               Continue to payment
+            </button>
+          ) : job.status === "draft" || job.status === "pending_review" ? (
+            <button type="button" disabled={busy} onClick={() => runAction(job, "publish")} className="text-indigo-700 disabled:opacity-50">
+              Submit listing
             </button>
           ) : null}
           <button type="button" onClick={() => setOpenJobId((current) => (current === job.id ? null : job.id))} className="text-slate-600">

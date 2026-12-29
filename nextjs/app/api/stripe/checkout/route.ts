@@ -244,6 +244,13 @@ export async function POST(request: Request) {
     );
   }
   const isRenew = body.purpose === "republish" || body.purpose === "renew";
+  const checkoutStatus = String(jobRow.status || "draft");
+  if (!isRenew && checkoutStatus !== "draft" && checkoutStatus !== "pending_review") {
+    return NextResponse.json(
+      { error: "This listing is not waiting for payment." },
+      { status: 409 },
+    );
+  }
   const { paidListingAlreadySettled, publishPaidEmployerListingAfterPayment } = await import(
     "../../../../lib/jobs/paidEmployerPublish"
   );

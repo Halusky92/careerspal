@@ -143,10 +143,14 @@ export async function screenListingForBoard(
   );
   const nicheOk = !ai || ai.onNiche || descriptionNag(ai.note);
   const ok = unique.length === 0 && blocking.length === 0 && nicheOk && (!safety || safety.safe);
+  const reasons = unique.map((item) => item.message);
+  if (!ok && reasons.length === 0) {
+    reasons.push("This listing does not meet the board bar yet.");
+  }
 
   return {
     decision: ok ? "publish" : "hold",
-    reasons: unique.map((item) => item.message),
+    reasons,
     issues: unique,
     score: ok ? 1 : 0,
     aiNote: ai?.note,

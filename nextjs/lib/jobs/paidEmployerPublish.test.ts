@@ -160,6 +160,32 @@ test("a paid employer listing that fails the existing gate returns to the employ
   assert.deepEqual((held?.metadata as { reasons?: string[] } | undefined)?.reasons, result.reasons);
 });
 
+test("payment alone does not publish a listing that fails the gate", async () => {
+  const sb = fakeSb([
+    {
+      id: "paid-3",
+      status: "draft",
+      origin: "employer",
+      stripe_payment_status: "unpaid",
+      plan_price: 79,
+      plan_type: "Standard",
+      created_by: "employer-1",
+      published_at: null,
+      ...passingListing,
+    },
+  ]);
+  const unpaid = await publishPaidEmployerListingAfterPayment(sb as never, "paid-3", { skipAi: true });
+  assert.equal(unpaid.status, "draft");
+  assert.equal(sb.jobs[0]?.status, "draft");
+
+  sb.jobs[0]!.stripe_payment_status = "paid";
+  sb.jobs[0]!.salary = "competitive";
+  const failed = await publishPaidEmployerListingAfterPayment(sb as never, "paid-3", { skipAi: true });
+  assert.equal(failed.status, "draft");
+  assert.equal(sb.jobs[0]?.status, "draft");
+  assert.ok(failed.reasons.some((reason) => /salary|USD|range/i.test(reason)));
+});
+
 test("a sourced pending listing is not published by the paid employer path", async () => {
   const sourced = {
     id: "sourced-1",

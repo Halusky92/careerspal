@@ -181,12 +181,10 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
           router.push("/dashboard/employer");
           return;
         }
-        if (submitPayload.issues?.length) {
-          setIssues(submitPayload.issues);
-          setError(submitPayload.error || "This listing does not meet the board bar yet.");
-          setStep("form");
-          return;
-        }
+        if (submitPayload.issues?.length) setIssues(submitPayload.issues);
+        setError(submitPayload.error || "This listing does not meet the board bar yet.");
+        setStep("form");
+        return;
       }
 
       const response = await authFetch(

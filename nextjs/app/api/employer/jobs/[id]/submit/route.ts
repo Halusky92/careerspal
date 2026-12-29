@@ -23,6 +23,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!owned.job) {
     return NextResponse.json({ error: "Job not found." }, { status: 404 });
   }
+  const currentStatus = String(owned.job.status || "draft");
+  if (currentStatus === "published") {
+    return NextResponse.json({
+      ok: true,
+      status: "published",
+      jobId: owned.job.id,
+      slug: createJobSlug({ id: owned.job.id, title: owned.job.title || "role" }),
+    });
+  }
+  if (currentStatus !== "draft" && currentStatus !== "pending_review") {
+    return NextResponse.json({ error: "This listing cannot be submitted." }, { status: 409 });
+  }
 
   const planType = String(owned.job.plan_type || "Standard");
   const planPrice = typeof owned.job.plan_price === "number" ? owned.job.plan_price : null;
