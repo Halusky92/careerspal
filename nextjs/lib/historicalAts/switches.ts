@@ -19,3 +19,8 @@ export function historicalPublishEnabled(env: SwitchEnv = process.env) {
 export function historicalActivateEnabled(env: SwitchEnv = process.env) {
   return flagOn(env.HISTORICAL_ATS_ACTIVATE);
 }
+
+/** Automatic handoff publish stays off until explicitly enabled. Separate from the approved-ID handoff. */
+export function historicalAutoPublishEnabled(env: SwitchEnv = process.env) {
+  return flagOn(env.HISTORICAL_ATS_AUTO_PUBLISH);
+}

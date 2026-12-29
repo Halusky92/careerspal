@@ -1,10 +1,11 @@
-export type GitHubDispatchWorkflow = "greenhouse" | "discovery" | "alerts" | "historical";
+export type GitHubDispatchWorkflow = "greenhouse" | "discovery" | "alerts" | "historical" | "historical-auto-handoff";
 
 const WORKFLOW_FILES: Record<GitHubDispatchWorkflow, string> = {
   greenhouse: "careerspal-greenhouse-daily.yml",
   discovery: "careerspal-discovery-daily.yml",
   alerts: "careerspal-alerts-daily.yml",
   historical: "careerspal-historical-ats-monitoring.yml",
+  "historical-auto-handoff": "careerspal-historical-ats-auto-handoff.yml",
 };
 
 export function githubDispatchConfigured(): {

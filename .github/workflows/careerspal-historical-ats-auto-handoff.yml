@@ -1,0 +1,98 @@
+name: CareersPal - Historical ATS automatic handoff
+
+# Separate from the nightly pipeline. Rechecks scan-selected companies through the existing
+# ingest, score, discoveryPublishGate, and auto-publish path. Does not edit greenhouse/discovery/alerts.
+# Does not share careerspal-nightly-sourcing. If the 00:30 pipeline is running, this job defers.
+# Default off. Set repository variable HISTORICAL_ATS_AUTO_PUBLISH=1 to allow publishing.
+# Scanner stays read-only. Lasting board activation stays a separate switch.
+# The morning report is the GitHub Actions artifact historical-ats-auto-handoff.
+# It records why companies or offers were added and why others were rejected, with score and the exact reason.
+# One summary email is also sent through the existing CareersPal Resend path. Not one email per offer.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: careerspal-historical-ats-auto-handoff
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nextjs/package-lock.json
+      - name: Install
+        working-directory: nextjs
+        run: npm ci
+      - name: Restore scan artifacts, ledger, and overlap state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p nextjs/historical-ats-scan nextjs/historical-ats-prev nextjs/historical-ats-out
+          scan_id=$(gh run list --workflow=careerspal-historical-ats-monitoring.yml --branch="${{ github.ref_name }}" --status=success --limit=10 --json databaseId --jq '.[0].databaseId')
+          if [ -n "$scan_id" ]; then
+            gh run download "$scan_id" -n historical-ats-monitoring -D nextjs/historical-ats-scan || true
+          fi
+          prev_id=$(gh run list --workflow=careerspal-historical-ats-auto-handoff.yml --branch="${{ github.ref_name }}" --status=success --limit=20 --json databaseId --jq '.[].databaseId')
+          for run_id in $prev_id; do
+            rm -rf /tmp/historical-ats-auto-prev
+            gh run download "$run_id" -n historical-ats-auto-handoff -D /tmp/historical-ats-auto-prev || continue
+            ledger=$(find /tmp/historical-ats-auto-prev -name handoff-ledger.json | head -n 1)
+            mail=$(find /tmp/historical-ats-auto-prev -name email-sent.json | head -n 1)
+            published=$(find /tmp/historical-ats-auto-prev -name published-today.json | head -n 1)
+            if [ -n "$ledger" ]; then
+              cp "$ledger" nextjs/historical-ats-prev/handoff-ledger.json
+            fi
+            if [ -n "$mail" ]; then
+              cp "$mail" nextjs/historical-ats-out/prev-email-sent.json
+            fi
+            if [ -n "$published" ]; then
+              cp "$published" nextjs/historical-ats-prev/published-today.json
+            fi
+            if [ -n "$ledger" ]; then
+              break
+            fi
+          done
+          in_progress=$(gh run list --limit 30 --json workflowName,status,conclusion --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting")]')
+          printf '%s\n' "$in_progress" > nextjs/historical-ats-out/in-progress.json
+      - name: Recheck selected companies and publish only passing roles
+        working-directory: nextjs
+        env:
+          HISTORICAL_ATS_AUTO_PUBLISH: ${{ vars.HISTORICAL_ATS_AUTO_PUBLISH }}
+          HISTORICAL_ATS_SCAN_DIR: ${{ github.workspace }}/nextjs/historical-ats-scan
+          HISTORICAL_ATS_OUT: ${{ github.workspace }}/nextjs/historical-ats-out
+          HISTORICAL_ATS_LEDGER: ${{ github.workspace }}/nextjs/historical-ats-prev/handoff-ledger.json
+          HISTORICAL_ATS_IN_PROGRESS: ${{ github.workspace }}/nextjs/historical-ats-out/in-progress.json
+          HISTORICAL_ATS_EMAIL_SENT: ${{ github.workspace }}/nextjs/historical-ats-out/prev-email-sent.json
+          HISTORICAL_ATS_PUBLISHED_TODAY: ${{ github.workspace }}/nextjs/historical-ats-prev/published-today.json
+          CAREERSPAL_CRON_SECRET: ${{ secrets.CAREERSPAL_CRON_SECRET }}
+          CAREERSPAL_HANDOFF_MAIL_URL: https://www.careerspal.com/api/cron/historical-ats-handoff-mail
+          SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/historical-ats-auto-handoff.ts
+      - name: Upload morning report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-ats-auto-handoff
+          path: |
+            nextjs/historical-ats-out/morning-report.md
+            nextjs/historical-ats-out/morning-report.json
+            nextjs/historical-ats-out/summary.json
+            nextjs/historical-ats-out/published.json
+            nextjs/historical-ats-out/rejected.json
+            nextjs/historical-ats-out/handoff-ledger.json
+            nextjs/historical-ats-out/email-sent.json
+            nextjs/historical-ats-out/published-today.json
+            nextjs/historical-ats-out/current-check.json
+          retention-days: 90
+          if-no-files-found: warn

@@ -26,7 +26,36 @@ import { candidateIdentity, identityKey } from "./identity";
 import { boardsNeedingRecovery, shouldSkipHandoffForOpenRun } from "./recovery";
 import { sliceForDay } from "./slice";
 import { mergeSnapshots, temporaryBoardError } from "./snapshots";
-import { historicalActivateEnabled, historicalMonitoringEnabled, historicalPublishEnabled } from "./switches";
+import {
+  alreadyPublished,
+  autoHandoffReadiness,
+  mergeLedger,
+  companyAddedReason,
+  morningReportMarkdown,
+  nightlyPipelineHasStarted,
+  offerAddedReason,
+  rejectedCompaniesFromOffers,
+  parseSelectedCompanies,
+  recheckThroughPublishGate,
+  selectedCompaniesFromScan,
+} from "./autoHandoff";
+import { evaluateHistoricalCandidate } from "./evaluate";
+import {
+  buildHandoffSummaryEmail,
+  handoffMailRecipients,
+  keepSummaryEmailSentRecord,
+} from "./handoffMail";
+import {
+  mergePublishedToday,
+  offersPublishedEarlierToday,
+  publishedOfferStillCurrent,
+} from "./publishedCurrent";
+import {
+  historicalActivateEnabled,
+  historicalAutoPublishEnabled,
+  historicalMonitoringEnabled,
+  historicalPublishEnabled,
+} from "./switches";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -325,4 +354,324 @@ test("activation source does not publish", () => {
   const source = readFileSync(join(ROOT, "scripts/historical-ats-activate.ts"), "utf8");
   assert.equal(source.includes("autoPublishEligibleCandidates"), false);
   assert.equal(source.includes("publish: false"), true);
+});
+
+test("automatic publishing stays off until HISTORICAL_ATS_AUTO_PUBLISH is enabled", () => {
+  assert.equal(historicalAutoPublishEnabled({}), false);
+  assert.equal(historicalAutoPublishEnabled({ HISTORICAL_ATS_AUTO_PUBLISH: "0" }), false);
+  assert.equal(historicalAutoPublishEnabled({ HISTORICAL_ATS_AUTO_PUBLISH: "1" }), true);
+  assert.equal(historicalPublishEnabled({ HISTORICAL_ATS_AUTO_PUBLISH: "1" }), false);
+});
+
+test("scan-selected companies are parsed and handed to the later recheck", () => {
+  const selected = selectedCompaniesFromScan({
+    boardsForActivation: [
+      { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops", candidate_count: 1 },
+      { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops again" },
+    ],
+    publishCandidates: [],
+  });
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0]?.slug, "acmeops");
+  assert.equal(parseSelectedCompanies([{ ats: "ashby", slug: "render" }]).length, 0);
+});
+
+test("auto handoff waits until after 00:30 and does not start while the nightly pipeline is running", () => {
+  assert.equal(nightlyPipelineHasStarted(new Date("2026-12-29T23:10:00Z")), false);
+  assert.equal(nightlyPipelineHasStarted(new Date("2026-12-29T23:30:00Z")), true);
+  const before = autoHandoffReadiness({
+    now: new Date("2026-12-29T23:10:00Z"),
+    autoPublishEnabled: true,
+    scanFinishedAt: "2026-12-29T23:05:00Z",
+  });
+  assert.equal(before.reason, "before_nightly_pipeline");
+  const unfinished = autoHandoffReadiness({
+    now: new Date("2026-12-30T02:45:00Z"),
+    autoPublishEnabled: true,
+    scanInProgress: true,
+    scanFinishedAt: null,
+  });
+  assert.equal(unfinished.deferred, true);
+  assert.equal(unfinished.reason, "scan_not_finished");
+  const overlap = autoHandoffReadiness({
+    now: new Date("2026-12-30T02:45:00Z"),
+    autoPublishEnabled: true,
+    scanFinishedAt: "2026-12-30T02:10:00Z",
+    nightlyInProgress: true,
+  });
+  assert.equal(overlap.deferred, true);
+  assert.equal(overlap.reason, "nightly_pipeline_running");
+  const ready = autoHandoffReadiness({
+    now: new Date("2026-12-30T02:45:00Z"),
+    autoPublishEnabled: true,
+    scanFinishedAt: "2026-12-30T02:10:00Z",
+  });
+  assert.equal(ready.ready, true);
+});
+
+test("full path from scan evaluation to the existing publishing gate", () => {
+  const description = [
+    "This is a remote business operations role for a United States team.",
+    "You will own operating cadence, KPI reporting, and cross-functional execution.",
+    "The salary range is $120,000 - $150,000 USD per year.",
+    "We use Salesforce, Notion, and internal workflow automation.",
+  ].join(" ").repeat(4);
+  const passing = evaluateHistoricalCandidate({
+    board: { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" },
+    host: "boards-api.greenhouse.io",
+    jobId: "101",
+    payload: {
+      id: 101,
+      title: "Business Operations Manager",
+      absolute_url: "https://boards.greenhouse.io/acmeops/jobs/101",
+      location: { name: "Remote, United States" },
+      content: `<p>${description}</p>`,
+      metadata: [{ name: "Workplace", value: "Remote" }],
+    },
+    publishedApply: new Set(),
+    publishedJobs: [],
+  });
+  assert.deepEqual(passing.blockers, []);
+  const selected = selectedCompaniesFromScan({
+    boardsForActivation: [{ ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops", candidate_count: 1 }],
+  });
+  assert.equal(selected[0]?.company, "Acme Ops");
+  const passGate = recheckThroughPublishGate({
+    candidate: { ...passing.candidate, source_enabled: true, source_validation_state: "allowed" },
+    scoreTotal: passing.scoring.total,
+    decision: passing.decision.decision,
+    duplicateConfidence: passing.dedupe.confidence,
+  });
+  assert.equal(passGate.pass, true);
+
+  const failing = evaluateHistoricalCandidate({
+    board: { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" },
+    host: "boards-api.greenhouse.io",
+    jobId: "102",
+    payload: {
+      id: 102,
+      title: "Business Operations Manager",
+      absolute_url: "https://boards.greenhouse.io/acmeops/jobs/102",
+      location: { name: "San Francisco, CA" },
+      content: `<p>${description.replace("remote business operations", "onsite business operations").replace("Remote, United States", "San Francisco office")} This role is onsite in the office.</p>`,
+      metadata: [{ name: "Workplace", value: "Onsite" }],
+    },
+    publishedApply: new Set(),
+    publishedJobs: [],
+  });
+  const failGate = recheckThroughPublishGate({
+    candidate: { ...failing.candidate, source_enabled: true, source_validation_state: "allowed" },
+    scoreTotal: failing.scoring.total,
+    decision: failing.decision.decision,
+    duplicateConfidence: failing.dedupe.confidence,
+  });
+  assert.equal(failGate.pass, false);
+  assert.equal(failGate.reason.includes("onsite_only") || failing.blockers.includes("onsite_only") || failGate.reasons.length > 0, true);
+
+  const chf = recheckThroughPublishGate({
+    candidate: {
+      ...passing.candidate,
+      salary_currency: "CHF",
+      source_enabled: true,
+      source_validation_state: "allowed",
+    },
+    scoreTotal: passing.scoring.total,
+    decision: passing.decision.decision,
+  });
+  assert.equal(chf.pass, false);
+  assert.equal(chf.reasons.includes("currency_separate_review"), true);
+  for (const currency of ["USD", "GBP", "CAD", "EUR", "AUD"]) {
+    const accepted = recheckThroughPublishGate({
+      candidate: { ...passing.candidate, salary_currency: currency, source_enabled: true, source_validation_state: "allowed" },
+      scoreTotal: passing.scoring.total,
+      decision: passing.decision.decision,
+    });
+    assert.equal(accepted.reasons.includes("currency_separate_review"), false, currency);
+  }
+
+  const report = morningReportMarkdown({
+    date: "2026-12-30",
+    addedCompanies: [{ company: "Acme Ops", ats: "greenhouse", slug: "acmeops", region: "default", score: passing.scoring.total, reason: companyAddedReason(1), title: "Acme Ops" }],
+    addedOffers: [{ company: "Acme Ops", ats: "greenhouse", slug: "acmeops", region: "default", score: passing.scoring.total, reason: offerAddedReason(passing.scoring.total), title: passing.candidate.title, jobId: "101" }],
+    published: [{ company: "Acme Ops", ats: "greenhouse", score: passing.scoring.total, reason: passGate.reason, title: passing.candidate.title }],
+    rejectedCompanies: rejectedCompaniesFromOffers(
+      [{ company: "Hold Co", ats: "ashby", slug: "holdco", region: "default", score: failing.scoring.total, reason: failGate.reason, title: failing.candidate.title, jobId: "102" }],
+      [{ ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" }],
+    ),
+    rejected: [{ company: "Hold Co", ats: "ashby", slug: "holdco", region: "default", score: failing.scoring.total, reason: failGate.reason, title: failing.candidate.title }],
+  });
+  assert.equal(report.includes("Acme Ops"), true);
+  assert.equal(report.includes("greenhouse"), true);
+  assert.equal(report.includes(String(passing.scoring.total)), true);
+  assert.equal(report.includes(failGate.reason), true);
+  assert.equal(report.includes("added_after_scan"), true);
+  assert.equal(report.includes("Hold Co"), true);
+  assert.equal(report.includes("One summary email is also sent"), true);
+  assert.equal(report.includes("adjust settings later"), true);
+});
+
+test("morning summary is one email with published and rejected reasons", () => {
+  const previousNotify = process.env.ADMIN_NOTIFICATION_EMAIL;
+  const previousOwners = process.env.ADMIN_OWNER_EMAILS;
+  const previousTests = process.env.ADMIN_TEST_EMAILS;
+  process.env.ADMIN_NOTIFICATION_EMAIL = "other@example.com";
+  process.env.ADMIN_OWNER_EMAILS = "owner@example.com";
+  process.env.ADMIN_TEST_EMAILS = "test@example.com";
+  try {
+    const recipients = handoffMailRecipients();
+    assert.deepEqual(recipients, ["info@careerspal.com", "admin@careerspal.com"]);
+    const email = buildHandoffSummaryEmail({
+      date: "2026-12-30",
+      published: [{ company: "Acme Ops", ats: "greenhouse", score: 100, reason: "passed_existing_qualification_gate", title: "Business Operations Manager" }],
+      rejected: [{ company: "Hold Co", ats: "ashby", score: 40, reason: "off_niche_title; salary_missing", title: "Office Coordinator" }],
+    });
+    assert.equal(email.oneEmail, true);
+    assert.equal(email.perOfferEmails, 0);
+    assert.deepEqual(email.to, ["info@careerspal.com", "admin@careerspal.com"]);
+    assert.equal(email.subject.includes("2026-12-30"), true);
+    assert.equal(email.text.includes("Business Operations Manager"), true);
+    assert.equal(email.text.includes("passed_existing_qualification_gate"), true);
+    assert.equal(email.text.includes("Office Coordinator"), true);
+    assert.equal(email.text.includes("off_niche_title; salary_missing"), true);
+    assert.equal(email.text.includes("score 100"), true);
+    assert.equal(email.text.includes("score 40"), true);
+    assert.equal(email.from.includes("careerspal.com"), true);
+  } finally {
+    if (previousNotify === undefined) delete process.env.ADMIN_NOTIFICATION_EMAIL;
+    else process.env.ADMIN_NOTIFICATION_EMAIL = previousNotify;
+    if (previousOwners === undefined) delete process.env.ADMIN_OWNER_EMAILS;
+    else process.env.ADMIN_OWNER_EMAILS = previousOwners;
+    if (previousTests === undefined) delete process.env.ADMIN_TEST_EMAILS;
+    else process.env.ADMIN_TEST_EMAILS = previousTests;
+  }
+});
+
+test("a later handoff slot the same day keeps the sent summary record", () => {
+  const firstSend = {
+    date: "2026-12-30",
+    sent: true,
+    recipients: ["info@careerspal.com", "admin@careerspal.com"],
+    oneEmail: true,
+    perOfferEmails: 0,
+  };
+  const laterSkip = keepSummaryEmailSentRecord({
+    date: "2026-12-30",
+    restored: firstSend,
+  });
+  assert.equal(laterSkip?.sent, true);
+  assert.equal(laterSkip?.date, "2026-12-30");
+  assert.equal(laterSkip?.reason, "summary_email_already_sent_today");
+  const thirdSlot = keepSummaryEmailSentRecord({
+    date: "2026-12-30",
+    restored: laterSkip,
+  });
+  assert.equal(thirdSlot?.sent, true);
+  assert.equal(keepSummaryEmailSentRecord({ date: "2026-12-30", restored: { date: "2026-12-30", sent: false } }), null);
+  const source = readFileSync(join(ROOT, "scripts/historical-ats-auto-handoff.ts"), "utf8");
+  assert.equal(source.includes("keepSummaryEmailSentRecord"), true);
+  assert.equal(source.includes("sent: false, skipped: true, reason: \"summary_email_already_sent_today\""), false);
+});
+
+test("a later slot rechecks newly published offers without closing them", () => {
+  const earlier = {
+    identity: "greenhouse|acmeops|default|101",
+    date: "2026-12-30",
+    publishedAt: "2026-12-30T02:50:00.000Z",
+    publishedJobId: "job-101",
+    applyUrl: "https://boards.greenhouse.io/acmeops/jobs/101",
+    company: "Acme Ops",
+    ats: "greenhouse",
+    slug: "acmeops",
+    region: "default",
+    jobId: "101",
+    title: "Business Operations Manager",
+    score: 100,
+  };
+  const sameRun = { ...earlier, identity: "greenhouse|acmeops|default|102", publishedAt: "2026-12-30T03:50:00.000Z", publishedJobId: "job-102", jobId: "102" };
+  const later = offersPublishedEarlierToday({
+    records: mergePublishedToday([earlier], [sameRun]),
+    date: "2026-12-30",
+    runStartedAt: "2026-12-30T03:45:00.000Z",
+  });
+  assert.equal(later.length, 1);
+  assert.equal(later[0]?.publishedJobId, "job-101");
+  assert.equal(
+    publishedOfferStillCurrent({
+      job: { id: "job-101", status: "published", apply_url: earlier.applyUrl },
+      probe: { dead: false, reason: "ok" },
+    }).current,
+    true,
+  );
+  assert.equal(
+    publishedOfferStillCurrent({
+      job: { id: "job-101", status: "published", apply_url: earlier.applyUrl },
+      probe: { dead: true, reason: "status 404" },
+    }).reason,
+    "apply_dead:status 404",
+  );
+  assert.equal(publishedOfferStillCurrent({ job: null, probe: null }).reason, "job_missing");
+  const source = readFileSync(join(ROOT, "scripts/historical-ats-auto-handoff.ts"), "utf8");
+  assert.equal(source.includes("runLaterCurrentCheck"), true);
+  assert.equal(source.includes("probeApplyUrl"), true);
+  assert.equal(source.includes("closeMissingJobs"), false);
+  assert.equal(source.includes("syncPublishedJobs"), false);
+  const workflow = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-auto-handoff.yml"), "utf8");
+  assert.equal(workflow.includes("published-today.json"), true);
+  assert.equal(workflow.includes("current-check.json"), true);
+  const vercel = readFileSync(join(ROOT, "vercel.json"), "utf8");
+  assert.equal(vercel.includes("historical-ats-auto-handoff-0645"), true);
+});
+
+test("duplicate identities are not published twice", () => {
+  const identity = { ats: "greenhouse", slug: "acmeops", region: "default", jobId: "101" };
+  const ledger = mergeLedger([], [{ identity: "greenhouse|acmeops|default|101", status: "published", reason: "passed", at: "2026-12-30T03:00:00Z" }]);
+  assert.equal(alreadyPublished(identity, ledger), true);
+  const kept = mergeLedger(ledger, [{ identity: "greenhouse|acmeops|default|101", status: "rejected", reason: "already_published", at: "2026-12-30T04:00:00Z" }]);
+  assert.equal(kept[0]?.status, "published");
+});
+
+test("automatic handoff is separate, uses the existing gate, and does not share the nightly queue", () => {
+  const source = readFileSync(join(ROOT, "scripts/historical-ats-auto-handoff.ts"), "utf8");
+  assert.equal(source.includes("evaluateCandidates"), true);
+  assert.equal(source.includes("autoPublishEligibleCandidates"), true);
+  assert.equal(source.includes("candidateIds: publishIds"), true);
+  assert.equal(source.includes("closeMissingJobs"), false);
+  assert.equal(source.includes("syncPublishedJobs"), false);
+  assert.equal(source.includes("lasting_activation: false"), true);
+  const workflow = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-auto-handoff.yml"), "utf8");
+  assert.equal(workflow.includes("group: careerspal-historical-ats-auto-handoff"), true);
+  assert.equal(workflow.includes("group: careerspal-nightly-sourcing"), false);
+  assert.equal(/\bschedule:/.test(workflow), false);
+  assert.equal(workflow.includes("HISTORICAL_ATS_AUTO_PUBLISH"), true);
+  assert.equal(workflow.includes("morning-report.md"), true);
+  assert.equal(workflow.includes("morning-report.json"), true);
+  assert.equal(workflow.includes("historical-ats-auto-handoff"), true);
+  assert.equal(workflow.toLowerCase().includes("email"), true);
+  assert.equal(source.includes("morning-report.md"), true);
+  assert.equal(source.includes("sendOneMorningSummaryEmail"), true);
+  assert.equal(source.includes("perOfferEmails: 0"), true);
+  assert.equal(source.includes("new Resend"), false);
+  const mail = readFileSync(join(ROOT, "lib/historicalAts/handoffMail.ts"), "utf8");
+  assert.equal(mail.includes("adminNotifyEmails"), false);
+  assert.equal(mail.includes("info@careerspal.com"), true);
+  assert.equal(mail.includes("admin@careerspal.com"), true);
+  assert.equal(mail.includes("getResendFrom"), true);
+  assert.equal(mail.includes("resend.emails.send"), true);
+  assert.equal(mail.includes("oneEmail: true"), true);
+  const mailRoute = readFileSync(join(ROOT, "app/api/cron/historical-ats-handoff-mail/route.ts"), "utf8");
+  assert.equal(mailRoute.includes("cronRequestAuthorized"), true);
+  assert.equal(mailRoute.includes("sendHandoffSummaryEmail"), true);
+  const greenhouse = readFileSync(join(ROOT, "../.github/workflows/careerspal-greenhouse-daily.yml"), "utf8");
+  const discovery = readFileSync(join(ROOT, "../.github/workflows/careerspal-discovery-daily.yml"), "utf8");
+  const alerts = readFileSync(join(ROOT, "../.github/workflows/careerspal-alerts-daily.yml"), "utf8");
+  assert.equal(greenhouse.includes("historical-ats-auto-handoff"), false);
+  assert.equal(discovery.includes("historical-ats-auto-handoff"), false);
+  assert.equal(alerts.includes("historical-ats-auto-handoff"), false);
+  const vercel = readFileSync(join(ROOT, "vercel.json"), "utf8");
+  assert.equal(vercel.includes("historical-ats-auto-handoff-0345"), true);
+  assert.equal(vercel.includes("historical-ats-auto-handoff-0645"), true);
+  assert.equal(vercel.includes("/api/cron/dispatch-github/historical-auto-handoff"), true);
+  assert.equal(vercel.includes("sourcing-greenhouse-0030"), true);
+  const scanner = readFileSync(join(ROOT, "scripts/historical-ats-scan.ts"), "utf8");
+  assert.equal(scanner.includes("autoPublishEligibleCandidates"), false);
 });

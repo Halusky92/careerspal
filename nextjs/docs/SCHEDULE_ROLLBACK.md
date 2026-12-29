@@ -8,6 +8,8 @@ Production wall-clock times (Europe/Bratislava):
 | 00:30, 01:30, 02:30 | Greenhouse pipeline (`mode=nightly`) |
 | 03:00 | Discovery |
 | 03:30 | Guest/account alerts |
+| 03:45, 04:45, 05:45 | Historical ATS automatic handoff (`/api/cron/dispatch-github/historical-auto-handoff`). Separate from the nightly pipeline. Default off until `HISTORICAL_ATS_AUTO_PUBLISH=1`. If the scan or the 00:30 pipeline is still running, the handoff defers and a later slot retries. A later slot the same day does not send a second summary email. |
+| 06:45 | Later current check for offers the automatic handoff published earlier the same day. Same dispatch path. Does not change scoring or publishing rules. |
 | 04:15, 05:15, 06:15, 07:15, 08:15 | Google Indexing URL_UPDATED batches (`google-indexing-0415` through `google-indexing-0815` → `/api/cron/google-indexing?live=1&daily=1&dailyQuota=200`). Shared daily cap of 200 public job pages. Not a sourcing workflow. Does not send URL_DELETED. |
 
 Vercel owns the clock via `nextjs/vercel.json` → `/api/cron/dispatch-github/*`. GitHub Actions still runs all business logic.
