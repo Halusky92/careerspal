@@ -43,6 +43,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(compare, /Advanced filtering/);
   assert.match(compare, /Career Compass/);
   assert.match(compare, /Saved search/);
+  assert.match(compare, /\{ feature: "Saved search", free: "1", premium: "2" \}/);
   assert.match(compare, /Email alerts/);
   assert.match(compare, /Every Tuesday/);
   assert.match(compare, /Follow companies/);

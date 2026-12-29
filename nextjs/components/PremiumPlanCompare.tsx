@@ -3,7 +3,7 @@ const ROWS = [
   { feature: "Published salaries", free: "yes", premium: "yes" },
   { feature: "Advanced filtering", free: "yes", premium: "yes" },
   { feature: "Career Compass", free: "yes", premium: "yes" },
-  { feature: "Saved search", free: "1", premium: "1" },
+  { feature: "Saved search", free: "1", premium: "2" },
   { feature: "Email alerts", free: "Every Tuesday", premium: "Instant" },
   { feature: "Follow companies", free: "Up to 3", premium: "Unlimited" },
   { feature: "Alerts from followed companies", free: "Weekly", premium: "Instant" },
@@ -81,7 +81,7 @@ export default function PremiumPlanCompare({
 
   if (collapsed) {
     return (
-      <details className={className}>
+      <details className={className} open>
         <summary className="cursor-pointer text-center text-sm font-semibold text-white">Compare Free and Premium</summary>
         <div className="mt-4" aria-label="Free and Premium">
           {table}
