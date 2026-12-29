@@ -53,7 +53,7 @@ export default function PremiumPlanChoices({
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
   const [busy, setBusy] = useState<PremiumInterval | null>(null);
-  const [picked, setPicked] = useState<PremiumInterval>(layout === "pass" || layout === "offer" ? "month" : "year");
+  const [picked, setPicked] = useState<PremiumInterval>(compact && layout === "offer" ? "year" : layout === "pass" || layout === "offer" ? "month" : "year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
   const pending = useRef<PremiumInterval | null>(null);
@@ -270,7 +270,7 @@ export default function PremiumPlanChoices({
             onClick={() => void startCheckout(picked)}
             className={`inline-flex w-full items-center justify-center rounded-lg bg-[#0D9488] px-6 font-semibold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60 ${compact ? "h-[50px] max-w-[560px] text-base shadow-[0_0_16px_rgba(13,148,136,0.28)]" : "h-12 max-w-3xl text-sm"}`}
           >
-            {busy === picked ? "Redirecting…" : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
+            {busy === picked ? "Redirecting…" : compact ? `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}/${pickedPlan.cadence}` : `Upgrade for ${formatPremiumUsd(pickedPlan.amount)}`}
           </button>
         </div>
         <ul className={`mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-white/80 ${compact ? "mt-2 max-w-[560px] text-xs" : "mt-4 max-w-3xl text-sm"}`}>

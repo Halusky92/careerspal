@@ -1563,9 +1563,9 @@ function PremiumOffer({
           The matching roles are unavailable right now.
         </p>
       ) : null}
-      <ul className="mx-auto mt-3 flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5" aria-label="Premium benefits">
+      <ul className="mx-auto mt-3 grid max-w-[560px] grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-x-4" aria-label="Premium benefits">
         {COMPASS_PREMIUM_BENEFITS.map((item) => (
-          <li key={item} className="inline-flex items-center gap-1.5 text-xs font-medium text-white">
+          <li key={item} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-xs font-medium text-white">
             <span className="text-[#5eead4]" aria-hidden="true">✓</span>
             {item}
           </li>
@@ -1968,13 +1968,27 @@ function IntroStars() {
 
 function OpeningScreen() {
   const [continueReady, setContinueReady] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [companies, setCompanies] = useState(0);
   useHoldScroll();
   useEffect(() => {
     void loadCompassBoard();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setContinueReady(true), reduce ? 0 : INTRO_WAIT_MS);
-    return () => window.clearTimeout(timer);
+    if (reduce) {
+      setProgress(100);
+      setContinueReady(true);
+      return;
+    }
+    const started = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const next = Math.min(100, Math.round(((now - started) / INTRO_WAIT_MS) * 100));
+      setProgress(next);
+      if (next < 100) frame = window.requestAnimationFrame(tick);
+      else setContinueReady(true);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -2006,15 +2020,37 @@ function OpeningScreen() {
           </li>
         ))}
       </ul>
-      <div className="mt-8 min-h-[50px]">
-        {continueReady ? (
-          <Link
-            href={next?.path || "/onboard/start"}
-            className="cp-open-continue flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
-          >
-            Continue
-          </Link>
-        ) : null}
+      <div className="mt-8">
+        <p className={`mb-2 text-sm font-medium text-[#D6CDEA] ${continueReady ? "invisible" : ""}`}>Getting your Compass ready...</p>
+        <div className="cp-open-slot">
+          {continueReady ? (
+            <Link
+              href={next?.path || "/onboard/start"}
+              className="cp-open-continue flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
+            >
+              Continue
+            </Link>
+          ) : (
+            <div
+              className="cp-open-tube"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-label="Getting your Compass ready"
+              style={{ ["--cp-open-water" as string]: `${progress}%` }}
+            >
+              <span className="cp-open-tube-water" style={{ width: `${progress}%` }} aria-hidden="true">
+                <span className="cp-open-tube-wave" />
+                <span className="cp-open-tube-bubble" />
+                <span className="cp-open-tube-bubble" />
+                <span className="cp-open-tube-bubble" />
+                <span className="cp-open-tube-bubble" />
+              </span>
+              <span className="cp-open-tube-pct">{progress}%</span>
+            </div>
+          )}
+        </div>
       </div>
       <div className="mt-6 flex flex-col items-center gap-2">
         <div className="flex items-center justify-center gap-3">

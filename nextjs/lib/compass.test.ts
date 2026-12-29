@@ -778,6 +778,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(opening.includes("Skip"), false);
   assert.match(opening, /void loadCompassBoard\(\)/);
   assert.match(opening, /INTRO_WAIT_MS/);
+  assert.match(opening, /Getting your Compass ready\.\.\./);
+  assert.match(opening, /cp-open-tube/);
   assert.match(opening, /Continue/);
   assert.match(opening, /Discover verified Ops roles\. Spend less time searching\./);
   assert.match(opening, /We search company career pages daily and carefully filter opportunities, so you can focus on the roles that matter\./);
@@ -793,7 +795,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(opening, /heroCompanyLine/);
   assert.equal(opening.includes("go()"), false);
   assert.equal(opening.includes("router.push"), false);
-  assert.equal(opening.includes("progressbar"), false);
+  assert.match(opening, /role="progressbar"/);
+  assert.match(opening, /aria-valuenow=\{progress\}/);
   assert.equal(opening.includes("recommended by"), false);
   assert.equal(opening.includes("10,000"), false);
   assert.equal(opening.includes(".finally(go)"), false);
@@ -847,7 +850,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /Continue with Google/);
   assert.equal(screen.includes("bg-slate-900"), false);
   assert.equal(screen.includes("cp-open-fill"), false);
+  assert.match(screen, /cp-open-tube/);
   assert.match(screen, /cp-open-continue/);
+  assert.match(css, /\.cp-open-tube \{[\s\S]*height:\s*42px;/);
+  assert.match(css, /\.cp-open-slot \{[\s\S]*height:\s*50px;/);
   assert.match(screen, /, 700\);/);
   assert.match(screen, /Let's go/);
   assert.match(screen, /Takes about 2 minutes/);
