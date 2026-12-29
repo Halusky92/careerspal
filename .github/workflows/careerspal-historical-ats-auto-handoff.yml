@@ -48,11 +48,15 @@ jobs:
             gh run download "$run_id" -n historical-ats-auto-handoff -D /tmp/historical-ats-auto-prev || continue
             ledger=$(find /tmp/historical-ats-auto-prev -name handoff-ledger.json | head -n 1)
             mail=$(find /tmp/historical-ats-auto-prev -name email-sent.json | head -n 1)
+            published=$(find /tmp/historical-ats-auto-prev -name published-today.json | head -n 1)
             if [ -n "$ledger" ]; then
               cp "$ledger" nextjs/historical-ats-prev/handoff-ledger.json
             fi
             if [ -n "$mail" ]; then
               cp "$mail" nextjs/historical-ats-out/prev-email-sent.json
+            fi
+            if [ -n "$published" ]; then
+              cp "$published" nextjs/historical-ats-prev/published-today.json
             fi
             if [ -n "$ledger" ]; then
               break
@@ -69,6 +73,7 @@ jobs:
           HISTORICAL_ATS_LEDGER: ${{ github.workspace }}/nextjs/historical-ats-prev/handoff-ledger.json
           HISTORICAL_ATS_IN_PROGRESS: ${{ github.workspace }}/nextjs/historical-ats-out/in-progress.json
           HISTORICAL_ATS_EMAIL_SENT: ${{ github.workspace }}/nextjs/historical-ats-out/prev-email-sent.json
+          HISTORICAL_ATS_PUBLISHED_TODAY: ${{ github.workspace }}/nextjs/historical-ats-prev/published-today.json
           CAREERSPAL_CRON_SECRET: ${{ secrets.CAREERSPAL_CRON_SECRET }}
           CAREERSPAL_HANDOFF_MAIL_URL: https://www.careerspal.com/api/cron/historical-ats-handoff-mail
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
@@ -87,5 +92,7 @@ jobs:
             nextjs/historical-ats-out/rejected.json
             nextjs/historical-ats-out/handoff-ledger.json
             nextjs/historical-ats-out/email-sent.json
+            nextjs/historical-ats-out/published-today.json
+            nextjs/historical-ats-out/current-check.json
           retention-days: 90
           if-no-files-found: warn

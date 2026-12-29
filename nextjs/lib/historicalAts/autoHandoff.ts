@@ -315,12 +315,14 @@ export function morningReportMarkdown(args: {
   published: MorningReportRow[];
   rejectedCompanies?: MorningReportRow[];
   rejected: MorningReportRow[];
+  currentCheck?: MorningReportRow[];
 }) {
   const line = (row: MorningReportRow) =>
     `- ${row.company || "unknown"} | ${row.ats}${row.slug ? `/${row.slug}` : ""}${row.region ? `/${row.region}` : ""} | score ${row.score ?? "—"} | ${row.title || row.jobId || "company"} | ${row.reason}`;
   const addedCompanies = args.addedCompanies || [];
   const addedOffers = args.addedOffers || [];
   const rejectedCompanies = args.rejectedCompanies || [];
+  const currentCheck = args.currentCheck || [];
   return [
     `# Historical ATS automatic handoff — ${args.date}`,
     "",
@@ -333,6 +335,7 @@ export function morningReportMarkdown(args: {
     `Published: ${args.published.length}`,
     `Rejected companies: ${rejectedCompanies.length}`,
     `Rejected offers: ${args.rejected.length}`,
+    `Later current check: ${currentCheck.length}`,
     "",
     "## Added companies",
     "",
@@ -353,6 +356,12 @@ export function morningReportMarkdown(args: {
     "## Rejected offers",
     "",
     ...(args.rejected.length > 0 ? args.rejected.map(line) : ["- none"]),
+    "",
+    "## Later current check",
+    "",
+    "A later handoff slot rechecks offers published earlier the same day. This check does not publish and does not close jobs.",
+    "",
+    ...(currentCheck.length > 0 ? currentCheck.map(line) : ["- none yet"]),
     "",
   ].join("\n");
 }

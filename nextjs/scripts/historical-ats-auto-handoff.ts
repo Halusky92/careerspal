@@ -29,12 +29,22 @@ import { currencyNeedsSeparateReview } from "../lib/historicalAts/currency";
 import { evaluateHistoricalCandidate } from "../lib/historicalAts/evaluate";
 import { officialBoardUrl } from "../lib/historicalAts/identity";
 import { restoreBoardEnabledAfterHandoff } from "../lib/historicalAts/handoff";
+import { keepSummaryEmailSentRecord, type SummaryEmailSentRecord } from "../lib/historicalAts/handoffMail";
+import {
+  currentCheckReportRows,
+  mergePublishedToday,
+  offersPublishedEarlierToday,
+  publishedOfferStillCurrent,
+  type CurrentCheckRow,
+  type PublishedTodayRow,
+} from "../lib/historicalAts/publishedCurrent";
 import { boardsNeedingRecovery, shouldSkipHandoffForOpenRun } from "../lib/historicalAts/recovery";
 import { historicalAutoPublishEnabled } from "../lib/historicalAts/switches";
 
 const SCAN_DIR = process.env.HISTORICAL_ATS_SCAN_DIR || join(process.cwd(), "historical-ats-scan");
 const OUT = process.env.HISTORICAL_ATS_OUT || join(process.cwd(), "historical-ats-out");
 const LEDGER = process.env.HISTORICAL_ATS_LEDGER || join(OUT, "handoff-ledger.json");
+const PUBLISHED_TODAY = process.env.HISTORICAL_ATS_PUBLISHED_TODAY || join(OUT, "prev-published-today.json");
 const IN_PROGRESS = process.env.HISTORICAL_ATS_IN_PROGRESS || join(OUT, "in-progress.json");
 const DRY_RUN = ["1", "true", "yes", "on"].includes((process.env.HISTORICAL_ATS_AUTO_HANDOFF_DRY_RUN || "").trim().toLowerCase());
 
@@ -78,6 +88,8 @@ async function main() {
   const summary = readJson<Record<string, unknown> | null>(join(SCAN_DIR, "summary.json"), null);
   const inProgress = readJson<Array<{ workflowName?: string; name?: string; path?: string }>>(IN_PROGRESS, []);
   const previousLedger = readJson<HandoffLedgerRow[]>(LEDGER, []);
+  const previousPublishedToday = readJson<PublishedTodayRow[]>(PUBLISHED_TODAY, []).filter((row) => row.date === clock.date);
+  const runStartedAt = now.toISOString();
   const selected = selectedCompaniesFromScan({
     boardsForActivation: readJson(join(SCAN_DIR, "boards-for-activation.json"), []),
     publishCandidates: readJson(join(SCAN_DIR, "publish-candidates.json"), []),
@@ -110,6 +122,12 @@ async function main() {
     };
     writeJson("summary.json", report);
     writeJson("handoff-ledger.json", previousLedger);
+    writeJson("published-today.json", previousPublishedToday);
+    const currentCheck = await runLaterCurrentCheck({
+      date: clock.date,
+      runStartedAt,
+      previousPublishedToday,
+    });
     writeMorningReport({
       date: clock.date,
       skipped: true,
@@ -119,16 +137,19 @@ async function main() {
       published: [],
       rejectedCompanies: [],
       rejected: [],
+      currentCheck: currentCheckReportRows(currentCheck),
     });
-    writeJson("email-sent.json", { sent: false, reason: readiness.reason, one_summary_email: true });
-    console.log(JSON.stringify(report));
+    writeKeptOrUnsentEmail(clock.date, { sent: false, reason: readiness.reason, one_summary_email: true });
+    console.log(JSON.stringify({ ...report, current_check: currentCheck.length }));
     return;
   }
 
   if (DRY_RUN) {
     const dry = dryRunRecheck({ selected, scanCandidates, scanHeld, scanCurrency, ledger: previousLedger, date: clock.date });
     writeOutputs(dry, previousLedger);
-    writeJson("email-sent.json", { sent: false, reason: "dry_run", one_summary_email: true });
+    writeJson("published-today.json", previousPublishedToday);
+    writeJson("current-check.json", []);
+    writeKeptOrUnsentEmail(clock.date, { sent: false, reason: "dry_run", one_summary_email: true });
     console.log(JSON.stringify(dry.summary));
     return;
   }
@@ -145,6 +166,7 @@ async function main() {
   const published: ReportRow[] = [];
   const rejected: ReportRow[] = [];
   const ledgerUpdates: HandoffLedgerRow[] = [];
+  const publishedTodayUpdates: PublishedTodayRow[] = [];
 
   for (const offer of [...scanHeld, ...scanCurrency]) {
     rejected.push({
@@ -263,7 +285,7 @@ async function main() {
 
       const { data: after } = await supabaseAdmin
         .from("sourcing_sourced_job_candidates")
-        .select("id,external_job_id,title,company_name,publish_status,publish_notes,published_job_id,sourcing_candidate_scores(score_total)")
+        .select("id,external_job_id,title,company_name,apply_url,publish_status,publish_notes,published_job_id,sourcing_candidate_scores(score_total)")
         .eq("source_id", ensured.id);
       for (const row of (after || []) as unknown as typeof rows) {
         const jobId = String(row.external_job_id || "");
@@ -279,13 +301,28 @@ async function main() {
           score,
           reason: row.publish_notes || row.publish_status || "rejected_without_reason",
         };
-        if (row.publish_status === "auto_published" || row.publish_status === "updated") {
+        const publishedThisRun = publishIds.includes(row.id) || publishExternal.includes(jobId);
+        if (publishedThisRun && (row.publish_status === "auto_published" || row.publish_status === "updated") && row.published_job_id) {
           published.push({ ...reportRow, reason: row.publish_notes || "passed_existing_qualification_gate" });
           ledgerUpdates.push({
             identity: `${company.ats}|${company.slug.toLowerCase()}|${company.region}|${jobId}`,
             status: "published",
             reason: reportRow.reason,
             at: new Date().toISOString(),
+          });
+          publishedTodayUpdates.push({
+            identity: `${company.ats}|${company.slug.toLowerCase()}|${company.region}|${jobId}`,
+            date: clock.date,
+            publishedAt: new Date().toISOString(),
+            publishedJobId: row.published_job_id,
+            applyUrl: row.apply_url,
+            company: reportRow.company,
+            ats: company.ats,
+            slug: company.slug,
+            region: company.region,
+            jobId,
+            title: row.title,
+            score,
           });
         } else if (publishExternal.includes(jobId) || publishIds.includes(row.id)) {
           rejected.push(reportRow);
@@ -309,6 +346,13 @@ async function main() {
   }
 
   const nextLedger = mergeLedger(previousLedger, ledgerUpdates);
+  const nextPublishedToday = mergePublishedToday(previousPublishedToday, publishedTodayUpdates);
+  writeJson("published-today.json", nextPublishedToday);
+  const currentCheck = await runLaterCurrentCheck({
+    date: clock.date,
+    runStartedAt,
+    previousPublishedToday,
+  });
   const result = {
     date: clock.date,
     skipped: false,
@@ -320,6 +364,7 @@ async function main() {
     blocked_nightly_pipeline: false,
     lasting_activation: false,
     scanner_published: false,
+    current_check: currentCheck.length,
   };
   writeOutputs({
     summary: result,
@@ -329,9 +374,10 @@ async function main() {
     date: clock.date,
     selected,
     scanCandidates,
+    currentCheck: currentCheckReportRows(currentCheck),
   }, nextLedger);
   const mail = await sendOneMorningSummaryEmail(clock.date);
-  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, mail }));
+  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, current_check: currentCheck.length, mail }));
 }
 
 function dryRunRecheck(args: {
@@ -476,31 +522,38 @@ function addedOffersFromScan(scanCandidates: ScanOffer[]) {
   }));
 }
 
-async function sendOneMorningSummaryEmail(date: string) {
-  const previous = readJson<{ date?: string; sent?: boolean }>(join(OUT, "email-sent.json"), {});
-  const restored = readJson<{ date?: string; sent?: boolean }>(process.env.HISTORICAL_ATS_EMAIL_SENT || join(OUT, "prev-email-sent.json"), {});
-  if ((previous.sent && previous.date === date) || (restored.sent && restored.date === date)) {
-    const skipped = { sent: false, skipped: true, reason: "summary_email_already_sent_today", oneEmail: true };
-    writeJson("email-sent.json", { date, ...skipped });
-    return skipped;
+function readSummaryEmailRecords() {
+  return {
+    previous: readJson<SummaryEmailSentRecord>(join(OUT, "email-sent.json"), {}),
+    restored: readJson<SummaryEmailSentRecord>(process.env.HISTORICAL_ATS_EMAIL_SENT || join(OUT, "prev-email-sent.json"), {}),
+  };
+}
+
+function writeKeptOrUnsentEmail(date: string, unsent: SummaryEmailSentRecord) {
+  const records = readSummaryEmailRecords();
+  const kept = keepSummaryEmailSentRecord({ date, previous: records.previous, restored: records.restored });
+  if (kept) {
+    writeJson("email-sent.json", kept);
+    return kept;
   }
+  writeJson("email-sent.json", { date, ...unsent });
+  return unsent;
+}
+
+async function sendOneMorningSummaryEmail(date: string) {
+  const kept = writeKeptOrUnsentEmail(date, { sent: false, skipped: true, reason: "summary_email_pending", oneEmail: true });
+  if (kept.sent && kept.reason === "summary_email_already_sent_today") return kept;
   if (DRY_RUN || ["1", "true", "yes", "on"].includes((process.env.HISTORICAL_ATS_HANDOFF_MAIL_DRY_RUN || "").trim().toLowerCase())) {
-    const skipped = { sent: false, skipped: true, reason: "mail_dry_run", oneEmail: true };
-    writeJson("email-sent.json", { date, ...skipped });
-    return skipped;
+    return writeKeptOrUnsentEmail(date, { sent: false, skipped: true, reason: "mail_dry_run", oneEmail: true });
   }
   const secret = (process.env.CAREERSPAL_CRON_SECRET || process.env.CRON_SECRET || "").trim();
   const url = (process.env.CAREERSPAL_HANDOFF_MAIL_URL || "https://www.careerspal.com/api/cron/historical-ats-handoff-mail").trim();
   if (!secret) {
-    const skipped = { sent: false, skipped: true, reason: "missing_cron_secret", oneEmail: true };
-    writeJson("email-sent.json", { date, ...skipped });
-    return skipped;
+    return writeKeptOrUnsentEmail(date, { sent: false, skipped: true, reason: "missing_cron_secret", oneEmail: true });
   }
   const report = readJson(join(OUT, "morning-report.json"), null);
   if (!report) {
-    const skipped = { sent: false, skipped: true, reason: "missing_morning_report", oneEmail: true };
-    writeJson("email-sent.json", { date, ...skipped });
-    return skipped;
+    return writeKeptOrUnsentEmail(date, { sent: false, skipped: true, reason: "missing_morning_report", oneEmail: true });
   }
   const response = await fetch(url, {
     method: "POST",
@@ -533,6 +586,7 @@ function writeMorningReport(args: {
   published: ReportRow[];
   rejectedCompanies: ReportRow[];
   rejected: ReportRow[];
+  currentCheck?: ReportRow[];
 }) {
   const markdown = morningReportMarkdown(args);
   writeFileSync(join(OUT, "morning-report.md"), markdown);
@@ -553,6 +607,7 @@ function writeOutputs(
     date: string;
     selected: SelectedCompany[];
     scanCandidates: ScanOffer[];
+    currentCheck?: ReportRow[];
   },
   ledger: HandoffLedgerRow[],
 ) {
@@ -578,7 +633,45 @@ function writeOutputs(
     published: result.published,
     rejectedCompanies,
     rejected: result.rejected,
+    currentCheck: result.currentCheck,
   });
+}
+
+async function runLaterCurrentCheck(args: {
+  date: string;
+  runStartedAt: string;
+  previousPublishedToday: PublishedTodayRow[];
+}): Promise<CurrentCheckRow[]> {
+  const earlier = offersPublishedEarlierToday({
+    records: args.previousPublishedToday,
+    date: args.date,
+    runStartedAt: args.runStartedAt,
+  });
+  if (earlier.length === 0) {
+    writeJson("current-check.json", []);
+    return [];
+  }
+  const { supabaseAdmin } = await import("../lib/supabaseAdmin");
+  if (!supabaseAdmin) throw new Error("Supabase not configured.");
+  const { probeApplyUrl } = await import("../lib/jobs/applyLinkHealth");
+  const checked: CurrentCheckRow[] = [];
+  for (const row of earlier) {
+    const { data: job, error } = await supabaseAdmin
+      .from("jobs")
+      .select("id,status,apply_url")
+      .eq("id", row.publishedJobId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const applyUrl = (job?.apply_url || row.applyUrl || "").trim();
+    const probe = applyUrl ? await probeApplyUrl(applyUrl) : null;
+    const verdict = publishedOfferStillCurrent({
+      job: job ? { id: job.id, status: job.status, apply_url: job.apply_url } : null,
+      probe,
+    });
+    checked.push({ ...row, current: verdict.current, reason: verdict.reason });
+  }
+  writeJson("current-check.json", checked);
+  return checked;
 }
 
 async function recoverTemporaryHandoffBoards(

@@ -56,6 +56,12 @@
       "path": "/api/cron/dispatch-github/historical-auto-handoff",
       "requestMethod": "POST"
     },
+    "historical-ats-auto-handoff-0645": {
+      "schedule": "45 6 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/dispatch-github/historical-auto-handoff",
+      "requestMethod": "POST"
+    },
     "google-indexing-0415": {
       "schedule": "15 4 * * *",
       "timezone": "Europe/Bratislava",
