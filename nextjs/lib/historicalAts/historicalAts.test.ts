@@ -26,7 +26,26 @@ import { candidateIdentity, identityKey } from "./identity";
 import { boardsNeedingRecovery, shouldSkipHandoffForOpenRun } from "./recovery";
 import { sliceForDay } from "./slice";
 import { mergeSnapshots, temporaryBoardError } from "./snapshots";
-import { historicalActivateEnabled, historicalMonitoringEnabled, historicalPublishEnabled } from "./switches";
+import {
+  alreadyPublished,
+  autoHandoffReadiness,
+  mergeLedger,
+  companyAddedReason,
+  morningReportMarkdown,
+  nightlyPipelineHasStarted,
+  offerAddedReason,
+  rejectedCompaniesFromOffers,
+  parseSelectedCompanies,
+  recheckThroughPublishGate,
+  selectedCompaniesFromScan,
+} from "./autoHandoff";
+import { evaluateHistoricalCandidate } from "./evaluate";
+import {
+  historicalActivateEnabled,
+  historicalAutoPublishEnabled,
+  historicalMonitoringEnabled,
+  historicalPublishEnabled,
+} from "./switches";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -325,4 +344,200 @@ test("activation source does not publish", () => {
   const source = readFileSync(join(ROOT, "scripts/historical-ats-activate.ts"), "utf8");
   assert.equal(source.includes("autoPublishEligibleCandidates"), false);
   assert.equal(source.includes("publish: false"), true);
+});
+
+test("automatic publishing stays off until HISTORICAL_ATS_AUTO_PUBLISH is enabled", () => {
+  assert.equal(historicalAutoPublishEnabled({}), false);
+  assert.equal(historicalAutoPublishEnabled({ HISTORICAL_ATS_AUTO_PUBLISH: "0" }), false);
+  assert.equal(historicalAutoPublishEnabled({ HISTORICAL_ATS_AUTO_PUBLISH: "1" }), true);
+  assert.equal(historicalPublishEnabled({ HISTORICAL_ATS_AUTO_PUBLISH: "1" }), false);
+});
+
+test("scan-selected companies are parsed and handed to the later recheck", () => {
+  const selected = selectedCompaniesFromScan({
+    boardsForActivation: [
+      { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops", candidate_count: 1 },
+      { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops again" },
+    ],
+    publishCandidates: [],
+  });
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0]?.slug, "acmeops");
+  assert.equal(parseSelectedCompanies([{ ats: "ashby", slug: "render" }]).length, 0);
+});
+
+test("auto handoff waits until after 00:30 and does not start while the nightly pipeline is running", () => {
+  assert.equal(nightlyPipelineHasStarted(new Date("2026-12-29T23:10:00Z")), false);
+  assert.equal(nightlyPipelineHasStarted(new Date("2026-12-29T23:30:00Z")), true);
+  const before = autoHandoffReadiness({
+    now: new Date("2026-12-29T23:10:00Z"),
+    autoPublishEnabled: true,
+    scanFinishedAt: "2026-12-29T23:05:00Z",
+  });
+  assert.equal(before.reason, "before_nightly_pipeline");
+  const unfinished = autoHandoffReadiness({
+    now: new Date("2026-12-30T02:45:00Z"),
+    autoPublishEnabled: true,
+    scanInProgress: true,
+    scanFinishedAt: null,
+  });
+  assert.equal(unfinished.deferred, true);
+  assert.equal(unfinished.reason, "scan_not_finished");
+  const overlap = autoHandoffReadiness({
+    now: new Date("2026-12-30T02:45:00Z"),
+    autoPublishEnabled: true,
+    scanFinishedAt: "2026-12-30T02:10:00Z",
+    nightlyInProgress: true,
+  });
+  assert.equal(overlap.deferred, true);
+  assert.equal(overlap.reason, "nightly_pipeline_running");
+  const ready = autoHandoffReadiness({
+    now: new Date("2026-12-30T02:45:00Z"),
+    autoPublishEnabled: true,
+    scanFinishedAt: "2026-12-30T02:10:00Z",
+  });
+  assert.equal(ready.ready, true);
+});
+
+test("full path from scan evaluation to the existing publishing gate", () => {
+  const description = [
+    "This is a remote business operations role for a United States team.",
+    "You will own operating cadence, KPI reporting, and cross-functional execution.",
+    "The salary range is $120,000 - $150,000 USD per year.",
+    "We use Salesforce, Notion, and internal workflow automation.",
+  ].join(" ").repeat(4);
+  const passing = evaluateHistoricalCandidate({
+    board: { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" },
+    host: "boards-api.greenhouse.io",
+    jobId: "101",
+    payload: {
+      id: 101,
+      title: "Business Operations Manager",
+      absolute_url: "https://boards.greenhouse.io/acmeops/jobs/101",
+      location: { name: "Remote, United States" },
+      content: `<p>${description}</p>`,
+      metadata: [{ name: "Workplace", value: "Remote" }],
+    },
+    publishedApply: new Set(),
+    publishedJobs: [],
+  });
+  assert.deepEqual(passing.blockers, []);
+  const selected = selectedCompaniesFromScan({
+    boardsForActivation: [{ ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops", candidate_count: 1 }],
+  });
+  assert.equal(selected[0]?.company, "Acme Ops");
+  const passGate = recheckThroughPublishGate({
+    candidate: { ...passing.candidate, source_enabled: true, source_validation_state: "allowed" },
+    scoreTotal: passing.scoring.total,
+    decision: passing.decision.decision,
+    duplicateConfidence: passing.dedupe.confidence,
+  });
+  assert.equal(passGate.pass, true);
+
+  const failing = evaluateHistoricalCandidate({
+    board: { ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" },
+    host: "boards-api.greenhouse.io",
+    jobId: "102",
+    payload: {
+      id: 102,
+      title: "Business Operations Manager",
+      absolute_url: "https://boards.greenhouse.io/acmeops/jobs/102",
+      location: { name: "San Francisco, CA" },
+      content: `<p>${description.replace("remote business operations", "onsite business operations").replace("Remote, United States", "San Francisco office")} This role is onsite in the office.</p>`,
+      metadata: [{ name: "Workplace", value: "Onsite" }],
+    },
+    publishedApply: new Set(),
+    publishedJobs: [],
+  });
+  const failGate = recheckThroughPublishGate({
+    candidate: { ...failing.candidate, source_enabled: true, source_validation_state: "allowed" },
+    scoreTotal: failing.scoring.total,
+    decision: failing.decision.decision,
+    duplicateConfidence: failing.dedupe.confidence,
+  });
+  assert.equal(failGate.pass, false);
+  assert.equal(failGate.reason.includes("onsite_only") || failing.blockers.includes("onsite_only") || failGate.reasons.length > 0, true);
+
+  const chf = recheckThroughPublishGate({
+    candidate: {
+      ...passing.candidate,
+      salary_currency: "CHF",
+      source_enabled: true,
+      source_validation_state: "allowed",
+    },
+    scoreTotal: passing.scoring.total,
+    decision: passing.decision.decision,
+  });
+  assert.equal(chf.pass, false);
+  assert.equal(chf.reasons.includes("currency_separate_review"), true);
+  for (const currency of ["USD", "GBP", "CAD", "EUR", "AUD"]) {
+    const accepted = recheckThroughPublishGate({
+      candidate: { ...passing.candidate, salary_currency: currency, source_enabled: true, source_validation_state: "allowed" },
+      scoreTotal: passing.scoring.total,
+      decision: passing.decision.decision,
+    });
+    assert.equal(accepted.reasons.includes("currency_separate_review"), false, currency);
+  }
+
+  const report = morningReportMarkdown({
+    date: "2026-12-30",
+    addedCompanies: [{ company: "Acme Ops", ats: "greenhouse", slug: "acmeops", region: "default", score: passing.scoring.total, reason: companyAddedReason(1), title: "Acme Ops" }],
+    addedOffers: [{ company: "Acme Ops", ats: "greenhouse", slug: "acmeops", region: "default", score: passing.scoring.total, reason: offerAddedReason(passing.scoring.total), title: passing.candidate.title, jobId: "101" }],
+    published: [{ company: "Acme Ops", ats: "greenhouse", score: passing.scoring.total, reason: passGate.reason, title: passing.candidate.title }],
+    rejectedCompanies: rejectedCompaniesFromOffers(
+      [{ company: "Hold Co", ats: "ashby", slug: "holdco", region: "default", score: failing.scoring.total, reason: failGate.reason, title: failing.candidate.title, jobId: "102" }],
+      [{ ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" }],
+    ),
+    rejected: [{ company: "Hold Co", ats: "ashby", slug: "holdco", region: "default", score: failing.scoring.total, reason: failGate.reason, title: failing.candidate.title }],
+  });
+  assert.equal(report.includes("Acme Ops"), true);
+  assert.equal(report.includes("greenhouse"), true);
+  assert.equal(report.includes(String(passing.scoring.total)), true);
+  assert.equal(report.includes(failGate.reason), true);
+  assert.equal(report.includes("added_after_scan"), true);
+  assert.equal(report.includes("Hold Co"), true);
+  assert.equal(report.includes("not sent by email"), true);
+  assert.equal(report.includes("adjust settings later"), true);
+});
+
+test("duplicate identities are not published twice", () => {
+  const identity = { ats: "greenhouse", slug: "acmeops", region: "default", jobId: "101" };
+  const ledger = mergeLedger([], [{ identity: "greenhouse|acmeops|default|101", status: "published", reason: "passed", at: "2026-12-30T03:00:00Z" }]);
+  assert.equal(alreadyPublished(identity, ledger), true);
+  const kept = mergeLedger(ledger, [{ identity: "greenhouse|acmeops|default|101", status: "rejected", reason: "already_published", at: "2026-12-30T04:00:00Z" }]);
+  assert.equal(kept[0]?.status, "published");
+});
+
+test("automatic handoff is separate, uses the existing gate, and does not share the nightly queue", () => {
+  const source = readFileSync(join(ROOT, "scripts/historical-ats-auto-handoff.ts"), "utf8");
+  assert.equal(source.includes("evaluateCandidates"), true);
+  assert.equal(source.includes("autoPublishEligibleCandidates"), true);
+  assert.equal(source.includes("candidateIds: publishIds"), true);
+  assert.equal(source.includes("closeMissingJobs"), false);
+  assert.equal(source.includes("syncPublishedJobs"), false);
+  assert.equal(source.includes("lasting_activation: false"), true);
+  const workflow = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-auto-handoff.yml"), "utf8");
+  assert.equal(workflow.includes("group: careerspal-historical-ats-auto-handoff"), true);
+  assert.equal(workflow.includes("group: careerspal-nightly-sourcing"), false);
+  assert.equal(/\bschedule:/.test(workflow), false);
+  assert.equal(workflow.includes("HISTORICAL_ATS_AUTO_PUBLISH"), true);
+  assert.equal(workflow.includes("morning-report.md"), true);
+  assert.equal(workflow.includes("morning-report.json"), true);
+  assert.equal(workflow.includes("historical-ats-auto-handoff"), true);
+  assert.equal(workflow.toLowerCase().includes("email"), true);
+  assert.equal(source.includes("morning-report.md"), true);
+  assert.equal(source.includes("resend"), false);
+  assert.equal(source.includes("sendMail"), false);
+  const greenhouse = readFileSync(join(ROOT, "../.github/workflows/careerspal-greenhouse-daily.yml"), "utf8");
+  const discovery = readFileSync(join(ROOT, "../.github/workflows/careerspal-discovery-daily.yml"), "utf8");
+  const alerts = readFileSync(join(ROOT, "../.github/workflows/careerspal-alerts-daily.yml"), "utf8");
+  assert.equal(greenhouse.includes("historical-ats-auto-handoff"), false);
+  assert.equal(discovery.includes("historical-ats-auto-handoff"), false);
+  assert.equal(alerts.includes("historical-ats-auto-handoff"), false);
+  const vercel = readFileSync(join(ROOT, "vercel.json"), "utf8");
+  assert.equal(vercel.includes("historical-ats-auto-handoff-0345"), true);
+  assert.equal(vercel.includes("/api/cron/dispatch-github/historical-auto-handoff"), true);
+  assert.equal(vercel.includes("sourcing-greenhouse-0030"), true);
+  const scanner = readFileSync(join(ROOT, "scripts/historical-ats-scan.ts"), "utf8");
+  assert.equal(scanner.includes("autoPublishEligibleCandidates"), false);
 });

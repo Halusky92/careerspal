@@ -38,6 +38,24 @@
       "path": "/api/cron/dispatch-github/alerts",
       "requestMethod": "POST"
     },
+    "historical-ats-auto-handoff-0345": {
+      "schedule": "45 3 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/dispatch-github/historical-auto-handoff",
+      "requestMethod": "POST"
+    },
+    "historical-ats-auto-handoff-0445": {
+      "schedule": "45 4 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/dispatch-github/historical-auto-handoff",
+      "requestMethod": "POST"
+    },
+    "historical-ats-auto-handoff-0545": {
+      "schedule": "45 5 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/dispatch-github/historical-auto-handoff",
+      "requestMethod": "POST"
+    },
     "google-indexing-0415": {
       "schedule": "15 4 * * *",
       "timezone": "Europe/Bratislava",

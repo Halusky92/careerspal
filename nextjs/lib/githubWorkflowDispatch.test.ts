@@ -51,6 +51,20 @@ test("dry run skips the GitHub API", async () => {
   }
 });
 
+test("historical auto handoff dry run maps to the separate workflow", async () => {
+  try {
+    process.env.VERCEL_GITHUB_DISPATCH_DRY_RUN = "1";
+    process.env.GITHUB_WORKFLOW_DISPATCH_TOKEN = "test-token";
+    const result = await dispatchGitHubWorkflow("historical-auto-handoff");
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.workflowFile, "careerspal-historical-ats-auto-handoff.yml");
+    }
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("a disabled dispatcher returns dispatch_disabled", async () => {
   try {
     process.env.VERCEL_GITHUB_DISPATCH_ENABLED = "0";
