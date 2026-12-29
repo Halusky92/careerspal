@@ -37,7 +37,7 @@ test("catalog charges are 79, 149, and 249", () => {
   assert.equal(charge("Elite Managed", 249, true), 7900);
 });
 
-test("a paid webhook waits for admin and does not publish", () => {
+test("a paid webhook records payment and does not place the listing in review", () => {
   const result = employerCheckoutPatch({
     job: { status: "draft" },
     sessionId: "cs_test",
@@ -49,7 +49,7 @@ test("a paid webhook waits for admin and does not publish", () => {
   });
   assert.equal("update" in result, true);
   if (!("update" in result)) return;
-  assert.equal(result.update.status, "pending_review");
+  assert.equal(result.update.status, "draft");
   assert.equal(result.update.stripe_payment_status, "paid");
   assert.equal(result.update.is_featured, true);
   assert.equal(result.update.published_at, null);

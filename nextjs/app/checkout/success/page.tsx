@@ -77,9 +77,13 @@ function CheckoutSuccessInner() {
             ? paid
               ? premiumPaidConfirmation({ interval: payload.interval === "year" ? "year" : "month", amount: payload.amount })
               : premiumPendingConfirmation(payload.interval === "year" ? "year" : "month")
-            : paid
-              ? `${title ? `“${title}”` : "Your listing"} is paid. An admin approves it before it goes live. That is not a timed SLA.`
-              : "Stripe will confirm, then an admin approves the listing before it goes live. You also get an email. That is not a timed SLA."}
+            : paid && payload?.listingStatus === "published"
+              ? `${title ? `“${title}”` : "Your listing"} is paid and on the board.`
+              : paid && payload?.listingStatus === "draft"
+                ? `${title ? `“${title}”` : "Your listing"} is paid. The board check did not pass, so it is back with you to fix.`
+                : paid
+                  ? `${title ? `“${title}”` : "Your listing"} is paid. It goes live when the board check passes.`
+                  : "The listing is checked before payment. Stripe then confirms the payment, and a passing listing goes live. You also get an email."}
         </p>
         {payload?.planType ? (
           <p className="mt-2 text-sm text-slate-500">

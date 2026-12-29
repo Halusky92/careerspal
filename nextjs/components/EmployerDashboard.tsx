@@ -327,8 +327,8 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
           return;
         }
         setMessageTone("ok");
-        setMessage("Sent for review.");
-        setMyJobs((prev) => prev.map((item) => (item.id === job.id ? { ...item, status: "pending_review" } : item)));
+        setMessage("Listing is live.");
+        setMyJobs((prev) => prev.map((item) => (item.id === job.id ? { ...item, status: "published" } : item)));
       } else {
         const res = await authFetch(
           `/api/employer/jobs/${job.id}`,
@@ -364,7 +364,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
             return;
           }
           setMessageTone("ok");
-          setMessage("Sent for review.");
+          setMessage("Listing is live.");
           await reload();
           return;
         }
@@ -465,7 +465,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               onClick={() => runAction(job, "publish")}
               className="h-9 px-3 rounded-lg bg-emerald-600 text-xs font-medium text-white transition-colors duration-200 ease-out hover:bg-emerald-700 active:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {paymentDue ? "Continue to payment" : "Submit for review"}
+              {paymentDue ? "Continue to payment" : "Submit listing"}
             </button>
           ) : null}
           {job.status === "pending_review" ? (

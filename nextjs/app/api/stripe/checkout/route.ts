@@ -33,6 +33,8 @@ type StripeJobRow = {
   status?: string | null;
   plan_price: number | null;
   plan_type: string | null;
+  stripe_payment_status?: string | null;
+  origin?: string | null;
   created_by?: string | null;
   created_at?: string | null;
   published_at?: string | null;
@@ -193,13 +195,13 @@ export async function POST(request: Request) {
 
   let jobQuery = await supabaseAdmin
     .from("jobs")
-    .select("id,title,description,salary,apply_url,location,remote_policy,status,plan_price,plan_type,created_by,company_id,created_at,published_at,unpublished_at,timestamp,companies(name)")
+    .select("id,title,description,salary,apply_url,location,remote_policy,status,plan_price,plan_type,stripe_payment_status,origin,created_by,company_id,created_at,published_at,unpublished_at,timestamp,companies(name)")
     .eq("id", body.jobId)
     .single();
   if (jobQuery.error) {
     jobQuery = await supabaseAdmin
       .from("jobs")
-      .select("id,title,description,salary,apply_url,location,remote_policy,status,plan_price,plan_type,created_by,created_at,published_at,timestamp,companies(name)")
+      .select("id,title,description,salary,apply_url,location,remote_policy,status,plan_price,plan_type,stripe_payment_status,created_by,created_at,published_at,timestamp,companies(name)")
       .eq("id", body.jobId)
       .single();
   }
@@ -242,6 +244,27 @@ export async function POST(request: Request) {
     );
   }
   const isRenew = body.purpose === "republish" || body.purpose === "renew";
+  const { paidListingAlreadySettled, publishPaidEmployerListingAfterPayment } = await import(
+    "../../../../lib/jobs/paidEmployerPublish"
+  );
+  if (!isRenew && paidListingAlreadySettled(jobRow)) {
+    const published = await publishPaidEmployerListingAfterPayment(supabaseAdmin, jobRow.id, {
+      admitAi: (calls) => admitListingAi(auth.profile.id, calls),
+    });
+    if (published.status !== "published") {
+      return NextResponse.json(
+        {
+          error: published.reasons[0] || "This listing does not meet the board bar yet.",
+          issues: published.issues,
+          reasons: published.reasons,
+        },
+        { status: 400 },
+      );
+    }
+    const origin =
+      (request.headers.get("origin") || "").replace(/\/+$/, "") || getPublicSiteUrl();
+    return NextResponse.json({ url: `${origin}/dashboard/employer`, published: true });
+  }
   if (isRenew && !canRenewUnpublished(jobRow)) {
     return NextResponse.json(
       { error: "This listing can no longer be renewed. Unpublished listings are removed after 90 days." },

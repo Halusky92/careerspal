@@ -99,6 +99,9 @@ export async function sendListingOutcomeEmails(input: {
   startPack?: boolean;
   live: boolean;
   paid?: boolean;
+  holdReasons?: string[];
+  notifyAdmin?: boolean;
+  returnedToEmployer?: boolean;
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return;
@@ -107,6 +110,7 @@ export async function sendListingOutcomeEmails(input: {
   const from = getResendFrom();
   const adminTo = adminNotifyEmails();
   const jobLine = `${input.title || "Listing"}${input.companyName ? ` at ${input.companyName}` : ""}`;
+  const holdReason = (input.holdReasons || []).map((reason) => reason.trim()).filter(Boolean)[0] || "";
   const testLabel = adminTestPlanLabel(input.planPrice);
   const planLine = input.startPack
     ? "Start pack ($0)"
@@ -125,7 +129,9 @@ export async function sendListingOutcomeEmails(input: {
     ? "Your listing is in review"
     : testLabel
       ? "Test payment received — listing is in review"
-      : "Payment received — listing is in review";
+      : input.returnedToEmployer
+        ? "Payment received — listing needs a fix"
+        : "Payment received — listing is in review";
   const adminLive = input.startPack
     ? "Start pack listing is live ($0)"
     : testLabel
@@ -144,19 +150,24 @@ export async function sendListingOutcomeEmails(input: {
         to: input.buyerEmail,
         subject: input.live ? buyerLive : buyerPending,
         html: wrap(
-          input.live ? "Your listing is live" : "Submitted for review",
+          input.live ? "Your listing is live" : input.returnedToEmployer ? "Listing needs a fix" : "Submitted for review",
           `<p><strong>${escapeHtml(jobLine)}</strong></p>
            <p>Plan: ${escapeHtml(planLine)}</p>
            <p>${
              input.live
                ? "It is on the public board."
-               : "It will go live after a last check. That is not a timed SLA."
+               : input.returnedToEmployer
+                 ? `Payment is recorded. Fix the listing and submit it again. ${holdReason}`.trim()
+                 : holdReason
+                   ? `It stays in review. ${holdReason}`
+                   : "It will go live after a last check. That is not a timed SLA."
            }</p>`,
           input.live ? jobUrl : employerUrl,
           input.live ? "View listing" : "Open employer dashboard",
         ),
       });
     }
+    if (input.notifyAdmin === false) return;
     await resend.emails.send({
       from,
       to: adminTo,
@@ -166,7 +177,13 @@ export async function sendListingOutcomeEmails(input: {
         `<p>${escapeHtml(jobLine)}</p>
          <p>Plan: ${escapeHtml(planLine)}</p>
          <p>Buyer: ${escapeHtml(input.buyerEmail || "Unknown")}</p>
-         <p>${input.live ? "Already on the board. FYI only." : "Open Confirm jobs and use ✓ or ✕."}</p>`,
+         <p>${
+           input.live
+             ? "Already on the board. FYI only."
+             : holdReason
+               ? `Held in review. ${escapeHtml(holdReason)}`
+               : "Open Confirm jobs and use ✓ or ✕."
+         }</p>`,
         input.live ? jobUrl : adminUrl,
         input.live ? "View on board" : "Confirm listing",
       ),

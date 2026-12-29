@@ -84,8 +84,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   const payload: Record<string, unknown> = {
-    status: "pending_review",
-    posted_at_text: "Pending review",
+    status: "draft",
+    posted_at_text: "Draft",
     stripe_payment_status: "founding",
     plan_type: "Standard",
     plan_price: 0,
@@ -129,11 +129,35 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }
   }
 
+  const { maybeAutoPublishListing } = await import("../../../../../../lib/jobs/autoReviewListing");
+  const published = await maybeAutoPublishListing(supabaseAdmin!, id, auth.profileId, {
+    skipAi,
+    admitAi: (calls) => admitListingAi(auth.profileId, calls),
+  });
+  if (published.status !== "published") {
+    const reasons = published.reasons.length ? published.reasons : ["This listing does not meet the board bar yet."];
+    await supabaseAdmin!.from("jobs").update({ status: "draft", posted_at_text: "Draft" }).eq("id", id);
+    await supabaseAdmin!.from("audit_logs").insert({
+      action: "employer_listing_returned",
+      job_id: id,
+      actor_id: auth.profileId,
+      metadata: { status: "draft", reasons, plan: "Start pack" },
+    });
+    return NextResponse.json(
+      {
+        error: reasons[0],
+        issues: published.issues,
+        reasons,
+      },
+      { status: 400 },
+    );
+  }
+
   await supabaseAdmin!.from("audit_logs").insert({
     action: "employer_job_submitted_founding",
     job_id: id,
     actor_id: auth.profileId,
-    metadata: { status: "pending_review", plan: "Start pack", planPrice: 0 },
+    metadata: { status: "published", plan: "Start pack", planPrice: 0 },
   });
 
   await sendListingOutcomeEmails({
@@ -144,7 +168,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     planPrice: 0,
     buyerEmail: auth.email || null,
     startPack: true,
-    live: false,
+    live: true,
     paid: false,
   });
 
@@ -161,7 +185,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   return NextResponse.json({
     ok: true,
-    status: "pending_review",
+    status: "published",
     jobId: data.id,
     slug: createJobSlug({ id: data.id, title: owned.job.title || "role" }),
     plan: "Start pack",

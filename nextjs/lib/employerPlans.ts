@@ -167,14 +167,14 @@ export function employerCheckoutPatch(input: {
   return {
     audit: "payment_received",
     update: {
-      status: "pending_review",
+      status: "draft",
       stripe_payment_status: "paid",
       stripe_session_id: input.sessionId,
       plan_type: input.planType,
       plan_price: dollars,
       plan_currency: "USD",
       is_featured: featuredForPaidPlan(input.planType, input.expectedCents),
-      posted_at_text: "Pending review",
+      posted_at_text: "Draft",
       published_at: null,
       unpublished_at: null,
     },
