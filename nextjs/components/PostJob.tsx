@@ -1318,7 +1318,7 @@ const PostJob: React.FC<PostJobProps> = ({ onComplete, selectedPlan, onUpgradePl
                 <AccordionRow id="review" openId={openInfoId} onToggle={toggleInfo} title="Review & publish timeline">
                   <div className="space-y-2 text-sm font-medium text-[#F4F1FA]">
                     <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">1</span> Green ticks appear as each field meets the bar. Fix the red note and send again — no cooldown.</div>
-                    <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">2</span> When every required field is ticked, preview and send. Start pack and paid listings wait for a last check before they appear on the board.</div>
+                    <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">2</span> When every required field is ticked, preview and send. A listing is checked before it can go live. If the check fails, you get the reason and can fix it. A paid listing goes live after that check passes and payment succeeds. A Start pack listing goes live when the same check passes.</div>
                     <div className="flex items-start gap-2"><span className="text-teal-300 font-semibold mt-0.5">3</span> Apply stays on your link. No timed SLA.</div>
                     <p className="mt-3 text-xs text-[#C4BED4]">
                       A Start pack slot is used only after the listing is live. Failed checks stay as a draft so you can fix them.

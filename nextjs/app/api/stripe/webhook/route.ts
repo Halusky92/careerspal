@@ -14,6 +14,7 @@ type StripeEmailJobRow = {
 };
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 async function applyKnownPremiumSubscription(
   db: NonNullable<typeof supabaseAdmin>,
@@ -227,7 +228,20 @@ export async function POST(request: Request) {
           });
         }
 
-        if (!("ignore" in decision) && decision.update.stripe_payment_status === "paid") {
+        const paidNow =
+          (!("ignore" in decision) && decision.update.stripe_payment_status === "paid") ||
+          (jobRow.stripe_payment_status === "paid" && jobRow.stripe_session_id === session.id);
+        if (paidNow) {
+          const { publishPaidEmployerListingAfterPayment } = await import("../../../../lib/jobs/paidEmployerPublish");
+          const { admitListingAi } = await import("../../../../lib/usageLimit");
+          const { data: paidOwner } = await db.from("jobs").select("created_by,status").eq("id", jobId).maybeSingle();
+          const ownerId = (paidOwner as { created_by?: string | null; status?: string | null } | null)?.created_by || "";
+          const gate = await publishPaidEmployerListingAfterPayment(db, jobId, {
+            admitAi: (calls) => admitListingAi(ownerId, calls),
+          });
+          if (gate.skipped && gate.status !== "published") {
+            return;
+          }
           const { sendListingOutcomeEmails } = await import("../../../../lib/listingNotify");
           const { data: job } = await db
             .from("jobs")
@@ -252,8 +266,11 @@ export async function POST(request: Request) {
             planPrice: jobRow?.plan_price ?? (typeof session.amount_total === "number" ? session.amount_total / 100 : null),
             buyerEmail,
             startPack: false,
-            live: false,
+            live: gate.status === "published",
             paid: true,
+            holdReasons: gate.status === "published" ? [] : gate.reasons,
+            notifyAdmin: gate.status === "published",
+            returnedToEmployer: gate.status !== "published",
           });
         }
       }

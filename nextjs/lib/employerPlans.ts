@@ -145,6 +145,7 @@ export function employerCheckoutPatch(input: {
   const alreadyApplied =
     input.job.stripe_session_id === input.sessionId && input.job.stripe_payment_status === "paid";
   if (alreadyApplied) return { ignore: true };
+  if (input.job.status === "published") return { ignore: true };
 
   const paid = paidCheckoutMatches({
     paymentStatus: input.paymentStatus,
@@ -167,14 +168,14 @@ export function employerCheckoutPatch(input: {
   return {
     audit: "payment_received",
     update: {
-      status: "pending_review",
+      status: "draft",
       stripe_payment_status: "paid",
       stripe_session_id: input.sessionId,
       plan_type: input.planType,
       plan_price: dollars,
       plan_currency: "USD",
       is_featured: featuredForPaidPlan(input.planType, input.expectedCents),
-      posted_at_text: "Pending review",
+      posted_at_text: "Draft",
       published_at: null,
       unpublished_at: null,
     },

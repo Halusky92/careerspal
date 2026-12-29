@@ -181,12 +181,10 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
           router.push("/dashboard/employer");
           return;
         }
-        if (submitPayload.issues?.length) {
-          setIssues(submitPayload.issues);
-          setError(submitPayload.error || "This listing does not meet the board bar yet.");
-          setStep("form");
-          return;
-        }
+        if (submitPayload.issues?.length) setIssues(submitPayload.issues);
+        setError(submitPayload.error || "This listing does not meet the board bar yet.");
+        setStep("form");
+        return;
       }
 
       const response = await authFetch(
@@ -405,7 +403,7 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
            <div className="bg-white p-8 rounded-[2.5rem] flex items-start gap-4 border border-indigo-100 shadow-sm">
               <span className="text-2xl">🛡️</span>
               <p className="text-xs font-bold text-slate-500 leading-relaxed">
-                 Card payments go through Stripe. After payment, the listing waits for a last check before it appears on the board. You get email confirmation.
+                 The listing is checked before payment. If the check fails, you get the reason and can fix it. After the check passes and payment succeeds, the listing goes live. You get email confirmation.
               </p>
            </div>
         </div>

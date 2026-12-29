@@ -310,7 +310,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
         setMessageTone("ok");
         setMessage("Listing removed.");
         setMyJobs((prev) => prev.filter((item) => item.id !== job.id));
-      } else if (action === "publish" && job.status === "draft") {
+      } else if (action === "publish" && (job.status === "draft" || job.status === "pending_review")) {
         const submit = await authFetch(
           `/api/employer/jobs/${job.id}/submit`,
           { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) },
@@ -327,8 +327,8 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
           return;
         }
         setMessageTone("ok");
-        setMessage("Sent for review.");
-        setMyJobs((prev) => prev.map((item) => (item.id === job.id ? { ...item, status: "pending_review" } : item)));
+        setMessage("Listing is live.");
+        setMyJobs((prev) => prev.map((item) => (item.id === job.id ? { ...item, status: "published" } : item)));
       } else {
         const res = await authFetch(
           `/api/employer/jobs/${job.id}`,
@@ -364,7 +364,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
             return;
           }
           setMessageTone("ok");
-          setMessage("Sent for review.");
+          setMessage("Listing is live.");
           await reload();
           return;
         }
@@ -407,7 +407,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
 
   const renderJobCard = (job: Job) => {
     const busy = busyId === job.id;
-    const canSubmit = job.status === "draft";
+    const canSubmit = job.status === "draft" || job.status === "pending_review";
     const paymentDue =
       canSubmit &&
       job.stripePaymentStatus !== "paid" &&
@@ -465,7 +465,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
               onClick={() => runAction(job, "publish")}
               className="h-9 px-3 rounded-lg bg-emerald-600 text-xs font-medium text-white transition-colors duration-200 ease-out hover:bg-emerald-700 active:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {paymentDue ? "Continue to payment" : "Submit for review"}
+              {paymentDue ? "Continue to payment" : "Submit listing"}
             </button>
           ) : null}
           {job.status === "pending_review" ? (
@@ -528,7 +528,7 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
     const canRenew = job.status === "paused" || job.status === "closed" || job.status === "archived";
     const canEdit = job.status === "draft" || job.status === "pending_review";
     const paymentDue =
-      job.status === "draft" &&
+      (job.status === "draft" || job.status === "pending_review") &&
       job.stripePaymentStatus !== "paid" &&
       job.stripePaymentStatus !== "founding" &&
       typeof job.plan?.price === "number" &&
@@ -564,6 +564,10 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ onPostJob }) => {
           {paymentDue ? (
             <button type="button" disabled={busy} onClick={() => runAction(job, "publish")} className="text-indigo-700 disabled:opacity-50">
               Continue to payment
+            </button>
+          ) : job.status === "draft" || job.status === "pending_review" ? (
+            <button type="button" disabled={busy} onClick={() => runAction(job, "publish")} className="text-indigo-700 disabled:opacity-50">
+              Submit listing
             </button>
           ) : null}
           <button type="button" onClick={() => setOpenJobId((current) => (current === job.id ? null : job.id))} className="text-slate-600">

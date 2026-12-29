@@ -224,14 +224,14 @@ test("a failed checkout or refund write can retry, then a duplicate does not rep
 
   failCheckout = false;
   assert.equal(await runStripeEventOnce({ sb: inbox.sb, event: checkout, work: applyCheckout }), "done");
-  assert.equal(job.status, "pending_review");
+  assert.equal(job.status, "draft");
   assert.equal(job.stripe_payment_status, "paid");
   assert.equal(inbox.rows[0]?.event_type, "checkout.session.completed");
   const checkoutAppliesAfterSuccess = checkoutApplies;
 
   assert.equal(await runStripeEventOnce({ sb: inbox.sb, event: checkout, work: applyCheckout }), "duplicate");
   assert.equal(checkoutApplies, checkoutAppliesAfterSuccess);
-  assert.equal(job.status, "pending_review");
+  assert.equal(job.status, "draft");
 
   const refundJob = { status: "published", stripe_payment_status: "paid", is_featured: true };
   let failRefund = true;
