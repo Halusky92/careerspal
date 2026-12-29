@@ -1,9 +1,9 @@
 name: CareersPal - Historical ATS Monitoring
 
 # Read-only daily scanner. Does not publish, enable boards, write production jobs, or call AI/Tavily.
-# Manual workflow_dispatch only. The 00:00 Vercel schedule is left out of this change so a merge cannot start the scanner.
-# Own concurrency group. Does not share careerspal-nightly-sourcing.
-# Immediate off switch: repository variable HISTORICAL_ATS_MONITORING=0.
+# 00:00 Europe/Bratislava via the existing Vercel schedule path → /api/cron/dispatch-github/historical.
+# No GitHub Actions schedule. Own concurrency group. Does not share careerspal-nightly-sourcing.
+# Default off. Set repository variable HISTORICAL_ATS_MONITORING=1 to allow a scan.
 on:
   workflow_dispatch: {}
 
@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   scan:
@@ -28,39 +29,46 @@ jobs:
       - name: Install
         working-directory: nextjs
         run: npm ci
-      - name: Restore previous snapshots
-        uses: actions/cache/restore@v4
-        with:
-          path: nextjs/historical-ats-prev
-          key: historical-ats-snapshots-${{ github.run_id }}
-          restore-keys: |
-            historical-ats-snapshots-
+      - name: Restore durable snapshots from the last successful run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p nextjs/historical-ats-prev
+          ids=$(gh run list --workflow=careerspal-historical-ats-monitoring.yml --branch="${{ github.ref_name }}" --status=success --limit=20 --json databaseId --jq '.[].databaseId')
+          for run_id in $ids; do
+            rm -rf /tmp/historical-ats-prev
+            gh run download "$run_id" -n historical-ats-monitoring -D /tmp/historical-ats-prev || continue
+            snap=$(find /tmp/historical-ats-prev -name snapshots.json | head -n 1)
+            if [ -z "$snap" ]; then
+              continue
+            fi
+            cp "$snap" nextjs/historical-ats-prev/snapshots.json
+            err=$(find /tmp/historical-ats-prev -name errors.json | head -n 1)
+            if [ -n "$err" ]; then
+              cp "$err" nextjs/historical-ats-prev/errors.json
+            fi
+            der=$(find /tmp/historical-ats-prev -name deriverge-snapshot.json | head -n 1)
+            if [ -n "$der" ]; then
+              cp "$der" nextjs/historical-ats-prev/deriverge-snapshot.json
+            fi
+            break
+          done
       - name: Run read-only historical ATS scan
         working-directory: nextjs
         env:
           HISTORICAL_ATS_MONITORING: ${{ vars.HISTORICAL_ATS_MONITORING }}
           HISTORICAL_ATS_OUT: ${{ github.workspace }}/nextjs/historical-ats-out
           HISTORICAL_ATS_PREV: ${{ github.workspace }}/nextjs/historical-ats-prev/snapshots.json
+          HISTORICAL_ATS_PREV_ERRORS: ${{ github.workspace }}/nextjs/historical-ats-prev/errors.json
+          HISTORICAL_ATS_PREV_DERIVERGE: ${{ github.workspace }}/nextjs/historical-ats-prev/deriverge-snapshot.json
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
         run: npx tsx scripts/historical-ats-scan.ts
-      - name: Keep snapshots for the next run
-        if: always()
-        run: |
-          mkdir -p nextjs/historical-ats-prev
-          if [ -f nextjs/historical-ats-out/snapshots.json ]; then
-            cp nextjs/historical-ats-out/snapshots.json nextjs/historical-ats-prev/snapshots.json
-          fi
-      - name: Save snapshots
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: nextjs/historical-ats-prev
-          key: historical-ats-snapshots-${{ github.run_id }}
       - name: Upload monitoring artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: historical-ats-monitoring
           path: nextjs/historical-ats-out
+          retention-days: 90
           if-no-files-found: warn

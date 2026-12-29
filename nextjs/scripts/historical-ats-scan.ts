@@ -3,7 +3,7 @@
  * Does not publish, write production, enable boards, or call AI/Tavily.
  */
 import { createHash } from "crypto";
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
@@ -11,8 +11,10 @@ import { probeApplyUrl } from "../lib/jobs/applyLinkHealth";
 import { titleNeedsBoardDetail } from "../lib/nicheScope";
 import type { CandidateForDedupe } from "../lib/sourcing/evaluation/dedupe";
 import { evaluateHistoricalCandidate, type HistoricalBoard } from "../lib/historicalAts/evaluate";
+import { refreshDeriverge, shouldRefreshDeriverge } from "../lib/historicalAts/deriverge";
 import { boardKey, identityKey } from "../lib/historicalAts/identity";
 import { bratislavaDayIndex, sliceForDay } from "../lib/historicalAts/slice";
+import { mergeSnapshots, temporaryBoardError } from "../lib/historicalAts/snapshots";
 import { historicalMonitoringEnabled } from "../lib/historicalAts/switches";
 
 type Listed = { id: string; title: string | null; payload: unknown; needsDetail: boolean };
@@ -34,6 +36,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = join(ROOT, "data/historical-ats");
 const OUT = process.env.HISTORICAL_ATS_OUT || join(ROOT, "historical-ats-out");
 const PREV = process.env.HISTORICAL_ATS_PREV || join(OUT, "prev-snapshots.json");
+const PREV_ERRORS = process.env.HISTORICAL_ATS_PREV_ERRORS || join(OUT, "prev-errors.json");
+const PREV_DERIVERGE = process.env.HISTORICAL_ATS_PREV_DERIVERGE || join(OUT, "prev-deriverge.json");
 
 const WORKABLE = {
   concurrency: 1,
@@ -246,7 +250,10 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   if (!historicalMonitoringEnabled()) {
     writeJson("summary.json", { skipped: true, reason: "HISTORICAL_ATS_MONITORING is off" });
-    writeFileSync(join(OUT, "report.md"), "# Historical ATS Monitoring\n\nScanner off. HISTORICAL_ATS_MONITORING is 0.\n");
+    writeFileSync(join(OUT, "report.md"), "# Historical ATS Monitoring\n\nScanner off. HISTORICAL_ATS_MONITORING is not enabled.\n");
+    if (existsSync(PREV)) copyFileSync(PREV, join(OUT, "snapshots.json"));
+    if (existsSync(PREV_ERRORS)) copyFileSync(PREV_ERRORS, join(OUT, "errors.json"));
+    if (existsSync(PREV_DERIVERGE)) copyFileSync(PREV_DERIVERGE, join(OUT, "deriverge-snapshot.json"));
     console.log("scanner off");
     return;
   }
@@ -255,6 +262,13 @@ async function main() {
   const dayIndex = process.env.HISTORICAL_ATS_DAY ? Number(process.env.HISTORICAL_ATS_DAY) : bratislavaDayIndex();
   const limit = Number(process.env.HISTORICAL_ATS_LIMIT || 0);
   let boards = sliceForDay(registry, dayIndex);
+  const previousErrors: Array<{ ats: string; slug: string; region: string; error?: string | null }> = existsSync(PREV_ERRORS)
+    ? (JSON.parse(readFileSync(PREV_ERRORS, "utf8")) as Array<{ ats: string; slug: string; region: string; error?: string | null }>)
+    : [];
+  const retryKeys = new Set(previousErrors.filter((row) => temporaryBoardError(row.error)).map((row) => boardKey(row)));
+  const sliceKeys = new Set(boards.map((board) => boardKey(board)));
+  const retryBoards = registry.filter((board) => retryKeys.has(boardKey(board)) && !sliceKeys.has(boardKey(board)));
+  boards = [...boards, ...retryBoards];
   if (limit > 0) boards = boards.slice(0, limit);
 
   const published = await loadPublished();
@@ -386,29 +400,45 @@ async function main() {
   await mapPool(workableBoards, WORKABLE.concurrency, scanBoard);
 
   let deriverge: Record<string, unknown> | null = null;
-  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Bratislava", weekday: "short" }).format(new Date());
-  if (weekday === "Sun" || process.env.HISTORICAL_ATS_DERIVERGE === "1") {
-    const derivergeBoards = JSON.parse(readFileSync(join(DATA, "deriverge-boards.json"), "utf8")) as Array<{ ats: string; slug: string; region: string; open_jobs?: number }>;
+  if (shouldRefreshDeriverge(new Date(), process.env.HISTORICAL_ATS_DERIVERGE === "1")) {
+    const derivergeBoards = JSON.parse(readFileSync(join(DATA, "deriverge-boards.json"), "utf8")) as Array<{
+      ats: string;
+      slug: string;
+      region: string;
+      company?: string | null;
+      open_jobs?: number;
+    }>;
+    const previousDeriverge = existsSync(PREV_DERIVERGE)
+      ? (JSON.parse(readFileSync(PREV_DERIVERGE, "utf8")) as typeof derivergeBoards)
+      : [];
     const registryKeys = new Set(registry.map((board) => boardKey(board)));
-    deriverge = {
-      boards: derivergeBoards.length,
-      missing_from_registry: derivergeBoards.filter((board) => !registryKeys.has(boardKey(board))).length,
-      report_only: true,
-    };
+    deriverge = refreshDeriverge({ current: derivergeBoards, previous: previousDeriverge, registryKeys });
     writeJson("deriverge-refresh.json", deriverge);
+    writeJson("deriverge-snapshot.json", derivergeBoards);
+  } else if (existsSync(PREV_DERIVERGE)) {
+    writeJson("deriverge-snapshot.json", JSON.parse(readFileSync(PREV_DERIVERGE, "utf8")));
+  } else {
+    writeJson("deriverge-snapshot.json", JSON.parse(readFileSync(join(DATA, "deriverge-boards.json"), "utf8")));
   }
+
+  const failedKeys = new Set(boardRows.filter((row) => row.error).map((row) => boardKey({ ats: String(row.ats), slug: String(row.slug), region: String(row.region) })));
+  const scannedOk = boards.filter((board) => !failedKeys.has(boardKey(board)));
+  const durableSnapshots = mergeSnapshots(prev, snapshots, scannedOk);
 
   const summary = {
     started_at: new Date(started).toISOString(),
     finished_at: new Date().toISOString(),
     runtime_ms: Date.now() - started,
     day_index: dayIndex,
-    boards_in_slice: boards.length,
+    boards_in_slice: sliceForDay(registry, dayIndex).length,
+    retry_boards: retryBoards.length,
+    boards_scanned: boards.length,
     boards_read: boardRows.filter((row) => !row.error).length,
     errors: errors.length,
     requests: requestCount,
     status_counts: statusCounts,
     snapshots: snapshots.length,
+    durable_snapshots: durableSnapshots.length,
     new_offers: changes.filter((row) => row.kind === "new").length,
     changed_offers: changes.filter((row) => row.kind === "changed").length,
     removed_offers: changes.filter((row) => row.kind === "removed").length,
@@ -423,7 +453,8 @@ async function main() {
   };
 
   writeJson("summary.json", summary);
-  writeJson("snapshots.json", snapshots);
+  writeJson("snapshots.json", durableSnapshots);
+  writeJson("slice-snapshots.json", snapshots);
   writeJson("changes.json", changes);
   writeJson("publish-candidates.json", publishCandidates);
   writeJson("held.json", held);
@@ -454,7 +485,7 @@ async function main() {
     "",
     "## Boards suitable for lasting activation",
     "",
-    "Activation is approved together with publishing. The scanner does not enable these boards.",
+    "Lasting activation needs a separate approval. Publishing a candidate does not enable the board.",
     "",
     ...boardsForActivation.map((row) => `- ${row.company} | ${row.ats}/${row.slug}/${row.region} | candidates ${row.candidate_count}`),
     "",

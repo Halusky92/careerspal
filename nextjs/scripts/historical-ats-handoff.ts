@@ -5,12 +5,14 @@
  */
 import { readFileSync } from "fs";
 
+import { TEMPORARY_HANDOFF_NOTE } from "../lib/historicalAts/activation";
 import { officialBoardUrl } from "../lib/historicalAts/identity";
 import {
   handoffPublishPlan,
   parseApprovedList,
   restoreBoardEnabledAfterHandoff,
 } from "../lib/historicalAts/handoff";
+import { boardsNeedingRecovery, shouldSkipHandoffForOpenRun } from "../lib/historicalAts/recovery";
 import { historicalPublishEnabled } from "../lib/historicalAts/switches";
 
 async function main() {
@@ -34,6 +36,7 @@ async function main() {
     "../lib/sourcing/pipeline/atsIngest"
   );
 
+  const recovered = await recoverTemporaryHandoffBoards(supabaseAdmin);
   const results: Array<Record<string, unknown>> = [];
   const byBoard = new Map<string, typeof approved>();
   for (const row of approved) {
@@ -45,6 +48,17 @@ async function main() {
 
   for (const rows of byBoard.values()) {
     const board = rows[0];
+    const openRun = await latestSourceRunStatus(supabaseAdmin, board);
+    if (shouldSkipHandoffForOpenRun(openRun)) {
+      results.push({
+        ats: board.ats,
+        slug: board.slug,
+        region: board.region,
+        skipped: true,
+        reason: "production pipeline run is still partial",
+      });
+      continue;
+    }
     const ensured = await ensureApprovedSource(supabaseAdmin, board);
     try {
       const type = board.ats;
@@ -108,19 +122,63 @@ async function main() {
         approved: rows.map((row) => row.jobId),
         published_ids: plan.publishExternalJobIds,
         blocked_unapproved: plan.blockedIdentities.map((row) => row.jobId),
-        activation_approved: true,
+        lasting_activation: false,
         kept_enabled: restoreBoardEnabledAfterHandoff(ensured.wasEnabled),
         pub,
       });
     } finally {
       if (!restoreBoardEnabledAfterHandoff(ensured.wasEnabled)) {
-        const { error } = await supabaseAdmin.from("sourcing_sources").update({ enabled: false }).eq("id", ensured.id);
+        const { error } = await supabaseAdmin
+          .from("sourcing_sources")
+          .update({ enabled: false, approval_notes: "historical monitoring handoff restored" })
+          .eq("id", ensured.id);
         if (error) throw new Error(error.message);
       }
     }
   }
 
-  console.log(JSON.stringify({ approved: approved.length, boards: results.length, results }));
+  console.log(JSON.stringify({ approved: approved.length, boards: results.length, recovered, results }));
+}
+
+async function recoverTemporaryHandoffBoards(
+  sb: NonNullable<typeof import("../lib/supabaseAdmin").supabaseAdmin>,
+) {
+  const { data, error } = await sb
+    .from("sourcing_sources")
+    .select("id,enabled,approval_notes")
+    .eq("approval_notes", TEMPORARY_HANDOFF_NOTE)
+    .eq("enabled", true);
+  if (error) throw new Error(error.message);
+  const rows = boardsNeedingRecovery((data || []) as Array<{ id: string; enabled?: boolean | null; approval_notes?: string | null }>, TEMPORARY_HANDOFF_NOTE);
+  for (const row of rows) {
+    const { error: updateError } = await sb
+      .from("sourcing_sources")
+      .update({ enabled: false, approval_notes: "historical monitoring handoff restored" })
+      .eq("id", row.id);
+    if (updateError) throw new Error(updateError.message);
+  }
+  return rows.map((row) => row.id);
+}
+
+async function latestSourceRunStatus(
+  sb: NonNullable<typeof import("../lib/supabaseAdmin").supabaseAdmin>,
+  board: { ats: string; slug: string },
+) {
+  const { data: source } = await sb
+    .from("sourcing_sources")
+    .select("id")
+    .eq("source_type", board.ats)
+    .eq("ats_identifier", board.slug)
+    .maybeSingle();
+  if (!source?.id) return null;
+  const { data: run } = await sb
+    .from("sourcing_source_runs")
+    .select("status")
+    .eq("source_id", source.id)
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (run?.status as string | null) || null;
 }
 
 async function ensureApprovedSource(
@@ -144,7 +202,7 @@ async function ensureApprovedSource(
           validation_state: "allowed",
           approval_decision: "approved_as_official_ats",
           approved_at: new Date().toISOString(),
-          approval_notes: "historical monitoring handoff",
+          approval_notes: wasEnabled ? "historical monitoring handoff" : TEMPORARY_HANDOFF_NOTE,
         })
         .eq("id", existing.id);
       if (updateError) throw new Error(updateError.message);
@@ -180,7 +238,7 @@ async function ensureApprovedSource(
       validation_state: "allowed",
       approval_decision: "approved_as_official_ats",
       approved_at: new Date().toISOString(),
-      approval_notes: "historical monitoring handoff",
+      approval_notes: TEMPORARY_HANDOFF_NOTE,
     })
     .select("id")
     .single();
