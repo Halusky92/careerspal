@@ -45,7 +45,7 @@ export default function AdminCompanyAccess({ accessToken }: { accessToken?: stri
   };
 
   if (!ready) {
-    return <p className="text-sm text-slate-500">Company access requests need the database migration before this desk can store them.</p>;
+    return <p className="text-sm text-[#BDB7CD]">Company access requests need the database migration before this desk can store them.</p>;
   }
 
   return (
@@ -56,18 +56,18 @@ export default function AdminCompanyAccess({ accessToken }: { accessToken?: stri
         placeholder="Decision note"
         className="cp-field w-full rounded-lg px-3 py-2 text-sm"
       />
-      {rows.length === 0 ? <p className="text-sm text-slate-500">No company access requests.</p> : null}
+      {rows.length === 0 ? <p className="text-sm text-[#BDB7CD]">No company access requests.</p> : null}
       {rows.map((row) => (
-        <article key={row.id} className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm font-medium text-slate-900">{companyName(row)}</p>
-          <p className="mt-1 text-xs text-slate-500">
+        <article key={row.id} className="rounded-xl border border-[#514A68] bg-[#322C4A] p-4">
+          <p className="text-sm font-medium text-[#F4F1FA]">{companyName(row)}</p>
+          <p className="mt-1 text-xs text-[#BDB7CD]">
             {row.email} · {row.email_domain} · {row.email_verified ? "email confirmed" : "email not confirmed"} · {row.status}
           </p>
-          {row.evidence ? <p className="mt-2 text-sm text-slate-600">{row.evidence}</p> : null}
+          {row.evidence ? <p className="mt-2 text-sm text-[#E2DFEB]">{row.evidence}</p> : null}
           {row.status === "pending_review" ? (
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void act(row.id, "approve", "poster")} className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-medium text-white">Approve poster</button>
-              <button type="button" onClick={() => void act(row.id, "approve", "admin")} className="h-8 rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700">Approve admin</button>
+              <button type="button" onClick={() => void act(row.id, "approve", "poster")} className="h-8 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white">Approve poster</button>
+              <button type="button" onClick={() => void act(row.id, "approve", "admin")} className="h-8 rounded-lg border border-[#514A68] px-3 text-xs font-medium text-[#E2DFEB]">Approve admin</button>
               <button type="button" onClick={() => void act(row.id, "reject")} className="h-8 rounded-lg px-3 text-xs font-medium text-rose-700">Reject</button>
             </div>
           ) : null}

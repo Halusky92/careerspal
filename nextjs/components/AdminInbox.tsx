@@ -76,19 +76,19 @@ export default function AdminInbox({ compact }: { compact?: boolean }) {
 
   const wrap = compact
     ? "rounded-lg border border-emerald-900/40 bg-zinc-950/80 p-4 text-zinc-200"
-    : "rounded-xl border border-slate-200 bg-white overflow-hidden";
-  const head = compact ? "text-[10px] uppercase tracking-widest text-zinc-500" : "text-sm font-medium text-slate-900";
-  const sub = compact ? "text-[11px] text-zinc-500" : "text-xs text-slate-500";
-  const rowText = compact ? "text-xs text-zinc-300" : "text-sm text-slate-800";
-  const muted = compact ? "text-zinc-500" : "text-slate-500";
+    : "rounded-xl border border-[#514A68] bg-[#3A3454] overflow-hidden";
+  const head = compact ? "text-[10px] uppercase tracking-widest text-zinc-500" : "text-sm font-medium text-[#F4F1FA]";
+  const sub = compact ? "text-[11px] text-zinc-500" : "text-xs text-[#BDB7CD]";
+  const rowText = compact ? "text-xs text-zinc-300" : "text-sm text-[#E2DFEB]";
+  const muted = compact ? "text-zinc-500" : "text-[#BDB7CD]";
   const btn = compact
     ? "h-7 px-2 rounded border border-emerald-800/70 text-[11px] uppercase tracking-wide text-emerald-300"
-    : "h-8 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-600";
+    : "h-8 px-3 rounded-lg border border-[#514A68] text-xs font-medium text-[#E2DFEB]";
 
   return (
     <div className="space-y-4">
       <section className={wrap}>
-        <div className={`flex items-start justify-between gap-3 ${compact ? "" : "px-4 py-3 border-b border-slate-100"}`}>
+        <div className={`flex items-start justify-between gap-3 ${compact ? "" : "px-4 py-3 border-b border-[#514A68]"}`}>
           <div>
             <p className={head}>Registered accounts</p>
             <p className={`${sub} mt-1`}>
@@ -109,7 +109,7 @@ export default function AdminInbox({ compact }: { compact?: boolean }) {
         {accounts.length === 0 ? (
           <p className={`${sub} ${compact ? "mt-3" : "px-4 py-8"}`}>No accounts yet.</p>
         ) : (
-          <ul className={compact ? "mt-3 space-y-2" : "divide-y divide-slate-100"}>
+          <ul className={compact ? "mt-3 space-y-2" : "divide-y divide-[#514A68]"}>
             {accounts.map((row) => (
               <li key={row.id} className={compact ? "flex justify-between gap-3" : "flex items-center gap-3 px-4 py-2.5"}>
                 <div className="min-w-0">
@@ -125,7 +125,7 @@ export default function AdminInbox({ compact }: { compact?: boolean }) {
       </section>
 
       <section className={wrap}>
-        <div className={`flex items-start justify-between gap-3 ${compact ? "" : "px-4 py-3 border-b border-slate-100"}`}>
+        <div className={`flex items-start justify-between gap-3 ${compact ? "" : "px-4 py-3 border-b border-[#514A68]"}`}>
           <div>
             <p className={head}>Alert emails</p>
             <p className={`${sub} mt-1`}>
@@ -146,7 +146,7 @@ export default function AdminInbox({ compact }: { compact?: boolean }) {
         {alerts.length === 0 ? (
           <p className={`${sub} ${compact ? "mt-3" : "px-4 py-8"}`}>No alert emails yet.</p>
         ) : (
-          <ul className={compact ? "mt-3 space-y-2" : "divide-y divide-slate-100"}>
+          <ul className={compact ? "mt-3 space-y-2" : "divide-y divide-[#514A68]"}>
             {alerts.map((row) => (
               <li
                 key={`${row.source}-${row.email}-${row.joinedAt || ""}`}

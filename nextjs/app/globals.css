@@ -1888,3 +1888,101 @@ body[data-hide-site-footer] [data-job-sheet] {
     animation: none;
   }
 }
+
+/* Admin desk: dark purple shell, lavender cards, teal actions. */
+.cp-admin .bg-white,
+.cp-admin .bg-slate-50,
+.cp-admin .bg-slate-50\/70,
+.cp-admin .bg-amber-50\/40 {
+  background-color: #3a3454;
+}
+.cp-admin .bg-slate-100 {
+  background-color: #322c4a;
+}
+.cp-admin .border-slate-200,
+.cp-admin .border-slate-100,
+.cp-admin .border-amber-200,
+.cp-admin .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.cp-admin .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #514a68;
+}
+.cp-admin .text-slate-900,
+.cp-admin .text-slate-950,
+.cp-admin .text-slate-800,
+.cp-admin .text-slate-700 {
+  color: #f4f1fa;
+}
+.cp-admin .text-slate-600,
+.cp-admin .text-slate-500,
+.cp-admin .text-slate-400 {
+  color: #bdb7cd;
+}
+.cp-admin .hover\:bg-slate-50:hover {
+  background-color: #322c4a;
+}
+.cp-admin .hover\:text-slate-800:hover,
+.cp-admin .hover\:text-indigo-700:hover {
+  color: #5eead4;
+}
+.cp-admin .text-indigo-600,
+.cp-admin .text-indigo-700 {
+  color: #5eead4;
+}
+.cp-admin .bg-indigo-600 {
+  background-color: #0f766e;
+}
+.cp-admin .bg-slate-900 {
+  background-color: #0f766e;
+}
+.cp-admin .text-amber-700,
+.cp-admin .text-amber-800 {
+  color: #fcd34d;
+}
+.cp-admin .sticky.bg-white {
+  background-color: #3a3454;
+}
+.cp-admin .cp-field,
+.cp-admin select,
+.cp-admin textarea.cp-field {
+  border-color: #d5cde3;
+  background: #f8f7fc;
+  color: #231f33;
+}
+.cp-admin .bg-slate-900\/60,
+.cp-admin .bg-slate-950\/40,
+.cp-admin .bg-slate-950\/30,
+.cp-admin .bg-slate-950\/50,
+.cp-admin .bg-slate-950\/60,
+.cp-admin .bg-slate-950\/70,
+.cp-admin .bg-\[\#0B1120\] {
+  background-color: #3a3454;
+}
+.cp-admin .border-slate-800,
+.cp-admin .border-slate-700,
+.cp-admin .border-slate-900\/60 {
+  border-color: #514a68;
+}
+.cp-admin .text-white {
+  color: #f4f1fa;
+}
+.cp-admin .text-slate-300,
+.cp-admin .text-slate-200 {
+  color: #e2dfeb;
+}
+.cp-admin .bg-slate-800\/60,
+.cp-admin .bg-slate-900\/30 {
+  background-color: #322c4a;
+}
+.cp-admin .text-indigo-100,
+.cp-admin .text-indigo-200,
+.cp-admin .text-indigo-300 {
+  color: #99f6e4;
+}
+.cp-admin input.bg-slate-950\/70,
+.cp-admin input.bg-slate-950\/60,
+.cp-admin select.bg-slate-950\/70,
+.cp-admin textarea.bg-slate-950\/70 {
+  background-color: #2c2740;
+  color: #f4f1fa;
+  border-color: #514a68;
+}

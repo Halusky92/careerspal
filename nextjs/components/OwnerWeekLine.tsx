@@ -44,24 +44,45 @@ export default function OwnerWeekLine() {
 
   if (profile?.role !== "admin") return null;
 
+  const placeholders = ["Visits", "Registrations", "Confirmed alerts", "Paying subscribers", "Churn", "MRR"].map((label) => ({
+    key: label,
+    label,
+    display: "…",
+    missing: true,
+    detail: "",
+  }));
+
   return (
-    <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-3" aria-label="Owner week">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Owner week</p>
-      <p className="mt-1 text-sm text-slate-700">{row?.windowLabel || (failed ? "This week could not be read." : "Reading this week…")}</p>
+    <section aria-label="Owner week">
+      <div className="mb-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#F4F1FA]">Admin overview</h1>
+        <p className="mt-1 text-sm text-[#BDB7CD]">{row?.windowLabel || (failed ? "This week could not be read." : "Reading this week…")}</p>
+      </div>
       {failed ? (
-        <p className="mt-2 text-sm text-slate-600">Missing. The weekly figures were not loaded.</p>
+        <p className="text-sm text-[#E2DFEB]">Missing. The weekly figures were not loaded.</p>
       ) : (
-        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {(row?.metrics || ["Visits", "Registrations", "Confirmed alerts", "Paying subscribers", "Churn", "MRR"].map((label) => ({
-            key: label,
-            label,
-            display: "…",
-            missing: true,
-            detail: "",
-          }))).map((item) => (
-            <div key={item.key} className="rounded-lg bg-slate-50 px-2 py-2">
-              <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{item.label}</dt>
-              <dd className={`mt-1 text-lg font-semibold tabular-nums ${item.missing && item.display !== "…" ? "text-slate-500" : "text-slate-950"}`}>
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          {(row?.metrics || placeholders).map((item) => (
+            <div key={item.key} className="rounded-2xl border border-[#514A68] bg-[#3A3454] px-3 py-3">
+              <dt className="flex items-center gap-1 text-[11px] font-medium text-[#BDB7CD]">
+                <span>{item.label}</span>
+                {item.detail ? (
+                  <span className="group relative inline-flex">
+                    <button
+                      type="button"
+                      className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#6B6484] text-[10px] leading-none text-[#BDB7CD]"
+                      aria-label={`${item.label} definition`}
+                      title={item.detail}
+                    >
+                      i
+                    </button>
+                    <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 hidden w-56 -translate-x-1/2 rounded-lg border border-[#514A68] bg-[#2C2740] px-2 py-1.5 text-[11px] font-normal normal-case tracking-normal text-[#E2DFEB] shadow-lg group-hover:block group-focus-within:block">
+                      {item.detail}
+                    </span>
+                  </span>
+                ) : null}
+              </dt>
+              <dd className={`mt-1 text-2xl font-semibold tabular-nums ${item.missing && item.display !== "…" ? "text-[#BDB7CD]" : "text-white"}`}>
                 {item.display}
               </dd>
             </div>
@@ -69,15 +90,20 @@ export default function OwnerWeekLine() {
         </dl>
       )}
       {row ? (
-        <ul className="mt-3 space-y-1 text-xs leading-5 text-slate-500">
-          {row.metrics.map((item) => (
-            <li key={`${item.key}-detail`}>
-              <span className="font-medium text-slate-700">{item.label}.</span> {item.detail}
-            </li>
-          ))}
-          <li>{row.note}</li>
-        </ul>
-      ) : null}
+        <details className="mt-3 rounded-2xl border border-[#514A68] bg-[#3A3454] px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium text-[#5EEAD4]">Metric definitions</summary>
+          <ul className="mt-2 space-y-1 text-xs leading-5 text-[#BDB7CD]">
+            {row.metrics.map((item) => (
+              <li key={`${item.key}-detail`}>
+                <span className="font-medium text-[#E2DFEB]">{item.label}.</span> {item.detail}
+              </li>
+            ))}
+            <li>{row.note}</li>
+          </ul>
+        </details>
+      ) : (
+        <p className="mt-3 text-xs text-[#9A94AE]">Site measurement since 22 Dec 2026.</p>
+      )}
     </section>
   );
 }
