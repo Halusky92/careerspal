@@ -1,0 +1,45 @@
+name: CareersPal - Pilot scan 3000
+
+# Read-only ATS pilot. Does not write production, publish, or call Tavily/AI.
+# Manual or pull-request only. Not on the nightly schedule. Does not share the nightly concurrency group.
+on:
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - .github/workflows/careerspal-pilot-scan-3000.yml
+      - nextjs/scripts/pilot-scan-3000.ts
+      - nextjs/data/pilot-scan-3000/**
+
+concurrency:
+  group: careerspal-pilot-scan-3000
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nextjs/package-lock.json
+      - name: Install
+        working-directory: nextjs
+        run: npm ci
+      - name: Run read-only 3000-board pilot
+        working-directory: nextjs
+        env:
+          PILOT_OUT: ${{ github.workspace }}/pilot-out-3000
+        run: npx tsx scripts/pilot-scan-3000.ts
+      - name: Upload pilot artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-scan-3000
+          path: pilot-out-3000
+          if-no-files-found: warn
