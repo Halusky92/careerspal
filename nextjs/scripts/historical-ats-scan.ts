@@ -14,6 +14,11 @@ import { evaluateHistoricalCandidate, type HistoricalBoard } from "../lib/histor
 import { loadLiveDeriverge, refreshDeriverge, shouldRefreshDeriverge, type DerivergeBoard } from "../lib/historicalAts/deriverge";
 import { boardKey, identityKey } from "../lib/historicalAts/identity";
 import {
+  enqueueScanCandidates,
+  parseCandidateQueue,
+  type CandidateQueueRow,
+} from "../lib/historicalAts/queue";
+import {
   boardsForScan,
   boardsFromDiscoveryRows,
   enqueuePriority,
@@ -51,6 +56,8 @@ const PREV_ERRORS = process.env.HISTORICAL_ATS_PREV_ERRORS || join(OUT, "prev-er
 const PREV_DERIVERGE = process.env.HISTORICAL_ATS_PREV_DERIVERGE || join(OUT, "prev-deriverge.json");
 const PREV_ADDITIONS = process.env.HISTORICAL_ATS_PREV_ADDITIONS || join(OUT, "prev-additions.json");
 const PREV_PRIORITY = process.env.HISTORICAL_ATS_PREV_PRIORITY || join(OUT, "prev-priority.json");
+const PREV_QUEUE = process.env.HISTORICAL_ATS_PREV_QUEUE || join(OUT, "prev-candidate-queue.json");
+const PREV_HANDOFF_QUEUE = process.env.HISTORICAL_ATS_PREV_HANDOFF_QUEUE || join(OUT, "prev-handoff-candidate-queue.json");
 
 const WORKABLE = {
   concurrency: 1,
@@ -295,6 +302,8 @@ async function main() {
     if (existsSync(PREV_DERIVERGE)) copyFileSync(PREV_DERIVERGE, join(OUT, "deriverge-snapshot.json"));
     if (existsSync(PREV_ADDITIONS)) copyFileSync(PREV_ADDITIONS, join(OUT, "registry-additions.json"));
     if (existsSync(PREV_PRIORITY)) copyFileSync(PREV_PRIORITY, join(OUT, "priority-queue.json"));
+    if (existsSync(PREV_HANDOFF_QUEUE)) copyFileSync(PREV_HANDOFF_QUEUE, join(OUT, "candidate-queue.json"));
+    else if (existsSync(PREV_QUEUE)) copyFileSync(PREV_QUEUE, join(OUT, "candidate-queue.json"));
     console.log("scanner off");
     return;
   }
@@ -488,10 +497,22 @@ async function main() {
   const failedKeys = new Set(boardRows.filter((row) => row.error).map((row) => boardKey({ ats: String(row.ats), slug: String(row.slug), region: String(row.region) })));
   const scannedOk = boards.filter((board) => !failedKeys.has(boardKey(board)));
   const durableSnapshots = mergeSnapshots(prev, snapshots, scannedOk);
+  const previousQueue = enqueueScanCandidates({
+    previous: parseCandidateQueue(readJsonFile(PREV_QUEUE, [])),
+    incoming: parseCandidateQueue(readJsonFile(PREV_HANDOFF_QUEUE, [])),
+  });
+  const scanFinishedAt = new Date().toISOString();
+  const candidateQueue: CandidateQueueRow[] = enqueueScanCandidates({
+    previous: previousQueue,
+    incoming: publishCandidates as Array<Record<string, unknown>>,
+    scanRunId: process.env.GITHUB_RUN_ID || null,
+    scanFinishedAt,
+    now: scanFinishedAt,
+  });
 
   const summary = {
     started_at: new Date(started).toISOString(),
-    finished_at: new Date().toISOString(),
+    finished_at: scanFinishedAt,
     runtime_ms: Date.now() - started,
     day_index: dayIndex,
     registry_base: baseRegistry.length,
@@ -520,6 +541,12 @@ async function main() {
     held: held.length,
     currency_review: currencyReview.length,
     boards_for_activation: boardsForActivation.length,
+    queue_total: candidateQueue.length,
+    queue_waiting: candidateQueue.filter((row) => row.state === "waiting").length,
+    queue_waiting_recheck: candidateQueue.filter((row) => row.state === "waiting_recheck").length,
+    queue_published: candidateQueue.filter((row) => row.state === "published").length,
+    queue_rejected: candidateQueue.filter((row) => row.state === "rejected").length,
+    queue_duplicate: candidateQueue.filter((row) => row.state === "duplicate").length,
     workable_queue: WORKABLE,
     publish: false,
     production_write: false,
@@ -532,6 +559,7 @@ async function main() {
   writeJson("slice-snapshots.json", snapshots);
   writeJson("changes.json", changes);
   writeJson("publish-candidates.json", publishCandidates);
+  writeJson("candidate-queue.json", candidateQueue);
   writeJson("held.json", held);
   writeJson("currency-review.json", currencyReview);
   writeJson("boards-for-activation.json", boardsForActivation);
@@ -564,6 +592,7 @@ async function main() {
     `- Runtime ms: ${summary.runtime_ms}`,
     `- New / changed / removed: ${summary.new_offers} / ${summary.changed_offers} / ${summary.removed_offers}`,
     `- Publish candidates: ${publishCandidates.length}`,
+    `- Durable queue waiting: ${candidateQueue.filter((row) => row.state === "waiting" || row.state === "waiting_recheck").length}`,
     `- Held: ${held.length}`,
     `- Currency review: ${currencyReview.length}`,
     "",

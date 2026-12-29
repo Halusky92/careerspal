@@ -15,6 +15,7 @@ import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "../sourcing/p
 import { sourceContentHash } from "../sourcing/sourceHash";
 import { currencyAcceptedForPublishList, currencyNeedsSeparateReview } from "./currency";
 import { candidateIdentity, identityKey, type CandidateIdentity } from "./identity";
+import { handoffQualityBlockers } from "./quality";
 
 export type HistoricalBoard = {
   ats: string;
@@ -170,6 +171,27 @@ export function evaluateHistoricalCandidate(args: {
   if (currencyReview) blockers.push("currency_separate_review");
   if (candidate.salary_currency && !currencyAcceptedForPublishList(candidate.salary_currency) && !currencyReview) {
     blockers.push("salary_currency_unconfirmed");
+  }
+  for (const reason of handoffQualityBlockers({
+    ats: args.board.ats,
+    slug: args.board.slug,
+    company: candidate.company_name || args.board.company,
+    title: candidate.title,
+    description: candidate.description_clean,
+    applyUrl: candidate.apply_url,
+    jobUrl: candidate.job_url,
+    location: candidate.location_text,
+    salaryMin: candidate.salary_amount_min,
+    salaryMax: candidate.salary_amount_max,
+    salaryCurrency: candidate.salary_currency,
+    salaryPeriod: candidate.salary_period,
+    salaryTextRaw: candidate.salary_text_raw,
+    department:
+      candidate.provenance && typeof candidate.provenance === "object"
+        ? String((candidate.provenance as { team_text?: string | null }).team_text || "") || null
+        : null,
+  })) {
+    if (!blockers.includes(reason) && reason !== "apply_unconfirmed") blockers.push(reason);
   }
   return {
     identity: identity as CandidateIdentity,

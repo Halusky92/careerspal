@@ -7,6 +7,7 @@ import { detectEmploymentType } from "../sourcing/normalization/employmentType";
 import { getSourcingAutoPublishMinScore } from "../sourcing/config";
 import { currencyAcceptedForPublishList, currencyNeedsSeparateReview } from "./currency";
 import { boardKey, candidateIdentity, identityKey, type CandidateIdentity } from "./identity";
+import { handoffQualityBlockers, misparsedSalary } from "./quality";
 
 export type SelectedCompany = {
   ats: string;
@@ -22,6 +23,11 @@ export type ScanOffer = CandidateIdentity & {
   score?: number | null;
   applyUrl?: string | null;
   salaryCurrency?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  location?: string | null;
+  applyLive?: string | null;
+  description?: string | null;
   blockers?: string[];
   decision?: string | null;
   payload?: unknown;
@@ -29,7 +35,7 @@ export type ScanOffer = CandidateIdentity & {
 
 export type HandoffLedgerRow = {
   identity: string;
-  status: "published" | "rejected" | "deferred";
+  status: "published" | "rejected" | "deferred" | "duplicate" | "waiting_recheck";
   reason: string;
   at: string;
 };
@@ -53,6 +59,7 @@ export type GateCandidate = {
   salary_amount_max?: number | null;
   salary_currency?: string | null;
   salary_period?: string | null;
+  salary_text_raw?: string | null;
   provenance?: unknown;
   source_enabled?: boolean | null;
   source_validation_state?: string | null;
@@ -144,6 +151,14 @@ export function parseScanOffers(raw: unknown): ScanOffer[] {
           : typeof record.salaryCurrency === "string"
             ? record.salaryCurrency
             : null,
+      salaryMin:
+        typeof record.salary_min === "number" ? record.salary_min : typeof record.salaryMin === "number" ? record.salaryMin : null,
+      salaryMax:
+        typeof record.salary_max === "number" ? record.salary_max : typeof record.salaryMax === "number" ? record.salaryMax : null,
+      location: typeof record.location === "string" ? record.location : null,
+      applyLive:
+        typeof record.apply_live === "string" ? record.apply_live : typeof record.applyLive === "string" ? record.applyLive : null,
+      description: typeof record.description === "string" ? record.description : null,
       blockers: Array.isArray(record.blockers) ? record.blockers.map((item) => String(item)) : [],
       decision: typeof record.decision === "string" ? record.decision : null,
       payload: record.payload,
@@ -177,6 +192,7 @@ export function autoHandoffReadiness(args: {
   scanInProgress?: boolean;
   nightlyInProgress?: boolean;
   discoveryInProgress?: boolean;
+  queueHasOpenWork?: boolean;
 }): AutoHandoffReadiness {
   const now = args.now || new Date();
   if (!args.autoPublishEnabled) {
@@ -188,11 +204,9 @@ export function autoHandoffReadiness(args: {
   if (args.scanInProgress) {
     return { ready: false, deferred: true, reason: "scan_not_finished" };
   }
-  if (args.scanSkipped || !args.scanFinishedAt) {
-    return { ready: false, deferred: true, reason: "scan_not_finished" };
-  }
-  const finished = new Date(args.scanFinishedAt);
-  if (Number.isNaN(finished.getTime()) || bratislavaClock(finished).date !== bratislavaClock(now).date) {
+  const finished = args.scanFinishedAt ? new Date(args.scanFinishedAt) : null;
+  const finishedOk = Boolean(finished && !Number.isNaN(finished.getTime()));
+  if ((args.scanSkipped || !finishedOk) && !args.queueHasOpenWork) {
     return { ready: false, deferred: true, reason: "scan_not_finished" };
   }
   if (args.nightlyInProgress) {
@@ -219,6 +233,7 @@ export function mergeLedger(previous: HandoffLedgerRow[], next: HandoffLedgerRow
   for (const row of next) {
     const existing = byKey.get(row.identity);
     if (existing?.status === "published") continue;
+    if (existing?.status === "duplicate" && row.status !== "published") continue;
     byKey.set(row.identity, row);
   }
   return Array.from(byKey.values());
@@ -236,6 +251,9 @@ export function recheckThroughPublishGate(args: {
   decision: string | null;
   duplicateConfidence?: string | null;
   alreadyPublishedApply?: boolean;
+  applyProbe?: { ok?: boolean; dead?: boolean; reason?: string | null } | null;
+  ats?: string | null;
+  slug?: string | null;
 }) {
   const candidate = args.candidate;
   const minScore = getSourcingAutoPublishMinScore();
@@ -247,6 +265,16 @@ export function recheckThroughPublishGate(args: {
   if (!String(candidate.salary_currency || "").trim()) reasons.push("salary_currency_unconfirmed");
   if (payBelowBoard(candidate)) reasons.push("salary_below_board");
   if (payIsZero(candidate)) reasons.push("salary_zero");
+  if (
+    misparsedSalary({
+      salaryMin: candidate.salary_amount_min,
+      salaryMax: candidate.salary_amount_max,
+      salaryPeriod: candidate.salary_period,
+      salaryTextRaw: candidate.salary_text_raw,
+    })
+  ) {
+    reasons.push("implausible_salary");
+  }
   if ((args.duplicateConfidence || "none") === "high") reasons.push("duplicate_high");
   if (!Boolean(candidate.apply_url && candidate.apply_url.trim() && candidate.apply_url.trim() !== "#")) {
     reasons.push("apply_missing");
@@ -272,6 +300,24 @@ export function recheckThroughPublishGate(args: {
   }).type;
   if (employmentTypesConflict(atsType, textType)) reasons.push("employment_type_conflict");
   if (args.alreadyPublishedApply) reasons.push("already_published");
+  for (const reason of handoffQualityBlockers({
+    ats: args.ats || candidate.source_type,
+    slug: args.slug,
+    company: candidate.company_name,
+    title: candidate.title,
+    description: candidate.description_clean,
+    applyUrl: candidate.apply_url,
+    jobUrl: candidate.job_url,
+    location: candidate.location_text,
+    salaryMin: candidate.salary_amount_min,
+    salaryMax: candidate.salary_amount_max,
+    salaryCurrency: candidate.salary_currency,
+    salaryPeriod: candidate.salary_period,
+    salaryTextRaw: candidate.salary_text_raw,
+    applyProbe: args.applyProbe,
+  })) {
+    if (!reasons.includes(reason)) reasons.push(reason);
+  }
   if (currencyNeedsSeparateReview(candidate.salary_currency)) reasons.push("currency_separate_review");
   if (
     candidate.salary_currency &&
