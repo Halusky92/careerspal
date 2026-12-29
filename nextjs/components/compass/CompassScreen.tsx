@@ -8,6 +8,7 @@ import Compass from "../Compass";
 import GlobeGround from "./GlobeGround";
 import CompassLanternBoat from "./CompassLanternBoat";
 import HomePreviewCard from "../HomePreviewCard";
+import JobDetailPanel from "../JobDetailPanel";
 import WelcomeFireworks from "./WelcomeFireworks";
 import PremiumApplyRoleFromUrl from "../PremiumApplyRoleFromUrl";
 import PremiumPlanChoices from "../PremiumPlanChoices";
@@ -34,7 +35,6 @@ import {
   COMPASS_PAY_KEY,
   COMPASS_SIGNUP_HANDOFF,
   COMPASS_LOOKING,
-  COMPASS_MATCHES_READY,
   COMPASS_PAY_BODY,
   COMPASS_PAY_HEADING,
   COMPASS_PREMIUM_BENEFITS,
@@ -64,16 +64,15 @@ import {
   compassTitlesAfterRoleChange,
   compassTitlesForRoles,
   compassRoleHref,
-  compassBoardOpenLine,
   compassGivenName,
-  compassPersonMatchLine,
   compassOpenRoleLine,
   compassEmploymentRowCounts,
   compassMatchJobs,
   compassRefineLine,
   compassToolRowCounts,
   parseCompassAnswers,
-  compassMoreLabel,
+  compassMatchesMoreLine,
+  compassMatchesHeading,
   compassNeighbor,
   compassPayCount,
   compassPlaceChoices,
@@ -258,7 +257,6 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
       window.removeEventListener("cp-welcome-clear", onClear);
     };
   }, []);
-  const pitch = step.id === "benefits" || step.id === "welcome";
   const intro = step.id === "open";
   return (
     <MatchSearchContext.Provider value={setMatching}>
@@ -269,7 +267,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch || intro ? "max-w-[540px]" : step.id === "matches" ? "max-w-[600px]" : "max-w-[540px]"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : step.id === "matches" ? "max-w-[600px]" : "max-w-[540px]"}`}>
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}${intro ? " cp-onboard-intro" : ""}${intro ? "" : " cp-onboard-pinned"}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
@@ -437,6 +435,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refineOpen, setRefineOpen] = useState(false);
+  const [openJobId, setOpenJobId] = useState<string | null>(null);
 
   useEffect(() => {
     if (step.id !== "ready") return;
@@ -716,7 +715,8 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
     router.replace(jobsHref);
   }, [accessToken, authLoading, jobsHref, profile?.premiumUntil, profile?.role, router, step.id]);
   const visibleJobs = jobs;
-  const more = total == null ? null : compassMoreLabel(total, visibleJobs.length);
+  const more = total == null ? null : compassMatchesMoreLine(total, visibleJobs.length);
+  const openJob = openJobId ? visibleJobs.find((job) => job.id === openJobId) || jobs.find((job) => job.id === openJobId) || null : null;
   const placeOptions = places || [];
   const selectPlace = (label: string) => {
     if (label === COMPASS_EVERYWHERE) {
@@ -1040,24 +1040,24 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
             {step.id === "matches" ? (
               <div>
                 {failed ? (
-                  <h1 className="font-semibold tracking-tight text-white">The matching roles are unavailable right now.</h1>
+                  <h1 className="text-center font-semibold tracking-tight text-white">The matching roles are unavailable right now.</h1>
                 ) : loading || total == null ? (
-                  <h1 className="font-semibold tracking-tight text-white">Matching roles</h1>
+                  <h1 className="text-center font-semibold tracking-tight text-white">Matching roles</h1>
                 ) : total === 0 ? (
-                  <h1 className="font-semibold tracking-tight text-white">No exact matches yet</h1>
+                  <h1 className="text-center font-semibold tracking-tight text-white">No exact matches yet</h1>
                 ) : (
                   <>
-                    <h1 className="cp-matches-headline font-semibold tracking-tight text-white">
-                      {compassPersonMatchLine(profile?.name || "", total)}
+                    <h1 className="cp-matches-headline text-center font-semibold tracking-tight text-white">
+                      {compassMatchesHeading(profile?.name || "")}
                     </h1>
-                    {boardJobs ? (
-                      <p className="cp-matches-board mt-1 text-sm leading-5 text-[#D6CDEA]">{compassBoardOpenLine(boardJobs)}</p>
-                    ) : null}
-                    <p className="mt-2 text-sm leading-5 text-[#D6CDEA]">{COMPASS_MATCHES_READY}</p>
+                    <p className="mt-3 text-center text-5xl font-semibold leading-none text-[#5eead4]">{total.toLocaleString("en-US")}</p>
+                    <p className="mt-2 text-center text-sm leading-5 text-[#D6CDEA]">
+                      {total === 1 ? "Open role matching your preferences" : "Open roles matching your preferences"}
+                    </p>
                   </>
                 )}
                 <FilterChips answers={matchAnswers} />
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
                   <Link href="/onboard/work" onClick={() => trackFunnel("edit_filters", { from: "onboard" })} className="inline-flex text-sm font-semibold text-[#5eead4]">
                     Edit filters
                   </Link>
@@ -1074,7 +1074,26 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                   <RefineMatches jobs={boardJobs} answers={matchAnswers} onChange={patchMatches} />
                 ) : null}
                 {failed ? (
-                  <button type="button" onClick={() => void findMatches()} className="mt-3 block text-sm font-semibold text-white">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFailed(false);
+                      setLoading(true);
+                      void loadCompassBoard().then((result) => {
+                        if (result.failed) {
+                          setFailed(true);
+                          setLoading(false);
+                          return;
+                        }
+                        const matched = compassMatchJobs(result.jobs, matchAnswers);
+                        setBoardJobs(result.jobs);
+                        setJobs(matched.slice(0, COMPASS_MATCH_CARDS));
+                        setTotal(matched.length);
+                        setLoading(false);
+                      });
+                    }}
+                    className="mt-3 block text-sm font-semibold text-white"
+                  >
                     Retry
                   </button>
                 ) : null}
@@ -1108,10 +1127,11 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
                     <HomePreviewCard
                       job={job}
                       layout="compass"
+                      hideApply
                       note={compassCompanyCallsLine(job, matchAnswers)}
                       href={compassRoleHref(answers, job.id)}
-                      onOpen={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
-                      onApply={accessToken ? undefined : () => openRole(compassRoleHref(answers, job.id))}
+                      onOpen={() => setOpenJobId(job.id)}
+                      selected={openJobId === job.id}
                     />
                   </div>
                 ))}
@@ -1119,9 +1139,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
             ) : null}
 
             {step.id === "matches" && more ? (
-              <Link href={jobsHref} onClick={() => markCompassSearchPending()} className="mt-4 inline-flex text-sm font-semibold text-[#5eead4]">
-                {more}
-              </Link>
+              <p className="mt-4 text-center text-sm text-[#D6CDEA]">{more}</p>
             ) : null}
 
             {step.id === "account" ? (
@@ -1172,21 +1190,23 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
               </div>
             ) : null}
             {step.id === "matches" && total != null && total > 0 ? (
-              <div className="mt-6 flex flex-col gap-3">
-                <Link
-                  href={jobsHref}
-                  onClick={() => markCompassSearchPending()}
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white shadow-[0_0_0_1px_#0F766E,0_0_22px_rgba(13,148,136,0.75),0_0_42px_rgba(15,118,110,0.5)]"
-                >
-                  Browse matches
-                </Link>
+              <div className="mt-6">
                 <Link
                   href="/onboard/benefits"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/55 bg-transparent text-base font-semibold text-white"
+                  className="flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
                 >
-                  See Premium for matching
+                  Continue →
                 </Link>
               </div>
+            ) : null}
+            {step.id === "matches" && openJob ? (
+              <JobDetailPanel
+                job={openJob}
+                allJobs={boardJobs || visibleJobs}
+                onClose={() => setOpenJobId(null)}
+                compassOnboard
+                onContinue={() => router.push("/onboard/benefits")}
+              />
             ) : null}
           </div>
         ) : null}
@@ -1582,9 +1602,9 @@ function FilterChips({ answers }: { answers: CompassAnswers }) {
   ].filter((chip) => chip.label);
   if (chips.length === 0) return null;
   return (
-    <ul className="mt-3 flex flex-wrap gap-2">
+    <ul className="mt-3 flex flex-wrap justify-center gap-2">
       {chips.map((chip) => (
-        <li key={chip.key} className="rounded-full bg-[#E9E6F1] px-3 py-1 text-xs font-medium text-[#191629]">
+        <li key={chip.key} className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white">
           {chip.label}
         </li>
       ))}

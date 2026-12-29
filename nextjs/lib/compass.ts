@@ -73,7 +73,7 @@ export const COMPASS_PREMIUM_BENEFITS = [
 ] as const;
 export const COMPASS_FETCH_MAX = 50;
 /** Role cards on the matches step. The rest stay on the filtered board. */
-export const COMPASS_MATCH_CARDS = 3;
+export const COMPASS_MATCH_CARDS = 4;
 
 export const COMPASS_SALARY_BANDS = [60000, 80000, 100000, 120000] as const;
 
@@ -845,6 +845,20 @@ export function compassMoreLabel(total: number, shown: number): string | null {
   const rest = Math.max(0, Math.floor(total) - Math.max(0, Math.floor(shown)));
   if (rest < 1) return null;
   return `+ ${rest.toLocaleString("en-US")} more`;
+}
+
+/** Matches preview remainder. Hidden when every match is already on screen. */
+export function compassMatchesMoreLine(total: number, shown: number): string | null {
+  const rest = Math.max(0, Math.floor(total) - Math.max(0, Math.floor(shown)));
+  if (rest < 1) return null;
+  if (rest === 1) return "+ 1 more matching role";
+  return `+ ${rest.toLocaleString("en-US")} more matching roles`;
+}
+
+export function compassMatchesHeading(name: string): string {
+  const who = compassGivenName(name);
+  if (!who) return "Your next opportunity is closer.";
+  return `${who}, your next opportunity is closer.`;
 }
 
 function seniorityLevels(id: CompassSeniority): readonly ExperienceLevel[] {

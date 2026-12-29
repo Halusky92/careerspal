@@ -1853,6 +1853,18 @@ body[data-hide-site-footer] [data-job-sheet] {
   display: none;
 }
 
+body:has([data-hide-site-footer]) [data-job-sheet][data-compass-onboard],
+body[data-hide-site-footer] [data-job-sheet][data-compass-onboard] {
+  display: flex;
+}
+
+@media (min-width: 1024px) {
+  body:has([data-hide-site-footer]) [data-job-sheet][data-compass-onboard],
+  body[data-hide-site-footer] [data-job-sheet][data-compass-onboard] {
+    display: block;
+  }
+}
+
 /* Wide-tracked micro labels read as a template. Keep them quiet. */
 .tracking-widest,
 .tracking-\[0\.2em\],

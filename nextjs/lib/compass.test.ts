@@ -42,6 +42,8 @@ import {
   compassOpenRoleLine,
   compassMatchJobs,
   compassMoreLabel,
+  compassMatchesMoreLine,
+  compassMatchesHeading,
   compassPayCount,
   compassPayLine,
   compassValueHeadline,
@@ -227,6 +229,11 @@ test("the pay line is a count, never a percentage", () => {
   assert.equal(compassMatchCountLine(4), "4 public roles match.");
   assert.equal(compassMoreLabel(9, 3), "+ 6 more");
   assert.equal(compassMoreLabel(3, 3), null);
+  assert.equal(compassMatchesMoreLine(22, 4), "+ 18 more matching roles");
+  assert.equal(compassMatchesMoreLine(5, 4), "+ 1 more matching role");
+  assert.equal(compassMatchesMoreLine(4, 4), null);
+  assert.equal(compassMatchesHeading("Marek"), "Marek, your next opportunity is closer.");
+  assert.equal(compassMatchesHeading(""), "Your next opportunity is closer.");
 });
 
 test("role titles stay on the option that names them", () => {
@@ -618,23 +625,28 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /data-hide-site-footer/);
   assert.match(screen, /data-compass-fit/);
   assert.match(screen, /const matchesOnScreen = step.id === "matches" \|\| step.id === "account"/);
-  assert.equal(COMPASS_MATCH_CARDS, 3);
+  assert.equal(COMPASS_MATCH_CARDS, 4);
   assert.match(screen, /setJobs\(matched\.slice\(0, COMPASS_MATCH_CARDS\)\)/);
   assert.match(screen, /const visibleJobs = jobs;/);
-  const moreBlock = screen.slice(screen.indexOf('step.id === "matches" && more'), screen.indexOf("Browse matches"));
-  assert.match(moreBlock, /href=\{jobsHref\}/);
+  const moreBlock = screen.slice(screen.indexOf('step.id === "matches" && more'), screen.indexOf('step.id === "account" ? ('));
+  assert.equal(moreBlock.includes("href={jobsHref}"), false);
+  assert.equal(moreBlock.includes("<Link"), false);
   assert.equal(moreBlock.includes("openRole"), false);
   const matchesTail = screen.slice(screen.indexOf("visibleJobs.map"), screen.indexOf("function PremiumOffer"));
   const cardsAt = matchesTail.indexOf("visibleJobs.map");
   const moreAt = matchesTail.indexOf("{more}");
-  const browseAt = matchesTail.indexOf("Browse matches");
-  const premiumAt = matchesTail.indexOf("See Premium for matching");
-  assert.ok(cardsAt >= 0 && moreAt > cardsAt && browseAt > moreAt && premiumAt > browseAt);
-  assert.match(matchesTail, /href="\/onboard\/benefits"[\s\S]*See Premium for matching/);
+  const continueAt = matchesTail.indexOf("Continue →");
+  assert.ok(cardsAt >= 0 && moreAt > cardsAt && continueAt > moreAt);
+  assert.match(matchesTail, /href="\/onboard\/benefits"[\s\S]*Continue →/);
   assert.equal(matchesTail.includes("/upgrade"), false);
+  assert.equal(matchesTail.includes("Browse matches"), false);
+  assert.equal(matchesTail.includes("See Premium for matching"), false);
+  assert.match(screen, /hideApply/);
+  assert.match(screen, /compassOnboard/);
+  assert.match(screen, /JobDetailPanel/);
   assert.match(screen, /step\.id === "matches" \? "cp-compass-can-scroll"/);
   assert.match(screen, /href=\{compassRoleHref\(answers, job\.id\)\}/);
-  assert.match(screen, /onOpen=\{accessToken \? undefined : \(\) => openRole\(compassRoleHref\(answers, job\.id\)\)\}/);
+  assert.match(screen, /onOpen=\{\(\) => setOpenJobId\(job\.id\)\}/);
   assert.match(screen, /rememberSignupHandoff\(\);\s*warmPage\(router, COMPASS_SIGNUP_HANDOFF\);\s*router\.push\("\/onboard\/account"\)/);
   assert.match(screen, /from: registerFrom\(\)/);
   assert.match(screen, /return COMPASS_SIGNUP_HANDOFF;/);
@@ -648,7 +660,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /href="\/onboard\/benefits"/);
   assert.match(screen, /href="\/onboard\/premium"/);
   assert.match(screen, /See Premium plans/);
-  assert.match(screen, /See Premium for matching/);
+  assert.equal(screen.includes("See Premium for matching"), false);
   assert.match(screen, /Keep browsing for free/);
   assert.match(screen, /Continue browsing for free/);
   assert.match(screen, /COMPASS_PREMIUM_HEADING/);
@@ -678,8 +690,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /stepId === "welcome"\) return 100/);
   assert.match(screen, /cancelTo="\/onboard\/premium\?feature=matching"/);
   assert.match(screen, /border border-white\/55/);
-  assert.match(screen, /compassPersonMatchLine\(profile\?\.name \|\| "", total\)/);
-  assert.match(screen, /compassBoardOpenLine\(boardJobs\)/);
+  assert.match(screen, /compassMatchesHeading\(profile\?\.name \|\| ""\)/);
+  assert.match(screen, /compassMatchesMoreLine\(total, visibleJobs\.length\)/);
   assert.match(screen, /function IslandMark/);
   assert.match(screen, /item\.id === "matches"/);
   assert.match(screen, /cp-compass-island/);
@@ -690,7 +702,6 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /COMPASS_VALUE_SUBTITLE/);
   assert.match(screen, /COMPASS_VALUE_PROCESS/);
   assert.match(screen, /compassValueBenefits/);
-  assert.match(screen, /COMPASS_MATCHES_READY/);
   assert.match(screen, /Find my matches →/);
   assert.match(screen, /cp-value-step text-left/);
   assert.match(screen, /data-value-icon=\{VALUE_POINT_ICONS\[index\]\}/);
@@ -705,9 +716,10 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /cp-onboard-pinned/);
   assert.equal(screen.includes("flex min-h-[calc(100dvh-6rem)] flex-col justify-center"), false);
   assert.match(screen, /max-w-\[540px\]/);
+  assert.match(screen, /step\.id === "matches" \? "max-w-\[600px\]"/);
   assert.match(screen, /step\.id === "benefits" \|\| intro \? <CompassLanternBoat className=\{intro \? "mt-1" : "mt-3"\} \/> : null/);
   assert.equal(screen.includes('step.id === "pay" || step.id === "role"'), false);
-  assert.equal(screen.includes("Browse matches"), true);
+  assert.equal(screen.includes("Browse matches"), false);
   assert.match(screen, /compassAccountCatalogLine\(compassOpenRoleCount\(boardJobs\)\)/);
   assert.match(screen, /We found \$\{total\.toLocaleString\("en-US"\)\} jobs for you\./);
   assert.equal(screen.includes("Apply links require Premium"), false);
