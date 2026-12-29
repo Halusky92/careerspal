@@ -809,6 +809,9 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("<PremiumFacts"), false);
   assert.equal(screen.includes("What Premium is"), false);
   assert.match(screen, /<PremiumPlanCompare className="mt-4" collapsed \/>/);
+  const compare = fs.readFileSync(new URL("../components/PremiumPlanCompare.tsx", import.meta.url), "utf8");
+  assert.match(compare, /<details className=\{className\} open>/);
+  assert.match(compare, /\{ feature: "Saved search", free: "1", premium: "2" \}/);
   assert.match(screen, /compact cancelTo="\/onboard\/premium\?feature=matching"/);
   assert.match(screen, /Continue with Free/);
   assert.equal(screen.includes("See the matching public roles"), false);
