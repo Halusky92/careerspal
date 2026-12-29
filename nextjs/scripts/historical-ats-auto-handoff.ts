@@ -120,6 +120,7 @@ async function main() {
       rejectedCompanies: [],
       rejected: [],
     });
+    writeJson("email-sent.json", { sent: false, reason: readiness.reason, one_summary_email: true });
     console.log(JSON.stringify(report));
     return;
   }
@@ -127,6 +128,7 @@ async function main() {
   if (DRY_RUN) {
     const dry = dryRunRecheck({ selected, scanCandidates, scanHeld, scanCurrency, ledger: previousLedger, date: clock.date });
     writeOutputs(dry, previousLedger);
+    writeJson("email-sent.json", { sent: false, reason: "dry_run", one_summary_email: true });
     console.log(JSON.stringify(dry.summary));
     return;
   }
@@ -328,7 +330,8 @@ async function main() {
     selected,
     scanCandidates,
   }, nextLedger);
-  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length }));
+  const mail = await sendOneMorningSummaryEmail(clock.date);
+  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, mail }));
 }
 
 function dryRunRecheck(args: {
@@ -473,6 +476,54 @@ function addedOffersFromScan(scanCandidates: ScanOffer[]) {
   }));
 }
 
+async function sendOneMorningSummaryEmail(date: string) {
+  const previous = readJson<{ date?: string; sent?: boolean }>(join(OUT, "email-sent.json"), {});
+  const restored = readJson<{ date?: string; sent?: boolean }>(process.env.HISTORICAL_ATS_EMAIL_SENT || join(OUT, "prev-email-sent.json"), {});
+  if ((previous.sent && previous.date === date) || (restored.sent && restored.date === date)) {
+    const skipped = { sent: false, skipped: true, reason: "summary_email_already_sent_today", oneEmail: true };
+    writeJson("email-sent.json", { date, ...skipped });
+    return skipped;
+  }
+  if (DRY_RUN || ["1", "true", "yes", "on"].includes((process.env.HISTORICAL_ATS_HANDOFF_MAIL_DRY_RUN || "").trim().toLowerCase())) {
+    const skipped = { sent: false, skipped: true, reason: "mail_dry_run", oneEmail: true };
+    writeJson("email-sent.json", { date, ...skipped });
+    return skipped;
+  }
+  const secret = (process.env.CAREERSPAL_CRON_SECRET || process.env.CRON_SECRET || "").trim();
+  const url = (process.env.CAREERSPAL_HANDOFF_MAIL_URL || "https://www.careerspal.com/api/cron/historical-ats-handoff-mail").trim();
+  if (!secret) {
+    const skipped = { sent: false, skipped: true, reason: "missing_cron_secret", oneEmail: true };
+    writeJson("email-sent.json", { date, ...skipped });
+    return skipped;
+  }
+  const report = readJson(join(OUT, "morning-report.json"), null);
+  if (!report) {
+    const skipped = { sent: false, skipped: true, reason: "missing_morning_report", oneEmail: true };
+    writeJson("email-sent.json", { date, ...skipped });
+    return skipped;
+  }
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(report),
+  });
+  const body = await response.json().catch(() => ({ ok: false, error: "invalid_mail_response" }));
+  const result = {
+    date,
+    sent: Boolean((body as { sent?: boolean }).sent),
+    skipped: Boolean((body as { skipped?: boolean }).skipped),
+    reason: (body as { reason?: string | null }).reason || (response.ok ? null : `http_${response.status}`),
+    recipients: (body as { recipients?: string[] }).recipients || [],
+    oneEmail: true,
+    perOfferEmails: 0,
+  };
+  writeJson("email-sent.json", result);
+  return result;
+}
+
 function writeMorningReport(args: {
   date: string;
   skipped?: boolean;
@@ -488,7 +539,8 @@ function writeMorningReport(args: {
   writeJson("morning-report.json", {
     ...args,
     artifact: "historical-ats-auto-handoff",
-    email: false,
+    email: true,
+    one_summary_email: true,
   });
 }
 
@@ -513,7 +565,8 @@ function writeOutputs(
     added_offers: addedOffers,
     rejected_companies: rejectedCompanies,
     morning_report_artifact: "historical-ats-auto-handoff",
-    email: false,
+    email: true,
+    one_summary_email: true,
   });
   writeJson("published.json", result.published);
   writeJson("rejected.json", result.rejected);

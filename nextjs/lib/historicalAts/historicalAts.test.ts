@@ -40,6 +40,7 @@ import {
   selectedCompaniesFromScan,
 } from "./autoHandoff";
 import { evaluateHistoricalCandidate } from "./evaluate";
+import { buildHandoffSummaryEmail, handoffMailRecipients } from "./handoffMail";
 import {
   historicalActivateEnabled,
   historicalAutoPublishEnabled,
@@ -496,8 +497,41 @@ test("full path from scan evaluation to the existing publishing gate", () => {
   assert.equal(report.includes(failGate.reason), true);
   assert.equal(report.includes("added_after_scan"), true);
   assert.equal(report.includes("Hold Co"), true);
-  assert.equal(report.includes("not sent by email"), true);
+  assert.equal(report.includes("One summary email is also sent"), true);
   assert.equal(report.includes("adjust settings later"), true);
+});
+
+test("morning summary is one email with published and rejected reasons", () => {
+  const previousNotify = process.env.ADMIN_NOTIFICATION_EMAIL;
+  const previousOwners = process.env.ADMIN_OWNER_EMAILS;
+  delete process.env.ADMIN_NOTIFICATION_EMAIL;
+  delete process.env.ADMIN_OWNER_EMAILS;
+  try {
+    const recipients = handoffMailRecipients();
+    assert.equal(recipients.includes("info@careerspal.com"), true);
+    assert.equal(recipients.includes("admin@careerspal.com"), true);
+    const email = buildHandoffSummaryEmail({
+      date: "2026-12-30",
+      published: [{ company: "Acme Ops", ats: "greenhouse", score: 100, reason: "passed_existing_qualification_gate", title: "Business Operations Manager" }],
+      rejected: [{ company: "Hold Co", ats: "ashby", score: 40, reason: "off_niche_title; salary_missing", title: "Office Coordinator" }],
+    });
+    assert.equal(email.oneEmail, true);
+    assert.equal(email.perOfferEmails, 0);
+    assert.equal(email.to.length >= 2, true);
+    assert.equal(email.subject.includes("2026-12-30"), true);
+    assert.equal(email.text.includes("Business Operations Manager"), true);
+    assert.equal(email.text.includes("passed_existing_qualification_gate"), true);
+    assert.equal(email.text.includes("Office Coordinator"), true);
+    assert.equal(email.text.includes("off_niche_title; salary_missing"), true);
+    assert.equal(email.text.includes("score 100"), true);
+    assert.equal(email.text.includes("score 40"), true);
+    assert.equal(email.from.includes("careerspal.com"), true);
+  } finally {
+    if (previousNotify === undefined) delete process.env.ADMIN_NOTIFICATION_EMAIL;
+    else process.env.ADMIN_NOTIFICATION_EMAIL = previousNotify;
+    if (previousOwners === undefined) delete process.env.ADMIN_OWNER_EMAILS;
+    else process.env.ADMIN_OWNER_EMAILS = previousOwners;
+  }
 });
 
 test("duplicate identities are not published twice", () => {
@@ -526,8 +560,17 @@ test("automatic handoff is separate, uses the existing gate, and does not share 
   assert.equal(workflow.includes("historical-ats-auto-handoff"), true);
   assert.equal(workflow.toLowerCase().includes("email"), true);
   assert.equal(source.includes("morning-report.md"), true);
-  assert.equal(source.includes("resend"), false);
-  assert.equal(source.includes("sendMail"), false);
+  assert.equal(source.includes("sendOneMorningSummaryEmail"), true);
+  assert.equal(source.includes("perOfferEmails: 0"), true);
+  assert.equal(source.includes("new Resend"), false);
+  const mail = readFileSync(join(ROOT, "lib/historicalAts/handoffMail.ts"), "utf8");
+  assert.equal(mail.includes("adminNotifyEmails"), true);
+  assert.equal(mail.includes("getResendFrom"), true);
+  assert.equal(mail.includes("resend.emails.send"), true);
+  assert.equal(mail.includes("oneEmail: true"), true);
+  const mailRoute = readFileSync(join(ROOT, "app/api/cron/historical-ats-handoff-mail/route.ts"), "utf8");
+  assert.equal(mailRoute.includes("cronRequestAuthorized"), true);
+  assert.equal(mailRoute.includes("sendHandoffSummaryEmail"), true);
   const greenhouse = readFileSync(join(ROOT, "../.github/workflows/careerspal-greenhouse-daily.yml"), "utf8");
   const discovery = readFileSync(join(ROOT, "../.github/workflows/careerspal-discovery-daily.yml"), "utf8");
   const alerts = readFileSync(join(ROOT, "../.github/workflows/careerspal-alerts-daily.yml"), "utf8");

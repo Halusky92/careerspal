@@ -325,7 +325,7 @@ export function morningReportMarkdown(args: {
     `# Historical ATS automatic handoff — ${args.date}`,
     "",
     args.skipped ? `Skipped: ${args.reason || "not ready"}` : "Separate handoff. Scanner did not publish. Existing nightly pipeline was not blocked.",
-    "This report is the GitHub Actions artifact of the handoff run. It is not sent by email.",
+    "This report is the GitHub Actions artifact of the handoff run. One summary email is also sent through the existing CareersPal mail path.",
     "Use the score and the exact reason to adjust settings later. Quality criteria stay unchanged in this run.",
     "",
     `Added companies: ${addedCompanies.length}`,
