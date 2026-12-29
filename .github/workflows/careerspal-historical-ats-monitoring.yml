@@ -51,6 +51,14 @@ jobs:
             if [ -n "$der" ]; then
               cp "$der" nextjs/historical-ats-prev/deriverge-snapshot.json
             fi
+            add=$(find /tmp/historical-ats-prev -name registry-additions.json | head -n 1)
+            if [ -n "$add" ]; then
+              cp "$add" nextjs/historical-ats-prev/registry-additions.json
+            fi
+            pri=$(find /tmp/historical-ats-prev -name priority-queue.json | head -n 1)
+            if [ -n "$pri" ]; then
+              cp "$pri" nextjs/historical-ats-prev/priority-queue.json
+            fi
             break
           done
       - name: Run read-only historical ATS scan
@@ -61,6 +69,8 @@ jobs:
           HISTORICAL_ATS_PREV: ${{ github.workspace }}/nextjs/historical-ats-prev/snapshots.json
           HISTORICAL_ATS_PREV_ERRORS: ${{ github.workspace }}/nextjs/historical-ats-prev/errors.json
           HISTORICAL_ATS_PREV_DERIVERGE: ${{ github.workspace }}/nextjs/historical-ats-prev/deriverge-snapshot.json
+          HISTORICAL_ATS_PREV_ADDITIONS: ${{ github.workspace }}/nextjs/historical-ats-prev/registry-additions.json
+          HISTORICAL_ATS_PREV_PRIORITY: ${{ github.workspace }}/nextjs/historical-ats-prev/priority-queue.json
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
         run: npx tsx scripts/historical-ats-scan.ts

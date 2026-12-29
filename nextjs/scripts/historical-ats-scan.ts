@@ -11,8 +11,19 @@ import { probeApplyUrl } from "../lib/jobs/applyLinkHealth";
 import { titleNeedsBoardDetail } from "../lib/nicheScope";
 import type { CandidateForDedupe } from "../lib/sourcing/evaluation/dedupe";
 import { evaluateHistoricalCandidate, type HistoricalBoard } from "../lib/historicalAts/evaluate";
-import { refreshDeriverge, shouldRefreshDeriverge } from "../lib/historicalAts/deriverge";
+import { loadLiveDeriverge, refreshDeriverge, shouldRefreshDeriverge, type DerivergeBoard } from "../lib/historicalAts/deriverge";
 import { boardKey, identityKey } from "../lib/historicalAts/identity";
+import {
+  boardsForScan,
+  boardsFromDiscoveryRows,
+  enqueuePriority,
+  growRegistry,
+  mergeRegistry,
+  remainingPriority,
+  type DiscoveryBoardRow,
+  type PriorityBoard,
+  type RegistryAddition,
+} from "../lib/historicalAts/registry";
 import { bratislavaDayIndex, sliceForDay } from "../lib/historicalAts/slice";
 import { mergeSnapshots, temporaryBoardError } from "../lib/historicalAts/snapshots";
 import { historicalMonitoringEnabled } from "../lib/historicalAts/switches";
@@ -38,6 +49,8 @@ const OUT = process.env.HISTORICAL_ATS_OUT || join(ROOT, "historical-ats-out");
 const PREV = process.env.HISTORICAL_ATS_PREV || join(OUT, "prev-snapshots.json");
 const PREV_ERRORS = process.env.HISTORICAL_ATS_PREV_ERRORS || join(OUT, "prev-errors.json");
 const PREV_DERIVERGE = process.env.HISTORICAL_ATS_PREV_DERIVERGE || join(OUT, "prev-deriverge.json");
+const PREV_ADDITIONS = process.env.HISTORICAL_ATS_PREV_ADDITIONS || join(OUT, "prev-additions.json");
+const PREV_PRIORITY = process.env.HISTORICAL_ATS_PREV_PRIORITY || join(OUT, "prev-priority.json");
 
 const WORKABLE = {
   concurrency: 1,
@@ -218,6 +231,32 @@ async function mapPool<T>(items: T[], limit: number, fn: (item: T) => Promise<vo
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
 }
 
+async function loadDiscoveryBoards(): Promise<{ rows: DiscoveryBoardRow[]; error: string | null }> {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return { rows: [], error: "missing_supabase" };
+  const { createClient } = await import("@supabase/supabase-js");
+  const sb = createClient(url, key, { auth: { persistSession: false } });
+  const rows: DiscoveryBoardRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from("sourcing_discovery_boards")
+      .select("provider,identifier,company_name,found_url,api_url")
+      .order("provider", { ascending: true })
+      .order("identifier", { ascending: true })
+      .range(from, from + 999);
+    if (error) return { rows, error: error.message };
+    rows.push(...((data || []) as DiscoveryBoardRow[]));
+    if (!data || data.length < 1000) break;
+  }
+  return { rows, error: null };
+}
+
+function readJsonFile<T>(path: string, fallback: T): T {
+  if (!existsSync(path)) return fallback;
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
 async function loadPublished(): Promise<{ apply: Set<string>; jobs: CandidateForDedupe[] }> {
   const apply = new Set<string>();
   const jobs: CandidateForDedupe[] = [];
@@ -254,21 +293,48 @@ async function main() {
     if (existsSync(PREV)) copyFileSync(PREV, join(OUT, "snapshots.json"));
     if (existsSync(PREV_ERRORS)) copyFileSync(PREV_ERRORS, join(OUT, "errors.json"));
     if (existsSync(PREV_DERIVERGE)) copyFileSync(PREV_DERIVERGE, join(OUT, "deriverge-snapshot.json"));
+    if (existsSync(PREV_ADDITIONS)) copyFileSync(PREV_ADDITIONS, join(OUT, "registry-additions.json"));
+    if (existsSync(PREV_PRIORITY)) copyFileSync(PREV_PRIORITY, join(OUT, "priority-queue.json"));
     console.log("scanner off");
     return;
   }
 
-  const registry = JSON.parse(readFileSync(join(DATA, "registry.json"), "utf8")) as HistoricalBoard[];
+  const baseRegistry = JSON.parse(readFileSync(join(DATA, "registry.json"), "utf8")) as HistoricalBoard[];
+  const previousAdditions = readJsonFile<RegistryAddition[]>(PREV_ADDITIONS, []);
+  let registry = mergeRegistry(baseRegistry, previousAdditions);
+  const liveDeriverge = await loadLiveDeriverge();
+  const committedDeriverge = JSON.parse(readFileSync(join(DATA, "deriverge-boards.json"), "utf8")) as DerivergeBoard[];
+  const previousDeriverge = readJsonFile<DerivergeBoard[]>(PREV_DERIVERGE, []);
+  const derivergeByKey = new Map<string, DerivergeBoard>();
+  for (const board of [...committedDeriverge, ...previousDeriverge, ...liveDeriverge.boards]) {
+    const key = boardKey(board);
+    if (key) derivergeByKey.set(key, board);
+  }
+  const derivergeBoards = [...derivergeByKey.values()];
+  const discovery = await loadDiscoveryBoards();
+  const incoming = [
+    ...derivergeBoards.map((board) => ({ ...board, source: "deriverge" as const })),
+    ...boardsFromDiscoveryRows(discovery.rows).map((board) => ({ ...board, source: "tavily" as const })),
+  ];
+  const grown = growRegistry({ registry, incoming });
+  const additions = [...previousAdditions, ...grown.added];
+  registry = grown.registry;
+  const priorityQueue = enqueuePriority({
+    previous: readJsonFile<PriorityBoard[]>(PREV_PRIORITY, []),
+    added: grown.added,
+    registry,
+  });
+
   const dayIndex = process.env.HISTORICAL_ATS_DAY ? Number(process.env.HISTORICAL_ATS_DAY) : bratislavaDayIndex();
   const limit = Number(process.env.HISTORICAL_ATS_LIMIT || 0);
-  let boards = sliceForDay(registry, dayIndex);
+  const slice = sliceForDay(registry, dayIndex);
   const previousErrors: Array<{ ats: string; slug: string; region: string; error?: string | null }> = existsSync(PREV_ERRORS)
     ? (JSON.parse(readFileSync(PREV_ERRORS, "utf8")) as Array<{ ats: string; slug: string; region: string; error?: string | null }>)
     : [];
   const retryKeys = new Set(previousErrors.filter((row) => temporaryBoardError(row.error)).map((row) => boardKey(row)));
-  const sliceKeys = new Set(boards.map((board) => boardKey(board)));
+  const sliceKeys = new Set(slice.map((board) => boardKey(board)));
   const retryBoards = registry.filter((board) => retryKeys.has(boardKey(board)) && !sliceKeys.has(boardKey(board)));
-  boards = [...boards, ...retryBoards];
+  let boards = boardsForScan({ registry, slice, priority: priorityQueue, retries: retryBoards });
   if (limit > 0) boards = boards.slice(0, limit);
 
   const published = await loadPublished();
@@ -400,26 +466,24 @@ async function main() {
   await mapPool(workableBoards, WORKABLE.concurrency, scanBoard);
 
   let deriverge: Record<string, unknown> | null = null;
+  const registryKeys = new Set(registry.map((board) => boardKey(board)));
   if (shouldRefreshDeriverge(new Date(), process.env.HISTORICAL_ATS_DERIVERGE === "1")) {
-    const derivergeBoards = JSON.parse(readFileSync(join(DATA, "deriverge-boards.json"), "utf8")) as Array<{
-      ats: string;
-      slug: string;
-      region: string;
-      company?: string | null;
-      open_jobs?: number;
-    }>;
-    const previousDeriverge = existsSync(PREV_DERIVERGE)
-      ? (JSON.parse(readFileSync(PREV_DERIVERGE, "utf8")) as typeof derivergeBoards)
-      : [];
-    const registryKeys = new Set(registry.map((board) => boardKey(board)));
-    deriverge = refreshDeriverge({ current: derivergeBoards, previous: previousDeriverge, registryKeys });
+    deriverge = {
+      ...refreshDeriverge({ current: derivergeBoards, previous: previousDeriverge, registryKeys }),
+      live_fetch_errors: liveDeriverge.errors,
+      added_to_registry: grown.added.filter((board) => board.source === "deriverge").map((board) => boardKey(board)),
+    };
     writeJson("deriverge-refresh.json", deriverge);
-    writeJson("deriverge-snapshot.json", derivergeBoards);
-  } else if (existsSync(PREV_DERIVERGE)) {
-    writeJson("deriverge-snapshot.json", JSON.parse(readFileSync(PREV_DERIVERGE, "utf8")));
-  } else {
-    writeJson("deriverge-snapshot.json", JSON.parse(readFileSync(join(DATA, "deriverge-boards.json"), "utf8")));
   }
+  writeJson("deriverge-snapshot.json", derivergeBoards);
+
+  const scannedPriority = boardRows.map((row) => ({
+    ats: String(row.ats),
+    slug: String(row.slug),
+    region: String(row.region),
+    error: (row.error as string | null) || null,
+  }));
+  const nextPriority = remainingPriority(priorityQueue, scannedPriority);
 
   const failedKeys = new Set(boardRows.filter((row) => row.error).map((row) => boardKey({ ats: String(row.ats), slug: String(row.slug), region: String(row.region) })));
   const scannedOk = boards.filter((board) => !failedKeys.has(boardKey(board)));
@@ -430,7 +494,17 @@ async function main() {
     finished_at: new Date().toISOString(),
     runtime_ms: Date.now() - started,
     day_index: dayIndex,
-    boards_in_slice: sliceForDay(registry, dayIndex).length,
+    registry_base: baseRegistry.length,
+    registry_additions: additions.length,
+    registry_boards: registry.length,
+    boards_added: grown.added.length,
+    priority_queued: priorityQueue.length,
+    priority_remaining: nextPriority.length,
+    discovery_rows: discovery.rows.length,
+    discovery_error: discovery.error,
+    deriverge_live_boards: liveDeriverge.boards.length,
+    deriverge_live_errors: liveDeriverge.errors,
+    boards_in_slice: slice.length,
     retry_boards: retryBoards.length,
     boards_scanned: boards.length,
     boards_read: boardRows.filter((row) => !row.error).length,
@@ -449,6 +523,7 @@ async function main() {
     workable_queue: WORKABLE,
     publish: false,
     production_write: false,
+    production_activation: false,
     deriverge,
   };
 
@@ -462,6 +537,16 @@ async function main() {
   writeJson("boards-for-activation.json", boardsForActivation);
   writeJson("errors.json", errors);
   writeJson("boards.json", boardRows);
+  writeJson("registry.json", registry);
+  writeJson("registry-additions.json", additions);
+  writeJson("priority-queue.json", nextPriority);
+  writeJson("registry-growth.json", {
+    added: grown.added,
+    discovery_error: discovery.error,
+    deriverge_live_errors: liveDeriverge.errors,
+    production_activation: false,
+    publish: false,
+  });
 
   const report = [
     "# Historical ATS Monitoring",
@@ -469,6 +554,9 @@ async function main() {
     "Read-only scanner. No publish. No production write. No AI. No Tavily.",
     "",
     `- Day slice: ${dayIndex}`,
+    `- Registry boards: ${registry.length}`,
+    `- Boards added this run: ${grown.added.length}`,
+    `- Priority queue remaining: ${nextPriority.length}`,
     `- Boards in slice: ${boards.length}`,
     `- Boards read: ${summary.boards_read}`,
     `- Errors: ${errors.length}`,
@@ -478,6 +566,12 @@ async function main() {
     `- Publish candidates: ${publishCandidates.length}`,
     `- Held: ${held.length}`,
     `- Currency review: ${currencyReview.length}`,
+    "",
+    "## New boards added to the monitoring registry",
+    "",
+    "Added for monitoring only. Production activation stays off.",
+    "",
+    ...grown.added.map((row) => `- ${row.company || row.slug} | ${row.ats}/${row.slug}/${row.region} | ${row.source}`),
     "",
     "## New offers suitable for publishing",
     "",

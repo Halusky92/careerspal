@@ -6,7 +6,16 @@ import { fileURLToPath } from "node:url";
 
 import { parseActivationList } from "./activation";
 import { currencyAcceptedForPublishList, currencyNeedsSeparateReview } from "./currency";
-import { refreshDeriverge, shouldRefreshDeriverge } from "./deriverge";
+import { derivergeBoardsFromDirectory, refreshDeriverge, shouldRefreshDeriverge } from "./deriverge";
+import {
+  boardsForScan,
+  boardsFromDiscoveryRows,
+  enqueuePriority,
+  growRegistry,
+  mergeRegistry,
+  parseDerivergeDirectory,
+  remainingPriority,
+} from "./registry";
 import {
   handoffPublishPlan,
   parseApprovedList,
@@ -125,6 +134,63 @@ test("temporary board errors are retried and 404 is not", () => {
   assert.equal(temporaryBoardError("http_404"), false);
 });
 
+test("new Deriverge and Tavily boards are deduplicated into the monitoring registry", () => {
+  const registry = [{ ats: "greenhouse", slug: "keep", region: "default", company: "Keep" }];
+  const deriverge = parseDerivergeDirectory("lever", {
+    columns: ["company", "key", "openJobs"],
+    rows: [
+      ["Keep Lever", "keep-lever", 2],
+      ["EU Lever", "eu:prima", 4],
+    ],
+  });
+  const tavily = boardsFromDiscoveryRows([
+    { provider: "greenhouse", identifier: "keep", found_url: "https://boards.greenhouse.io/keep" },
+    { provider: "greenhouse", identifier: "eonio", found_url: "https://boards.eu.greenhouse.io/eonio", company_name: "Eon" },
+    { provider: "ashby", identifier: "eonio", found_url: "https://jobs.ashbyhq.com/eonio" },
+    { provider: "workday", identifier: "skip", found_url: "https://example.com" },
+  ]);
+  const grown = growRegistry({
+    registry,
+    incoming: [
+      ...deriverge.map((board) => ({ ...board, source: "deriverge" as const })),
+      ...tavily.map((board) => ({ ...board, source: "tavily" as const })),
+      { ats: "greenhouse", slug: "eonio", region: "eu", company: "Eon again", source: "tavily" as const },
+    ],
+    now: "2026-12-29T00:00:00.000Z",
+  });
+  assert.deepEqual(
+    grown.added.map((board) => `${board.ats}|${board.slug}|${board.region}|${board.source}`).sort(),
+    ["ashby|eonio|default|tavily", "greenhouse|eonio|eu|tavily", "lever|keep-lever|default|deriverge", "lever|prima|eu|deriverge"],
+  );
+  assert.equal(mergeRegistry(registry, grown.added).length, 5);
+  const queue = enqueuePriority({ previous: [], added: grown.added, registry: grown.registry });
+  assert.equal(queue.length, 4);
+  const scan = boardsForScan({
+    registry: grown.registry,
+    slice: [registry[0]],
+    priority: queue,
+    retries: [],
+  });
+  assert.equal(scan[0]?.slug, "keep-lever");
+  assert.equal(scan.some((board) => board.slug === "keep"), true);
+  const remaining = remainingPriority(queue, [
+    { ats: "lever", slug: "keep-lever", region: "default", error: null },
+    { ats: "lever", slug: "prima", region: "eu", error: "http_429" },
+    { ats: "greenhouse", slug: "eonio", region: "eu", error: "http_404" },
+  ]);
+  assert.deepEqual(remaining.map((board) => board.slug).sort(), ["eonio", "prima"]);
+});
+
+test("live Deriverge rows keep EU Lever identity and open job counts", () => {
+  const boards = derivergeBoardsFromDirectory("lever", {
+    columns: ["company", "key", "openJobs"],
+    rows: [["Prima", "eu:prima", 7]],
+  });
+  assert.equal(boards[0]?.slug, "prima");
+  assert.equal(boards[0]?.region, "eu");
+  assert.equal(boards[0]?.open_jobs, 7);
+});
+
 test("weekly Deriverge refresh is report-only and runs on Sunday", () => {
   assert.equal(shouldRefreshDeriverge(new Date("2026-12-27T12:00:00Z")), true);
   assert.equal(shouldRefreshDeriverge(new Date("2026-12-29T12:00:00Z")), false);
@@ -145,6 +211,22 @@ test("weekly Deriverge refresh is report-only and runs on Sunday", () => {
   assert.deepEqual(refresh.missing_from_registry, ["greenhouse|new|default"]);
   assert.equal(refresh.report_only, true);
   assert.equal(refresh.enabled_added, 0);
+});
+
+test("seven-day slice covers a grown registry without overlap", () => {
+  const grown = mergeRegistry(
+    Array.from({ length: 14 }, (_, index) => ({ ats: "ashby", slug: `base-${index}`, region: "default" })),
+    [{ ats: "ashby", slug: "new-board", region: "default" }],
+  );
+  const seen = new Set<string>();
+  for (let day = 0; day < 7; day += 1) {
+    for (const board of sliceForDay(grown, day)) {
+      const key = `${board.ats}|${board.slug}|${board.region}`;
+      assert.equal(seen.has(key), false);
+      seen.add(key);
+    }
+  }
+  assert.equal(seen.size, 15);
 });
 
 test("handoff skips a board while the production pipeline run is partial", () => {
@@ -192,6 +274,8 @@ test("00:00 start uses the existing Vercel schedule path and not a GitHub Action
   assert.equal(/\bschedule:/.test(workflow), false);
   assert.equal(workflow.includes("gh run download"), true);
   assert.equal(workflow.includes("snapshots.json"), true);
+  assert.equal(workflow.includes("registry-additions.json"), true);
+  assert.equal(workflow.includes("priority-queue.json"), true);
   assert.equal(workflow.includes("retention-days: 90"), true);
   assert.equal(workflow.includes("actions/cache"), false);
   const handoff = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-handoff.yml"), "utf8");
@@ -213,6 +297,14 @@ test("scanner keeps the slower Workable queue and does not publish", () => {
   assert.equal(source.includes("mergeSnapshots"), true);
   assert.equal(source.includes("temporaryBoardError"), true);
   assert.equal(source.includes("deriverge-snapshot.json"), true);
+  assert.equal(source.includes("sourcing_discovery_boards"), true);
+  assert.equal(source.includes("loadLiveDeriverge"), true);
+  assert.equal(source.includes("growRegistry"), true);
+  assert.equal(source.includes("priority-queue.json"), true);
+  assert.equal(source.includes("registry-additions.json"), true);
+  assert.equal(source.includes("production_activation: false"), true);
+  assert.equal(source.includes(".from(\"sourcing_sources\")"), false);
+  assert.equal(source.includes("enabled: true"), false);
 });
 
 test("handoff source publishes only approved identities and skips close/sync", () => {

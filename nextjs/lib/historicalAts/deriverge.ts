@@ -1,4 +1,7 @@
-import { boardKey } from "./identity";
+import { HISTORICAL_ATS, boardKey } from "./identity";
+import { parseDerivergeDirectory, type DerivergeDirectory } from "./registry";
+
+export const DERIVERGE_DIRECTORY = "https://deriverge.com/tools/data/ats/";
 
 export type DerivergeBoard = {
   ats: string;
@@ -14,6 +17,57 @@ export function bratislavaWeekday(now = new Date()) {
 
 export function shouldRefreshDeriverge(now = new Date(), force = false) {
   return force || bratislavaWeekday(now) === "Sun";
+}
+
+export function derivergeBoardsFromDirectory(ats: string, payload: DerivergeDirectory): DerivergeBoard[] {
+  const boards = parseDerivergeDirectory(ats, payload);
+  if (!Array.isArray(payload.columns) || !Array.isArray(payload.rows)) return boards;
+  const columns = payload.columns.map((column) => String(column));
+  const jobsBySlug = new Map<string, number>();
+  for (const raw of payload.rows) {
+    if (!Array.isArray(raw)) continue;
+    const record: Record<string, unknown> = {};
+    columns.forEach((name, index) => {
+      record[name] = raw[index];
+    });
+    const jobs = Number(record.openJobs);
+    jobsBySlug.set(String(record.key || "").trim().toLowerCase(), Number.isFinite(jobs) ? jobs : 0);
+  }
+  return boards.map((board) => {
+    const rawKey = board.ats === "lever" && board.region === "eu" ? `eu:${board.slug}` : board.slug;
+    return {
+      ...board,
+      open_jobs: jobsBySlug.get(rawKey.toLowerCase()) || jobsBySlug.get(board.slug.toLowerCase()) || 0,
+    };
+  });
+}
+
+export async function loadLiveDeriverge(
+  fetchJson: (url: string) => Promise<unknown> = defaultFetchJson,
+): Promise<{ boards: DerivergeBoard[]; errors: Array<{ source: string; error: string }> }> {
+  const boards: DerivergeBoard[] = [];
+  const errors: Array<{ source: string; error: string }> = [];
+  for (const ats of HISTORICAL_ATS) {
+    const source = `${DERIVERGE_DIRECTORY}${ats}.json`;
+    try {
+      const payload = (await fetchJson(source)) as DerivergeDirectory;
+      boards.push(...derivergeBoardsFromDirectory(ats, payload));
+    } catch (error) {
+      errors.push({ source, error: error instanceof Error ? error.message : "deriverge fetch failed" });
+    }
+  }
+  return { boards, errors };
+}
+
+async function defaultFetchJson(url: string) {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { Accept: "application/json", "User-Agent": "CareersPalSourcing/1.0" },
+    signal: AbortSignal.timeout(30_000),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`http_${response.status}`);
+  return response.json();
 }
 
 export function refreshDeriverge(args: {
