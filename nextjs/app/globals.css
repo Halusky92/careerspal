@@ -988,18 +988,19 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   }
 }
 
-@keyframes cp-open-fill {
-  from {
-    width: 0%;
-  }
-  to {
-    width: 100%;
-  }
+.cp-open-continue {
+  animation: cp-open-continue 280ms ease-out both;
 }
 
-.cp-open-fill {
-  width: 0%;
-  animation: cp-open-fill 2.4s ease-out forwards;
+@keyframes cp-open-continue {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes cp-globe-turn {
@@ -1066,7 +1067,7 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 .cp-compass-lantern-beam {
   transform-box: fill-box;
   transform-origin: 0% 50%;
-  animation: cp-compass-lantern-beam 2.8s ease-in-out infinite;
+  animation: cp-compass-lantern-beam 3s ease-in-out infinite;
 }
 
 @keyframes cp-compass-lantern-rock {
@@ -1080,19 +1081,14 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 }
 
 @keyframes cp-compass-lantern-beam {
-  0% {
-    transform: rotate(-62deg);
-    opacity: 0.35;
-  }
-  18% {
-    opacity: 0.9;
-  }
-  82% {
-    opacity: 0.9;
-  }
+  0%,
   100% {
-    transform: rotate(38deg);
-    opacity: 0.35;
+    transform: scaleX(0.78);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scaleX(1.16);
+    opacity: 0.95;
   }
 }
 
@@ -1168,11 +1164,6 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
     display: none !important;
   }
 
-  .cp-open-fill {
-    animation: none;
-    width: 100%;
-  }
-
   .cp-globe-turn,
   .cp-globe-dot,
   .cp-compass-boat,
@@ -1186,8 +1177,13 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   }
 
   .cp-compass-lantern-beam {
-    transform: rotate(12deg);
-    opacity: 0.8;
+    transform: none;
+    opacity: 0.88;
+  }
+
+  .cp-open-continue {
+    animation: none;
+    opacity: 1;
   }
 
   .cp-globe-dot {

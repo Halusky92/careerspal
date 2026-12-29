@@ -1,11 +1,11 @@
-/** CareersPal sailboat. Hull and sail match the homepage boat. The lantern searches ahead. */
+/** CareersPal sailboat. Hull and sail match the homepage boat. The lantern shines ahead. */
 export default function CompassLanternBoat({ className = "" }: { className?: string }) {
   return (
     <div className={`cp-compass-lantern-boat pointer-events-none mx-auto ${className}`.trim()} aria-hidden="true">
-      <svg viewBox="0 0 168 92" className="mx-auto block h-[88px] w-[168px] overflow-visible sm:h-[100px] sm:w-[188px]" fill="none">
+      <svg viewBox="0 0 196 92" className="mx-auto block h-[88px] w-[188px] overflow-visible sm:h-[100px] sm:w-[212px]" fill="none">
         <defs>
           <linearGradient id="cp-compass-lantern-beam-fill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(250,204,21,0.78)" />
+            <stop offset="0%" stopColor="rgba(250,204,21,0.82)" />
             <stop offset="100%" stopColor="rgba(250,204,21,0)" />
           </linearGradient>
         </defs>
@@ -30,7 +30,7 @@ export default function CompassLanternBoat({ className = "" }: { className?: str
           </g>
           <g transform="translate(109 54)">
             <g className="cp-compass-lantern-beam">
-              <path d="M1.5 0 L40 -14 L40 14 Z" fill="url(#cp-compass-lantern-beam-fill)" />
+              <path d="M1.5 0 L72 -16 L72 16 Z" fill="url(#cp-compass-lantern-beam-fill)" />
             </g>
             <rect x="-3.4" y="-4.4" width="6.8" height="8.6" rx="1.5" fill="#FACC15" stroke="#083344" strokeWidth="0.7" />
             <path d="M-1.7 -1.4H1.7" stroke="#A16207" strokeWidth="0.7" />

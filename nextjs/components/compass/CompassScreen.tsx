@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import BrandMark from "../BrandMark";
 import Compass from "../Compass";
-import CompanyLogo from "../CompanyLogo";
 import GlobeGround from "./GlobeGround";
 import CompassLanternBoat from "./CompassLanternBoat";
 import HomePreviewCard from "../HomePreviewCard";
@@ -94,6 +93,7 @@ import {
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
 import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassBoard";
+import { heroCompanyLine } from "../../lib/heroProof";
 import { BOARD_TOOL_GROUPS } from "../../lib/postingTools";
 import { warmPage } from "../../lib/warmPage";
 import { markCompassSearchPending, pushCompassSearchTab } from "../../lib/searchTabsSync";
@@ -253,6 +253,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
     };
   }, []);
   const pitch = step.id === "benefits" || step.id === "welcome";
+  const intro = step.id === "open";
   return (
     <MatchSearchContext.Provider value={setMatching}>
     <div data-hide-site-footer data-compass-fit data-compass-tone="dark" className="cp-onboard-frame relative z-[120] min-h-[100dvh] overflow-visible bg-[#1D1935] text-white">
@@ -262,14 +263,14 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${step.id === "premium" ? "pt-16" : "pt-24"} ${step.id === "premium" ? "max-w-3xl" : pitch || intro ? "max-w-[540px]" : step.id === "matches" || step.id === "value" ? "max-w-[600px]" : "max-w-[440px]"} ${step.id === "value" || step.id === "account" || step.id === "matches" || step.id === "premium" || pitch || intro ? "" : "flex min-h-[calc(100dvh-6rem)] flex-col justify-center"}`}>
         <div className={`cp-onboard-column w-full${step.id === "premium" ? " cp-onboard-long" : ""}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
-            <LaserMark stepId={step.id} chestOpen={welcomeReady} searching={step.id === "matches" && matching} />
+            {intro ? null : <LaserMark stepId={step.id} chestOpen={welcomeReady} searching={step.id === "matches" && matching} />}
           </div>
-          {step.id === "benefits" ? <CompassLanternBoat className="mt-3" /> : null}
-          <div className="cp-onboard-scroll mt-8">
+          {step.id === "benefits" || intro ? <CompassLanternBoat className={intro ? "mt-1" : "mt-3"} /> : null}
+          <div className={`cp-onboard-scroll ${intro ? "mt-4" : "mt-8"}`}>
             <OnboardCrossfade path={pathname}>
               <div className="cp-onboard-copy">{children}</div>
             </OnboardCrossfade>
@@ -430,35 +431,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
   const [boardFailed, setBoardFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [logos, setLogos] = useState<{ name: string; logo: string; website: string }[]>([]);
   const [refineOpen, setRefineOpen] = useState(false);
-
-  useEffect(() => {
-    if (step.id !== "open") return;
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const response = await fetch("/api/jobs?limit=40", { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) return;
-        const data = (await response.json()) as { jobs?: Job[] };
-        const seen = new Set<string>();
-        const next: { name: string; logo: string; website: string }[] = [];
-        for (const job of data.jobs || []) {
-          const name = (job.company || "").trim();
-          const logo = (job.logo || "").trim();
-          if (!name || !logo || seen.has(name.toLowerCase())) continue;
-          seen.add(name.toLowerCase());
-          next.push({ name, logo, website: job.companyWebsite || job.applyUrl || "" });
-          if (next.length === 8) break;
-        }
-        setLogos(next);
-      } catch {
-        // No logos is fine. We do not invent companies.
-      }
-    };
-    void load();
-    return () => controller.abort();
-  }, [step.id]);
 
   useEffect(() => {
     if (step.id !== "ready") return;
@@ -762,7 +735,7 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
   const titleOptions = compassTitlesForRoles(answers.roles);
   const checkedTitles = new Set(compassCheckedTitleIds(answers));
 
-  if (step.id === "open") return <OpeningScreen logos={logos} />;
+  if (step.id === "open") return <OpeningScreen />;
   if (step.id === "start") return <StageScreen title={step.title} />;
   if (step.id === "benefits") return <BenefitsStep jobsHref={jobsHref} />;
   if (step.id === "welcome") {
@@ -1726,38 +1699,88 @@ function startStepNeighbors() {
   };
 }
 
-function OpeningScreen({ logos }: { logos: { name: string; logo: string; website: string }[] }) {
-  const router = useRouter();
+const INTRO_FACES = ["/upgrade-faces/woman-glasses.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man.jpg"] as const;
+const INTRO_BENEFITS = ["Salary transparency", "Verified listings", "Remote & hybrid"] as const;
+const INTRO_WAIT_MS = 3000;
+
+function IntroStars() {
+  return (
+    <span className="inline-flex gap-0.5 text-[#22c55e]" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, index) => (
+        <svg key={index} viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor">
+          <path d="M10 1.8l2.1 4.7 5.1.6-3.8 3.4.9 5-4.3-2.5L5.7 15.5l.9-5L2.8 7.1l5.1-.6L10 1.8z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+function OpeningScreen() {
+  const [continueReady, setContinueReady] = useState(false);
+  const [companies, setCompanies] = useState(0);
   useHoldScroll();
   useEffect(() => {
-    const next = compassNeighbor("open", 1);
-    let timer = 0;
-    let cancelled = false;
-    const go = () => {
-      if (cancelled) return;
-      timer = window.setTimeout(() => router.push(next?.path || "/onboard/start"), 0);
-    };
     void loadCompassBoard();
-    go();
-    const stop = () => {
-      cancelled = true;
-      window.clearTimeout(timer);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setContinueReady(true), reduce ? 0 : INTRO_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const response = await fetch("/api/jobs?limit=1", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) return;
+        const data = (await response.json()) as { companies?: number };
+        if (typeof data.companies === "number" && Number.isFinite(data.companies)) setCompanies(data.companies);
+      } catch {
+        // Keep the trust row without a count rather than inventing one.
+      }
     };
-    stopCompassAuto = stop;
-    return () => {
-      stop();
-      if (stopCompassAuto === stop) stopCompassAuto = null;
-    };
-  }, [router]);
+    void load();
+    return () => controller.abort();
+  }, []);
+  const next = compassNeighbor("open", 1);
+  const companyLine = heroCompanyLine(companies);
   return (
     <div className="text-center">
-      <Compass className="mx-auto h-16 w-16 text-[#5eead4]" spinning />
-      <p className="mt-6 text-[27px] font-semibold leading-snug text-white">A short search for your next Operations role.</p>
-      <div className="mx-auto mt-6 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Preparing your search">
-        <div className="cp-open-fill h-full rounded-full bg-[#6ee7b7]" />
+      <h1 className="font-semibold tracking-tight text-white">Discover verified Ops roles. Spend less time searching.</h1>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#D6CDEA] sm:text-base">
+        We search company career pages daily and carefully filter opportunities, so you can focus on the roles that matter.
+      </p>
+      <ul className="mt-5 flex flex-wrap items-center justify-center gap-2" aria-label="What you get">
+        {INTRO_BENEFITS.map((item) => (
+          <li key={item} className="inline-flex h-9 items-center rounded-full border border-white/20 bg-white/10 px-3 text-sm font-medium text-white">
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 min-h-[50px]">
+        {continueReady ? (
+          <Link
+            href={next?.path || "/onboard/start"}
+            className="cp-open-continue flex h-[50px] w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white transition-colors duration-200 hover:bg-[#0D9488]"
+          >
+            Continue
+          </Link>
+        ) : null}
       </div>
-      <CompanyMarks logos={logos} />
-      <p className="sr-only">The search is getting ready.</p>
+      <div className="mt-6 flex flex-col items-center gap-2">
+        <div className="flex items-center justify-center gap-3">
+          <div className="flex -space-x-2">
+            {INTRO_FACES.map((src) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                className="h-9 w-9 rounded-full object-cover ring-2 ring-[#1D1935]"
+              />
+            ))}
+          </div>
+          <IntroStars />
+        </div>
+        {companyLine ? <p className="text-sm font-medium text-white/90">{companyLine}</p> : null}
+      </div>
     </div>
   );
 }
@@ -1928,26 +1951,6 @@ function StageScreen({ title }: { title: string }) {
         </Link>
       </div>
     </div>
-  );
-}
-
-function CompanyMarks({ logos }: { logos: { name: string; logo: string; website: string }[] }) {
-  if (logos.length === 0) return null;
-  return (
-    <ul className="mt-5 flex flex-wrap items-center justify-center gap-2" aria-label="Companies on the board">
-      {logos.map((company) => (
-        <li key={company.name} title={company.name} className="h-10 w-10 overflow-hidden rounded-md border border-[#D5CDE3] bg-white">
-          <CompanyLogo
-            name={company.name}
-            logoUrl={company.logo}
-            website={company.website}
-            className="h-full w-full bg-white"
-            imageClassName="h-full w-full object-contain"
-            fallbackClassName="text-[9px]"
-          />
-        </li>
-      ))}
-    </ul>
   );
 }
 
