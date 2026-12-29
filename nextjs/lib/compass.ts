@@ -363,7 +363,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 0,
     dotted: false,
     title: "Find your next role",
-    description: "A short search for your next Operations role on CareersPal.",
+    description: "We search company career pages daily and carefully filter opportunities, so you can focus on the roles that matter.",
     next: "Continue",
     skip: false,
   },
