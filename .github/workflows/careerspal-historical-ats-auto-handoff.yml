@@ -109,6 +109,8 @@ jobs:
             nextjs/historical-ats-out/summary.json
             nextjs/historical-ats-out/published.json
             nextjs/historical-ats-out/rejected.json
+            nextjs/historical-ats-out/duplicate.json
+            nextjs/historical-ats-out/deferred.json
             nextjs/historical-ats-out/handoff-ledger.json
             nextjs/historical-ats-out/candidate-queue.json
             nextjs/historical-ats-out/email-sent.json

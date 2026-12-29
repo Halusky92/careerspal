@@ -15,7 +15,7 @@ import { loadLiveDeriverge, refreshDeriverge, shouldRefreshDeriverge, type Deriv
 import { boardKey, identityKey } from "../lib/historicalAts/identity";
 import {
   enqueueScanCandidates,
-  parseCandidateQueue,
+  restorePreviousScanQueue,
   type CandidateQueueRow,
 } from "../lib/historicalAts/queue";
 import {
@@ -58,6 +58,7 @@ const PREV_ADDITIONS = process.env.HISTORICAL_ATS_PREV_ADDITIONS || join(OUT, "p
 const PREV_PRIORITY = process.env.HISTORICAL_ATS_PREV_PRIORITY || join(OUT, "prev-priority.json");
 const PREV_QUEUE = process.env.HISTORICAL_ATS_PREV_QUEUE || join(OUT, "prev-candidate-queue.json");
 const PREV_HANDOFF_QUEUE = process.env.HISTORICAL_ATS_PREV_HANDOFF_QUEUE || join(OUT, "prev-handoff-candidate-queue.json");
+const PREV_PUBLISH_CANDIDATES = process.env.HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES || join(OUT, "prev-publish-candidates.json");
 
 const WORKABLE = {
   concurrency: 1,
@@ -302,8 +303,12 @@ async function main() {
     if (existsSync(PREV_DERIVERGE)) copyFileSync(PREV_DERIVERGE, join(OUT, "deriverge-snapshot.json"));
     if (existsSync(PREV_ADDITIONS)) copyFileSync(PREV_ADDITIONS, join(OUT, "registry-additions.json"));
     if (existsSync(PREV_PRIORITY)) copyFileSync(PREV_PRIORITY, join(OUT, "priority-queue.json"));
-    if (existsSync(PREV_HANDOFF_QUEUE)) copyFileSync(PREV_HANDOFF_QUEUE, join(OUT, "candidate-queue.json"));
-    else if (existsSync(PREV_QUEUE)) copyFileSync(PREV_QUEUE, join(OUT, "candidate-queue.json"));
+    const restoredQueue = restorePreviousScanQueue({
+      previousQueue: readJsonFile(PREV_QUEUE, []),
+      previousHandoffQueue: readJsonFile(PREV_HANDOFF_QUEUE, []),
+      previousPublishCandidates: readJsonFile(PREV_PUBLISH_CANDIDATES, []),
+    });
+    writeJson("candidate-queue.json", restoredQueue);
     console.log("scanner off");
     return;
   }
@@ -497,9 +502,10 @@ async function main() {
   const failedKeys = new Set(boardRows.filter((row) => row.error).map((row) => boardKey({ ats: String(row.ats), slug: String(row.slug), region: String(row.region) })));
   const scannedOk = boards.filter((board) => !failedKeys.has(boardKey(board)));
   const durableSnapshots = mergeSnapshots(prev, snapshots, scannedOk);
-  const previousQueue = enqueueScanCandidates({
-    previous: parseCandidateQueue(readJsonFile(PREV_QUEUE, [])),
-    incoming: parseCandidateQueue(readJsonFile(PREV_HANDOFF_QUEUE, [])),
+  const previousQueue = restorePreviousScanQueue({
+    previousQueue: readJsonFile(PREV_QUEUE, []),
+    previousHandoffQueue: readJsonFile(PREV_HANDOFF_QUEUE, []),
+    previousPublishCandidates: readJsonFile(PREV_PUBLISH_CANDIDATES, []),
   });
   const scanFinishedAt = new Date().toISOString();
   const candidateQueue: CandidateQueueRow[] = enqueueScanCandidates({

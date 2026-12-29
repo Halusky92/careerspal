@@ -29,6 +29,8 @@ import { mergeSnapshots, temporaryBoardError } from "./snapshots";
 import {
   alreadyPublished,
   autoHandoffReadiness,
+  deferredOffersFromQueue,
+  duplicateOffersFromQueue,
   mergeLedger,
   companyAddedReason,
   morningReportMarkdown,
@@ -62,6 +64,7 @@ import {
   markCityVariantDuplicates,
   parseCandidateQueue,
   queueHasOpenWork,
+  restorePreviousScanQueue,
 } from "./queue";
 import {
   applyUrlConfirmedAvailable,
@@ -529,6 +532,8 @@ test("full path from scan evaluation to the existing publishing gate", () => {
       [{ ats: "greenhouse", slug: "acmeops", region: "default", company: "Acme Ops" }],
     ),
     rejected: [{ company: "Hold Co", ats: "ashby", slug: "holdco", region: "default", score: failing.scoring.total, reason: failGate.reason, title: failing.candidate.title }],
+    duplicate: [{ company: "Harvey", ats: "ashby", slug: "harvey", region: "default", score: 90, reason: "city_variant_duplicate:ashby|harvey|default|16b67976", title: "Deal Operations Analyst" }],
+    deferred: [{ company: "Assent", ats: "smartrecruiters", slug: "Assent", region: "default", score: 88, reason: "apply_unconfirmed", title: "Deal Desk Specialist" }],
   });
   assert.equal(report.includes("Acme Ops"), true);
   assert.equal(report.includes("greenhouse"), true);
@@ -536,11 +541,15 @@ test("full path from scan evaluation to the existing publishing gate", () => {
   assert.equal(report.includes(failGate.reason), true);
   assert.equal(report.includes("added_after_scan"), true);
   assert.equal(report.includes("Hold Co"), true);
+  assert.equal(report.includes("## Duplicate offers"), true);
+  assert.equal(report.includes("## Deferred offers"), true);
+  assert.equal(report.includes("city_variant_duplicate:ashby|harvey|default|16b67976"), true);
+  assert.equal(report.includes("apply_unconfirmed"), true);
   assert.equal(report.includes("One summary email is also sent"), true);
   assert.equal(report.includes("adjust settings later"), true);
 });
 
-test("morning summary is one email with published and rejected reasons", () => {
+test("morning summary is one email with published, rejected, duplicate, and deferred reasons", () => {
   const previousNotify = process.env.ADMIN_NOTIFICATION_EMAIL;
   const previousOwners = process.env.ADMIN_OWNER_EMAILS;
   const previousTests = process.env.ADMIN_TEST_EMAILS;
@@ -554,6 +563,8 @@ test("morning summary is one email with published and rejected reasons", () => {
       date: "2026-12-30",
       published: [{ company: "Acme Ops", ats: "greenhouse", score: 100, reason: "passed_existing_qualification_gate", title: "Business Operations Manager" }],
       rejected: [{ company: "Hold Co", ats: "ashby", score: 40, reason: "off_niche_title; salary_missing", title: "Office Coordinator" }],
+      duplicate: [{ company: "Harvey", ats: "ashby", score: 90, reason: "city_variant_duplicate:ashby|harvey|default|chi", title: "Deal Operations Analyst" }],
+      deferred: [{ company: "Assent", ats: "smartrecruiters", score: 88, reason: "apply_unconfirmed", title: "Deal Desk Specialist" }],
     });
     assert.equal(email.oneEmail, true);
     assert.equal(email.perOfferEmails, 0);
@@ -563,6 +574,10 @@ test("morning summary is one email with published and rejected reasons", () => {
     assert.equal(email.text.includes("passed_existing_qualification_gate"), true);
     assert.equal(email.text.includes("Office Coordinator"), true);
     assert.equal(email.text.includes("off_niche_title; salary_missing"), true);
+    assert.equal(email.text.includes("city_variant_duplicate:ashby|harvey|default|chi"), true);
+    assert.equal(email.text.includes("apply_unconfirmed"), true);
+    assert.equal(email.text.includes("Duplicate:"), true);
+    assert.equal(email.text.includes("Deferred:"), true);
     assert.equal(email.text.includes("score 100"), true);
     assert.equal(email.text.includes("score 40"), true);
     assert.equal(email.from.includes("careerspal.com"), true);
@@ -758,7 +773,123 @@ test("a new scan keeps unprocessed candidates from earlier scans", () => {
   assert.equal(monitoring.includes("candidate-queue.json"), true);
   const scanner = readFileSync(join(ROOT, "scripts/historical-ats-scan.ts"), "utf8");
   assert.equal(scanner.includes("enqueueScanCandidates"), true);
+  assert.equal(scanner.includes("restorePreviousScanQueue"), true);
   assert.equal(scanner.includes("candidate-queue.json"), true);
+  assert.equal(scanner.includes("HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES"), true);
+  assert.equal(monitoring.includes("publish-candidates.json"), true);
+});
+
+const RUN_52608722923_CANDIDATES = [
+  { ats: "greenhouse", slug: "datsolutions", region: "default", job_id: "6299582004", company: "DAT", title: "Senior Billing Operations & Systems Analyst", apply_live: "ok" },
+  { ats: "greenhouse", slug: "datsolutions", region: "default", job_id: "5997109004", company: "DAT", title: "Senior Business Operations Associate", apply_live: "ok" },
+  { ats: "ashby", slug: "atticus", region: "default", job_id: "37661fa1-aef8-4cb3-854d-7bc5e8e7fc3d", company: "Atticus", title: "Business Operations Lead", apply_live: "ok" },
+  { ats: "ashby", slug: "CARIAN", region: "default", job_id: "ca044758-07b5-4164-8648-199cc5524950", company: "CARIAN", title: "Lead AI & Automation Engineer", apply_live: "ok" },
+  { ats: "ashby", slug: "harvey", region: "default", job_id: "16b67976-02a3-4179-9eca-afc86c551b8a", company: "Harvey", title: "Deal Operations Analyst", location: "Chicago", apply_live: "ok" },
+  { ats: "ashby", slug: "harvey", region: "default", job_id: "41e581a5-b5ee-47cb-94e5-6224f1559e4d", company: "Harvey", title: "Deal Operations Analyst", location: "Dallas", apply_live: "ok" },
+  { ats: "ashby", slug: "harvey", region: "default", job_id: "543f6981-bd10-4a81-9b5b-7be2582dbf59", company: "Harvey", title: "Deal Operations Analyst", location: "New York", apply_live: "ok" },
+  { ats: "ashby", slug: "harvey", region: "default", job_id: "2ccccf84-18e7-427b-a9d2-78752ffd0afd", company: "Harvey", title: "Deal Operations Analyst", location: "San Francisco", apply_live: "ok" },
+  { ats: "ashby", slug: "Linear", region: "default", job_id: "1aa6f672-5917-49aa-b015-70ebff901923", company: "Linear", title: "Deal Desk", apply_live: "ok" },
+  { ats: "ashby", slug: "notion", region: "default", job_id: "0d000633-4a69-4dae-ab5f-da19b5ab8cc0", company: "Notion", title: "Business Operations & Strategy", apply_live: "ok" },
+  { ats: "ashby", slug: "notion", region: "default", job_id: "30a5c739-185f-4a55-8a63-85974d687444", company: "Notion", title: "Business Systems Engineer", apply_live: "ok" },
+  { ats: "ashby", slug: "notion", region: "default", job_id: "a8143379-6693-4046-b8cf-1528178d0f0f", company: "Notion", title: "CX Systems & Automation Lead", apply_live: "ok" },
+  { ats: "ashby", slug: "notion", region: "default", job_id: "c95e9307-edfd-4c4d-8020-1b6eef7c1e26", company: "Notion", title: "GTM Engineer, Marketing Systems", apply_live: "ok" },
+  { ats: "ashby", slug: "persona", region: "default", job_id: "3394c9a4-9b9f-45f9-a56d-9a4c8619c7f7", company: "Persona", title: "Customer Operations Manager", apply_live: "ok" },
+  { ats: "ashby", slug: "persona", region: "default", job_id: "2ae91b4a-797d-446c-8179-c22780aff75e", company: "Persona", title: "GTM Systems & Operations Manager", apply_live: "ok" },
+  { ats: "ashby", slug: "stedi", region: "default", job_id: "2ca264f0-12ba-486f-bafa-39ca0f5fd210", company: "Stedi", title: "Payer Strategy & Operations", apply_live: "ok" },
+  { ats: "greenhouse", slug: "comfrt", region: "default", job_id: "4545965009", company: "Comfrt", title: "Director of Product Operations", apply_live: "ok" },
+  { ats: "greenhouse", slug: "figure", region: "default", job_id: "8919499002", company: "Figure Lending", title: "Lead Analyst, Business Operations & Strategy", apply_live: "ok" },
+  { ats: "greenhouse", slug: "flex", region: "default", job_id: "4757109005", company: "Flex", title: "Director, Strategy & Operations", apply_live: "ok" },
+  { ats: "greenhouse", slug: "flex", region: "default", job_id: "4757757005", company: "Flex", title: "Senior Director, Strategy & Operations", apply_live: "ok" },
+  { ats: "greenhouse", slug: "givecampus", region: "default", job_id: "4485038009", company: "GiveCampus", title: "Business Operations Lead", apply_live: "ok" },
+  { ats: "greenhouse", slug: "intercom", region: "default", job_id: "8469537", company: "Fin", title: "Deal Desk Manager", apply_live: "ok" },
+  { ats: "greenhouse", slug: "intercom", region: "default", job_id: "8196135", company: "Fin", title: "Senior Sales Operations Manager", apply_live: "ok" },
+  { ats: "greenhouse", slug: "reddit", region: "default", job_id: "8417622", company: "Reddit", title: "Senior Manager, Revenue Strategy & Operations", apply_live: "ok" },
+  { ats: "greenhouse", slug: "taskrabbit", region: "default", job_id: "8367599", company: "Taskrabbit", title: "Customer Operations Program Lead", apply_live: "ok" },
+  { ats: "greenhouse", slug: "yubico", region: "default", job_id: "4517129009", company: "Yubico Inc.", title: "Sr. Business Operations Analyst (Supply Chain)", apply_live: "ok" },
+  { ats: "lever", slug: "analyticpartners", region: "default", job_id: "99c6714c-e5a9-4ee1-a0d2-e1e28f5ec831", company: "Analytic Partners", title: "Human Resources Operations Manager", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "928e917b-de7d-4b99-b76c-477019008016", company: "Jobgether", title: "Business Systems Analyst III", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "771529c9-24ee-46cf-9b95-f2f3161d00bd", company: "Jobgether", title: "Design Operations Manager", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "32a9e9bc-5417-4200-bc3c-6dbc5c851031", company: "Jobgether", title: "F-35 Senior Systems Analyst | Active Secret clearance", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "8efd1b01-0195-4d0a-9f7f-7d286e0e12c9", company: "Jobgether", title: "Lead Sales Operations Specialist", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "e175c613-74ae-4928-865f-3bd4cad2449a", company: "Jobgether", title: "Operations Manager - Core Ops | EMEA", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "9474f3a5-16cb-453b-bc3f-9706579f0591", company: "Jobgether", title: "Revenue Operations & Customer Intelligence Lead", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "6d9b1903-9774-4aca-a363-8a0d1949d71a", company: "Jobgether", title: "Senior Automation Engineer, IT", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "ca45bd16-8f73-4ed4-8150-2db077a4803b", company: "Jobgether", title: "Senior Director - Sales Operations", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "abf366b9-d33a-48bf-a983-cbab11976e1a", company: "Jobgether", title: "Senior Director, Customer Operations", apply_live: "ok" },
+  { ats: "lever", slug: "jobgether", region: "default", job_id: "36086a84-8072-461c-ab9c-9700bf813443", company: "Jobgether", title: "Senior Program Manager, Marketing Operations", apply_live: "ok" },
+  { ats: "lever", slug: "sportalliance", region: "default", job_id: "20024ac1-5d95-4212-a617-79ccf6769b7f", company: "sportalliance", title: "Marketing Technology & Automation Manager (m/f/d)", apply_live: "ok" },
+  { ats: "lever", slug: "prima", region: "eu", job_id: "af55447d-bed8-4693-8971-b1880546615c", company: "Prima", title: "Chief of Staff - Spain", apply_live: "ok" },
+  { ats: "smartrecruiters", slug: "Assent", region: "default", job_id: "744000166965009", company: "Assent", title: "Deal Desk Specialist", apply_live: "temporary 403" },
+  { ats: "smartrecruiters", slug: "Assent", region: "default", job_id: "744000166951471", company: "Assent", title: "Deal Desk Coordinator", apply_live: "temporary 403" },
+  { ats: "workable", slug: "consigli-construction-1", region: "default", job_id: "38D95B53F3", company: "Consigli Construction", title: "Regional Operations Manager NY/NJ", apply_live: "ok" },
+];
+
+test("a missing previous queue seeds today's 42 candidates from publish-candidates.json", () => {
+  assert.equal(RUN_52608722923_CANDIDATES.length, 42);
+  const seeded = restorePreviousScanQueue({
+    previousQueue: [],
+    previousHandoffQueue: [],
+    previousPublishCandidates: RUN_52608722923_CANDIDATES,
+    scanRunId: "52608722923",
+    scanFinishedAt: "2026-12-29T21:22:11.075Z",
+    now: "2026-12-29T21:22:11.075Z",
+  });
+  assert.equal(seeded.length, 42);
+  assert.equal(seeded.filter((row) => row.jobId === "4485038009").length, 1);
+  assert.equal(seeded.filter((row) => row.state === "waiting_recheck").length, 2);
+  assert.equal(seeded.filter((row) => row.company === "Harvey" && row.state === "duplicate").length, 3);
+  const nextScan = enqueueScanCandidates({
+    previous: seeded,
+    incoming: [
+      {
+        ats: "ashby",
+        slug: "notion",
+        region: "default",
+        job_id: "new-1",
+        company: "Notion",
+        title: "Revenue Operations Manager",
+        apply_live: "ok",
+      },
+    ],
+    scanRunId: "later-scan",
+    scanFinishedAt: "2026-12-30T01:10:00.000Z",
+    now: "2026-12-30T01:10:00.000Z",
+  });
+  for (const candidate of RUN_52608722923_CANDIDATES) {
+    assert.equal(
+      nextScan.some((row) => row.jobId === candidate.job_id && row.slug.toLowerCase() === candidate.slug.toLowerCase()),
+      true,
+      candidate.job_id,
+    );
+  }
+  assert.equal(nextScan.some((row) => row.jobId === "new-1" && row.state === "waiting"), true);
+  const rebuilt = collectQueuesFromScanRuns([
+    {
+      scanRunId: "52608722923",
+      scanFinishedAt: "2026-12-29T21:22:11.075Z",
+      queue: [],
+      publishCandidates: RUN_52608722923_CANDIDATES,
+    },
+    {
+      scanRunId: "later-scan",
+      scanFinishedAt: "2026-12-30T01:10:00.000Z",
+      queue: [],
+      publishCandidates: [{ ats: "ashby", slug: "notion", region: "default", job_id: "new-1", company: "Notion", title: "Business Operations & Strategy" }],
+    },
+  ]);
+  assert.equal(RUN_52608722923_CANDIDATES.every((candidate) => rebuilt.some((row) => row.jobId === candidate.job_id)), true);
+  const report = morningReportMarkdown({
+    date: "2026-12-30",
+    published: [],
+    rejected: [],
+    duplicate: duplicateOffersFromQueue(seeded),
+    deferred: deferredOffersFromQueue(seeded),
+  });
+  assert.equal(duplicateOffersFromQueue(seeded).length, 3);
+  assert.equal(deferredOffersFromQueue(seeded).filter((row) => row.reason === "apply_unconfirmed").length, 2);
+  assert.equal(report.includes("## Duplicate offers"), true);
+  assert.equal(report.includes("## Deferred offers"), true);
+  assert.equal(report.includes("apply_unconfirmed"), true);
 });
 
 test("queue states include waiting, published, rejected, duplicate, and waiting_recheck", () => {

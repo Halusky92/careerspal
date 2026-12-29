@@ -361,6 +361,8 @@ export function morningReportMarkdown(args: {
   published: MorningReportRow[];
   rejectedCompanies?: MorningReportRow[];
   rejected: MorningReportRow[];
+  duplicate?: MorningReportRow[];
+  deferred?: MorningReportRow[];
   currentCheck?: MorningReportRow[];
 }) {
   const line = (row: MorningReportRow) =>
@@ -368,6 +370,8 @@ export function morningReportMarkdown(args: {
   const addedCompanies = args.addedCompanies || [];
   const addedOffers = args.addedOffers || [];
   const rejectedCompanies = args.rejectedCompanies || [];
+  const duplicate = args.duplicate || [];
+  const deferred = args.deferred || [];
   const currentCheck = args.currentCheck || [];
   return [
     `# Historical ATS automatic handoff — ${args.date}`,
@@ -381,6 +385,8 @@ export function morningReportMarkdown(args: {
     `Published: ${args.published.length}`,
     `Rejected companies: ${rejectedCompanies.length}`,
     `Rejected offers: ${args.rejected.length}`,
+    `Duplicate offers: ${duplicate.length}`,
+    `Deferred offers: ${deferred.length}`,
     `Later current check: ${currentCheck.length}`,
     "",
     "## Added companies",
@@ -403,6 +409,14 @@ export function morningReportMarkdown(args: {
     "",
     ...(args.rejected.length > 0 ? args.rejected.map(line) : ["- none"]),
     "",
+    "## Duplicate offers",
+    "",
+    ...(duplicate.length > 0 ? duplicate.map(line) : ["- none"]),
+    "",
+    "## Deferred offers",
+    "",
+    ...(deferred.length > 0 ? deferred.map(line) : ["- none"]),
+    "",
     "## Later current check",
     "",
     "A later handoff slot rechecks offers published earlier the same day. This check does not publish and does not close jobs.",
@@ -410,6 +424,73 @@ export function morningReportMarkdown(args: {
     ...(currentCheck.length > 0 ? currentCheck.map(line) : ["- none yet"]),
     "",
   ].join("\n");
+}
+
+export function reportRowFromQueue(row: {
+  company?: string | null;
+  ats: string;
+  slug?: string | null;
+  region?: string | null;
+  jobId?: string | null;
+  title?: string | null;
+  score?: number | null;
+  reason: string;
+}): MorningReportRow {
+  return {
+    company: row.company,
+    ats: row.ats,
+    slug: row.slug,
+    region: row.region,
+    jobId: row.jobId,
+    title: row.title,
+    score: row.score,
+    reason: row.reason,
+  };
+}
+
+export function duplicateOffersFromQueue(
+  queue: Array<{
+    state: string;
+    company?: string | null;
+    ats: string;
+    slug?: string | null;
+    region?: string | null;
+    jobId?: string | null;
+    title?: string | null;
+    score?: number | null;
+    reason: string;
+  }>,
+) {
+  return queue.filter((row) => row.state === "duplicate").map(reportRowFromQueue);
+}
+
+export function deferredOffersFromQueue(
+  queue: Array<{
+    state: string;
+    company?: string | null;
+    ats: string;
+    slug?: string | null;
+    region?: string | null;
+    jobId?: string | null;
+    title?: string | null;
+    score?: number | null;
+    reason: string;
+  }>,
+  args: { skipped?: boolean; skipReason?: string | null } = {},
+) {
+  return queue
+    .filter((row) => row.state === "waiting_recheck" || row.state === "waiting")
+    .map((row) =>
+      reportRowFromQueue({
+        ...row,
+        reason:
+          row.state === "waiting_recheck"
+            ? row.reason || "apply_unconfirmed"
+            : args.skipped
+              ? args.skipReason || row.reason || "deferred"
+              : row.reason || "waiting_for_handoff",
+      }),
+    );
 }
 
 export function rejectedCompaniesFromOffers(rejected: MorningReportRow[], selected: SelectedCompany[]) {

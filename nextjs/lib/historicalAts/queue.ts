@@ -190,6 +190,33 @@ export function mergeCandidateQueues(...queues: CandidateQueueRow[][]): Candidat
   return Array.from(byKey.values());
 }
 
+export function restorePreviousScanQueue(args: {
+  previousQueue?: unknown;
+  previousHandoffQueue?: unknown;
+  previousPublishCandidates?: unknown;
+  scanRunId?: string | null;
+  scanFinishedAt?: string | null;
+  now?: string;
+}): CandidateQueueRow[] {
+  const fromQueue = parseCandidateQueue(args.previousQueue);
+  const fromHandoff = parseCandidateQueue(args.previousHandoffQueue);
+  if (fromQueue.length > 0 || fromHandoff.length > 0) {
+    return enqueueScanCandidates({
+      previous: fromQueue,
+      incoming: fromHandoff,
+      now: args.now,
+    });
+  }
+  const publishCandidates = Array.isArray(args.previousPublishCandidates) ? args.previousPublishCandidates : [];
+  return enqueueScanCandidates({
+    previous: [],
+    incoming: publishCandidates as Array<Record<string, unknown>>,
+    scanRunId: args.scanRunId,
+    scanFinishedAt: args.scanFinishedAt,
+    now: args.now,
+  });
+}
+
 export function enqueueScanCandidates(args: {
   previous: CandidateQueueRow[];
   incoming: Array<Record<string, unknown> | CandidateQueueRow>;

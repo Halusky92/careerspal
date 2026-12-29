@@ -12,6 +12,8 @@ import {
   autoHandoffReadiness,
   bratislavaClock,
   companyAddedReason,
+  deferredOffersFromQueue,
+  duplicateOffersFromQueue,
   exactRejectionReason,
   mergeLedger,
   morningReportMarkdown,
@@ -185,6 +187,8 @@ async function main() {
       selected_companies: selected.length,
       published: [],
       rejected: [],
+      duplicate: duplicateOffersFromQueue(queue),
+      deferred_offers: deferredOffersFromQueue(queue, { skipped: true, skipReason: readiness.reason }),
       production_write: false,
       blocked_nightly_pipeline: false,
     };
@@ -206,6 +210,8 @@ async function main() {
       published: [],
       rejectedCompanies: [],
       rejected: [],
+      duplicate: duplicateOffersFromQueue(queue),
+      deferred: deferredOffersFromQueue(queue, { skipped: true, skipReason: readiness.reason }),
       currentCheck: currentCheckReportRows(currentCheck),
     });
     writeKeptOrUnsentEmail(clock.date, { sent: false, reason: readiness.reason, one_summary_email: true });
@@ -401,16 +407,6 @@ async function main() {
         if (!applyProbe.dead && (!applyUrlConfirmedAvailable(applyProbe) || applyProbeNeedsRecheck(applyProbe))) {
           const otherReasons = quality.reasons.filter((reason) => reason !== "apply_unconfirmed");
           if (otherReasons.length === 0) {
-            rejected.push({
-              company: row.company_name || company.company,
-              ats: company.ats,
-              slug: company.slug,
-              region: company.region,
-              jobId: identity.jobId,
-              title: row.title,
-              score,
-              reason: "apply_unconfirmed",
-            });
             queue = updateQueueRow(queue, key, { state: "waiting_recheck", reason: "apply_unconfirmed" });
             ledgerUpdates.push({ identity: key, status: "waiting_recheck", reason: "apply_unconfirmed", at: new Date().toISOString() });
             continue;
@@ -529,6 +525,8 @@ async function main() {
     selected_companies: selected.length,
     published,
     rejected,
+    duplicate: duplicateOffersFromQueue(queue),
+    deferred: deferredOffersFromQueue(queue),
     recovered,
     production_write: published.length > 0,
     blocked_nightly_pipeline: false,
@@ -541,6 +539,8 @@ async function main() {
     summary: result,
     published,
     rejected,
+    duplicate: duplicateOffersFromQueue(queue),
+    deferred: deferredOffersFromQueue(queue),
     ledger: nextLedger,
     date: clock.date,
     selected,
@@ -548,7 +548,7 @@ async function main() {
     currentCheck: currentCheckReportRows(currentCheck),
   }, nextLedger);
   const mail = await sendOneMorningSummaryEmail(clock.date);
-  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, current_check: currentCheck.length, mail }));
+  console.log(JSON.stringify({ selected: selected.length, published: published.length, rejected: rejected.length, duplicate: duplicateOffersFromQueue(queue).length, deferred: deferredOffersFromQueue(queue).length, current_check: currentCheck.length, mail }));
 }
 
 function dryRunRecheck(args: {
@@ -575,20 +575,6 @@ function dryRunRecheck(args: {
       score: offer.score,
       reason: exactRejectionReason(offer.blockers || ["scan_held"]),
     });
-  }
-  for (const queued of queue) {
-    if (queued.state === "duplicate") {
-      rejected.push({
-        company: queued.company,
-        ats: queued.ats,
-        slug: queued.slug,
-        region: queued.region,
-        jobId: queued.jobId,
-        title: queued.title,
-        score: queued.score,
-        reason: queued.reason,
-      });
-    }
   }
   for (const offer of args.scanCandidates) {
     const key = identityKey(offer);
@@ -656,7 +642,6 @@ function dryRunRecheck(args: {
         reason: gate.reason,
       };
       if (gate.reasons.includes("apply_unconfirmed") && gate.reasons.every((reason) => reason === "apply_unconfirmed")) {
-        rejected.push({ ...row, reason: "apply_unconfirmed" });
         queue = updateQueueRow(queue, key, { state: "waiting_recheck", reason: "apply_unconfirmed" });
       } else if (gate.pass) {
         published.push(row);
@@ -685,16 +670,6 @@ function dryRunRecheck(args: {
           : null,
     });
     if (quality.recheck) {
-      rejected.push({
-        company: offer.company,
-        ats: offer.ats,
-        slug: offer.slug,
-        region: offer.region,
-        jobId: offer.jobId,
-        title: offer.title,
-        score: offer.score,
-        reason: "apply_unconfirmed",
-      });
       queue = updateQueueRow(queue, key, { state: "waiting_recheck", reason: "apply_unconfirmed" });
       continue;
     }
@@ -732,11 +707,15 @@ function dryRunRecheck(args: {
       selected_companies: args.selected.length,
       published,
       rejected,
+      duplicate: duplicateOffersFromQueue(queue),
+      deferred: deferredOffersFromQueue(queue),
       production_write: false,
       blocked_nightly_pipeline: false,
     },
     published,
     rejected,
+    duplicate: duplicateOffersFromQueue(queue),
+    deferred: deferredOffersFromQueue(queue),
     ledger: args.ledger,
     selected: args.selected,
     scanCandidates: args.scanCandidates,
@@ -838,6 +817,8 @@ function writeMorningReport(args: {
   published: ReportRow[];
   rejectedCompanies: ReportRow[];
   rejected: ReportRow[];
+  duplicate?: ReportRow[];
+  deferred?: ReportRow[];
   currentCheck?: ReportRow[];
 }) {
   const markdown = morningReportMarkdown(args);
@@ -855,6 +836,8 @@ function writeOutputs(
     summary: Record<string, unknown>;
     published: ReportRow[];
     rejected: ReportRow[];
+    duplicate?: ReportRow[];
+    deferred?: ReportRow[];
     ledger: HandoffLedgerRow[];
     date: string;
     selected: SelectedCompany[];
@@ -877,6 +860,8 @@ function writeOutputs(
   });
   writeJson("published.json", result.published);
   writeJson("rejected.json", result.rejected);
+  writeJson("duplicate.json", result.duplicate || []);
+  writeJson("deferred.json", result.deferred || []);
   writeJson("handoff-ledger.json", ledger);
   if (!existsSync(join(OUT, "candidate-queue.json"))) {
     writeJson("candidate-queue.json", []);
@@ -888,6 +873,8 @@ function writeOutputs(
     published: result.published,
     rejectedCompanies,
     rejected: result.rejected,
+    duplicate: result.duplicate || [],
+    deferred: result.deferred || [],
     currentCheck: result.currentCheck,
   });
 }
