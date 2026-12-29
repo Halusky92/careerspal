@@ -1,7 +1,7 @@
 name: CareersPal - Historical ATS Monitoring
 
 # Read-only daily scanner. Does not publish, enable boards, write production jobs, or call AI/Tavily.
-# 00:00 Europe/Bratislava via Vercel Schedules → /api/cron/dispatch-github/historical.
+# Manual workflow_dispatch only. The 00:00 Vercel schedule is left out of this change so a merge cannot start the scanner.
 # Own concurrency group. Does not share careerspal-nightly-sourcing.
 # Immediate off switch: repository variable HISTORICAL_ATS_MONITORING=0.
 on:

@@ -103,6 +103,17 @@ test("scanner and publish off switches", () => {
   assert.equal(historicalPublishEnabled({ HISTORICAL_ATS_PUBLISH: "1" }), true);
 });
 
+test("this change does not add a Vercel schedule that can start the scanner", () => {
+  const vercel = readFileSync(join(ROOT, "vercel.json"), "utf8");
+  assert.equal(vercel.includes("historical-ats-monitoring-0000"), false);
+  assert.equal(vercel.includes("/api/cron/dispatch-github/historical"), false);
+  const workflow = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-monitoring.yml"), "utf8");
+  assert.equal(workflow.includes("workflow_dispatch"), true);
+  assert.equal(/\bschedule:/.test(workflow), false);
+  const handoff = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-handoff.yml"), "utf8");
+  assert.equal(/\bschedule:/.test(handoff), false);
+});
+
 test("scanner source does not publish or call AI or Tavily", () => {
   const source = readFileSync(join(ROOT, "scripts/historical-ats-scan.ts"), "utf8");
   assert.equal(source.includes("autoPublishEligibleCandidates"), false);

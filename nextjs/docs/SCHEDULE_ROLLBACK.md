@@ -4,7 +4,6 @@ Production wall-clock times (Europe/Bratislava):
 
 | Local time | Target |
 | --- | --- |
-| 00:00 | Historical ATS Monitoring (`/api/cron/dispatch-github/historical`). Own concurrency group. Off switch: `HISTORICAL_ATS_MONITORING=0`. |
 | 00:30, 01:30, 02:30 | Greenhouse pipeline (`mode=nightly`) |
 | 03:00 | Discovery |
 | 03:30 | Guest/account alerts |
