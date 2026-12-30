@@ -18,7 +18,7 @@ import {
 } from "../lib/premiumCatalog";
 import { UPGRADE_FACES } from "./PremiumSalesIntro";
 import PremiumMatchPreview from "./PremiumMatchPreview";
-import PremiumProblemCards from "./PremiumProblemCards";
+import PremiumDiscussionBubbles from "./PremiumDiscussionBubbles";
 import PremiumReviews from "./PremiumReviews";
 import PremiumPlanCompare from "./PremiumPlanCompare";
 
@@ -41,7 +41,7 @@ type OfferPayload = {
 
 const PLAN_LABEL: Record<PremiumInterval, string> = {
   year: "Annual",
-  quarter: "Quarterly",
+  quarter: "3 months",
   month: "Monthly",
 };
 
@@ -285,28 +285,7 @@ export default function PremiumOnboardSales({
 
   return (
     <div className="cp-premium-sales text-center">
-      <div className="mx-auto max-w-[560px] rounded-xl border border-[#C9A227]/50 bg-[#2A2418] px-4 py-3">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-[#F6C445]">YOUR WELCOME OFFER</p>
-        {offerActive ? (
-          <>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-white" aria-live="polite">
-              {formatCountdown(remainingMs)}
-            </p>
-            <p className="mt-1 text-sm text-[#F6E7B2]">Save up to 70% vs monthly billing.</p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-[#F6E7B2]">The welcome offer has ended. Regular prices now apply.</p>
-        )}
-      </div>
-
-      <h1 className="mx-auto mt-5 max-w-[560px] font-semibold tracking-tight text-white">Your next move is on the map.</h1>
-      <div className="mt-3 flex items-center justify-center gap-3" aria-label="CareersPal faces">
-        <div className="flex -space-x-2">
-          {UPGRADE_FACES.map((src) => (
-            <img key={src} src={src} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#1D1935]" />
-          ))}
-        </div>
-      </div>
+      <h1 className="mx-auto max-w-[560px] font-semibold tracking-tight text-white">Your next move is on the map.</h1>
       <p className="mx-auto mt-3 max-w-[560px] text-sm leading-6 text-[#D6CDEA] sm:text-base">
         {matchFailed
           ? "The matching roles are unavailable right now."
@@ -314,12 +293,24 @@ export default function PremiumOnboardSales({
             ? `We found ${countLabel}.`
             : "Looking up roles matching your preferences."}
       </p>
+      {matchFailed ? (
+        <p className="mx-auto mt-2 max-w-[560px] text-sm leading-6 text-[#D6CDEA]">
+          Browse the full board for free. Premium unlocks direct applications.
+        </p>
+      ) : null}
 
       {matchReady && !matchFailed && matchingCount != null ? (
         <PremiumMatchPreview jobs={jobs} matchingCount={matchingCount} onLockedApply={scrollToPlans} />
       ) : null}
 
-      <div id="premium-plans" className="mx-auto mt-6 grid max-w-[560px] gap-2.5">
+      <div id="premium-plans" className="mx-auto mt-8 grid max-w-[560px] gap-2.5">
+        {offer?.preview ? (
+          <p className="mb-1 text-center text-sm leading-6 text-[#F6E7B2]" aria-live="polite">
+            {offerActive
+              ? `Welcome offer ${formatCountdown(remainingMs)}. Save up to 70% vs monthly billing.`
+              : "The welcome offer has ended. Regular prices now apply."}
+          </p>
+        ) : null}
         {plans.map((plan) => {
           const selected = picked === plan.interval;
           const copy = planCopy(plan, monthlyBaseline, offerActive);
@@ -342,14 +333,21 @@ export default function PremiumOnboardSales({
               }`}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-white">{PLAN_LABEL[plan.interval]}</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-white">{PLAN_LABEL[plan.interval]}</span>
+                  {plan.interval === "year" ? (
+                    <span className="rounded-full bg-[#F6C445] px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#2A2418]">
+                      Best value
+                    </span>
+                  ) : null}
+                </span>
                 {copy.save > 0 ? <span className="text-xs font-semibold text-[#F6C445]">Save {copy.save}%</span> : null}
               </span>
               <span className="mt-1 text-[1.65rem] font-semibold text-white">
                 {formatPremiumUsdFromCents(copy.monthly)}
                 <span className="text-sm font-medium text-white/70"> / month</span>
               </span>
-              <span className="mt-1 text-xs text-white/80">
+              <span className="mt-1 text-sm text-white/85">
                 {copy.billed}
                 {plan.interval === "month" ? "" : ` · ${copy.renews}`}
               </span>
@@ -359,9 +357,16 @@ export default function PremiumOnboardSales({
         })}
       </div>
 
+      <div className="mt-4 flex items-center justify-center gap-3" aria-label="CareersPal faces">
+        <div className="flex -space-x-2">
+          {UPGRADE_FACES.map((src) => (
+            <img key={src} src={src} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#1D1935]" />
+          ))}
+        </div>
+      </div>
       {cta}
 
-      <PremiumProblemCards className="mt-10" />
+      <PremiumDiscussionBubbles className="mt-10" />
       <PremiumReviews />
       <div className="mt-8">{cta}</div>
 

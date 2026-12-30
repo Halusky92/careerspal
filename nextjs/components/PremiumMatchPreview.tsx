@@ -7,11 +7,11 @@ import { jobCardFacts } from "./JobCardFacts";
 import { displayJobTitle } from "../lib/displayTitle";
 import { createJobSlug } from "../lib/jobs";
 
-function GoldLock() {
+function GreenLock() {
   return (
     <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
-      <rect x="4" y="9" width="12" height="8" rx="1.5" fill="#F6C445" stroke="#8A5A12" strokeWidth="1.2" />
-      <path d="M7 9V6.6a3 3 0 016 0V9" fill="none" stroke="#8A5A12" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="4" y="9" width="12" height="8" rx="1.5" fill="#22C55E" stroke="#166534" strokeWidth="1.2" />
+      <path d="M7 9V6.6a3 3 0 016 0V9" fill="none" stroke="#166534" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
@@ -60,9 +60,9 @@ function MatchCard({
             event.stopPropagation();
             onLockedApply();
           }}
-          className="relative z-20 inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#C9A227] bg-[#FFF6D8] px-2.5 text-xs font-semibold text-[#6B4E10]"
+          className="relative z-20 inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#86EFAC] bg-[#F0FDF4] px-2.5 text-xs font-semibold text-[#166534]"
         >
-          <GoldLock />
+          <GreenLock />
           Apply
         </button>
       </div>
@@ -79,16 +79,14 @@ export default function PremiumMatchPreview({
   matchingCount: number;
   onLockedApply: () => void;
 }) {
-  const clear = jobs.slice(0, 2);
-  const blurred = jobs[2] || null;
-  const remainingCount = Math.max(0, matchingCount - clear.length);
-  if (clear.length === 0) return null;
+  const shown = jobs.slice(0, 3);
+  if (shown.length === 0) return null;
+  const remainingCount = Math.max(0, matchingCount - shown.length);
   return (
     <div className="mx-auto mt-4 grid max-w-[560px] gap-2.5">
-      {clear.map((job) => (
-        <MatchCard key={job.id} job={job} onLockedApply={onLockedApply} />
+      {shown.map((job, index) => (
+        <MatchCard key={job.id} job={job} blurred={index === 2} onLockedApply={onLockedApply} />
       ))}
-      {blurred ? <MatchCard job={blurred} blurred onLockedApply={onLockedApply} /> : null}
       <p className="text-center text-sm leading-6 text-[#D6CDEA]">
         {remainingCount > 0 ? (
           <>

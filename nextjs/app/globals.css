@@ -1209,6 +1209,8 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 }
 
 .cp-compass-chest-pulse {
+  transform: translateY(-50%);
+  filter: drop-shadow(0 0 8px rgba(246, 196, 69, 0.7));
   animation: cp-compass-chest-pulse 2.4s ease-in-out infinite;
 }
 
@@ -1219,8 +1221,8 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
     transform: translateY(-50%) scale(1);
   }
   50% {
-    filter: drop-shadow(0 0 8px rgba(246, 196, 69, 0.85));
-    transform: translateY(-50%) scale(1.06);
+    filter: drop-shadow(0 0 12px rgba(246, 196, 69, 0.95));
+    transform: translateY(-50%) scale(1.08);
   }
 }
 
