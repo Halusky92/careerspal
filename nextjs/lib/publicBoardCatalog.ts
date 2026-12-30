@@ -110,6 +110,21 @@ let localCards: { builtAt: number; loadedAt: number; cards: Job[] } | null = nul
 let countMemory: { loadedAt: number; snap: HomeCountSnapshot } | null = null;
 const MEMORY_FRESH_MS = 45_000;
 let localFlight: Promise<Job[]> | null = null;
+let catalogAdminOverride: AdminSb | null | undefined;
+let payloadReads = 0;
+let testCatalogCache: ((read: () => Promise<Job[]>) => Promise<Job[]>) | null = null;
+
+function catalogAdmin(): AdminSb | null {
+  return catalogAdminOverride !== undefined ? catalogAdminOverride : supabaseAdmin;
+}
+
+function rememberLocalCards(cards: Job[], builtAt?: number) {
+  localCards = {
+    builtAt: builtAt && builtAt > 0 ? builtAt : localCards?.builtAt || Date.now(),
+    loadedAt: Date.now(),
+    cards,
+  };
+}
 
 const missingLease = (error: { code?: string; message?: string } | null) => {
   const code = error?.code || "";
@@ -146,6 +161,7 @@ function metaFrom(row: {
 
 async function readSnapshot(sb: AdminSb, withPayload: boolean): Promise<SnapshotMeta | "off"> {
   const select = withPayload ? "payload,built_at,source_updated_at,lease_until" : "built_at,source_updated_at,lease_until";
+  if (withPayload) payloadReads += 1;
   const { data, error } = await sb.from("board_index_snapshot").select(select).eq("id", SNAPSHOT_ID).maybeSingle();
   if (error) {
     if (missingLease(error)) {
@@ -191,7 +207,7 @@ async function projectReady(snap: HomeCountSnapshot, tier: BoardTier, now: numbe
   let next = snap;
   if (!next.earlyByCategory || !next.places) {
     try {
-      const cards = await getBoardCatalog();
+      const cards = await loadCachedBoardCatalog();
       next = {
         ...next,
         earlyByCategory: next.earlyByCategory || earlyByCategoryFromJobs(cards, now),
@@ -286,8 +302,8 @@ export async function loadHomeBoardSnapshot(
   const show = (snap: HomeCountSnapshot) =>
     fillCatalog ? projectReady(snap, tier, now) : projectHomeBoard(snap, tier, now);
   if (countMemory && now - countMemory.loadedAt < MEMORY_FRESH_MS) return show(countMemory.snap);
-  if (!supabaseAdmin) return empty;
-  const sb = supabaseAdmin;
+  const sb = catalogAdmin();
+  if (!sb) return empty;
   let source: string | null = null;
   let builtAtKey = "0";
   let stale: HomeCountSnapshot | null = null;
@@ -432,10 +448,10 @@ function withoutZeroPay(cards: Job[]): Job[] {
   return cards.filter((job) => !listingPayIsZero(job));
 }
 
-/** Shared public index. Early-access rows stay in it; each request removes them for non-Premium viewers. */
+/** Live snapshot read. Public pages and APIs should use loadCachedBoardCatalog. */
 export async function getBoardCatalog() {
-  if (!supabaseAdmin) return [] as Job[];
-  const sb = supabaseAdmin;
+  const sb = catalogAdmin();
+  if (!sb) return [] as Job[];
   if (localCards && Date.now() - localCards.loadedAt < MEMORY_FRESH_MS) return withoutZeroPay(localCards.cards);
   if (leaseMode === "off") return localSingleFlight(sb);
   try {
@@ -457,7 +473,7 @@ export async function getBoardCatalog() {
       const full = await readSnapshot(sb, true);
       const cards = withoutZeroPay(full === "off" ? [] : full.payload || []);
       if (!knowsPosting(cards)) return buildSharedIndex(sb, source);
-      localCards = { builtAt: meta.builtAt, loadedAt: Date.now(), cards };
+      rememberLocalCards(cards, meta.builtAt);
       rememberBoardCounts(cards, meta.builtAt, meta.sourceUpdatedAt);
       return cards;
     }
@@ -471,15 +487,25 @@ export async function getBoardCatalog() {
 /**
  * One board for every category and profession page.
  * A hit does not read Supabase. The pages are prerendered from this result.
+ * Cold isolates reuse this Next data cache instead of selecting the 1.3 MB snapshot payload.
  */
 const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["public-board-catalog-v2"], {
   revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
 });
 
+async function readBoardCatalogThroughCache(): Promise<Job[]> {
+  if (testCatalogCache) return testCatalogCache(() => getBoardCatalog());
+  return readCachedBoardCatalog();
+}
+
 export async function loadCachedBoardCatalog(): Promise<Job[]> {
+  if (localCards && Date.now() - localCards.loadedAt < MEMORY_FRESH_MS) return withoutZeroPay(localCards.cards);
   try {
-    const cards = await readCachedBoardCatalog();
-    if (Array.isArray(cards) && cards.length > 0) return cards;
+    const cards = await readBoardCatalogThroughCache();
+    if (Array.isArray(cards) && cards.length > 0) {
+      rememberLocalCards(cards);
+      return withoutZeroPay(cards);
+    }
     // An empty cached board can outlive a recovered catalog. Read live before
     // treating the board as empty.
     try {
@@ -498,6 +524,41 @@ export async function loadCachedBoardCatalog(): Promise<Job[]> {
   }
 }
 
+/** Test seam. Production keeps the module Supabase client and the Next data cache. */
+export function bindBoardCatalogForTests(
+  sb: AdminSb | null,
+  cache?: ((read: () => Promise<Job[]>) => Promise<Job[]>) | null,
+) {
+  catalogAdminOverride = sb;
+  testCatalogCache = cache === undefined ? testCatalogCache : cache;
+  leaseMode = "unknown";
+  countsColumn = "unknown";
+  localCards = null;
+  countMemory = null;
+  localFlight = null;
+  payloadReads = 0;
+}
+
+export function resetBoardCatalogForTests() {
+  catalogAdminOverride = undefined;
+  testCatalogCache = null;
+  leaseMode = "unknown";
+  countsColumn = "unknown";
+  localCards = null;
+  countMemory = null;
+  localFlight = null;
+  payloadReads = 0;
+}
+
+export function clearBoardCatalogMemoryForTests() {
+  localCards = null;
+  localFlight = null;
+}
+
+export function boardSnapshotPayloadReads() {
+  return payloadReads;
+}
+
 /** In-process catalog from the last successful read. Empty when this worker has not loaded one. */
 export function lastGoodBoardCatalog(): Job[] {
   if (!localCards?.cards?.length) return [];
@@ -510,13 +571,15 @@ export function lastGoodBoardCatalog(): Job[] {
  */
 export async function loadLastGoodBoardCatalog(): Promise<Job[]> {
   const memory = lastGoodBoardCatalog();
-  if (!supabaseAdmin) return memory;
+  if (memory.length > 0) return memory;
+  const sb = catalogAdmin();
+  if (!sb) return memory;
   try {
-    const full = await readSnapshot(supabaseAdmin, true);
+    const full = await readSnapshot(sb, true);
     if (full !== "off" && Array.isArray(full.payload) && full.payload.length > 0) {
       const cards = withoutZeroPay(full.payload);
       if (cards.length > 0) {
-        localCards = { builtAt: full.builtAt || Date.now(), loadedAt: Date.now(), cards: full.payload };
+        rememberLocalCards(full.payload, full.builtAt || Date.now());
         return cards;
       }
     }
@@ -541,11 +604,12 @@ const fillHomeCountSnapshot = unstable_cache(
 /** Description matches for the search route. The board response still omits the posting body. */
 export async function descriptionMatchIds(query: string) {
   const ids = new Set<string>();
-  if (!supabaseAdmin) return ids;
+  const sb = catalogAdmin();
+  if (!sb) return ids;
   const safe = query.replace(/[%_\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
   if (safe.length < 2) return ids;
   for (let from = 0; from < 2000; from += 500) {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await sb
       .from("jobs")
       .select("id")
       .eq("status", "published")

@@ -3,7 +3,7 @@ import { getCategoryHub, jobMatchesHub } from "../../../../../lib/categories";
 import { publicListTierFromRequest } from "../../../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../../../lib/listingWindow";
 import { buildPublicList } from "../../../../../lib/publicListPreview";
-import { getBoardCatalog } from "../../../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../../../lib/publicBoardCatalog";
 import { publicBoardCacheControl, requestHasCookie } from "../../../../../lib/boardListQuery";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
   const tier = await publicListTierFromRequest(request);
   let catalog;
   try {
-    catalog = await getBoardCatalog();
+    catalog = await loadCachedBoardCatalog();
   } catch {
     return NextResponse.json({ error: "Category is unavailable." }, { status: 500 });
   }

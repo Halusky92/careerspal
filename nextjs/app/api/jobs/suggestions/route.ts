@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBoardCatalog } from "../../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../../lib/publicBoardCatalog";
 import { listingsForViewer } from "../../../../lib/listingWindow";
 import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
 import { publicSuggestionLabels } from "../../../../lib/publicListPreview";
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!q) return NextResponse.json({ suggestions: [] });
 
   const tier = await publicListTierFromRequest(request);
-  const jobs = listingsForViewer(await getBoardCatalog(), tier);
+  const jobs = listingsForViewer(await loadCachedBoardCatalog(), tier);
   const suggestions = new Set<string>();
   for (const job of jobs) {
     if (job.title && job.title.toLowerCase().includes(q)) suggestions.add(job.title);

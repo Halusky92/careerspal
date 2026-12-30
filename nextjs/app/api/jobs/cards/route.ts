@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
 import { BOARD_FIRST_PAINT, cardsForViewer } from "../../../../lib/boardFilterIndex";
 import { publicBoardCacheControl, requestHasCookie } from "../../../../lib/boardListQuery";
-import { getBoardCatalog } from "../../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../../lib/publicBoardCatalog";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     .filter((id) => id.length > 0 && id.length <= 80)
     .slice(0, BOARD_FIRST_PAINT);
   const tier = await publicListTierFromRequest(request);
-  const jobs = cardsForViewer(await getBoardCatalog(), ids, tier);
+  const jobs = cardsForViewer(await loadCachedBoardCatalog(), ids, tier);
   return NextResponse.json(
     { jobs },
     {

@@ -5,7 +5,7 @@ import CompassScreen from "../../../components/compass/CompassScreen";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { publicMatchBoard } from "../../../lib/boardFilterIndex";
 import { COMPASS_FLOW, compassStep, type CompassStepId } from "../../../lib/compass";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { premiumSalesPreviewEnabled } from "../../../lib/premiumCatalog";
 import type { Job } from "../../../types";
@@ -18,7 +18,7 @@ async function MatchesScreen() {
   let initialBoard: Job[] | null = null;
   if (supabaseAdmin) {
     try {
-      initialBoard = publicMatchBoard(await getBoardCatalog());
+      initialBoard = publicMatchBoard(await loadCachedBoardCatalog());
     } catch {
       initialBoard = null;
     }

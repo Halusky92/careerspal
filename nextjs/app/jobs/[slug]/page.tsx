@@ -23,7 +23,7 @@ import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workM
 import { isLiveBoardJob } from "../../../lib/liveBoard";
 import { isEarlyAccessListing } from "../../../lib/listingWindow";
 import { pickSimilarRoles } from "../../../lib/jobs/nextRole";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { viewerTier } from "../../../lib/viewerTier";
 import NewListingBadge from "../../../components/NewListingBadge";
 import ApplyRoleButton from "../../../components/ApplyRoleButton";
@@ -308,7 +308,7 @@ async function debugResolveJob(slug: string) {
 
 async function fetchSimilarRoles(job: Job, tier: ViewerTier): Promise<Job[]> {
   try {
-    return pickSimilarRoles(job, await getBoardCatalog(), tier);
+    return pickSimilarRoles(job, await loadCachedBoardCatalog(), tier);
   } catch {
     return [];
   }

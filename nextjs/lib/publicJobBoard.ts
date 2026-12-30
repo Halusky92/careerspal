@@ -5,7 +5,7 @@ import { isOnNicheJob } from "./nicheScope";
 import { jobMatchesBoardCategory, normalizeBoardCategory } from "./categories";
 import { publicLocationLabel } from "./workMode";
 import { boardCap, boardPageForTier, type BoardTier } from "./boardAccess";
-import { getBoardCatalog } from "./publicBoardCatalog";
+import { loadCachedBoardCatalog } from "./publicBoardCatalog";
 
 export const PUBLIC_JOB_SELECT =
   "id,title,description,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,views,matches,companies(name,slug,logo_url,website,description,verified)";
@@ -47,7 +47,7 @@ export function applyStoredBoardFilters(jobs: Job[], filters: PublicBoardFilters
 
 /** The shared slim index. `sb` is accepted so older callers keep their signature. */
 export async function loadPublishedBoardJobs(_sb: AdminSb, filters: PublicBoardFilters = {}): Promise<Job[]> {
-  const jobs = await getBoardCatalog();
+  const jobs = await loadCachedBoardCatalog();
   return applyStoredBoardFilters(jobs, filters);
 }
 
@@ -106,7 +106,7 @@ export async function countLivePublishedJobs(
   filters: PublicBoardFilters = {},
 ): Promise<number | null> {
   try {
-    const jobs = await getBoardCatalog();
+    const jobs = await loadCachedBoardCatalog();
     return applyStoredBoardFilters(jobs, filters).length;
   } catch {
     return null;

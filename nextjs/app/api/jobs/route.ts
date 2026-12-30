@@ -20,7 +20,7 @@ import {
   requestHasCookie,
   SAVED_FILTER_MAX,
 } from "../../../lib/boardListQuery";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { logMatchTrace } from "../../../lib/matchTrace";
 
 const isValidApplyUrl = (value: string) => {
@@ -72,7 +72,7 @@ export const GET = async (request: Request) => {
         savedIds = Array.from(new Set([...serverIds, ...savedIds])).slice(0, SAVED_FILTER_MAX);
       }
     }
-    const visible = listingsForViewer(await getBoardCatalog(), tier);
+    const visible = listingsForViewer(await loadCachedBoardCatalog(), tier);
     const header = publicBoardHeaderStats(visible);
     let pool = visible;
     if (company) {

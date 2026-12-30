@@ -4,7 +4,7 @@ import { resolveCategoryHub } from "../../../../../lib/categories";
 import { buildPublicList, PUBLIC_RELATED_JOB_LIMIT } from "../../../../../lib/publicListPreview";
 import { publicListTierFromRequest } from "../../../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../../../lib/listingWindow";
-import { getBoardCatalog } from "../../../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../../../lib/publicBoardCatalog";
 import { publicBoardCacheControl, requestHasCookie } from "../../../../../lib/boardListQuery";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
   }
   const tier = await publicListTierFromRequest(_request);
-  const catalog = await getBoardCatalog();
+  const catalog = await loadCachedBoardCatalog();
   let current = catalog.find((job) => job.id === id);
   if (!current) {
     const { data } = await supabaseAdmin.from("jobs").select("id,title,category").eq("id", id).maybeSingle();

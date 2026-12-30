@@ -8,7 +8,7 @@ import { createJobSlug } from "../lib/jobs";
 import { displayJobTitle } from "../lib/displayTitle";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { categoryCountsForJobs, getCategoryHub } from "../lib/categories";
-import { getBoardCatalog } from "../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../lib/publicBoardCatalog";
 import { publicBoardModel } from "../lib/boardFilterIndex";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS } from "../lib/boardListQuery";
 import {
@@ -42,7 +42,7 @@ export async function remoteRoleMetadata(path: string): Promise<Metadata> {
 
 const loadCatalog = cache(async (): Promise<Job[]> => {
   try {
-    return await getBoardCatalog();
+    return await loadCachedBoardCatalog();
   } catch {
     return [];
   }
