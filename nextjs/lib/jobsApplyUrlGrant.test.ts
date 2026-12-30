@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261230130000_revoke_jobs_private_select.sql", import.meta.url),
+  new URL("../supabase/migrations/20261230170000_revoke_jobs_private_select.sql", import.meta.url),
   "utf8",
 );
 const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
@@ -29,9 +29,10 @@ function sourceFiles(dir: string): string[] {
 test("the Apply URL grant migration is newer than the current jobs status migration", () => {
   const files = readdirSync(new URL("../supabase/migrations", import.meta.url));
   const grant = files.find((name) => name.endsWith("_revoke_jobs_private_select.sql"));
-  assert.equal(grant, "20261230130000_revoke_jobs_private_select.sql");
+  assert.equal(grant, "20261230170000_revoke_jobs_private_select.sql");
   assert.equal(files.includes("20261230123000_jobs_status_rejected.sql"), true);
   assert.equal((grant || "") > "20261230123000_jobs_status_rejected.sql", true);
+  assert.equal((grant || "") > "20261230160000", true);
 });
 
 test("anon and authenticated lose table-level jobs SELECT, then get public columns only", () => {
