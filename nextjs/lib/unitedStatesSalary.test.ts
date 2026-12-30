@@ -69,5 +69,7 @@ test("US salary routes, sitemap, and index links stay wired", () => {
   const cache = fs.readFileSync(new URL("./salaryBoardCache.ts", import.meta.url), "utf8");
   assert.match(cache, /origin/);
   assert.match(cache, /isLiveBoardJob\(row\)/);
-  assert.match(cache, /salary-board-v5/);
+  assert.match(cache, /salary-board-v6/);
+  assert.equal(cache.includes("id,title,description,salary"), false);
+  assert.match(cache, /SALARY_BOARD_SELECT/);
 });
