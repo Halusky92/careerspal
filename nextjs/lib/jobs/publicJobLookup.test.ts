@@ -267,13 +267,20 @@ test("job page and job API keep lookup failures off the closed path", () => {
   const suspense = page.indexOf("<Suspense");
   assert.ok(missing > 0 && suspense > missing);
   assert.match(page, /fallback=\{null\}/);
-  assert.match(page, /export const dynamic = "force-dynamic"/);
+  assert.match(page, /export const revalidate = 300/);
+  assert.match(page, /export function generateStaticParams/);
+  assert.match(page, /dynamicParams = true/);
+  assert.equal(page.includes("force-dynamic"), false);
+  assert.equal(page.includes("viewerTier"), false);
+  assert.equal(page.includes("cookies("), false);
+  assert.match(page, /omitPublicApplyUrl/);
   assert.match(page, /publicJobPostingLd/);
   assert.match(page, /JobLookupUnavailableError/);
   assert.match(page, /interpretDirectLookup/);
   assert.match(page, /interpretApiFallback/);
   assert.match(page, /lookupErrorFromUnknown/);
   assert.match(page, /outcome === "unavailable"/);
+  assert.match(page, /if \(loaded\.outcome !== "found"\) notFound\(\)/);
 
   const jobApi = fs.readFileSync(path.join(app, "api", "jobs", "[id]", "route.ts"), "utf8");
   const getHandler = jobApi.slice(0, jobApi.indexOf("export const PATCH"));
