@@ -87,7 +87,7 @@ const Hero: React.FC<{ header?: BoardHeader }> = ({ header = null }) => {
             <ul className="mt-4 flex flex-wrap gap-2">
               <li className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 text-sm font-medium text-white">
                 <span className="text-[#6ee7b7]"><CheckIcon /></span>
-                Verified jobs only
+                Reviewed before publish
               </li>
               <li className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 text-sm font-medium text-white">
                 <span className="text-[#6ee7b7]"><ShieldIcon /></span>

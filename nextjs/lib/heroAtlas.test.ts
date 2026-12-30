@@ -46,5 +46,6 @@ test("every map dot is a link to jobs in that city", () => {
   assert.equal(heroMap.includes("pointer-events-none"), true);
   assert.equal(hero.includes("Find your next Ops role"), true);
   assert.equal(hero.includes("Find my next role"), true);
-  assert.equal(hero.includes("Verified jobs only"), true);
+  assert.equal(hero.includes("Reviewed before publish"), true);
+  assert.equal(hero.includes("Verified jobs only"), false);
 });
