@@ -41,6 +41,8 @@ test("anon and authenticated lose table-level jobs SELECT, then get public colum
 test("Apply reads the URL on the server after the Premium check", () => {
   assert.match(applyRoute, /supabaseAdmin\.from\("jobs"\)\.select\("id,status,apply_url"\)/);
   assert.match(applyRoute, /decideApplyAccess/);
+  assert.match(applyRoute, /tierForPublicList/);
+  assert.match(applyRoute, /stripe_subscription_status/);
   assert.match(applyRoute, /return NextResponse\.json\(\{ url: String\(data\?\.apply_url \|\| ""\)\.trim\(\) \}\)/);
   assert.equal(applyRoute.includes("supabaseClient"), false);
   assert.equal(browserClient.includes('from("jobs")'), false);

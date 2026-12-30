@@ -87,6 +87,25 @@ test("Apply returns the employer URL only after the Premium check", () => {
   assert.match(route, /return NextResponse\.json\(\{ url: String\(data\?\.apply_url \|\| ""\)\.trim\(\) \}\)/);
   assert.match(route, /kind: "signup"|decision\.kind === "signup"/);
   assert.match(route, /decision\.kind === "plan"/);
+  assert.match(route, /tierForPublicList/);
+  assert.match(route, /stripe_subscription_status/);
+  assert.equal(route.includes("resolveBoardTier"), false);
+});
+
+test("an active subscription without an until date still counts as paid for Apply", () => {
+  assert.equal(
+    tierForPublicList({ signedIn: true, role: "candidate", subscriptionStatus: "active" }),
+    "paid",
+  );
+  assert.equal(
+    tierForPublicList({ signedIn: true, role: "candidate", subscriptionStatus: "trialing" }),
+    "paid",
+  );
+  assert.equal(
+    tierForPublicList({ signedIn: true, role: "candidate", subscriptionStatus: "canceled" }),
+    "registered",
+  );
+  assert.equal(tierForPublicList({ signedIn: true, role: "employer" }), "registered");
 });
 
 test("job page HTML and RSC drop the Apply URL after JSON-LD", () => {
