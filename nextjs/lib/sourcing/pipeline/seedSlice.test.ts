@@ -34,7 +34,8 @@ test("one slice writes at most a few boards and later slices still cover the who
 
   const existing: StoredSeedSource[] = [];
   const written: string[] = [];
-  for (let guard = 0; guard < 80; guard += 1) {
+  const slicePasses = Math.ceil(SOURCING_SEED_BOARDS.length / SEED_WRITES_PER_SLICE) + 1;
+  for (let guard = 0; guard < slicePasses; guard += 1) {
     const page = selectSeedSliceWork(SOURCING_SEED_BOARDS, existing, 100);
     assert.ok(page.work.length <= SEED_WRITES_PER_SLICE);
     if (page.work.length === 0) {
