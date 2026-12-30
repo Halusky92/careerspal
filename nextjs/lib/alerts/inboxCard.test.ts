@@ -25,6 +25,7 @@ test("the alerts inbox route strips Apply URLs before the response", () => {
   assert.match(route, /inboxCard\(row\)/);
   assert.match(route, /tierForPublicList/);
   assert.match(route, /private, no-store/);
+  assert.equal(route.includes("apply_url"), false);
   assert.equal(route.includes("apply_url: row.apply_url"), false);
   assert.equal(route.includes("inboxCard(row, paid)"), false);
 });

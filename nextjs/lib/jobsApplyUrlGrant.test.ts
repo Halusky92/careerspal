@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261230120000_revoke_jobs_private_select.sql", import.meta.url),
+  new URL("../supabase/migrations/20261230130000_revoke_jobs_private_select.sql", import.meta.url),
   "utf8",
 );
 const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
@@ -26,6 +26,14 @@ function sourceFiles(dir: string): string[] {
   return found;
 }
 
+test("the Apply URL grant migration is newer than the current jobs status migration", () => {
+  const files = readdirSync(new URL("../supabase/migrations", import.meta.url));
+  const grant = files.find((name) => name.endsWith("_revoke_jobs_private_select.sql"));
+  assert.equal(grant, "20261230130000_revoke_jobs_private_select.sql");
+  assert.equal(files.includes("20261230123000_jobs_status_rejected.sql"), true);
+  assert.equal((grant || "") > "20261230123000_jobs_status_rejected.sql", true);
+});
+
 test("anon and authenticated lose table-level jobs SELECT, then get public columns only", () => {
   for (const sql of [migration, schema]) {
     const executable = sql.replace(/--.*$/gm, "");
@@ -46,6 +54,29 @@ test("Apply reads the URL on the server after the Premium check", () => {
   assert.match(applyRoute, /return NextResponse\.json\(\{ url: String\(data\?\.apply_url \|\| ""\)\.trim\(\) \}\)/);
   assert.equal(applyRoute.includes("supabaseClient"), false);
   assert.equal(browserClient.includes('from("jobs")'), false);
+});
+
+test("app jobs reads name columns, and SELECT star is only a service-role count", () => {
+  const roots = [
+    new URL("../app", import.meta.url),
+    new URL("../lib", import.meta.url),
+  ];
+  const starReads: string[] = [];
+  for (const root of roots) {
+    for (const file of sourceFiles(root.pathname)) {
+      if (file.endsWith(".test.ts") || file.endsWith(".test.tsx")) continue;
+      const source = readFileSync(file, "utf8");
+      if (!source.includes('from("jobs")') && !source.includes("from('jobs')")) continue;
+      const star = [...source.matchAll(/from\(["']jobs["']\)[\s\S]{0,180}?\.select\(\s*(["'`])\*\1[\s\S]{0,80}?\)/g)];
+      for (const match of star) {
+        starReads.push(`${file}: ${match[0].replace(/\s+/g, " ").slice(0, 160)}`);
+        assert.match(match[0], /count:\s*["']exact["']/);
+        assert.match(match[0], /head:\s*true/);
+        assert.match(source, /supabaseAdmin/);
+      }
+    }
+  }
+  assert.equal(starReads.length > 0, true);
 });
 
 test("browser code does not query jobs through the public client", () => {

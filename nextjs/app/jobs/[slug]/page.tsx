@@ -471,7 +471,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
   return (
     <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
-      <SignupPromptSeed entry={signupPromptFromJob(job, canonicalPath)} />
+      <SignupPromptSeed entry={signupPromptFromJob(listing, canonicalPath)} />
       <div>
       <JobViewTracker jobId={job.id} />
       {jobPostingLd ? (
@@ -537,7 +537,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                           Posted {postedLabel}
                         </span>
                       ) : null}
-                      {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : <NewListingBadge job={job} />}
+                      {isPaidFeaturedListing(listing) ? <FeaturedBadge job={listing} size="md" /> : <NewListingBadge job={listing} />}
                     </div>
 
                     <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#231F33] sm:text-4xl">

@@ -45,7 +45,7 @@ export async function GET(request: Request) {
   const since = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString();
   const { data: recent } = await supabaseAdmin
     .from("jobs")
-    .select("id,title,location,salary,salary_min,salary_max,salary_currency,remote_policy,type,keywords,tags,tools,category,timestamp,published_at,created_at,posted_at_text,apply_url,company_website,logo_url,companies(name,slug,logo_url,website,verified)")
+    .select("id,title,location,salary,salary_min,salary_max,salary_currency,remote_policy,type,keywords,tags,tools,category,timestamp,published_at,created_at,posted_at_text,company_website,logo_url,companies(name,slug,logo_url,website,verified)")
     .eq("status", "published")
     .or(`published_at.gte.${since},created_at.gte.${since}`)
     .order("timestamp", { ascending: false })

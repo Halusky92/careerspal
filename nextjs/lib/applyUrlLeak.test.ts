@@ -6,6 +6,7 @@ import { resolveBoardTier, tierForPublicList } from "./boardAccess";
 import { inboxCard, type InboxJobRow } from "./alerts/inboxCard";
 import { publicBoardModel, publicMatchBoard, toViewerCard } from "./boardFilterIndex";
 import { toBoardCard } from "./boardListQuery";
+import { publicJobPostingLd } from "./jobPostingLd";
 import type { Job } from "../types";
 
 const APPLY = "https://jobs.example/secret/apply";
@@ -16,12 +17,12 @@ function role(partial: Partial<Job> & { id: string }): Job {
     id: partial.id,
     title: partial.title || "Business Operations Manager",
     company: partial.company || "Northwind",
-    location: "Remote",
+    location: partial.location || "Remote",
     type: "Full-time",
     salary: "$90k",
     postedAt: "1w ago",
     category: "Operations",
-    description: "Own the weekly operations review.",
+    description: partial.description || "Own the weekly operations review.",
     tags: [],
     remotePolicy: "Remote",
     logo: "",
@@ -114,7 +115,30 @@ test("job page HTML and RSC drop the Apply URL after JSON-LD", () => {
   assert.match(page, /omitPublicApplyUrl\(job\)/);
   assert.match(page, /SimilarRoles job=\{listing\}/);
   assert.match(page, /RoleAlerts job=\{listing\}/);
+  assert.match(page, /signupPromptFromJob\(listing, canonicalPath\)/);
+  assert.match(page, /FeaturedBadge job=\{listing\}/);
+  assert.match(page, /NewListingBadge job=\{listing\}/);
   assert.equal(page.includes("applyUrl:"), false);
+  assert.equal(page.includes("signupPromptFromJob(job"), false);
+  assert.equal(page.includes("FeaturedBadge job={job}"), false);
+  assert.equal(page.includes("NewListingBadge job={job}"), false);
+});
+
+test("JSON-LD keeps the CareersPal URL and does not emit the external Apply URL", () => {
+  const listing = role({
+    id: "seo-role",
+    location: "Remote - US",
+    timestamp: now - 2 * 24 * 60 * 60 * 1000,
+    description: "Own the weekly operations review and keep the board current.",
+  });
+  const canonical = "https://www.careerspal.com/jobs/seo-role";
+  const ld = publicJobPostingLd(listing, canonical, now);
+  assert.ok(ld);
+  const packed = JSON.stringify(ld);
+  assert.equal(ld?.url, canonical);
+  assert.equal(packed.includes(APPLY), false);
+  assert.equal(packed.includes("applyUrl"), false);
+  assert.equal(packed.includes("directApply"), false);
 });
 
 test("employer and admin job APIs still read Apply URL on the server", () => {
