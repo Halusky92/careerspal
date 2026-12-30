@@ -9,6 +9,7 @@ import { getPublicSiteUrl } from "./siteUrl";
 import { getResendFrom } from "../resendFrom";
 import { ownerAdminEmails } from "../adminAccess";
 import { jobsForDigest, jobsForOpenAlerts } from "./digestJobs";
+import { alertJobsSince, loadPublishedAlertJobs } from "./loadAlertJobs";
 import { preferUnitedStates } from "../locationFilter";
 import {
   companyFollowMailStatus,
@@ -240,22 +241,16 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     return isGuestAlertConfirmed(prefs);
   };
 
-  let jobQuery = db
-    .from("jobs")
-    .select("id,title,description,location,salary,remote_policy,apply_url,keywords,tags,tools,category,timestamp,published_at,created_at,origin,companies(name,slug)")
-    .eq("status", "published")
-    .order("timestamp", { ascending: false })
-    .limit(trial ? 40 : 80);
-  if (!trial) {
-    jobQuery = jobQuery.or(
-      `timestamp.gte.${sinceDefault.getTime()},published_at.gte.${sinceDefault.toISOString()},created_at.gte.${sinceDefault.toISOString()}`,
-    );
-  }
-  const { data: recentJobs, error: jobsError } = await jobQuery;
-  if (jobsError) {
+  const loadedJobs = await loadPublishedAlertJobs<JobRow>(db, {
+    select:
+      "id,title,description,location,salary,remote_policy,apply_url,keywords,tags,tools,category,timestamp,published_at,created_at,origin,companies(name,slug)",
+    since: alertJobsSince(now, lookbackDays),
+  });
+  if (!loadedJobs.ok) {
     return { ok: false as const, error: "Failed to load jobs.", companyMail: stopped.companyMail };
   }
-  const published = ((recentJobs || []) as JobRow[]).filter((job) => isOnNicheJob(job) && !listingPayIsZero({ salary: job.salary }));
+  const recentJobs = [...loadedJobs.jobs].sort((a, b) => (listedAtMs(b) ?? b.timestamp ?? 0) - (listedAtMs(a) ?? a.timestamp ?? 0));
+  const published = recentJobs.filter((job) => isOnNicheJob(job) && !listingPayIsZero({ salary: job.salary }));
   const publicPublished = published.filter((job) => !isEarlyAccessListing(job));
   const liveFallback = preferUnitedStates(publicPublished).slice(0, 8);
   const arrivedSince = (job: JobRow, since: number) => {

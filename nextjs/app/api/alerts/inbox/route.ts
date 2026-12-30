@@ -8,6 +8,7 @@ import { createJobSlug } from "../../../../lib/jobs";
 import { watchesForUser, type SavedCompanyRow } from "../../../../lib/alerts/companyAlert";
 import { newAlertRoles, type AlertMatchJob } from "../../../../lib/headerBell";
 import { inboxCard, inboxCompanyOf, type InboxJobRow } from "../../../../lib/alerts/inboxCard";
+import { alertJobsSince, INBOX_LOOKBACK_DAYS, loadPublishedAlertJobs } from "../../../../lib/alerts/loadAlertJobs";
 
 /** New roles for the alerts this account has switched on. No payment fields. */
 export async function GET(request: Request) {
@@ -42,16 +43,16 @@ export async function GET(request: Request) {
       subscriptionStatus: billing?.stripe_subscription_status,
     }) === "paid";
 
-  const since = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: recent } = await supabaseAdmin
-    .from("jobs")
-    .select("id,title,location,salary,salary_min,salary_max,salary_currency,remote_policy,type,keywords,tags,tools,category,timestamp,published_at,created_at,posted_at_text,company_website,logo_url,companies(name,slug,logo_url,website,verified)")
-    .eq("status", "published")
-    .or(`published_at.gte.${since},created_at.gte.${since}`)
-    .order("timestamp", { ascending: false })
-    .limit(80);
+  const loaded = await loadPublishedAlertJobs<InboxJobRow>(supabaseAdmin, {
+    select:
+      "id,title,location,salary,salary_min,salary_max,salary_currency,remote_policy,type,keywords,tags,tools,category,timestamp,published_at,created_at,posted_at_text,company_website,logo_url,companies(name,slug,logo_url,website,verified)",
+    since: alertJobsSince(new Date(), INBOX_LOOKBACK_DAYS),
+  });
+  if (!loaded.ok) {
+    return NextResponse.json({ error: "Failed to load jobs." }, { status: 500 });
+  }
 
-  const matched = ((recent || []) as InboxJobRow[]).filter((job) => isOnNicheJob(job));
+  const matched = loaded.jobs.filter((job) => isOnNicheJob(job));
   const jobs: AlertMatchJob[] = matched.map((job) => {
     const company = inboxCompanyOf(job);
     return {
