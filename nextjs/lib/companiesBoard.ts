@@ -5,7 +5,7 @@ import type { BoardCompany } from "./companyBoard";
 import { BOARD_INDEX_REVALIDATE_SECONDS } from "./boardListQuery";
 import { listingsForViewer } from "./listingWindow";
 import { isListedOnNicheJob } from "./nicheScope";
-import { companiesFromBoard, getBoardCatalog } from "./publicBoardCatalog";
+import { companiesFromBoard, loadCachedBoardCatalog } from "./publicBoardCatalog";
 import { withoutHiddenStatuses } from "./publicListPreview";
 import type { Job } from "../types";
 
@@ -26,7 +26,7 @@ export function companiesForViewer(jobs: Job[], tier: BoardTier): BoardCompany[]
 }
 
 const readCompaniesCached = unstable_cache(
-  async (tier: BoardTier) => companiesForViewer(await getBoardCatalog(), tier),
+  async (tier: BoardTier) => companiesForViewer(await loadCachedBoardCatalog(), tier),
   ["companies-live-roles-v1"],
   { revalidate: BOARD_INDEX_REVALIDATE_SECONDS },
 );

@@ -7,7 +7,7 @@ import {
   compassPayCount,
   compassPlacesFromJobs,
 } from "../../../lib/compass";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   }
   let jobs;
   try {
-    jobs = await getBoardCatalog();
+    jobs = await loadCachedBoardCatalog();
   } catch {
     return NextResponse.json({ error: "unavailable" }, { status: 503 });
   }

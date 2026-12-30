@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
 import { listingsForViewer } from "../../../../lib/listingWindow";
-import { descriptionMatchIds, getBoardCatalog } from "../../../../lib/publicBoardCatalog";
+import { descriptionMatchIds, loadCachedBoardCatalog } from "../../../../lib/publicBoardCatalog";
 import { applyStoredBoardFilters } from "../../../../lib/publicJobBoard";
 import {
   filterAndSortBoard,
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const filters = filtersFromSearchParams(searchParams);
   if (!filters.query && searchParams.get("q")) filters.query = searchParams.get("q") || "";
   const catalog = listingsForViewer(
-    applyStoredBoardFilters(await getBoardCatalog(), {
+    applyStoredBoardFilters(await loadCachedBoardCatalog(), {
       category: searchParams.get("category"),
       type: searchParams.get("type"),
       planType: searchParams.get("planType"),

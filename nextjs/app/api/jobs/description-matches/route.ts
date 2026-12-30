@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
 import { visibleDescriptionIds } from "../../../../lib/boardFilterIndex";
 import { BOARD_INDEX_REVALIDATE_SECONDS, requestHasCookie } from "../../../../lib/boardListQuery";
-import { descriptionMatchIds, getBoardCatalog } from "../../../../lib/publicBoardCatalog";
+import { descriptionMatchIds, loadCachedBoardCatalog } from "../../../../lib/publicBoardCatalog";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   }
   const query = new URL(request.url).searchParams.get("q") || "";
   const tier = await publicListTierFromRequest(request);
-  const ids = visibleDescriptionIds(await getBoardCatalog(), await descriptionMatchIds(query), tier);
+  const ids = visibleDescriptionIds(await loadCachedBoardCatalog(), await descriptionMatchIds(query), tier);
   const personalized = tier === "paid" || requestHasCookie(request);
   const cache = personalized
     ? "private, no-store"

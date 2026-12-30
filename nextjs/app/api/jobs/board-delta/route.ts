@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { publicListTierFromRequest } from "../../../../lib/boardAccessServer";
 import { boardDeltaCacheControl, boardDeltaJobs } from "../../../../lib/boardFilterIndex";
-import { getBoardCatalog } from "../../../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../../../lib/publicBoardCatalog";
 import { SAVED_FILTER_MAX } from "../../../../lib/boardListQuery";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     savedJobIds.push(...page);
     if (page.length < 1000) break;
   }
-  const jobs = boardDeltaJobs(await getBoardCatalog(), tier);
+  const jobs = boardDeltaJobs(await loadCachedBoardCatalog(), tier);
   return NextResponse.json(
     { access: tier, jobs, savedJobIds: savedJobIds.slice(0, SAVED_FILTER_MAX) },
     { headers: PRIVATE },
