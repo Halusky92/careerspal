@@ -140,3 +140,18 @@ test("the celebration URL drops auth secrets", () => {
     "/onboard/welcome?session_id=cs_test_1",
   );
 });
+
+test("a paid Compass return stays on the fireworks page until Continue", () => {
+  const screen = readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
+  const welcome = screen.slice(screen.indexOf("function WelcomeStep"), screen.indexOf("function PremiumOffer"));
+  assert.match(welcome, /data\.state === "ready"/);
+  assert.match(welcome, /href=\{jobsHref\}/);
+  assert.match(welcome, />\s*Continue\s*</);
+  assert.equal(welcome.includes("View my matches"), false);
+  assert.equal(welcome.includes("premiumFeatureReturnPath"), false);
+  assert.equal(welcome.includes("/onboard/matches"), false);
+  assert.equal(welcome.includes("router.replace(next)"), false);
+  const urls = boardPremiumReturnUrls("https://www.careerspal.com", { cancelTo: "/onboard/premium?feature=matching" });
+  assert.equal(urls.successUrl, "https://www.careerspal.com/onboard/welcome?session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(urls.cancelUrl, "https://www.careerspal.com/onboard/premium?feature=matching");
+});

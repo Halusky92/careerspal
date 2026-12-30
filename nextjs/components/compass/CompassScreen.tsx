@@ -20,8 +20,7 @@ import { authFetch } from "../../lib/authFetch";
 import { resolveBoardTier } from "../../lib/boardAccess";
 import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
-import { createJobSlug } from "../../lib/jobs";
-import { premiumFeatureReturnPath, rememberPremiumFeature, rememberedPremiumFeature } from "../../lib/premiumApplyJob";
+import { rememberPremiumFeature } from "../../lib/premiumApplyJob";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
 import OnboardMultiSelect from "./OnboardMultiSelect";
 import {
@@ -432,7 +431,10 @@ export default function CompassScreen({
   const { profile, accessToken, loading: authLoading, refreshProfile, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
   const { answers, ready, save } = useCompassAnswers(accessToken);
   const storedRaw = useSyncExternalStore(subscribeCompassAnswers, readCompassAnswers, () => "");
-  const matchAnswers = step.id === "matches" && !ready && storedRaw ? parseCompassAnswers(storedRaw) : answers;
+  const matchAnswers =
+    (step.id === "matches" || step.id === "welcome") && !ready && storedRaw
+      ? parseCompassAnswers(storedRaw)
+      : answers;
   const [email, setEmail] = useState("");
   const [givenName, setGivenName] = useState("");
   const [emailNote, setEmailNote] = useState("");
@@ -760,7 +762,6 @@ export default function CompassScreen({
       <WelcomeStep
         name={profile?.name || ""}
         jobsHref={jobsHref}
-        roleHref={(jobId) => compassRoleHref(answers, jobId)}
         accessToken={accessToken}
         authLoading={authLoading}
       />
@@ -1358,19 +1359,16 @@ function BenefitsStep({ name, answers }: { name: string; answers: CompassAnswers
 function WelcomeStep({
   name,
   jobsHref,
-  roleHref,
   accessToken,
   authLoading,
 }: {
   name: string;
   jobsHref: string;
-  roleHref: (jobId: string) => string;
   accessToken: string | null;
   authLoading: boolean;
 }) {
   const router = useRouter();
   const [phase, setPhase] = useState<"confirming" | "ready" | "delayed" | "foreign">("confirming");
-  const [returnJobId, setReturnJobId] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -1408,7 +1406,7 @@ function WelcomeStep({
     const tick = async () => {
       try {
         const response = await authFetch(`/api/stripe/welcome?session_id=${encodeURIComponent(sessionId)}`, {}, accessToken);
-        const data = (await response.json()) as { state?: string; returnJobId?: string };
+        const data = (await response.json()) as { state?: string };
         if (cancelled) return;
         if (response.status === 401 || data.state === "signed_out") {
           const from = `${window.location.pathname}${window.location.search}`;
@@ -1416,7 +1414,6 @@ function WelcomeStep({
           return;
         }
         if (data.state === "ready") {
-          setReturnJobId(typeof data.returnJobId === "string" ? data.returnJobId : "");
           setPhase("ready");
           trackFunnelOnce("purchase", { from: "onboard" });
           window.dispatchEvent(new Event("cp-welcome-ready"));
@@ -1450,32 +1447,6 @@ function WelcomeStep({
     };
   }, [accessToken, attempt, authLoading, router]);
 
-  const matchesHref = returnJobId ? roleHref(returnJobId) : jobsHref;
-  useEffect(() => {
-    if (phase !== "ready") return;
-    const feature = rememberedPremiumFeature();
-    if (!returnJobId) {
-      const next = premiumFeatureReturnPath(feature);
-      if (next) router.replace(next);
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/jobs/${encodeURIComponent(returnJobId)}`, { headers: { accept: "application/json" } })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { job?: { id?: string; title?: string } } | null) => {
-        if (cancelled) return;
-        const id = data?.job?.id || returnJobId;
-        const title = data?.job?.title || "";
-        const jobHref = title ? `/jobs/${createJobSlug({ id, title })}` : `/jobs?jobId=${encodeURIComponent(returnJobId)}`;
-        router.replace(premiumFeatureReturnPath(feature || "apply", jobHref) || jobHref);
-      })
-      .catch(() => {
-        if (!cancelled) router.replace(`/jobs?jobId=${encodeURIComponent(returnJobId)}`);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [phase, returnJobId, router]);
   if (phase === "foreign") {
     return (
       <div className="text-center">
@@ -1522,8 +1493,8 @@ function WelcomeStep({
         Instant alerts from your saved filters are on until the membership ends. The board itself stays open. Apply is on the company site.
       </p>
       <p className="mx-auto mt-3 max-w-[460px] text-sm leading-6 text-[#D6CDEA]">We hope you find the right role soon. Good luck with your search!</p>
-      <Link href={matchesHref} onClick={() => markCompassSearchPending()} className={`${LIT_BUTTON} mt-4`}>
-        View my matches →
+      <Link href={jobsHref} onClick={() => markCompassSearchPending()} className={`${LIT_BUTTON} mt-4`}>
+        Continue
       </Link>
       <button type="button" onClick={() => window.dispatchEvent(new Event("cp-welcome-replay"))} className="cp-welcome-replay inline-flex min-h-12 w-full items-center justify-center text-sm font-semibold text-[#5eead4] motion-reduce:hidden">
         Replay celebration
