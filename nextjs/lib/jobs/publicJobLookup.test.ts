@@ -125,15 +125,30 @@ test("unknown id and deleted row are misses", () => {
   );
 });
 
+function assertSidePathFailure(error: { code?: string; message?: string }) {
+  const lookup = classifyJobRowLookup({ data: null, error });
+  assert.equal(lookup, "unavailable");
+  assert.deepEqual(publicJobLookupFailure(lookup), {
+    status: JOB_LOOKUP_UNAVAILABLE_STATUS,
+    error: JOB_LOOKUP_UNAVAILABLE_ERROR,
+  });
+  assert.notEqual(publicJobLookupFailure(lookup).status, 404);
+  assert.notEqual(publicJobLookupFailure(lookup).error, JOB_NOT_FOUND_ERROR);
+}
+
 test("a timeout is not a closed or missing job", () => {
   assertUnavailableLookup(timeoutError);
   assertUnavailableLookup(statementTimeout);
   assertUnavailableLookup({ code: "", message: "TypeError: fetch failed" });
+  assertSidePathFailure(timeoutError);
+  assertSidePathFailure(statementTimeout);
 });
 
 test("a 5xx or upstream database failure is not a closed or missing job", () => {
   assertUnavailableLookup(upstream5xx);
   assertUnavailableLookup({ code: "08006", message: "connection failure" });
+  assertSidePathFailure(upstream5xx);
+  assertSidePathFailure({ code: "08006", message: "connection failure" });
 });
 
 test("a schema-cache failure is not a closed or missing job", () => {
@@ -142,6 +157,7 @@ test("a schema-cache failure is not a closed or missing job", () => {
     code: "PGRST204",
     message: "Could not find the 'status' column of 'jobs' in the schema cache",
   });
+  assertSidePathFailure(schemaCacheError);
 });
 
 test("a real missing job stays a miss and Apply can still say closed", () => {
@@ -271,6 +287,15 @@ test("job page and job API keep lookup failures off the closed path", () => {
   assert.match(applyApi, /applyJobLookupFailure/);
   assert.match(applyApi, /result\.error/);
   assert.match(applyApi, /APPLY_LOOKUP_UNAVAILABLE_NOTICE/);
+
+  for (const side of ["view", "match", "report"] as const) {
+    const source = fs.readFileSync(path.join(app, "api", "jobs", "[id]", side, "route.ts"), "utf8");
+    assert.match(source, /classifyJobRowLookup/, side);
+    assert.match(source, /publicJobLookupFailure/, side);
+    assert.match(source, /result\.error/, side);
+    assert.equal(source.includes("if (!job)"), false, side);
+    assert.equal(source.includes('{ error: "Job not found" }'), false, side);
+  }
 
   const applyClient = fs.readFileSync(path.join(process.cwd(), "lib", "candidateApply.ts"), "utf8");
   assert.match(applyClient, /status >= 500/);
