@@ -18,7 +18,7 @@ import PremiumOnboardSales from "../PremiumOnboardSales";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { resolveBoardTier } from "../../lib/boardAccess";
-import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
+import { WELCOME_CONFIRM_TRIES, WELCOME_CONFIRM_WAIT_MS, rememberWelcomeSession, welcomeSessionId, welcomeUrlWithoutSecrets } from "../../lib/welcomeCheckout";
 import { rememberApplyRole } from "../../lib/candidateApply";
 import { rememberPremiumFeature } from "../../lib/premiumApplyJob";
 import { trackFunnel, trackFunnelOnce } from "../../lib/funnelTrack";
@@ -725,8 +725,7 @@ export default function CompassScreen({
     if (resolveBoardTier({ signedIn: Boolean(accessToken), role: profile?.role, premiumUntil: profile?.premiumUntil }) !== "paid") return;
     markCompassSearchPending();
     if (accessToken) void pushCompassSearchTab(accessToken);
-    router.replace(jobsHref);
-  }, [accessToken, authLoading, jobsHref, profile?.premiumUntil, profile?.role, router, step.id]);
+  }, [accessToken, authLoading, profile?.premiumUntil, profile?.role, step.id]);
   const visibleJobs = jobs;
   const more = total == null ? null : compassMatchesMoreLine(total, visibleJobs.length);
   const openJob = openJobId ? visibleJobs.find((job) => job.id === openJobId) || jobs.find((job) => job.id === openJobId) || null : null;
@@ -764,6 +763,8 @@ export default function CompassScreen({
         jobsHref={jobsHref}
         accessToken={accessToken}
         authLoading={authLoading}
+        paid={resolveBoardTier({ signedIn: Boolean(accessToken), role: profile?.role, premiumUntil: profile?.premiumUntil }) === "paid"}
+        profileReady={!authLoading && (!accessToken || Boolean(profile))}
       />
     );
   }
@@ -1361,11 +1362,15 @@ function WelcomeStep({
   jobsHref,
   accessToken,
   authLoading,
+  paid,
+  profileReady,
 }: {
   name: string;
   jobsHref: string;
   accessToken: string | null;
   authLoading: boolean;
+  paid: boolean;
+  profileReady: boolean;
 }) {
   const router = useRouter();
   const [phase, setPhase] = useState<"confirming" | "ready" | "delayed" | "foreign">("confirming");
@@ -1386,9 +1391,13 @@ function WelcomeStep({
   }, [accessToken]);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !profileReady) return;
+    const stayPaidWelcome = () => {
+      setPhase("ready");
+      window.dispatchEvent(new Event("cp-welcome-ready"));
+    };
     const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get("session_id") || "";
+    const sessionId = welcomeSessionId(window.location.search);
     const grant = /access_token=|refresh_token=|code=|token_hash=/.test(`${window.location.search}${window.location.hash}`);
     if (!accessToken) {
       if (grant) return;
@@ -1396,7 +1405,15 @@ function WelcomeStep({
       router.replace(`/auth?role=candidate&from=${encodeURIComponent(from)}`);
       return;
     }
-    if (!sessionId.startsWith("cs_")) {
+    if (sessionId.startsWith("cs_")) {
+      rememberWelcomeSession(sessionId);
+      if (params.get("session_id") !== sessionId) {
+        window.history.replaceState(null, "", welcomeUrlWithoutSecrets(`${window.location.origin}/onboard/welcome?session_id=${encodeURIComponent(sessionId)}`));
+      }
+    } else if (paid) {
+      stayPaidWelcome();
+      return;
+    } else {
       router.replace("/onboard/premium");
       return;
     }
@@ -1424,6 +1441,11 @@ function WelcomeStep({
           return;
         }
         if (data.state === "unpaid" || data.state === "missing") {
+          if (paid) {
+            setPhase("ready");
+            window.dispatchEvent(new Event("cp-welcome-ready"));
+            return;
+          }
           router.replace("/onboard/premium");
           return;
         }
@@ -1445,7 +1467,7 @@ function WelcomeStep({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [accessToken, attempt, authLoading, router]);
+  }, [accessToken, attempt, authLoading, paid, profileReady, router]);
 
   if (phase === "foreign") {
     return (
