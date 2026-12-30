@@ -51,7 +51,7 @@ const PLAN_LABEL: Record<PremiumInterval, string> = {
 
 function GoldKey() {
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true">
       <circle cx="7" cy="10" r="3.2" fill="none" stroke="#F6C445" strokeWidth="1.6" />
       <path d="M10 10h7v2.2h-1.6V14H13.2v-1.8H12" fill="none" stroke="#F6C445" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
@@ -277,8 +277,8 @@ export default function PremiumOnboardSales({
     () => [
       { q: "Can I browse CareersPal for free?", a: "Yes. Every live role stays on the board. No payment is required to browse." },
       {
-        q: "What does Premium unlock?",
-        a: "Premium unlocks direct applications on the company site, instant alerts from saved filters, and unlimited company follows. Those alerts stop when the membership ends. The board itself stays open.",
+        q: "What does upgrading unlock?",
+        a: "Get full access to direct application links across the entire job board, instant personalized job alerts, and unlimited company tracking — all in one membership. Find relevant opportunities and apply directly on employer websites, without limits.",
       },
       {
         q: "Where do the salaries come from?",
@@ -313,6 +313,7 @@ export default function PremiumOnboardSales({
         {busy ? "Redirecting…" : "Unlock all applications"}
       </button>
       <p className="mt-2 text-center text-xs leading-5 text-white/80">Cancel future renewals anytime. Secure payment with Stripe.</p>
+      <p className="mt-2 text-center text-xs leading-5 text-[#D6CDEA]">Browse every job for free. Upgrade to unlock direct applications across the entire job board.</p>
       {checkoutOpen === false ? <p className="mt-2 text-center text-sm text-white/70">Premium checkout is not open.</p> : null}
       {error ? <p className="mt-2 text-center text-sm text-rose-200">{error}</p> : null}
     </div>
@@ -320,7 +321,7 @@ export default function PremiumOnboardSales({
 
   return (
     <div className="cp-premium-sales text-center">
-      <h1 className="mx-auto max-w-[560px] font-semibold tracking-tight text-white">Your next move is on the map.</h1>
+      <h1 className="mx-auto max-w-[560px] font-semibold tracking-tight text-white">Your next move is within reach.</h1>
       <p className="mx-auto mt-3 max-w-[560px] text-sm leading-6 text-[#D6CDEA] sm:text-base">
         {matchFailed
           ? "The matching roles are unavailable right now."
@@ -338,7 +339,10 @@ export default function PremiumOnboardSales({
         <PremiumMatchPreview jobs={jobs} matchingCount={matchingCount} onLockedApply={scrollToPlans} />
       ) : null}
 
-      <div id="premium-plans" className="mx-auto mt-8 grid max-w-[560px] gap-2.5">
+      <h2 className="mx-auto mt-8 max-w-[560px] text-center text-xl font-semibold tracking-tight text-white sm:text-2xl">
+        All opportunities. One membership.
+      </h2>
+      <div id="premium-plans" className="mx-auto mt-3 grid max-w-[560px] gap-2.5">
         {offer?.preview ? (
           <p className="mb-1 text-center text-sm leading-6 text-[#F6E7B2]" aria-live="polite">
             {offerActive

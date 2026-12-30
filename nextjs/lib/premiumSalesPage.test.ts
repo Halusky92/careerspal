@@ -10,7 +10,11 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   const screen = readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
   const checkout = readFileSync(new URL("../app/api/stripe/checkout/route.ts", import.meta.url), "utf8");
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(sales, /Your next move is on the map\./);
+  assert.match(sales, /Your next move is within reach\./);
+  assert.equal(sales.includes("Your next move is on the map."), false);
+  assert.match(sales, /All opportunities\. One membership\./);
+  assert.match(sales, /Browse every job for free\. Upgrade to unlock direct applications across the entire job board\./);
+  assert.match(sales, /h-5 w-5/);
   assert.match(sales, /We found \$\{countLabel\}/);
   assert.match(sales, /Welcome offer/);
   assert.match(sales, /PREVIEW_OFFER_FALLBACK/);
@@ -23,7 +27,10 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.match(sales, /Continue browsing for free/);
   assert.match(sales, /No payment required to browse/);
   assert.match(sales, /Can I browse CareersPal for free\?/);
-  assert.match(sales, /What does Premium unlock\?/);
+  assert.match(sales, /What does upgrading unlock\?/);
+  assert.match(sales, /Get full access to direct application links across the entire job board/);
+  assert.equal(sales.includes("What does Premium unlock?"), false);
+  assert.equal(sales.includes("Upgrade & unlock all applications"), false);
   assert.match(sales, /Where do the salaries come from\?/);
   assert.match(sales, /How often are jobs updated\?/);
   assert.match(sales, /Can I cancel my membership\?/);
@@ -50,9 +57,13 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.match(cards, /Browse the full board for free/);
   assert.match(cards, /Premium unlocks direct applications/);
   assert.equal(cards.includes("fake"), false);
+  assert.match(bubbles, /Job searching should be simpler\./);
+  assert.equal(bubbles.includes("Built around the problems job seekers face"), false);
   assert.match(bubbles, /Remote shouldn't mean guessing/);
   assert.match(bubbles, /Career Compass matching/);
   assert.match(bubbles, /not customer reviews/);
+  assert.match(bubbles, /max-w-\[400px\]/);
+  assert.match(bubbles, /-mt-1\.5/);
   assert.equal(/testimonial/i.test(bubbles), false);
   assert.match(reviews, /if \(real.length === 0\) return null/);
   assert.match(screen, /salesPreview/);
