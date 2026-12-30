@@ -5,7 +5,10 @@ import {
   boardPremiumReturnUrls,
   premiumEntitledNow,
   safePremiumCancelPath,
+  rememberWelcomeSession,
+  rememberedWelcomeSession,
   welcomeCheckoutState,
+  welcomeSessionId,
   welcomeUrlWithoutSecrets,
 } from "./welcomeCheckout";
 
@@ -151,7 +154,35 @@ test("a paid Compass return stays on the fireworks page until Continue", () => {
   assert.equal(welcome.includes("premiumFeatureReturnPath"), false);
   assert.equal(welcome.includes("/onboard/matches"), false);
   assert.equal(welcome.includes("router.replace(next)"), false);
+  assert.match(welcome, /welcomeSessionId/);
+  assert.match(welcome, /rememberWelcomeSession/);
+  assert.match(welcome, /if \(paid\)/);
+  assert.equal(screen.includes("router.replace(jobsHref)"), false);
   const urls = boardPremiumReturnUrls("https://www.careerspal.com", { cancelTo: "/onboard/premium?feature=matching" });
   assert.equal(urls.successUrl, "https://www.careerspal.com/onboard/welcome?session_id={CHECKOUT_SESSION_ID}");
   assert.equal(urls.cancelUrl, "https://www.careerspal.com/onboard/premium?feature=matching");
+});
+
+test("a paid welcome return can recover the checkout session after the query is dropped", () => {
+  const store = new Map<string, string>();
+  const previous = globalThis.sessionStorage;
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    },
+  });
+  try {
+    rememberWelcomeSession("cs_test_compass_return");
+    assert.equal(rememberedWelcomeSession(), "cs_test_compass_return");
+    assert.equal(welcomeSessionId(""), "cs_test_compass_return");
+    assert.equal(welcomeSessionId("?session_id=cs_live_1"), "cs_live_1");
+    rememberWelcomeSession("not-a-session");
+    assert.equal(rememberedWelcomeSession(), "cs_test_compass_return");
+  } finally {
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: previous });
+  }
 });

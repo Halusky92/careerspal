@@ -71,6 +71,32 @@ export function boardPremiumReturnUrls(origin: string, input: { returnJobId?: st
   return { successUrl, cancelUrl };
 }
 
+export const WELCOME_SESSION_KEY = "cp_welcome_session";
+
+export function rememberWelcomeSession(sessionId: string) {
+  if (!sessionId.startsWith("cs_")) return;
+  try {
+    sessionStorage.setItem(WELCOME_SESSION_KEY, sessionId);
+  } catch {
+    // The celebration can still confirm from the URL.
+  }
+}
+
+export function rememberedWelcomeSession() {
+  try {
+    const value = sessionStorage.getItem(WELCOME_SESSION_KEY) || "";
+    return value.startsWith("cs_") ? value : "";
+  } catch {
+    return "";
+  }
+}
+
+export function welcomeSessionId(search: string, stored = rememberedWelcomeSession()) {
+  const fromUrl = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("session_id") || "";
+  if (fromUrl.startsWith("cs_")) return fromUrl;
+  return stored.startsWith("cs_") ? stored : "";
+}
+
 const SECRET_QUERY = ["access_token", "refresh_token", "code", "token_hash", "provider_token"];
 
 /** Path and safe query only. Drops the hash and auth secrets. */
