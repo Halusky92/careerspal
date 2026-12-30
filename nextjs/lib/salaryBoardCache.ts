@@ -221,7 +221,8 @@ export async function loadSalaryBoardJobs(): Promise<SalaryBoardJob[]> {
         .from("jobs")
         .select(SALARY_BOARD_SELECT)
         .eq("status", "published")
-        .order("timestamp", { ascending: false }),
+        .order("timestamp", { ascending: false })
+        .order("id", { ascending: true }),
     ).range(offset, offset + PAGE - 1);
     if (error) throw new Error(error.message);
     const page = (data || []) as SalaryBoardSourceRow[];

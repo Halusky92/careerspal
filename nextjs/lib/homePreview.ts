@@ -115,7 +115,12 @@ async function readHomeCards(audience: HomeAudience): Promise<HomeCardLoad> {
   // Chips filter this pool. Keep reading until every hub can fill a stack, or the board ends.
   for (let offset = 0; offset < 960; offset += pageSize) {
     const page = await applyLiveBoardFilter(
-      supabaseAdmin.from("jobs").select(HOME_CARD_SELECT).eq("status", "published").order("timestamp", { ascending: false }),
+      supabaseAdmin
+        .from("jobs")
+        .select(HOME_CARD_SELECT)
+        .eq("status", "published")
+        .order("timestamp", { ascending: false })
+        .order("id", { ascending: true }),
     ).range(offset, offset + pageSize - 1);
     if (page.error) throw new Error(page.error.message);
     const batch = (page.data || []) as unknown as SupabaseJobRow[];
