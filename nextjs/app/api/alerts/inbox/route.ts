@@ -3,9 +3,9 @@ import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { relationMissing } from "../../../../lib/companyAccessDb";
 import { tierForPublicList } from "../../../../lib/boardAccess";
-import { isOnNicheJob } from "../../../../lib/nicheScope";
 import { createJobSlug } from "../../../../lib/jobs";
 import { watchesForUser, type SavedCompanyRow } from "../../../../lib/alerts/companyAlert";
+import { alertJobIsOnNiche, withAlertJobDescriptions } from "../../../../lib/alerts/alertNiche";
 import { newAlertRoles, type AlertMatchJob } from "../../../../lib/headerBell";
 import { inboxCard, inboxCompanyOf, type InboxJobRow } from "../../../../lib/alerts/inboxCard";
 import { alertJobsSince, INBOX_LOOKBACK_DAYS, loadPublishedAlertJobs } from "../../../../lib/alerts/loadAlertJobs";
@@ -51,8 +51,12 @@ export async function GET(request: Request) {
   if (!loaded.ok) {
     return NextResponse.json({ error: "Failed to load jobs." }, { status: 500 });
   }
+  const withBodies = await withAlertJobDescriptions(supabaseAdmin, loaded.jobs);
+  if (!withBodies.ok) {
+    return NextResponse.json({ error: "Failed to load jobs." }, { status: 500 });
+  }
 
-  const matched = loaded.jobs.filter((job) => isOnNicheJob(job));
+  const matched = withBodies.jobs.filter((job) => alertJobIsOnNiche(job));
   const jobs: AlertMatchJob[] = matched.map((job) => {
     const company = inboxCompanyOf(job);
     return {

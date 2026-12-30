@@ -17,6 +17,7 @@ export type InboxJobRow = AlertMatchJob & {
   salary_max?: number | null;
   salary_currency?: string | null;
   posted_at_text?: string | null;
+  description?: string | null;
   apply_url?: string | null;
   company_website?: string | null;
   logo_url?: string | null;
