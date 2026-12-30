@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { checkRateLimit } from "../../../../../lib/rateLimit";
+import {
+  classifyJobRowLookup,
+  lookupErrorFromUnknown,
+  publicJobLookupFailure,
+} from "../../../../../lib/jobs/publicJobLookup";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -14,9 +19,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
   }
 
-  const { data: job } = await supabaseAdmin.from("jobs").select("id").eq("id", id).single();
-  if (!job) {
-    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  let job: { id: string } | null = null;
+  let error: { code?: string | null; message?: string | null } | null = null;
+  try {
+    const result = await supabaseAdmin.from("jobs").select("id").eq("id", id).single();
+    job = result.data;
+    error = result.error;
+  } catch (caught) {
+    error = lookupErrorFromUnknown(caught);
+  }
+  const lookup = classifyJobRowLookup({ data: job, error });
+  if (lookup !== "found" || !job) {
+    const failure = publicJobLookupFailure(lookup === "found" ? "missing" : lookup);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
   }
 
   await supabaseAdmin.from("audit_logs").insert({

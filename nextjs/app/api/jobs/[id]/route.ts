@@ -6,6 +6,11 @@ import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { listingPayIsZero } from "../../../../lib/formatSalary";
 import { isOnNicheJob } from "../../../../lib/nicheScope";
 import { omitPublicApplyUrl } from "../../../../lib/applyAccess";
+import {
+  classifyJobRowLookup,
+  lookupErrorFromUnknown,
+  publicJobLookupFailure,
+} from "../../../../lib/jobs/publicJobLookup";
 
 export const GET = async (_request: NextRequest, context: { params: Promise<{ id: string }> }) => {
   const { id } = await context.params;
@@ -13,16 +18,26 @@ export const GET = async (_request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
   }
 
-  const { data } = await supabaseAdmin
-    .from("jobs")
-    .select(
-      "id,title,description,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,views,matches,created_by,companies(name,slug,logo_url,website,description,verified)",
-    )
-    .eq("id", id)
-    .single();
+  let data: unknown = null;
+  let error: { code?: string | null; message?: string | null } | null = null;
+  try {
+    const result = await supabaseAdmin
+      .from("jobs")
+      .select(
+        "id,title,description,location,remote_policy,type,salary,posted_at_text,timestamp,published_at,created_at,category,apply_url,company_description,company_website,logo_url,tags,tools,benefits,keywords,match_score,is_featured,status,plan_type,plan_price,plan_currency,origin,views,matches,created_by,companies(name,slug,logo_url,website,description,verified)",
+      )
+      .eq("id", id)
+      .single();
+    data = result.data;
+    error = result.error;
+  } catch (caught) {
+    error = lookupErrorFromUnknown(caught);
+  }
 
-  if (!data) {
-    return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  const lookup = classifyJobRowLookup({ data, error });
+  if (lookup !== "found") {
+    const failure = publicJobLookupFailure(lookup);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
   }
 
   const row = data as SupabaseJobRow & { created_by?: string | null };

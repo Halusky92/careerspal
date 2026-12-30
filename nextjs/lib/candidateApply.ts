@@ -55,6 +55,10 @@ export async function openCandidateApply(args: {
     args.onNotice?.("Apply is not available right now.");
     return;
   }
+  if (status >= 500) {
+    args.onNotice?.(data.notice || "Apply is not available right now.");
+    return;
+  }
   if (data.notice) {
     args.onNotice?.(data.notice);
     return;
