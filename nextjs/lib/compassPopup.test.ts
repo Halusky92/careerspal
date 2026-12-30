@@ -62,6 +62,7 @@ test("copy, faces, and tracking stay on the existing Compass assets", () => {
     "/upgrade-faces/woman-glasses.jpg",
     "/upgrade-faces/woman.jpg",
     "/upgrade-faces/man.jpg",
+    "/upgrade-faces/woman-blonde-glasses.jpg",
   ]);
   assert.equal(compassPopupCompletionPath("/onboard/account"), true);
   assert.equal(compassPopupCompletionPath("/onboard/matches"), true);

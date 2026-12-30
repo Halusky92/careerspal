@@ -24,6 +24,7 @@ export const COMPASS_POPUP_FACES = [
   "/upgrade-faces/woman-glasses.jpg",
   "/upgrade-faces/woman.jpg",
   "/upgrade-faces/man.jpg",
+  "/upgrade-faces/woman-blonde-glasses.jpg",
 ] as const;
 
 export function compassPopupPage(pathname: string): CompassPopupPage | null {
