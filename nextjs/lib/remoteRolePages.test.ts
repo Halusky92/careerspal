@@ -222,7 +222,11 @@ test("remote role pages use the jobs board, with search and filters", () => {
   for (const page of pages) {
     const source = fs.readFileSync(new URL(`../app/${page}/page.tsx`, import.meta.url), "utf8");
     assert.match(source, /RemoteRoleScreen/);
+    assert.match(source, /export const revalidate = 300/);
+    assert.equal(source.includes("force-dynamic"), false);
   }
+  assert.match(screen, /loadCachedBoardCatalog/);
+  assert.equal(screen.includes("getBoardCatalog"), false);
 });
 
 test("systems and business systems keep different titles and canonicals", () => {

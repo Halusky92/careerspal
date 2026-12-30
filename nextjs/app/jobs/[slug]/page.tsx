@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
-import { headers } from "next/headers";
 import BackToBoard from "../../../components/BackToBoard";
 import CompanyLogo from "../../../components/CompanyLogo";
 import FormattedDescriptionStatic from "../../../components/FormattedDescriptionStatic";
@@ -22,8 +21,8 @@ import { cardPlaceLabel, inferWorkMode, shownWorkMode } from "../../../lib/workM
 import { isLiveBoardJob } from "../../../lib/liveBoard";
 import { isEarlyAccessListing } from "../../../lib/listingWindow";
 import { pickSimilarRoles } from "../../../lib/jobs/nextRole";
-import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
-import { viewerTier } from "../../../lib/viewerTier";
+import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { omitPublicApplyUrl } from "../../../lib/applyAccess";
 import NewListingBadge from "../../../components/NewListingBadge";
 import ApplyRoleButton from "../../../components/ApplyRoleButton";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
@@ -48,11 +47,16 @@ import {
 } from "../../../lib/jobs/publicJobLookup";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+export const dynamicParams = true;
+
+/** Empty at build so a missing catalog cannot fail the deploy. New slugs cache on first request. */
+export function generateStaticParams() {
+  return [];
+}
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 const getBaseUrl = () => getCanonicalSiteUrl();
@@ -60,19 +64,10 @@ const getBaseUrl = () => getCanonicalSiteUrl();
 async function fetchPublicJobViaApi(jobId: string): Promise<{ status: number | null; job: Job | null }> {
   try {
     let baseUrl = getBaseUrl();
-    try {
-      const h = await headers();
-      const host = (h.get("x-forwarded-host") || h.get("host") || "").trim();
-      const proto = (h.get("x-forwarded-proto") || "https").trim();
-      if (host) baseUrl = `${proto}://${host}`;
-    } catch {
-      // ignore
-    }
     // Canonicalize apex -> www for internal fetches (avoids redirect edge-cases).
     if (baseUrl.startsWith("https://careerspal.com")) baseUrl = baseUrl.replace("https://careerspal.com", "https://www.careerspal.com");
     if (baseUrl.startsWith("http://careerspal.com")) baseUrl = baseUrl.replace("http://careerspal.com", "https://www.careerspal.com");
     const res = await fetch(`${baseUrl}/api/jobs/${encodeURIComponent(jobId)}`, {
-      cache: "no-store",
       headers: { accept: "application/json" },
       redirect: "follow",
     });
@@ -170,18 +165,16 @@ const jobApplyButtonClass =
 const jobApplyStickyClass =
   "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D9488]";
 
-type ViewerTier = Awaited<ReturnType<typeof viewerTier>>;
-
-const loadJobDetailExtras = cache(async (job: Job, tier: ViewerTier) => {
+const loadJobDetailExtras = cache(async (job: Job) => {
   const [similarRoles, subscriberCount] = await Promise.all([
-    fetchSimilarRoles(job, tier),
+    fetchSimilarRoles(job),
     getPublicSubscriberCount(),
   ]);
   return { similarRoles, subscriberCount };
 });
 
-async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
-  const { similarRoles } = await loadJobDetailExtras(job, tier);
+async function SimilarRoles({ job }: { job: Job }) {
+  const { similarRoles } = await loadJobDetailExtras(job);
   const roles = similarRoles.filter((role) => role.id !== job.id);
   if (roles.length === 0) return null;
   return (
@@ -204,14 +197,12 @@ async function SimilarRoles({ job, tier }: { job: Job; tier: ViewerTier }) {
 
 async function RoleAlerts({
   job,
-  tier,
   alertsHref,
 }: {
   job: Job;
-  tier: ViewerTier;
   alertsHref: string;
 }) {
-  const { subscriberCount } = await loadJobDetailExtras(job, tier);
+  const { subscriberCount } = await loadJobDetailExtras(job);
   return (
     <section className="rounded-xl border border-[#D5CDE3] bg-[#E9E5F0] p-4 text-[#231F33]">
       <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5F5A6B]">Job alerts</div>
@@ -245,68 +236,9 @@ function publishedActivityLabel(job: Job): string | null {
   return publicPostedLabel(job.timestamp, job.postedAt) || null;
 }
 
-async function debugResolveJob(slug: string) {
-  const jobId = getJobIdFromSlug(slug);
-  const out: Record<string, unknown> = {
-    slug,
-    jobId,
-    hasSupabaseAdmin: Boolean(supabaseAdmin),
-  };
-
+async function fetchSimilarRoles(job: Job): Promise<Job[]> {
   try {
-    const h = await headers();
-    out.request = {
-      host: h.get("host"),
-      xfHost: h.get("x-forwarded-host"),
-      xfProto: h.get("x-forwarded-proto"),
-      xfFor: h.get("x-forwarded-for"),
-    };
-  } catch {
-    // ignore
-  }
-
-  if (jobId && supabaseAdmin) {
-    const { data, error } = await supabaseAdmin
-      .from("jobs")
-      .select("id,status,created_at,published_at")
-      .eq("id", jobId)
-      .maybeSingle();
-    out.supabase = {
-      hasData: Boolean(data),
-      error: error ? { message: error.message, code: (error as unknown as { code?: string }).code } : null,
-      data,
-    };
-  }
-
-  if (jobId) {
-    const siteUrl =
-      (process.env.NEXT_PUBLIC_SITE_URL && process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")) || null;
-    const vercelUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
-    out.env = { siteUrl, vercelUrl };
-
-    try {
-      const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`, {
-        cache: "no-store",
-        headers: { accept: "application/json" },
-      });
-      const txt = await r.text();
-      out.apiRelative = {
-        status: r.status,
-        cacheControl: r.headers.get("cache-control"),
-        location: r.headers.get("location"),
-        bodyStart: txt.slice(0, 240),
-      };
-    } catch (e) {
-      out.apiRelative = { error: String((e as Error)?.message || e) };
-    }
-  }
-
-  return out;
-}
-
-async function fetchSimilarRoles(job: Job, tier: ViewerTier): Promise<Job[]> {
-  try {
-    return pickSimilarRoles(job, await getBoardCatalog(), tier);
+    return pickSimilarRoles(job, await loadCachedBoardCatalog(), "guest");
   } catch {
     return [];
   }
@@ -354,82 +286,37 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function JobDetailPage({ params, searchParams }: PageProps) {
-  const [{ slug }, tier] = await Promise.all([params, viewerTier()]);
+export default async function JobDetailPage({ params }: PageProps) {
+  const { slug } = await params;
   const loaded = await loadPublicJob(slug);
   if (loaded.outcome === "unavailable") throw new JobLookupUnavailableError();
-  const job = loaded.outcome === "found" ? loaded.job : null;
-  let debug = "";
-  let ua = "";
-  try {
-    const h = await headers();
-    debug = (h.get("x-cp-debug") || "").trim();
-    ua = (h.get("user-agent") || "").toLowerCase();
-  } catch {
-    // ignore
-  }
-  if (!debug) {
-    const query = (await searchParams) || {};
-    debug =
-      typeof query.debug === "string"
-        ? query.debug
-        : Array.isArray(query.debug)
-          ? query.debug[0]
-          : "";
-  }
-  // Last resort for diagnostics: allow debug rendering for our scripted probes.
-  if (!debug && ua.includes("cp-debug")) debug = "1";
+  const loadedJob = loaded.outcome === "found" ? loaded.job : null;
 
-  if (job && debug !== "1") {
-    const canonicalSlug = createJobSlug({ id: job.id, title: job.title || "role" });
+  if (loadedJob) {
+    const canonicalSlug = createJobSlug({ id: loadedJob.id, title: loadedJob.title || "role" });
     if (slug !== canonicalSlug) permanentRedirect(`/jobs/${canonicalSlug}`);
   }
 
-  if (!job) {
-    if (debug === "1") {
-      const info = await debugResolveJob(slug);
-      return (
-        <div className="min-h-screen">
-          <div className="max-w-4xl mx-auto px-6 pt-16 pb-24">
-            <div className="rounded-[2.75rem] border border-slate-200/60 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.06)] p-10">
-              <h1 className="text-2xl font-black text-slate-900">Job resolve debug</h1>
-              <p className="mt-2 text-sm text-slate-600 font-medium">
-                This view is only shown with <span className="font-mono">?debug=1</span>.
-              </p>
-              <pre className="mt-6 text-xs leading-relaxed bg-slate-50 border border-slate-200/70 rounded-2xl p-5 overflow-auto">
-                {JSON.stringify(info, null, 2)}
-              </pre>
-              <div className="mt-6">
-                <Link
-                  href="/jobs"
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-teal-600 text-white font-black shadow-xl shadow-teal-100"
-                >
-                  Back to jobs
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
+  if (!loadedJob) {
     notFound();
   }
 
-  const canonicalSlug = createJobSlug({ id: job.id, title: job.title || "role" });
+  const canonicalSlug = createJobSlug({ id: loadedJob.id, title: loadedJob.title || "role" });
   const canonicalPath = `/jobs/${canonicalSlug}`;
   const canonicalUrl = `${getBaseUrl()}${canonicalPath}`;
 
   const jobPostingLd = publicJobPostingLd(
-    { ...job, description: sanitizeDescription(job.description) || job.description },
+    { ...loadedJob, description: sanitizeDescription(loadedJob.description) || loadedJob.description },
     canonicalUrl,
   );
+  const job = omitPublicApplyUrl(loadedJob);
 
   const early = isEarlyAccessListing(job);
   const companySlug = (job.companySlug || "").toString().trim();
   const companyHref = `/companies/${(companySlug && companySlug !== "undefined" && companySlug !== "null"
     ? companySlug
     : createCompanySlug({ name: job.company || "Company" })).trim()}`;
-  const companyRolesLabel = await loadCompaniesForTier(tier === "paid" ? "paid" : "guest")
+  const companyRolesLabel = await loadCompaniesForTier("guest")
     .then((companies) => formatLiveRoleCount(liveRolesForCompany(companies, job)))
     .catch(() => null);
 
@@ -564,7 +451,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                     <div className="mt-5 flex flex-col sm:flex-row gap-3">
                       <ApplyRoleButton
                         jobId={job.id}
-                        tier={tier}
                         note={false}
                         wrapClassName="inline-flex min-w-0 flex-1"
                         className={jobApplyButtonClass}
@@ -632,7 +518,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
                 <ApplyRoleButton
                   jobId={job.id}
-                  tier={tier}
                   note={false}
                   wrapClassName="inline-flex min-w-0 sm:max-w-xs"
                   className={jobApplyButtonClass}
@@ -701,13 +586,13 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
             ) : null}
 
             <Suspense fallback={null}>
-              <RoleAlerts job={job} tier={tier} alertsHref={alertsHref} />
+              <RoleAlerts job={job} alertsHref={alertsHref} />
             </Suspense>
           </aside>
         </div>
 
         <Suspense fallback={null}>
-          <SimilarRoles job={job} tier={tier} />
+          <SimilarRoles job={job} />
         </Suspense>
       </div>
 
@@ -720,7 +605,6 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
           </div>
           <ApplyRoleButton
             jobId={job.id}
-            tier={tier}
             note={false}
             wrapClassName="inline-flex"
             className={jobApplyStickyClass}
