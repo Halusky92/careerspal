@@ -6,7 +6,7 @@ import { allowTransactionalEmail } from "./usageLimit";
 export function premiumReceiptText(until?: string | null, interval: PremiumInterval = "month") {
   const through = until ? ` Current period through ${until}.` : "";
   const price = premiumCheckoutAmount(interval);
-  const period = interval === "year" ? "year" : "month";
+  const period = interval === "year" ? "year" : interval === "quarter" ? "3 months" : "month";
   return `CareersPal Premium is ${formatPremiumUsd(price.unitAmount / 100)} per ${period}. It renews automatically until you cancel. Canceling keeps Premium until the end of the paid period. A refund ends it immediately.${through} This is a payment confirmation, not a tax invoice.`;
 }
 

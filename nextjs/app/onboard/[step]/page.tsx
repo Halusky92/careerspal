@@ -7,6 +7,7 @@ import { publicMatchBoard } from "../../../lib/boardFilterIndex";
 import { COMPASS_FLOW, compassStep, type CompassStepId } from "../../../lib/compass";
 import { getBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
+import { premiumSalesPreviewEnabled } from "../../../lib/premiumCatalog";
 import type { Job } from "../../../types";
 
 type PageProps = { params: Promise<{ step: string }> };
@@ -48,7 +49,9 @@ export default async function CompassStepPage({ params }: PageProps) {
   const { step: id } = await params;
   const step = compassStep(id);
   if (!step || step.id === "open") notFound();
-  if (step.id !== "matches") return <CompassScreen step={step.id as CompassStepId} />;
+  if (step.id !== "matches") {
+    return <CompassScreen step={step.id as CompassStepId} salesPreview={step.id === "premium" && premiumSalesPreviewEnabled()} />;
+  }
   return (
     <Suspense fallback={<CompassScreen step="matches" initialBoard={null} />}>
       <MatchesScreen />

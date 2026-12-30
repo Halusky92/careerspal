@@ -14,6 +14,7 @@ import PremiumApplyRoleFromUrl from "../PremiumApplyRoleFromUrl";
 import PremiumPlanChoices from "../PremiumPlanChoices";
 import PremiumPlanCompare from "../PremiumPlanCompare";
 import PremiumSalesIntro from "../PremiumSalesIntro";
+import PremiumOnboardSales from "../PremiumOnboardSales";
 import { useSupabaseAuth } from "../Providers";
 import { authFetch } from "../../lib/authFetch";
 import { resolveBoardTier } from "../../lib/boardAccess";
@@ -166,7 +167,7 @@ function trackPct(index: number, total: number) {
 
 function boatPct(stepId: CompassStepId, index: number, total: number) {
   if (stepId === "benefits") return 84;
-  if (stepId === "premium") return 92;
+  if (stepId === "premium") return 93;
   if (stepId === "welcome") return 100;
   return trackPct(index, total);
 }
@@ -190,7 +191,7 @@ function LaserMark({ stepId, chestOpen = false, searching = false }: { stepId: C
       aria-busy={searching || undefined}
     >
       <Compass className="mb-0.5 h-7 w-7 shrink-0 text-[#5eead4]" spinning={searching} />
-      <span className="relative h-8 min-w-0 flex-1 overflow-visible">
+      <span className={`relative h-8 min-w-0 flex-1 overflow-visible ${stepId === "premium" ? "pr-5" : ""}`}>
         <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/20" />
         <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between" aria-hidden="true">
           {Array.from({ length: dots }, (_, dot) => (
@@ -203,7 +204,7 @@ function LaserMark({ stepId, chestOpen = false, searching = false }: { stepId: C
         <span className="cp-compass-boat pointer-events-none absolute top-1/2 z-[2] -translate-x-1/2 -translate-y-[95%]" style={{ left: `${pct}%` }} aria-hidden="true">
           <PlaneMark className="h-7 w-9" />
         </span>
-        <span className="absolute right-0 top-1/2 z-[3] -translate-y-1/2 translate-x-1/2">
+        <span className={`absolute right-0 top-1/2 z-[3] -translate-y-1/2 ${stepId === "premium" ? "cp-compass-chest-pulse" : "translate-x-1/2"}`}>
           <ChestMark open={chestOpen} />
         </span>
       </span>
@@ -414,7 +415,15 @@ async function startMonthCheckout(jobId: string, token: string) {
   }
 }
 
-export default function CompassScreen({ step: stepId, initialBoard }: { step: CompassStepId; initialBoard?: Job[] | null }) {
+export default function CompassScreen({
+  step: stepId,
+  initialBoard,
+  salesPreview = false,
+}: {
+  step: CompassStepId;
+  initialBoard?: Job[] | null;
+  salesPreview?: boolean;
+}) {
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
   const setMatching = useContext(MatchSearchContext);
@@ -763,6 +772,8 @@ export default function CompassScreen({ step: stepId, initialBoard }: { step: Co
         matchCount={total}
         matchFailed={failed || boardFailed}
         matchReady={ready}
+        matchJobs={jobs}
+        salesPreview={salesPreview}
       />
     );
   }
@@ -1404,6 +1415,7 @@ function WelcomeStep({
         if (data.state === "ready") {
           setReturnJobId(typeof data.returnJobId === "string" ? data.returnJobId : "");
           setPhase("ready");
+          trackFunnelOnce("purchase", { from: "onboard" });
           window.dispatchEvent(new Event("cp-welcome-ready"));
           return;
         }
@@ -1523,12 +1535,16 @@ function PremiumOffer({
   matchCount,
   matchFailed,
   matchReady,
+  matchJobs,
+  salesPreview,
 }: {
   stepPath: string;
   jobsHref: string;
   matchCount: number | null;
   matchFailed: boolean;
   matchReady: boolean;
+  matchJobs: Job[];
+  salesPreview: boolean;
 }) {
   const back = compassNeighbor("premium", -1);
   const showMatchResult = matchReady && !matchFailed && matchCount != null;
@@ -1544,6 +1560,18 @@ function PremiumOffer({
     rememberPremiumFeature("matching");
     trackFunnelOnce("upgrade_viewed", { from: "onboard" });
   }, []);
+  if (salesPreview) {
+    return (
+      <PremiumOnboardSales
+        jobs={matchJobs}
+        matchingCount={matchCount}
+        matchFailed={matchFailed}
+        matchReady={matchReady}
+        jobsHref={jobsHref}
+        signInFrom={stepPath}
+      />
+    );
+  }
   return (
     <div className="cp-compass-paywall text-center">
       <PremiumApplyRoleFromUrl />

@@ -1,4 +1,5 @@
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { formatPremiumUsd } from "../lib/boardAccess";
+import { activePremiumCatalog } from "../lib/premiumCatalog";
 
 type FactIcon = "board" | "link";
 
@@ -18,8 +19,9 @@ function Mark({ name }: { name: FactIcon }) {
 }
 
 export default function PremiumFacts({ className = "" }: { className?: string }) {
-  const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
+  const catalog = activePremiumCatalog();
+  const monthly = formatPremiumUsd((catalog.plans.month?.unitAmount || 1199) / 100);
+  const yearly = formatPremiumUsd((catalog.plans.year?.unitAmount || 7499) / 100);
   const facts: { icon: FactIcon; title: string; text: string; price?: string }[] = [
     {
       icon: "link",

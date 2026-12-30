@@ -15,6 +15,11 @@ const ALLOWED_EVENTS = new Set([
   "checkout_started",
   "premium_click",
   "paywall_view",
+  "offer_view",
+  "plan_select",
+  "offer_expiry",
+  "purchase",
+  "continue_free",
   "employer_redirect",
   "search_limit_reached",
 ]);
@@ -38,7 +43,7 @@ function cleanPath(value: unknown, fallback: string): string {
 function cleanExtra(value: unknown): Record<string, string> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const extra: Record<string, string> = {};
-  for (const key of ["from", "purpose", "count", "zero", "jobId"] as const) {
+  for (const key of ["from", "purpose", "count", "zero", "jobId", "interval"] as const) {
     const raw = (value as Record<string, unknown>)[key];
     if (key === "count" || key === "zero") {
       if (typeof raw === "string" && /^\d{1,6}$/.test(raw)) extra[key] = raw;

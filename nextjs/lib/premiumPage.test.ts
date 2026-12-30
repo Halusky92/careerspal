@@ -69,7 +69,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(compare, /Weekly/);
   assert.match(compare, /Instant/);
   assert.match(compare, /Unlock Apply/);
-  assert.match(compare, /\$11\.99\/month/);
+  assert.match(compare, /premiumPrice = "\$11\.99\/month"/);
   assert.match(compare, /\$0/);
   assert.match(compare, /aria-label="Yes"/);
   assert.match(compare, /✓/);
@@ -134,7 +134,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(/refund/i.test(offer), false);
   assert.match(choices, /amount: BOARD_PREMIUM_PRICE/);
   assert.match(choices, /amount: BOARD_PREMIUM_YEARLY_PRICE/);
-  assert.match(offer, /premiumYearlyMonthlyEquivalent\(\)/);
+  assert.match(offer, /premiumYearlyMonthlyEquivalent\(yearlyAmount\)/);
   assert.equal(offer.includes("premiumMonthlyYearTotal"), false);
   assert.match(offer, /billed annually/);
   assert.match(offer, /Save \{savePercent\}%/);
@@ -150,8 +150,8 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(choices.includes("and open all"), false);
   assert.match(upgradeOffer, /Best value · Save \{savePercent\}%/);
   assert.match(upgradeOffer, /billed annually/);
-  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\}\/month/);
-  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\}\/year/);
+  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(pickedPlan.amount\)\}\/month/);
+  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(pickedPlan.amount\)\}\/year/);
   assert.match(upgradeOffer, /Cancel any time/);
   assert.match(upgradeOffer, /Secure payment with Stripe/);
   assert.match(upgradeOffer, /#C4B5FD/);

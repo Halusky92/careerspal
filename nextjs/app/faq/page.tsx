@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import { formatPremiumUsd } from "../../lib/boardAccess";
+import { activePremiumCatalog } from "../../lib/premiumCatalog";
 import { PLAN_PRICES } from "../../lib/plans";
 
 export const metadata: Metadata = {
@@ -27,7 +28,15 @@ const ITEMS = [
   },
   {
     q: "What does Premium add?",
-    a: `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. The board itself stays open. Canceling keeps Premium until the end of the paid period.`,
+    a: (() => {
+      const catalog = activePremiumCatalog();
+      const monthly = formatPremiumUsd((catalog.plans.month?.unitAmount || 1199) / 100);
+      const yearly = formatPremiumUsd((catalog.plans.year?.unitAmount || 7499) / 100);
+      const quarterly = catalog.plans.quarter
+        ? ` or ${formatPremiumUsd(catalog.plans.quarter.unitAmount / 100)} every 3 months`
+        : "";
+      return `Premium is ${monthly} a month${quarterly} or ${yearly} a year. Instant alerts from saved filters go out until the membership ends. The board itself stays open. Canceling keeps Premium until the end of the paid period.`;
+    })(),
   },
   {
     q: "What does an employer pay?",
