@@ -47,7 +47,7 @@ test("the jobs board is one cached page and a filtered address stays out of the 
   const find = fs.readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
   const nav = fs.readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
   assert.match(page, /boardQueryIndexing/);
-  assert.match(page, /loadCachedBoardCatalog/);
+  assert.match(page, /loadPublicCatalogJobs/);
   assert.match(page, /indexDelivery="prefetch"/);
   assert.equal(page.includes("filterIndex={index}"), false);
   assert.match(page, /export const revalidate = 300/);

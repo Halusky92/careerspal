@@ -194,7 +194,9 @@ test("alerts, salaries, categories, and companies use the same cached public pag
 test("the homepage reads the count snapshot and leaves the early-access reminder off Premium", () => {
   const page = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
   assert.equal(page.includes("getBoardCatalog"), false);
-  assert.match(page, /loadHomeBoardSnapshot/);
+  assert.match(page, /loadPublicBoardCountGeneration/);
+  assert.match(page, /loadCachedHomeBoard/);
+  assert.equal(page.includes("loadHomeBoardSnapshot"), false);
   assert.match(page, /export const revalidate = 300/);
   assert.equal(page.includes("force-dynamic"), false);
   assert.equal(page.includes("viewerTier"), false);
@@ -444,4 +446,10 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
     "utf8",
   );
   assert.match(sql, /add column if not exists counts jsonb/);
+  const planned = fs.readFileSync(
+    new URL("../supabase/migrations/20261230140000_board_index_counts.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(planned, /add column if not exists counts jsonb/);
+  assert.match(planned, /Do not apply/);
 });
