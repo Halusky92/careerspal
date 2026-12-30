@@ -29,17 +29,26 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Checkout session not found." }, { status: 404 });
   }
   if (session.metadata?.purpose === "board_access") {
-    const paid = session.payment_status === "paid" || session.status === "complete";
+    const { applyBoardSubscription, boardCheckoutMayGrantPremium, boardCheckoutPaymentPaid } = await import(
+      "../../../../lib/stripeBoardPremium"
+    );
+    const paid = boardCheckoutPaymentPaid(session.payment_status);
     if (paid && session.metadata.profileId === auth.profile.id && session.subscription) {
-      const { applyBoardSubscription } = await import("../../../../lib/stripeBoardPremium");
       const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
       const subscription = await stripe.subscriptions.retrieve(subId);
-      await applyBoardSubscription({
-        profileId: auth.profile.id,
-        subscription,
-        customerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
-        allowExtend: true,
-      });
+      if (
+        boardCheckoutMayGrantPremium({
+          paymentStatus: session.payment_status,
+          subscriptionStatus: subscription.status,
+        })
+      ) {
+        await applyBoardSubscription({
+          profileId: auth.profile.id,
+          subscription,
+          customerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
+          allowExtend: true,
+        });
+      }
     }
     const interval = premiumIntervalFromCheckout({
       interval: session.metadata?.premiumInterval,

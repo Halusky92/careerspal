@@ -333,6 +333,8 @@ test("premium events without metadata still resolve staging from the related sub
   };
   const cases = [
     { type: "checkout.session.completed", data: { object: { subscription: "sub_staging" } } },
+    { type: "checkout.session.async_payment_succeeded", data: { object: { subscription: "sub_staging" } } },
+    { type: "checkout.session.async_payment_failed", data: { object: { subscription: "sub_staging" } } },
     { type: "customer.subscription.updated", data: { object: { metadata: { app_env: "staging" } } } },
     { type: "customer.subscription.deleted", data: { object: { metadata: { app_env: "staging" } } } },
     { type: "invoice.paid", data: { object: { subscription: "sub_staging" } } },
