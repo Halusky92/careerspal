@@ -26,6 +26,12 @@ test("public job reads do not select Stripe session or payment columns", () => {
   assert.equal(getSelect.includes("stripe_payment_status"), false);
 });
 
+test("a public company GET does not write slug or website", () => {
+  const source = readFileSync(new URL("../lib/publicCompany.ts", import.meta.url), "utf8");
+  assert.equal(source.includes(".update("), false);
+  assert.match(source, /omitPublicApplyUrl/);
+});
+
 test("a board card drops payment fields before it can reach the browser", () => {
   const card = toBoardCard({
     id: "job-1",

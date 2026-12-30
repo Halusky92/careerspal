@@ -13,7 +13,6 @@ import { loadPublicCompanyBySlug } from "../../../lib/publicCompany";
 import { getCanonicalSiteUrl } from "../../../lib/alerts/siteUrl";
 import { withoutHiddenStatuses } from "../../../lib/publicListPreview";
 import { listingsForViewer } from "../../../lib/listingWindow";
-import { viewerTier } from "../../../lib/viewerTier";
 import CompanyRoleBoard from "../../../components/CompanyRoleBoard";
 import CompanyAlertCard from "../../../components/CompanyAlertCard";
 import CompanySaveControl from "../../../components/CompanySaveControl";
@@ -22,14 +21,17 @@ import { pickRelatedCompanies } from "../../../lib/relatedCompanies";
 
 // Ensure a consistent runtime (avoid edge differences that can cause production-only crashes).
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+export const dynamicParams = true;
+
+/** Empty at build so a missing catalog cannot fail the deploy. New slugs cache on first request. */
+export function generateStaticParams() {
+  return [];
+}
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
-
-const oneParam = (value: string | string[] | undefined) => (typeof value === "string" ? value.trim() : "");
 
 type CompanyFetchResult = Awaited<ReturnType<typeof loadPublicCompanyBySlug>>;
 const loadCompany = cache(loadPublicCompanyBySlug);
@@ -60,6 +62,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     const { slug } = await params;
     const result = await fetchCompanyAndJobs(slug);
+    if (result.kind === "not_found") notFound();
     if (result.kind !== "ok") return {};
 
     const baseUrl = await getBaseUrl();
@@ -102,14 +105,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function CompanyPage({ params, searchParams }: PageProps) {
+export default async function CompanyPage({ params }: PageProps) {
   const { slug } = await params;
-  const query = (await searchParams) || {};
-  const roleQuery = oneParam(query.q);
-  const rawPlace = oneParam(query.place);
-  const placeQuery = rawPlace === "Worldwide" || rawPlace === "Other locations" ? "" : rawPlace;
-  const categoryQuery = oneParam(query.category);
-  const workQuery = oneParam(query.work) === "Hybrid" ? "Hybrid" : oneParam(query.work) === "Remote" ? "Remote" : "";
   let result: CompanyFetchResult | null = null;
   try {
     result = await fetchCompanyAndJobs(slug);
@@ -149,8 +146,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
   if (result.kind === "not_found") notFound();
 
   const { company, jobs: rawJobs } = result;
-  const tier = await viewerTier();
-  const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), tier);
+  const jobs = listingsForViewer(withoutHiddenStatuses(rawJobs.filter((job) => isOnNicheJob(job))), "guest");
   const companyName = company.name || "Company";
   const companyWebsite = (company.website || "").trim();
   const companyDescriptionRaw = readableCompanyText((company.longDescription || company.description) || "");
@@ -191,7 +187,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
     companies: [],
   };
   try {
-    const hiring = await loadCompaniesForTier(tier === "paid" ? "paid" : "guest");
+    const hiring = await loadCompaniesForTier("guest");
     relatedCompanies = pickRelatedCompanies({ slug, name: company.name }, jobs, hiring);
   } catch (error) {
     console.error("[companies/[slug]] related_failed", { slug, error: (error as Error)?.message || String(error) });
@@ -244,10 +240,6 @@ export default async function CompanyPage({ params, searchParams }: PageProps) {
         <CompanyRoleBoard
           jobs={jobs}
           companyName={companyName}
-          initialQuery={roleQuery}
-          initialPlace={placeQuery}
-          initialCategory={categoryQuery}
-          initialWork={workQuery}
           profile={null}
           sidebar={
             <>
