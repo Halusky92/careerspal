@@ -322,6 +322,50 @@ test("a nightly refresh does not rewrite an admin rejected or pending_review job
   }
 });
 
+test("a confirmed gone apply page closes the listing instead of pending review", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.ashbyhq.com")) {
+      return new Response(JSON.stringify({ jobs: [{ id: "still-open" }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+  const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  try {
+    const out = await syncPublishedSourcedJobs(
+      fakeSyncSb({
+        candidate: {
+          ...base,
+          payload_hash: "changed",
+          apply_url: "https://jobs.ashbyhq.com/acme/gone-role/application",
+          external_job_id: "gone-role",
+        },
+        job: {
+          id: "j1",
+          origin: "ashby",
+          status: "published",
+          content_hash: "stored",
+          apply_url: "https://jobs.ashbyhq.com/acme/gone-role/application",
+          plan_price: null,
+          stripe_payment_status: null,
+        },
+        updates,
+      }) as never,
+      {},
+    );
+    assert.equal(out.held, 1);
+    const jobUpdate = updates.find((update) => update.table === "jobs");
+    assert.equal(jobUpdate?.payload.status, "closed");
+    assert.equal(jobUpdate?.statusFilter, "published");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("a published job with blockers still moves to pending review", async () => {
   const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
   const out = await syncPublishedSourcedJobs(

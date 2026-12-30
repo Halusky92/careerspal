@@ -1,4 +1,4 @@
-import { applyProbeFromPage, wrapperApplyConfirmsGone } from "../jobs/applyGone";
+import { applyPageHasListingContent, applyPageLooksGenericOrSoftGone, applyProbeFromPage, wrapperApplyConfirmsGone } from "../jobs/applyGone";
 import { applyProbeFromFetchError, applyProbeFromStatus, probeApplyUrl } from "../jobs/applyLinkHealth";
 import { fetchAshbyJobBoard } from "./connectors/ashby";
 import { fetchGreenhouseJobDetail } from "./connectors/greenhouse";
@@ -7,6 +7,7 @@ import { fetchSmartRecruitersPosting } from "./connectors/smartrecruiters";
 import { fetchWorkableJobDetail } from "./connectors/workable";
 import {
   atsIdsMatch,
+  atsTokensMatch,
   canonicalAtsJobUrl,
   parseApplyAtsIdentity,
   type AtsIdentity,
@@ -35,7 +36,7 @@ async function readApplyPage(url: string, timeoutMs = 10000) {
       redirect: "follow",
       signal: controller.signal,
     });
-    const text = (await response.text()).slice(0, 80000);
+    const text = (await response.text()).slice(0, 250000);
     return { status: response.status, finalUrl: response.url || url, text };
   } finally {
     clearTimeout(timeout);
@@ -89,6 +90,12 @@ async function applyState(identity: AtsIdentity, atsGone: boolean): Promise<"liv
     if (wrapperApplyConfirmsGone({ storedUrl: stored, finalUrl: page.finalUrl, jobId: identity.jobId, atsGone })) {
       return "gone";
     }
+    if (atsGone && applyPageLooksGenericOrSoftGone({ finalUrl: page.finalUrl, text: page.text, jobId: identity.jobId })) {
+      return "gone";
+    }
+    if (applyPageHasListingContent({ text: page.text, jobId: identity.jobId })) {
+      return "live";
+    }
     if (identity.wrapper && atsGone) {
       const canonical = canonicalAtsJobUrl(identity);
       if (canonical && canonical !== stored) {
@@ -103,6 +110,16 @@ async function applyState(identity: AtsIdentity, atsGone: boolean): Promise<"liv
           atsGone,
         })) {
           return "gone";
+        }
+        if (atsGone && applyPageLooksGenericOrSoftGone({
+          finalUrl: canonicalPage.finalUrl,
+          text: canonicalPage.text,
+          jobId: identity.jobId,
+        })) {
+          return "gone";
+        }
+        if (applyPageHasListingContent({ text: canonicalPage.text, jobId: identity.jobId })) {
+          return "live";
         }
         const canonicalStatus = applyProbeFromStatus(canonicalPage.status);
         if (canonicalStatus && /temporary|status 5/.test(canonicalStatus.reason)) return "temporary";
@@ -139,7 +156,7 @@ export async function confirmListingGone(args: {
   if (args.storedAtsId && identity.jobId && !atsIdsMatch(args.storedAtsId, identity.jobId)) {
     return { close: false, reason: "ats_id_mismatch" };
   }
-  if (args.boardToken && identity.token && identity.token.toLowerCase() !== String(args.boardToken).trim().toLowerCase()) {
+  if (args.boardToken && identity.token && !atsTokensMatch(identity.token, args.boardToken)) {
     if (!identity.wrapper) return { close: false, reason: "ats_token_mismatch" };
     identity.token = String(args.boardToken).trim();
   }

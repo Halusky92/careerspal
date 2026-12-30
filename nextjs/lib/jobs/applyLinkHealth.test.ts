@@ -43,6 +43,17 @@ test("closed job pages are detected from copy", () => {
   assert.equal(isClosedApplyCopy("Join our operations team."), false);
 });
 
+test("a Workable not_found redirect is a dead apply page", async () => {
+  const { applyProbeFromPage } = await import("./applyGone");
+  assert.equal(
+    applyProbeFromPage({
+      status: 200,
+      finalUrl: "https://apply.workable.com/magic-careers/?not_found=true",
+    })?.dead,
+    true,
+  );
+});
+
 test("an empty price or owner does not make an employer apply link sourced", () => {
   assert.equal(
     isSourcedListing({ apply_url: "https://example.com/employer-role", plan_price: null }),

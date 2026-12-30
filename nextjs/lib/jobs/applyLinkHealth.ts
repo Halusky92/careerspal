@@ -102,6 +102,9 @@ export async function probeApplyUrl(raw: string, timeoutMs = 10000): Promise<App
     if ((response.url || "").toLowerCase().includes("error=true")) {
       return { ok: false, dead: true, reason: "greenhouse error redirect" };
     }
+    if (/[?&]not_found=true(?:&|$)/i.test(response.url || "")) {
+      return { ok: false, dead: true, reason: "workable not_found redirect" };
+    }
     if (isClosedApplyCopy(text)) {
       return { ok: false, dead: true, reason: "closed copy" };
     }

@@ -24,6 +24,22 @@ function partsOf(url: URL) {
   return url.pathname.split("/").filter(Boolean);
 }
 
+export function decodeAtsToken(value?: string | null) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    return decodeURIComponent(raw.replace(/\+/g, " "));
+  } catch {
+    return raw;
+  }
+}
+
+export function atsTokensMatch(left?: string | null, right?: string | null) {
+  const a = decodeAtsToken(left).toLowerCase();
+  const b = decodeAtsToken(right).toLowerCase();
+  return Boolean(a && b && a === b);
+}
+
 export function normalizeAtsId(value?: string | null) {
   return String(value || "").trim().toLowerCase();
 }
@@ -51,7 +67,7 @@ export function parseApplyAtsIdentity(
 
   if (host.endsWith("greenhouse.io") || gh) {
     const greenhouseHost = host.endsWith("greenhouse.io");
-    const token = greenhouseHost ? (parts[0] || fallbackToken).toLowerCase() : fallbackToken.toLowerCase();
+    const token = decodeAtsToken(greenhouseHost ? (parts[0] || fallbackToken) : fallbackToken).toLowerCase();
     const jobsIdx = parts.findIndex((part) => part === "jobs");
     const pathId = greenhouseHost && jobsIdx >= 0 ? parts[jobsIdx + 1] || "" : "";
     const jobId = (pathId || gh || fallbackJobId).trim();
@@ -70,7 +86,7 @@ export function parseApplyAtsIdentity(
     if (!jobId) return null;
     return {
       provider: "ashby",
-      token: (parts[0] || fallbackToken).trim(),
+      token: decodeAtsToken(parts[0] || fallbackToken),
       jobId,
       applyUrl,
       wrapper: false,
@@ -81,7 +97,7 @@ export function parseApplyAtsIdentity(
     const token = host === "api.lever.co" && parts[0] === "v0" && parts[1] === "postings" ? parts[2] || "" : parts[0] || "";
     const jobId = (host === "api.lever.co" ? parts[3] : parts[1]) || fallbackJobId;
     if (!jobId) return null;
-    return { provider: "lever", token: token || fallbackToken, jobId, applyUrl, wrapper: false };
+    return { provider: "lever", token: decodeAtsToken(token || fallbackToken), jobId, applyUrl, wrapper: false };
   }
 
   if (host.includes("smartrecruiters.com")) {
@@ -90,7 +106,7 @@ export function parseApplyAtsIdentity(
     if (!jobId) return null;
     return {
       provider: "smartrecruiters",
-      token: parts[0] || fallbackToken,
+      token: decodeAtsToken(parts[0] || fallbackToken),
       jobId,
       applyUrl,
       wrapper: false,
@@ -103,7 +119,7 @@ export function parseApplyAtsIdentity(
     if (!jobId) return null;
     return {
       provider: "workable",
-      token: parts[0] === "j" ? fallbackToken : parts[0] || fallbackToken,
+      token: decodeAtsToken(parts[0] === "j" ? fallbackToken : parts[0] || fallbackToken),
       jobId,
       applyUrl,
       wrapper: parts[0] === "j",
@@ -115,7 +131,7 @@ export function parseApplyAtsIdentity(
     if (provider === "greenhouse" || provider === "ashby" || provider === "lever" || provider === "smartrecruiters" || provider === "workable") {
       return {
         provider,
-        token: fallbackToken,
+        token: decodeAtsToken(fallbackToken),
         jobId: fallbackJobId,
         applyUrl,
         wrapper: true,
@@ -144,5 +160,5 @@ export function applyUrlMatchesBoard(identity: AtsIdentity, sourceType: string, 
   if (!token) return false;
   if (identity.provider !== provider && !(provider === "sourced" && identity.provider === "workable")) return false;
   if (!identity.token) return identity.wrapper;
-  return identity.token.toLowerCase() === token;
+  return atsTokensMatch(identity.token, token);
 }
