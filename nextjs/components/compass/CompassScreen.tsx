@@ -419,10 +419,12 @@ export default function CompassScreen({
   step: stepId,
   initialBoard,
   salesPreview = false,
+  previewCatalog = false,
 }: {
   step: CompassStepId;
   initialBoard?: Job[] | null;
   salesPreview?: boolean;
+  previewCatalog?: boolean;
 }) {
   const step = compassStep(stepId) || COMPASS_FLOW[0];
   const router = useRouter();
@@ -774,6 +776,7 @@ export default function CompassScreen({
         matchReady={ready}
         matchJobs={jobs}
         salesPreview={salesPreview}
+        previewCatalog={previewCatalog}
       />
     );
   }
@@ -1537,6 +1540,7 @@ function PremiumOffer({
   matchReady,
   matchJobs,
   salesPreview,
+  previewCatalog,
 }: {
   stepPath: string;
   jobsHref: string;
@@ -1545,6 +1549,7 @@ function PremiumOffer({
   matchReady: boolean;
   matchJobs: Job[];
   salesPreview: boolean;
+  previewCatalog: boolean;
 }) {
   const back = compassNeighbor("premium", -1);
   const showMatchResult = matchReady && !matchFailed && matchCount != null;
@@ -1569,6 +1574,7 @@ function PremiumOffer({
         matchReady={matchReady}
         jobsHref={jobsHref}
         signInFrom={stepPath}
+        previewCatalog={previewCatalog}
       />
     );
   }

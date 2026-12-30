@@ -11,11 +11,13 @@ import { rememberedApplyRole } from "../lib/candidateApply";
 import { warmPage } from "../lib/warmPage";
 import { markCompassSearchPending } from "../lib/searchTabsSync";
 import {
+  LIVE_PREMIUM_CATALOG,
   PREVIEW_PREMIUM_CATALOG,
   formatPremiumUsdFromCents,
   premiumChargeCents,
   premiumMonthlyEquivalentCents,
   premiumSavePercent,
+  type PremiumCatalog,
   type PremiumInterval,
 } from "../lib/premiumCatalog";
 import { UPGRADE_FACES } from "./PremiumSalesIntro";
@@ -63,9 +65,9 @@ function formatCountdown(ms: number) {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function previewOfferPlans(offerActive: boolean): OfferPlan[] {
+function catalogOfferPlans(catalog: PremiumCatalog, offerActive: boolean): OfferPlan[] {
   return (["year", "quarter", "month"] as const).flatMap((interval) => {
-    const charge = premiumChargeCents(interval, offerActive, PREVIEW_PREMIUM_CATALOG);
+    const charge = premiumChargeCents(interval, offerActive, catalog);
     if (!charge) return [];
     return [{
       interval,
@@ -81,7 +83,14 @@ const PREVIEW_OFFER_FALLBACK: OfferPayload = {
   preview: true,
   offerActive: true,
   monthlyBaseline: PREVIEW_PREMIUM_CATALOG.monthlyBaseline,
-  plans: previewOfferPlans(true),
+  plans: catalogOfferPlans(PREVIEW_PREMIUM_CATALOG, true),
+};
+
+const LIVE_OFFER_FALLBACK: OfferPayload = {
+  preview: false,
+  offerActive: false,
+  monthlyBaseline: LIVE_PREMIUM_CATALOG.monthlyBaseline,
+  plans: catalogOfferPlans(LIVE_PREMIUM_CATALOG, false),
 };
 
 function planCopy(plan: OfferPlan, monthlyBaseline: number, offerActive: boolean) {
@@ -123,6 +132,7 @@ export default function PremiumOnboardSales({
   matchReady,
   jobsHref,
   signInFrom,
+  previewCatalog = false,
 }: {
   jobs: Job[];
   matchingCount: number | null;
@@ -130,10 +140,12 @@ export default function PremiumOnboardSales({
   matchReady: boolean;
   jobsHref: string;
   signInFrom: string;
+  previewCatalog?: boolean;
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
-  const [offer, setOffer] = useState<OfferPayload | null>(PREVIEW_OFFER_FALLBACK);
+  const offerFallback = previewCatalog ? PREVIEW_OFFER_FALLBACK : LIVE_OFFER_FALLBACK;
+  const [offer, setOffer] = useState<OfferPayload | null>(offerFallback);
   const [now, setNow] = useState(() => Date.now());
   const [picked, setPicked] = useState<PremiumInterval>("year");
   const [busy, setBusy] = useState(false);
@@ -151,8 +163,8 @@ export default function PremiumOnboardSales({
 
   useEffect(() => {
     trackFunnelOnce("offer_view", { from: "onboard" });
-    void loadOffer().catch(() => setOffer(PREVIEW_OFFER_FALLBACK));
-  }, [loadOffer]);
+    void loadOffer().catch(() => setOffer(offerFallback));
+  }, [loadOffer, offerFallback]);
 
   useEffect(() => {
     authFetch("/api/stripe/checkout", {}, accessToken)
@@ -177,7 +189,7 @@ export default function PremiumOnboardSales({
     void loadOffer().catch(() => undefined);
   }, [loadOffer, offer?.expiresAt, remainingMs]);
 
-  const monthlyBaseline = offer?.monthlyBaseline || 2499;
+  const monthlyBaseline = offer?.monthlyBaseline || offerFallback.monthlyBaseline || LIVE_PREMIUM_CATALOG.monthlyBaseline;
   const plans = offer?.plans || [];
   const pickedPlan = plans.find((plan) => plan.interval === picked) || plans[0];
 
@@ -349,7 +361,7 @@ export default function PremiumOnboardSales({
                 setPicked(plan.interval);
                 trackFunnel("plan_select", { from: "onboard", purpose: plan.interval });
               }}
-              className={`flex w-full flex-col rounded-xl border px-4 py-3 text-left ${
+              className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-2 text-left ${
                 selected
                   ? plan.interval === "year"
                     ? "border-[#F6C445] bg-white/10 shadow-[0_0_0_1px_rgba(246,196,69,0.35)]"
@@ -357,26 +369,28 @@ export default function PremiumOnboardSales({
                   : "border-white/15 bg-white/5"
               }`}
             >
-              <span className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-white">{PLAN_LABEL[plan.interval]}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold leading-5 text-white">{PLAN_LABEL[plan.interval]}</span>
                   {plan.interval === "year" ? (
-                    <span className="rounded-full bg-[#F6C445] px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#2A2418]">
+                    <span className="rounded-full bg-[#F6C445] px-2 py-px text-[10px] font-bold tracking-wide text-[#2A2418]">
                       Best value
                     </span>
                   ) : null}
+                  {copy.save > 0 ? <span className="text-xs font-semibold text-[#F6C445]">Save {copy.save}%</span> : null}
                 </span>
-                {copy.save > 0 ? <span className="text-xs font-semibold text-[#F6C445]">Save {copy.save}%</span> : null}
+                <span className="mt-0.5 block text-sm leading-5 text-white/85">
+                  {copy.billed}
+                  {plan.interval === "month" ? "" : ` · ${copy.renews}`}
+                </span>
+                <span className="mt-0.5 block text-xs leading-4 text-[#D6CDEA]">Same Premium features.</span>
               </span>
-              <span className="mt-1 text-[1.65rem] font-semibold text-white">
-                {formatPremiumUsdFromCents(copy.monthly)}
-                <span className="text-sm font-medium text-white/70"> / month</span>
+              <span className="shrink-0 text-right">
+                <span className="block text-[1.65rem] font-semibold leading-none text-white">
+                  {formatPremiumUsdFromCents(copy.monthly)}
+                </span>
+                <span className="mt-0.5 block text-xs font-medium text-white/70">/ month</span>
               </span>
-              <span className="mt-1 text-sm text-white/85">
-                {copy.billed}
-                {plan.interval === "month" ? "" : ` · ${copy.renews}`}
-              </span>
-              <span className="mt-1 text-xs text-[#D6CDEA]">Same Premium features.</span>
             </button>
           );
         })}
@@ -388,6 +402,19 @@ export default function PremiumOnboardSales({
             <img key={src} src={src} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#1D1935]" />
           ))}
         </div>
+      </div>
+      <div className="mt-2 flex flex-col items-center gap-1">
+        <div className="flex items-center gap-0.5" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, index) => (
+            <svg key={index} viewBox="0 0 20 20" className="h-3.5 w-3.5 text-[#F6C445]">
+              <path
+                fill="currentColor"
+                d="M10 1.8l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 7l5-.7L10 1.8z"
+              />
+            </svg>
+          ))}
+        </div>
+        <p className="text-xs leading-5 text-[#D6CDEA]">Built for Operations job seekers.</p>
       </div>
       {cta}
 

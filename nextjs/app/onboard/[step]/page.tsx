@@ -50,7 +50,13 @@ export default async function CompassStepPage({ params }: PageProps) {
   const step = compassStep(id);
   if (!step || step.id === "open") notFound();
   if (step.id !== "matches") {
-    return <CompassScreen step={step.id as CompassStepId} salesPreview={step.id === "premium" && premiumSalesPreviewEnabled()} />;
+    return (
+      <CompassScreen
+        step={step.id as CompassStepId}
+        salesPreview={step.id === "premium"}
+        previewCatalog={step.id === "premium" && premiumSalesPreviewEnabled()}
+      />
+    );
   }
   return (
     <Suspense fallback={<CompassScreen step="matches" initialBoard={null} />}>

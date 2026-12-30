@@ -14,6 +14,8 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.match(sales, /We found \$\{countLabel\}/);
   assert.match(sales, /Welcome offer/);
   assert.match(sales, /PREVIEW_OFFER_FALLBACK/);
+  assert.match(sales, /LIVE_OFFER_FALLBACK/);
+  assert.match(sales, /previewCatalog/);
   assert.match(sales, /Save up to 70% vs monthly billing/);
   assert.match(sales, /Unlock all applications/);
   assert.match(sales, /Cancel future renewals anytime/);
@@ -32,9 +34,11 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.match(sales, /checkout_started/);
   assert.match(sales, /continue_free/);
   assert.match(sales, /UPGRADE_FACES/);
+  assert.match(sales, /Built for Operations job seekers\./);
   assert.equal(sales.includes("YOUR WELCOME OFFER"), false);
   assert.equal(sales.includes("UpgradeStars"), false);
   assert.equal(/money-back|job guarantee|refund/i.test(sales), false);
+  assert.equal(/\d[\d,.]*\s*(reviews?|customers?|members?|users?)/i.test(sales), false);
   assert.match(sales, /PremiumDiscussionBubbles/);
   assert.match(cards, /GreenLock/);
   assert.match(cards, /jobs\.slice\(0, 3\)/);
@@ -51,6 +55,7 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.equal(/testimonial/i.test(bubbles), false);
   assert.match(reviews, /if \(real.length === 0\) return null/);
   assert.match(screen, /salesPreview/);
+  assert.match(screen, /previewCatalog/);
   assert.match(screen, /PremiumOnboardSales/);
   assert.match(screen, /if \(stepId === "premium"\) return 93/);
   assert.match(screen, /cp-compass-chest-pulse/);
