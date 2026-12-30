@@ -2,13 +2,14 @@ import { Resend } from "resend";
 import { supabaseAdmin } from "../supabaseAdmin";
 import { createJobSlug } from "../jobs";
 import { formatJobSalary, listingPayIsZero } from "../formatSalary";
-import { isOnNicheJob } from "../nicheScope";
+import { alertJobIsOnNiche } from "./alertNiche";
 import { alertLocations, isGuestAlertConfirmed, isWeeklySendDay, jobMatchesSavedSearch, parseAlertPrefs, parseSavedSearch } from "../alertPrefs";
 import { renderAlertEmail, type DigestCompany, type DigestJob } from "./emailTemplate";
 import { getPublicSiteUrl } from "./siteUrl";
 import { getResendFrom } from "../resendFrom";
 import { ownerAdminEmails } from "../adminAccess";
 import { jobsForDigest, jobsForOpenAlerts } from "./digestJobs";
+import { alertJobsSince, loadAllTableRows, loadPublishedAlertJobs } from "./loadAlertJobs";
 import { preferUnitedStates } from "../locationFilter";
 import {
   companyFollowMailStatus,
@@ -37,7 +38,6 @@ type JobRow = {
   salary: string | null;
   description?: string | null;
   remote_policy?: string | null;
-  apply_url: string | null;
   keywords: string | null;
   tags: unknown;
   tools?: unknown;
@@ -176,9 +176,14 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   const baseUrl = getPublicSiteUrl();
   const from = getResendFrom();
 
-  const savedCompanyQuery = await db.from("saved_companies").select("user_id, company_slug, created_at, last_notified_at");
+  const savedCompanyQuery = await loadAllTableRows<SavedCompanyRow>(
+    db,
+    "saved_companies",
+    "user_id, company_slug, created_at, last_notified_at",
+    ["user_id", "company_slug"],
+  );
   const companyStatus = companyFollowMailStatus(savedCompanyQuery.error);
-  const savedCompanyRows = companyStatus.sending ? ((savedCompanyQuery.data || []) as SavedCompanyRow[]) : [];
+  const savedCompanyRows = companyStatus.sending ? savedCompanyQuery.data : [];
 
   const stopped = {
     ok: true as const,
@@ -198,11 +203,9 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     return stopped;
   }
 
-  const { data: alerts, error: alertsError } = await db
-    .from("alerts")
-    .select("id,user_id,query,location,last_run_at")
-    .order("created_at", { ascending: true });
-  if (alertsError) {
+  const alertsQuery = await loadAllTableRows<AlertRow>(db, "alerts", "id,user_id,query,location,last_run_at", "id");
+  const alerts = alertsQuery.data;
+  if (alertsQuery.error) {
     return { ok: false as const, error: "Failed to load alerts.", companyMail: stopped.companyMail };
   }
 
@@ -214,9 +217,12 @@ export async function sendDigest(options: SendDigestOptions = {}) {
       ].filter((id): id is string => Boolean(id)),
     ),
   );
-  const { data: alertProfiles } = userIds.length
-    ? await db.from("profiles").select("id,email,role,board_premium_until").in("id", userIds)
-    : { data: [] };
+  const alertProfiles: Array<{ id: string; email: string | null; role: string | null; board_premium_until: string | null }> = [];
+  for (let index = 0; index < userIds.length; index += 100) {
+    const chunk = userIds.slice(index, index + 100);
+    const { data } = await db.from("profiles").select("id,email,role,board_premium_until").in("id", chunk);
+    alertProfiles.push(...((data || []) as typeof alertProfiles));
+  }
   const emailByUser = new Map((alertProfiles || []).map((row) => [row.id, row.email]));
   const paidByUser = new Map(
     (alertProfiles || []).map((row) => [
@@ -225,7 +231,12 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     ]),
   );
 
-  const subscriberQuery = await db.from("subscribers").select("email,preference");
+  const subscriberQuery = await loadAllTableRows<{ email?: string | null; preference?: string | null }>(
+    db,
+    "subscribers",
+    "email,preference",
+    "id",
+  );
   const subscriberByEmail = new Map<string, ReturnType<typeof parseAlertPrefs>>();
   if (!subscriberQuery.error) {
     for (const row of subscriberQuery.data || []) {
@@ -240,22 +251,16 @@ export async function sendDigest(options: SendDigestOptions = {}) {
     return isGuestAlertConfirmed(prefs);
   };
 
-  let jobQuery = db
-    .from("jobs")
-    .select("id,title,description,location,salary,remote_policy,apply_url,keywords,tags,tools,category,timestamp,published_at,created_at,origin,companies(name,slug)")
-    .eq("status", "published")
-    .order("timestamp", { ascending: false })
-    .limit(trial ? 40 : 80);
-  if (!trial) {
-    jobQuery = jobQuery.or(
-      `timestamp.gte.${sinceDefault.getTime()},published_at.gte.${sinceDefault.toISOString()},created_at.gte.${sinceDefault.toISOString()}`,
-    );
-  }
-  const { data: recentJobs, error: jobsError } = await jobQuery;
-  if (jobsError) {
+  const loadedJobs = await loadPublishedAlertJobs<JobRow>(db, {
+    select:
+      "id,title,description,location,salary,remote_policy,keywords,tags,tools,category,timestamp,published_at,created_at,origin,companies(name,slug)",
+    since: alertJobsSince(now, lookbackDays),
+  });
+  if (!loadedJobs.ok) {
     return { ok: false as const, error: "Failed to load jobs.", companyMail: stopped.companyMail };
   }
-  const published = ((recentJobs || []) as JobRow[]).filter((job) => isOnNicheJob(job) && !listingPayIsZero({ salary: job.salary }));
+  const recentJobs = [...loadedJobs.jobs].sort((a, b) => (listedAtMs(b) ?? b.timestamp ?? 0) - (listedAtMs(a) ?? a.timestamp ?? 0));
+  const published = recentJobs.filter((job) => alertJobIsOnNiche(job) && !listingPayIsZero({ salary: job.salary }));
   const publicPublished = published.filter((job) => !isEarlyAccessListing(job));
   const liveFallback = preferUnitedStates(publicPublished).slice(0, 8);
   const arrivedSince = (job: JobRow, since: number) => {
@@ -524,7 +529,13 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   const subscriberSent = 0;
 
   if ((cadence === "weekly" || trial) && !dryRun && (trial || isWeeklySendDay(now))) {
-    const { data: newsRows } = await db.from("profiles").select("email,newsletter_opt_in,role");
+    const newsQuery = await loadAllTableRows<{ email?: string | null; newsletter_opt_in?: boolean | null; role?: string | null }>(
+      db,
+      "profiles",
+      "email,newsletter_opt_in,role",
+      "id",
+    );
+    const newsRows = newsQuery.data;
     for (const row of newsRows || []) {
       const toEmail = String(row.email || "").trim().toLowerCase();
       if (!toEmail || emailed.has(toEmail) || !row.newsletter_opt_in) continue;
@@ -552,7 +563,8 @@ export async function sendDigest(options: SendDigestOptions = {}) {
   }
 
   if (trial) {
-    const { data: candidates } = await db.from("profiles").select("email,role");
+    const candidateQuery = await loadAllTableRows<{ email?: string | null; role?: string | null }>(db, "profiles", "email,role", "id");
+    const candidates = candidateQuery.data;
     for (const row of candidates || []) {
       const toEmail = String(row.email || "").trim().toLowerCase();
       const role = String(row.role || "");
