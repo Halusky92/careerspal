@@ -1,7 +1,7 @@
 import { sliceExpired } from "./slice";
 import { matchDenylistHost } from "../denylist";
 import { normalizeHost, normalizeUrlForRegistry } from "../domain";
-import { chooseOfficialSalary, detectAndParseSalaryForGreenhouse } from "../normalization/salary";
+import { chooseOfficialSalary, detectAndParseSalaryForGreenhouse, storedPayLooksLikePerk } from "../normalization/salary";
 import { stripHtmlToText } from "../normalization/text";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -274,16 +274,25 @@ async function fetchAndParseSalary(urlToFetch: string) {
 
   const html = await readTextUpTo(res, 2_000_000);
 
+  const pageText = stripHtmlToText(html);
   const parsedJsonLd = parseSalaryFromJsonLd(html);
   if (parsedJsonLd?.salary_present) {
-    return {
-      ok: true as const,
-      kind: "found" as const,
-      parsed: parsedJsonLd,
-      fetchedUrl: (res.url || norm.normalizedUrl).toString(),
-      contentType,
-      parsePath: "jsonld" as const,
-    };
+    const jsonLdLooksLikePerk = storedPayLooksLikePerk({
+      description: pageText,
+      salary_amount_min: parsedJsonLd.salary_amount_min,
+      salary_amount_max: parsedJsonLd.salary_amount_max,
+      salary_text_raw: parsedJsonLd.salary_text_raw,
+    });
+    if (!jsonLdLooksLikePerk) {
+      return {
+        ok: true as const,
+        kind: "found" as const,
+        parsed: parsedJsonLd,
+        fetchedUrl: (res.url || norm.normalizedUrl).toString(),
+        contentType,
+        parsePath: "jsonld" as const,
+      };
+    }
   }
 
   const nextData = extractNextDataJson(html);
@@ -313,7 +322,7 @@ async function fetchAndParseSalary(urlToFetch: string) {
     }
   }
 
-  const text = stripHtmlToText(html);
+  const text = pageText;
   const parsed = detectAndParseSalaryForGreenhouse(text);
   if (!parsed.salary_present) {
     return {

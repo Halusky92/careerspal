@@ -78,6 +78,49 @@ test("salary-first holds when compensation disappears", () => {
   assert.ok(noSalary.includes("salary_range_missing"));
 });
 
+test("refresh does not republish an AI-tool budget or workspace stipend as salary", () => {
+  const upvest = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} Every employee has €20,000 per year to spend on the best AI tools available.`,
+      salary_text_raw: "€20,000",
+      salary_amount_min: 20000,
+      salary_amount_max: null,
+      salary_currency: "EUR",
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  const sprinto = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} We chip in INR 35,000 to help you build a setup that works for you.`,
+      salary_text_raw: "INR 35,000",
+      salary_amount_min: 35000,
+      salary_amount_max: null,
+      salary_currency: "INR",
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  const realEuro = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} Salary: €20,000 - €24,000 a year.`,
+      salary_text_raw: "EUR 20000-24000",
+      salary_amount_min: 20000,
+      salary_amount_max: 24000,
+      salary_currency: "EUR",
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  assert.ok(upvest.includes("salary_ai_budget"));
+  assert.ok(sprinto.includes("salary_stipend"));
+  assert.equal(realEuro.includes("salary_ai_budget"), false);
+  assert.equal(realEuro.includes("salary_stipend"), false);
+});
+
 test("thin description after an ATS rewrite is held", () => {
   const thin = sourcedPublishBlockers({ ...base, description_clean: "Short update." }, 90, "auto_publish_candidate");
   assert.ok(thin.includes("description_thin"));
@@ -253,6 +296,7 @@ test("a nightly refresh does not rewrite an admin rejected or pending_review job
   assert.equal(nightlyRefreshLeavesAdminDecision("rejected"), true);
   assert.equal(nightlyRefreshLeavesAdminDecision("pending_review"), true);
   assert.equal(nightlyRefreshLeavesAdminDecision("published"), false);
+  assert.equal(nightlyRefreshLeavesAdminDecision("rejected", true), false);
 
   for (const status of ["rejected", "pending_review"] as const) {
     const updates: Array<{ table: string; payload: Record<string, unknown> }> = [];
@@ -331,6 +375,7 @@ function fakeSyncSb(opts: {
       } = {
         select: () => q,
         eq: () => q,
+        in: () => q,
         not: () => q,
         order: () => q,
         limit: () => q,
@@ -358,6 +403,128 @@ function fakeSyncSb(opts: {
     },
   };
 }
+
+const perkJob = {
+  id: "j1",
+  origin: "ashby",
+  status: "published",
+  content_hash: "stored",
+  apply_url: "https://jobs.ashbyhq.com/acme/1",
+  plan_price: null,
+  stripe_payment_status: null,
+};
+
+test("a published perk-only listing is rejected and is not sent to pending review", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        description_clean: `${desc} Every employee has €20,000 per year to spend on the best AI tools available.`,
+        salary_text_raw: "€20,000",
+        salary_amount_min: 20000,
+        salary_amount_max: null,
+        salary_currency: "EUR",
+      },
+      job: perkJob,
+      updates,
+    }) as never,
+    {},
+  );
+  assert.equal(out.rejected, 1);
+  assert.equal(out.held, 0);
+  const jobUpdate = updates.find((update) => update.table === "jobs" && update.payload.status);
+  assert.equal(jobUpdate?.payload.status, "rejected");
+  assert.equal(jobUpdate?.statusFilter, "published");
+  const candidateUpdate = updates.find((update) => update.table === "sourcing_sourced_job_candidates");
+  assert.match(String(candidateUpdate?.payload.publish_notes), /salary_ai_budget/);
+});
+
+test("an unchanged perk reject stays rejected on the next refresh", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown> }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        publish_status: "skipped_not_eligible",
+        publish_notes: "Rejected after freshness re-eval. salary_ai_budget",
+        description_clean: `${desc} Every employee has €20,000 per year to spend on the best AI tools available.`,
+        salary_present: false,
+        salary_amount_min: null,
+        salary_amount_max: null,
+        salary_text_raw: null,
+        salary_currency: null,
+      },
+      job: { ...perkJob, status: "rejected" },
+      updates,
+    }) as never,
+    {},
+  );
+  assert.equal(out.updated, 0);
+  assert.equal(out.rejected, 0);
+  assert.equal(updates.some((update) => update.payload.status === "published"), false);
+});
+
+test("a perk reject requalifies when the employer later adds a real salary", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        publish_status: "skipped_not_eligible",
+        publish_notes: "Rejected after freshness re-eval. salary_ai_budget",
+        description_clean: `${desc} Salary: €55,000 - €70,000 a year.`,
+        salary_text_raw: "€55,000 - €70,000",
+        salary_amount_min: 55000,
+        salary_amount_max: 70000,
+        salary_currency: "EUR",
+        salary_present: true,
+        apply_url: "mailto:jobs@example.com",
+        sourcing_candidate_scores: { score_total: 90 },
+        sourcing_candidate_decisions: { decision: "auto_publish_candidate" },
+      },
+      job: { ...perkJob, status: "rejected", apply_url: "mailto:jobs@example.com" },
+      updates,
+    }) as never,
+    {},
+  );
+  assert.equal(out.updated, 1);
+  const jobUpdate = updates.find((update) => update.table === "jobs" && update.payload.status === "published");
+  assert.equal(jobUpdate?.statusFilter, "rejected");
+});
+
+test("an empty description after a source miss does not reject a published listing as a perk", async () => {
+  const reasons = sourcedPublishBlockers(
+    { ...base, description_clean: "", salary_present: true },
+    90,
+    "auto_publish_candidate",
+  );
+  assert.equal(reasons.includes("salary_ai_budget"), false);
+  assert.equal(reasons.includes("salary_perk_not_base"), false);
+});
+
+test("a keep-list listing stays published even if a perk blocker is present", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown> }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        published_job_id: "976c1a2f-074b-4417-be3f-2129b77be54a",
+        description_clean: `${desc} Every employee has €20,000 per year to spend on the best AI tools available.`,
+        salary_text_raw: "€20,000",
+        salary_amount_min: 20000,
+        salary_amount_max: null,
+        salary_currency: "EUR",
+      },
+      job: { ...perkJob, id: "976c1a2f-074b-4417-be3f-2129b77be54a" },
+      updates,
+    }) as never,
+    {},
+  );
+  assert.equal(out.rejected, 0);
+  assert.equal(out.held, 0);
+  assert.equal(updates.some((update) => update.payload.status === "rejected" || update.payload.status === "pending_review"), false);
+});
 
 test("paid employer listings are skipped; sourced rows are not treated as paid", () => {
   assert.equal(isPaidEmployerJob({ origin: "employer", plan_price: 79, stripe_payment_status: "paid" }), true);

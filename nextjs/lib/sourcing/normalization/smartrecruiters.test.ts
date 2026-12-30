@@ -139,3 +139,21 @@ test("an on-site role is not marked remote", () => {
   assert.equal(row.remote_policy, "Onsite");
   assert.equal(row.location_text, "Nashville, TN, United States");
 });
+
+test("SmartRecruiters text fallback does not store an education budget as salary", () => {
+  const row = normalizeSmartRecruitersRawPayload({
+    sourceUrl: "https://jobs.smartrecruiters.com/Example",
+    externalJobId: "edu-budget",
+    rawPayload: {
+      name: "Revenue Operations Manager",
+      location: { city: "Remote", region: "CA", country: "us", remote: true, hybrid: false, fullLocation: "Remote, United States" },
+      jobAd: {
+        sections: {
+          jobDescription: { text: `<p>${duties} Education budget of €25,000 per year for courses.</p>` },
+        },
+      },
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_amount_min, null);
+});

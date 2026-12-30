@@ -33,6 +33,7 @@ import { buildSourcedJobContentPatch } from "./syncPublishedJobs";
 import { mentionedPostingTools } from "../../postingTools";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "../../companyBoard";
 import { inferWorkMode } from "../../workMode";
+import { perkSalaryRejectReason } from "../normalization/salary";
 import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPublishGate";
 import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
@@ -883,6 +884,13 @@ export async function autoPublishEligibleCandidates(
     if (!String(candidate.salary_currency || "").trim()) ineligibleReasons.push("salary_currency_unconfirmed");
     if (payBelowBoard(candidate)) ineligibleReasons.push("salary_below_board");
     if (payIsZero(candidate)) ineligibleReasons.push("salary_zero");
+    const perkReason = perkSalaryRejectReason({
+      description: candidate.description_clean,
+      salary_amount_min: candidate.salary_amount_min,
+      salary_amount_max: candidate.salary_amount_max,
+      salary_text_raw: candidate.salary_text_raw,
+    });
+    if (perkReason) ineligibleReasons.push(perkReason);
     if (/referral/i.test(`${src?.ats_identifier || ""} ${candidate.company_name || ""} ${derivedCompanyName || ""}`)) {
       ineligibleReasons.push("referral_board");
     }
@@ -1164,6 +1172,24 @@ export async function autoPublishEligibleCandidates(
       results.push({ candidateId: candidate.id, status: "skipped", reason: "implausible_salary" });
       continue;
     }
+  }
+  const lastLinePerkReason = perkSalaryRejectReason({
+    description: candidate.description_clean,
+    salary_amount_min: minAmt,
+    salary_amount_max: maxAmt,
+    salary_text_raw: candidate.salary_text_raw,
+  });
+  if (lastLinePerkReason) {
+    skipped += 1;
+    await sb
+      .from("sourcing_sourced_job_candidates")
+      .update({
+        publish_status: "skipped_not_eligible",
+        publish_notes: `Rejected: ${lastLinePerkReason}. Perk amount is not base salary.`,
+      })
+      .eq("id", candidate.id);
+    results.push({ candidateId: candidate.id, status: "skipped", reason: lastLinePerkReason });
+    continue;
   }
 
     const now = Date.now();

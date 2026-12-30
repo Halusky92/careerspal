@@ -4,6 +4,7 @@ import {
   omitMissingJobColumns,
   sourcedPublishBlockers,
   applyUrlWouldDuplicate,
+  perkSalaryRejectFromBlockers,
   type CandidateRow,
 } from "./syncPublishedJobs";
 import { discoveryMarketBlockers } from "./discoveryPublishGate";
@@ -235,10 +236,11 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
       if (!autoClosed) continue;
       const blockers = candidate ? await reopenBlockers(sb, candidate, action.jobId) : ["candidate_missing"];
       if (blockers.length > 0) {
+        const perkReason = perkSalaryRejectFromBlockers(blockers);
         await writeSourcedJobStatus(
           sb,
           action.jobId,
-          { status: "pending_review", unpublished_at: now, last_seen_at: now },
+          { status: perkReason ? "rejected" : "pending_review", unpublished_at: now, last_seen_at: now },
           SOURCED_REOPEN_STATUSES,
         );
         await sb
@@ -247,7 +249,9 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
             missing_board_streak: 0,
             missing_board_streak_at: null,
             publish_status: "skipped_not_eligible",
-            publish_notes: `held_on_reopen: ${blockers.join(",")}. timestamp unchanged.`,
+            publish_notes: perkReason
+              ? `rejected_on_reopen: ${perkReason}; ${blockers.join(",")}. timestamp unchanged.`
+              : `held_on_reopen: ${blockers.join(",")}. timestamp unchanged.`,
             last_seen_at: now,
           })
           .eq("id", action.candidateId);

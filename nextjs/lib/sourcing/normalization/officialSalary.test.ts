@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chooseOfficialSalary, parseSalaryFromText, parsedSalaryFromStructured } from "./salary";
+import {
+  chooseOfficialSalary,
+  parseSalaryFromText,
+  parsedSalaryFromStructured,
+  perkSalaryRejectReason,
+  storedPayLooksLikePerk,
+} from "./salary";
 
 test("a structured zero range is not pay", () => {
   const parsed = parsedSalaryFromStructured({ min: 0, max: 0, currency: "EUR", period: "YEARLY" });
@@ -183,4 +189,238 @@ test("PandaDoc OTE is not a guaranteed base salary", () => {
   assert.equal(parsed.salary_present, false);
   assert.equal(parsed.salary_amount_min, null);
   assert.ok(parsed.salary_parse_notes.includes("ote_not_base"));
+});
+
+test("Upvest AI-tool budget is not base pay", () => {
+  const text =
+    "Best-in-class AI tools: Every Upvenger has €20,000 per year to spend on the best AI tools available. Compensation and equity: competitive, above-market salary.";
+  for (const parsed of [chooseOfficialSalary(text), parseSalaryFromText(text)]) {
+    assert.equal(parsed.salary_present, false);
+    assert.equal(parsed.salary_amount_min, null);
+    assert.ok(parsed.salary_parse_notes.includes("perk_not_base"));
+  }
+});
+
+test("Sprinto workspace stipend is not base pay", () => {
+  const text =
+    "Life insurance worth 3x your annual salary. Workspace setup of your dreams: We chip in INR 35,000 to help you build a setup that works for you.";
+  for (const parsed of [chooseOfficialSalary(text, "Bengaluru, India"), parseSalaryFromText(text)]) {
+    assert.equal(parsed.salary_present, false);
+    assert.equal(parsed.salary_amount_min, null);
+    assert.ok(parsed.salary_parse_notes.includes("perk_not_base"));
+  }
+});
+
+test("an education budget is not base pay", () => {
+  const text = "Learning and development: Education budget of €25,000 per year for courses and conferences.";
+  const parsed = chooseOfficialSalary(text);
+  assert.equal(parsed.salary_present, false);
+  assert.equal(parsed.salary_amount_min, null);
+  assert.ok(parsed.salary_parse_notes.includes("perk_not_base"));
+});
+
+test("a bonus amount is not base pay, and a real band plus bonus still parses", () => {
+  const bonusOnly = chooseOfficialSalary("Annual performance bonus of $25,000.");
+  assert.equal(bonusOnly.salary_present, false);
+  assert.ok(bonusOnly.salary_parse_notes.includes("perk_not_base"));
+  const withBase = chooseOfficialSalary("Base salary $120,000 - $150,000 a year plus bonus.");
+  assert.equal(withBase.salary_present, true);
+  assert.equal(withBase.salary_amount_min, 120000);
+  assert.equal(withBase.salary_amount_max, 150000);
+});
+
+test("an insurance cap is not base pay", () => {
+  const text = "Health insurance with coverage up to $50,000 per year for you and your family.";
+  for (const parsed of [chooseOfficialSalary(text), parseSalaryFromText(text)]) {
+    assert.equal(parsed.salary_present, false);
+    assert.equal(parsed.salary_amount_min, null);
+  }
+});
+
+test("a funding total is not base pay", () => {
+  const text = "The company has raised $500,000 in seed funding to fuel our mission.";
+  const parsed = chooseOfficialSalary(text);
+  assert.equal(parsed.salary_present, false);
+  assert.equal(parsed.salary_amount_min, null);
+  assert.ok(parsed.salary_parse_notes.includes("perk_not_base"));
+});
+
+test("a real euro salary range still parses", () => {
+  const parsed = chooseOfficialSalary("The base salary range for this role is €55,000 - €70,000 a year.");
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_currency, "EUR");
+  assert.equal(parsed.salary_amount_min, 55000);
+  assert.equal(parsed.salary_amount_max, 70000);
+});
+
+test("a compensation range still parses when the same line mentions education or bonus", () => {
+  const education = chooseOfficialSalary(
+    "Compensation Range $204,000 - $242,000 USD A candidate's final salary offer will be based on their skills, education, work location.",
+  );
+  assert.equal(education.salary_present, true);
+  assert.equal(education.salary_amount_min, 204000);
+  assert.equal(education.salary_amount_max, 242000);
+  const bonus = chooseOfficialSalary("Compensation Range: $147,000 to $157,000 base plus bonus and equity");
+  assert.equal(bonus.salary_present, true);
+  assert.equal(bonus.salary_amount_min, 147000);
+  assert.equal(bonus.salary_amount_max, 157000);
+});
+
+test("a life-insurance policy amount is not base pay", () => {
+  const parsed = chooseOfficialSalary("Life insurance: $100,000 policy fully covered.");
+  assert.equal(parsed.salary_present, false);
+  assert.ok(parsed.salary_parse_notes.includes("perk_not_base"));
+});
+
+test("a real low euro salary is not dropped by the perk filter", () => {
+  const parsed = chooseOfficialSalary("Salary: €20,000 - €24,000 a year.");
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_currency, "EUR");
+  assert.equal(parsed.salary_amount_min, 20000);
+  assert.equal(parsed.salary_amount_max, 24000);
+  assert.equal(
+    storedPayLooksLikePerk({
+      description: "Salary: €20,000 - €24,000 a year.",
+      salary_amount_min: 20000,
+      salary_amount_max: 24000,
+    }),
+    false,
+  );
+  assert.equal(
+    storedPayLooksLikePerk({
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: 20000,
+      salary_amount_max: null,
+    }),
+    true,
+  );
+});
+
+test("each confirmed perk salary type gets its own reject reason", () => {
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: 20000,
+    }),
+    "salary_ai_budget",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "We chip in INR 35,000 to help you build a setup that works for you.",
+      salary_amount_min: 35000,
+    }),
+    "salary_stipend",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Life insurance: $100,000 policy fully covered. We also give people an AI tool login.",
+      salary_amount_min: 100000,
+    }),
+    "salary_insurance",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Learning and development: Education budget of €25,000 per year for courses and conferences.",
+      salary_amount_min: 25000,
+    }),
+    "salary_education_budget",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Annual performance bonus of $25,000.",
+      salary_amount_min: 25000,
+    }),
+    "salary_bonus",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "The company has raised $500,000 in seed funding to fuel our mission.",
+      salary_amount_min: 500000,
+    }),
+    "salary_funding",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Health insurance with coverage up to $50,000 per year for you and your family.",
+      salary_amount_min: 50000,
+    }),
+    "salary_insurance",
+  );
+});
+
+test("a re-normalized perk posting with cleared amounts is still rejected from the description", () => {
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: null,
+      salary_amount_max: null,
+    }),
+    "salary_ai_budget",
+  );
+});
+
+test("the four confirmed listings are planned for reject from current posting data", async () => {
+  const { planPerkSalaryReject } = await import("../../../scripts/prepare-perk-salary-rejects");
+  assert.equal(
+    planPerkSalaryReject({
+      jobId: "31573afd-fdd0-4a68-9950-cb46e1ffb4bf",
+      status: "published",
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: 20000,
+    }).reason,
+    "salary_ai_budget",
+  );
+  assert.equal(
+    planPerkSalaryReject({
+      jobId: "e3e95e04-8127-4623-993c-53e6ee555c7a",
+      status: "published",
+      description: "Life insurance: $100,000 policy fully covered.",
+      salary_amount_min: 100000,
+    }).action,
+    "reject",
+  );
+});
+
+test("a bare amount with a currency is not proof of pay", () => {
+  for (const text of ["€20,000", "$100,000", "INR 35,000", "The package mentions €20,000 and equity."]) {
+    for (const parsed of [chooseOfficialSalary(text), parseSalaryFromText(text)]) {
+      assert.equal(parsed.salary_present, false, text);
+    }
+    assert.equal(chooseOfficialSalary(text).salary_amount_min, null, text);
+  }
+});
+
+test("a single amount stays pay when the posting names the wage or the period", () => {
+  const labeled = chooseOfficialSalary("Salary : $160,000");
+  assert.equal(labeled.salary_present, true);
+  assert.equal(labeled.salary_amount_min, 160000);
+  const period = chooseOfficialSalary("Saxbys | Philadelphia, PA (Hybrid) | $72,000/year + Annual Bonus + Benefits");
+  assert.equal(period.salary_present, true);
+  assert.equal(period.salary_amount_min, 72000);
+  const hourly = chooseOfficialSalary("Compensation: $200 per hour");
+  assert.equal(hourly.salary_present, true);
+  assert.equal(hourly.salary_amount_min, 200);
+  assert.equal(hourly.salary_period, "hour");
+  const stored = parseSalaryFromText("USD 160000 a year");
+  assert.equal(stored.salary_present, true);
+  assert.equal(stored.salary_amount_min, 160000);
+});
+
+test("structured ATS pay stays pay without a text wage sentence", () => {
+  const parsed = parsedSalaryFromStructured({ min: 90000, max: 90000, currency: "EUR", period: "YEARLY" });
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_amount_min, 90000);
+  assert.equal(parsed.salary_detected_from, "ats_structured");
+});
+
+test("an empty description is ambiguous and is not a perk reject", () => {
+  assert.equal(perkSalaryRejectReason({ description: "", salary_amount_min: 20000 }), null);
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Salary: €20,000 - €24,000 a year.",
+      salary_amount_min: 20000,
+      salary_amount_max: 24000,
+    }),
+    null,
+  );
 });

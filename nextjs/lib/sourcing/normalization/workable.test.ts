@@ -185,3 +185,19 @@ test("an explicit USD code in the description still confirms pay when Workable s
   assert.equal(row.salary_amount_min, 130000);
   assert.equal(row.salary_amount_max, 150000);
 });
+
+test("Workable text fallback does not store a life-insurance policy as salary", () => {
+  const row = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "INSURANCE",
+    companyName: "Example",
+    rawPayload: {
+      title: "GTM Engineer",
+      description: "<p>Life insurance: $100,000 policy fully covered.</p>",
+      telecommuting: true,
+      country: "United States",
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_amount_min, null);
+});

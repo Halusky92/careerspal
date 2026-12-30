@@ -33,7 +33,8 @@ test("the sitemap lists every live role and leaves out a dead one", () => {
     origin: "employer",
     timestamp: now - 40 * 24 * 60 * 60 * 1000,
   };
-  const listed = jobsForPublicSitemap([live, early, noPosting, draft, employerOld], now);
+  const rejected = { id: "perk", status: "rejected", origin: "ashby", timestamp: now };
+  const listed = jobsForPublicSitemap([live, early, noPosting, draft, employerOld, rejected], now);
   assert.deepEqual(listed.map((job) => job.id), ["live", "early", "remote"]);
 });
 

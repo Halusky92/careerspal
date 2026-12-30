@@ -197,7 +197,7 @@ create table if not exists public.jobs (
   keywords text,
   match_score int,
   is_featured boolean not null default false,
-  status text not null default 'draft' check (status in ('draft', 'published', 'paused', 'private', 'invite_only', 'pending_review')),
+  status text not null default 'draft' check (status in ('draft', 'published', 'paused', 'private', 'invite_only', 'pending_review', 'closed', 'archived', 'rejected')),
   plan_type text check (plan_type in ('Standard', 'Featured Pro', 'Elite Managed')),
   plan_price int,
   plan_currency text default 'USD',

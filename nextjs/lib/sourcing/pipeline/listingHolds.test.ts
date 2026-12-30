@@ -6,6 +6,7 @@ import {
   EVENING_AUDIT_UNPUBLISH,
   eveningAuditKeepsJob,
   salaryIsOteOnlyExternalId,
+  sourcedRefreshKeepsJob,
 } from "./listingHolds";
 
 test("the evening audit unpublishes the six named cards and keeps both Tiberius roles", () => {
@@ -24,6 +25,8 @@ test("the evening audit unpublishes the six named cards and keeps both Tiberius 
   assert.ok(EVENING_AUDIT_KEEP.includes("5a9b486f-9eaf-4558-b629-418f51bca292"));
   assert.equal(eveningAuditKeepsJob("060f6e02-17bb-44b2-8a75-73ba9a1c8922"), true);
   assert.equal(eveningAuditKeepsJob("c24ef5d9-0600-4445-a5be-ef44f135b0ab"), false);
+  assert.equal(sourcedRefreshKeepsJob("09e27767-0866-4097-8401-cf2a2679625b"), true);
+  assert.equal(sourcedRefreshKeepsJob("31573afd-fdd0-4a68-9950-cb46e1ffb4bf"), false);
 });
 
 test("only the two PermitFlow OTE postings count as having no separate base", () => {

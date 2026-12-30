@@ -8,6 +8,11 @@ import { hoursPerWeekFromText, salaryTextForSourced } from "../../formatSalary";
 import { sourceContentHash } from "../sourceHash";
 import { isOnNicheJob } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
+import {
+  candidateNotesArePerkSalaryReject,
+  isPerkSalaryReasonCode,
+  perkSalaryRejectReason,
+} from "../normalization/salary";
 import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPublishGate";
 import { workModeDecision } from "../../workMode";
 import { resolveCategoryHub } from "../../categories";
@@ -15,7 +20,7 @@ import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHeal
 import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
-import { eveningAuditKeepsJob, salaryIsOteOnlyExternalId } from "./listingHolds";
+import { salaryIsOteOnlyExternalId, sourcedRefreshKeepsJob } from "./listingHolds";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -39,6 +44,7 @@ export type CandidateRow = {
   salary_period: string | null;
   salary_present: boolean;
   publish_status: string | null;
+  publish_notes?: string | null;
   external_job_id?: string | null;
   sourcing_candidate_scores?: { score_total?: number } | null;
   sourcing_candidate_decisions?: { decision?: string; blocking_reason_codes?: string[] } | null;
@@ -142,6 +148,13 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
   if (!String(candidate.salary_currency || "").trim()) reasons.push("salary_currency_unconfirmed");
   if (payBelowBoard(candidate)) reasons.push("salary_below_board");
   if (payIsZero(candidate)) reasons.push("salary_zero");
+  const perkReason = perkSalaryRejectReason({
+    description: candidate.description_clean || candidate.description_raw,
+    salary_amount_min: candidate.salary_amount_min,
+    salary_amount_max: candidate.salary_amount_max,
+    salary_text_raw: candidate.salary_text_raw,
+  });
+  if (perkReason) reasons.push(perkReason);
   const applyUrl = (candidate.apply_url || "").trim();
   if (!applyUrl || applyUrl === "#") reasons.push("apply_missing");
   if (((candidate.description_clean || "").trim().length) < 280) reasons.push("description_thin");
@@ -192,9 +205,15 @@ export function omitMissingJobColumns(patch: Record<string, unknown>, message: s
   return removed ? next : null;
 }
 
-/** Admin review is final for the nightly refresh. Only a live published row can be revised. */
-export function nightlyRefreshLeavesAdminDecision(status?: string | null) {
-  return status === "rejected" || status === "pending_review";
+export function perkSalaryRejectFromBlockers(blockers: readonly string[]) {
+  return blockers.find((reason) => isPerkSalaryReasonCode(reason)) || null;
+}
+
+/** Admin review is final for the nightly refresh. A perk-salary reject can be rechecked if the posting later adds real pay. */
+export function nightlyRefreshLeavesAdminDecision(status?: string | null, perkSalaryReject = false) {
+  if (status === "pending_review") return true;
+  if (status === "rejected") return !perkSalaryReject;
+  return false;
 }
 
 async function patchJob(sb: AdminSb, jobId: string, patch: Record<string, unknown>, onlyStatus?: string) {
@@ -244,12 +263,12 @@ export async function syncPublishedSourcedJobs(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status," +
+      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status,publish_notes," +
         "sourcing_candidate_scores(score_total)," +
         "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
     )
     .not("published_job_id", "is", null)
-    .eq("publish_status", "auto_published")
+    .in("publish_status", ["auto_published", "skipped_not_eligible"])
     .order("updated_at", { ascending: false })
     .limit(limit);
   if (sourceId) q = q.eq("source_id", sourceId);
@@ -261,6 +280,7 @@ export async function syncPublishedSourcedJobs(
   let unchanged = 0;
   let updated = 0;
   let held = 0;
+  let rejected = 0;
   let skippedPaid = 0;
 
   for (const candidate of rows) {
@@ -290,7 +310,10 @@ export async function syncPublishedSourcedJobs(
       applyUrlLooksSourcedAts(jobRow.apply_url) ||
       applyUrlLooksSourcedAts(candidate.apply_url);
     if (!atsShape) continue;
-    if (nightlyRefreshLeavesAdminDecision(jobRow.status)) continue;
+    const perkSalaryReject =
+      jobRow.status === "rejected" && candidateNotesArePerkSalaryReject(candidate.publish_notes);
+    if (candidate.publish_status !== "auto_published" && !perkSalaryReject) continue;
+    if (nightlyRefreshLeavesAdminDecision(jobRow.status, perkSalaryReject)) continue;
 
     const applyUrl = (candidate.apply_url || "").trim();
     const nextPatch = buildSourcedJobContentPatch(candidate, { applyUrl, lastSeenAt: now });
@@ -315,6 +338,29 @@ export async function syncPublishedSourcedJobs(
       if (probe.dead) blockers.push(`apply_dead:${probe.reason}`);
     }
 
+    const liveStatus = perkSalaryReject ? "rejected" : "published";
+
+    if (perkSalaryReject && blockers.length === 0) {
+      await patchJob(sb, jobRow.id, { ...nextPatch, status: "published", unpublished_at: null }, "rejected");
+      await sb
+        .from("sourcing_sourced_job_candidates")
+        .update({
+          last_seen_at: now,
+          publish_status: "auto_published",
+          publish_notes: "Requalified after the posting added a real salary. ATS ids unchanged.",
+        })
+        .eq("id", candidate.id);
+      updated += 1;
+      continue;
+    }
+
+    if (perkSalaryReject) {
+      await patchJob(sb, jobRow.id, { last_seen_at: now }, "rejected");
+      await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
+      unchanged += 1;
+      continue;
+    }
+
     if (unchangedContent && blockers.length === 0) {
       await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
       await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
@@ -322,11 +368,37 @@ export async function syncPublishedSourcedJobs(
       continue;
     }
 
-    if (blockers.length > 0 && eveningAuditKeepsJob(jobId)) {
+    if (blockers.length > 0 && sourcedRefreshKeepsJob(jobId)) {
       if (!unchangedContent) await patchJob(sb, jobRow.id, nextPatch, "published");
       else await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
       await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now, publish_status: "auto_published" }).eq("id", candidate.id);
       unchanged += 1;
+      continue;
+    }
+
+    const perkReason = perkSalaryRejectFromBlockers(blockers);
+    if (perkReason) {
+      await patchJob(
+        sb,
+        jobRow.id,
+        {
+          status: "rejected",
+          unpublished_at: now,
+          content_hash: nextPatch.content_hash,
+          last_seen_at: now,
+        },
+        "published",
+      );
+      await sb
+        .from("sourcing_sourced_job_candidates")
+        .update({
+          last_seen_at: now,
+          publish_status: "skipped_not_eligible",
+          publish_notes: `Rejected after freshness re-eval. ${perkReason}; ${blockers.join("; ")}`,
+        })
+        .eq("id", candidate.id);
+      rejected += 1;
+      await notifyIndexNow([jobRemovalUrl({ id: jobRow.id, title: candidate.title })]);
       continue;
     }
 
@@ -355,7 +427,7 @@ export async function syncPublishedSourcedJobs(
       continue;
     }
 
-    await patchJob(sb, jobRow.id, nextPatch, "published");
+    await patchJob(sb, jobRow.id, nextPatch, liveStatus);
     await sb
       .from("sourcing_sourced_job_candidates")
       .update({
@@ -367,5 +439,5 @@ export async function syncPublishedSourcedJobs(
     updated += 1;
   }
 
-  return { processed: rows.length, unchanged, updated, held, skippedPaid };
+  return { processed: rows.length, unchanged, updated, held, rejected, skippedPaid };
 }
