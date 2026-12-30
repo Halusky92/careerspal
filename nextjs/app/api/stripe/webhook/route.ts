@@ -65,6 +65,7 @@ export async function GET() {
     method: "POST",
     events: [
       "checkout.session.completed",
+      "checkout.session.async_payment_succeeded",
       "checkout.session.async_payment_failed",
       "checkout.session.expired",
       "customer.subscription.updated",
@@ -134,10 +135,12 @@ export async function POST(request: Request) {
       sb: db,
       event,
       work: async () => {
-    if (event.type === "checkout.session.completed") {
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.metadata?.purpose === "board_access") {
-        const { applyBoardSubscription, profileIdForStripeCustomer } = await import("../../../../lib/stripeBoardPremium");
+        const { applyBoardSubscription, boardCheckoutMayGrantPremium, profileIdForStripeCustomer } = await import(
+          "../../../../lib/stripeBoardPremium"
+        );
         const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
         const profileId =
           (session.metadata.profileId || "").trim() ||
@@ -145,6 +148,14 @@ export async function POST(request: Request) {
         if (profileId && session.subscription) {
           const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
           const subscription = await stripe.subscriptions.retrieve(subId);
+          if (
+            !boardCheckoutMayGrantPremium({
+              paymentStatus: session.payment_status,
+              subscriptionStatus: subscription.status,
+            })
+          ) {
+            return;
+          }
           await applyBoardSubscription({
             profileId,
             subscription,
@@ -394,6 +405,9 @@ export async function POST(request: Request) {
 
     if (event.type === "checkout.session.async_payment_failed") {
       const session = event.data.object as Stripe.Checkout.Session;
+      if (session.metadata?.purpose === "board_access") {
+        return;
+      }
       const jobId = session.metadata?.jobId;
       if (jobId) {
         const failedWrite = await db

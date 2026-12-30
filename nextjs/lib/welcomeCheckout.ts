@@ -27,12 +27,13 @@ export function welcomeCheckoutState(input: {
   viewerId: string;
   purpose: string;
   paid: boolean;
+  processing?: boolean;
   entitled: boolean;
   returnJobId: string;
 }): WelcomeCheckoutState {
   if (input.purpose !== "board_access") return { state: "missing" };
   if (!input.sessionProfileId || input.sessionProfileId !== input.viewerId) return { state: "foreign" };
-  if (!input.paid) return { state: "unpaid" };
+  if (!input.paid) return { state: input.processing ? "pending" : "unpaid" };
   if (!input.entitled) return { state: "pending" };
   const returnJobId = JOB_ID.test(input.returnJobId) ? input.returnJobId : "";
   return { state: "ready", returnJobId };

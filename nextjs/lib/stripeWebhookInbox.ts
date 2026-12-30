@@ -243,7 +243,11 @@ export async function resolveStripeEventAppEnv(
   const object = (event.data?.object || null) as ScopeObject | null;
   if (!object) return null;
 
-  if (event.type === "checkout.session.completed") {
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded" ||
+    event.type === "checkout.session.async_payment_failed"
+  ) {
     const subscriptionId = idOf(object.subscription);
     return subscriptionId ? appEnvFromSubscription(reader, subscriptionId) : null;
   }

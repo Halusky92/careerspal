@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { applyBoardSubscription, premiumProfilePatch, subscriptionGrantsPremium } from "./stripeBoardPremium";
+import {
+  applyBoardSubscription,
+  boardCheckoutMayGrantPremium,
+  boardCheckoutPaymentPaid,
+  boardCheckoutWelcomePayment,
+  premiumProfilePatch,
+  subscriptionGrantsPremium,
+} from "./stripeBoardPremium";
 import { resolveBoardTier } from "./boardAccess";
 import { runStripeEventOnce } from "./stripeWebhookInbox";
 
@@ -66,6 +73,31 @@ test("a failed renewal does not extend the already paid period", () => {
 test("unpaid / incomplete strips Premium immediately", () => {
   assert.equal(premiumProfilePatch({ subscription: sub("unpaid") }).board_premium_until, null);
   assert.equal(premiumProfilePatch({ subscription: sub("incomplete") }).board_premium_until, null);
+});
+
+test("Checkout grants Premium only after a paid eligible subscription", () => {
+  assert.equal(boardCheckoutPaymentPaid("paid"), true);
+  assert.equal(boardCheckoutPaymentPaid("unpaid"), false);
+  assert.equal(boardCheckoutPaymentPaid("processing"), false);
+  assert.equal(boardCheckoutPaymentPaid("failed"), false);
+  assert.equal(boardCheckoutMayGrantPremium({ paymentStatus: "paid", subscriptionStatus: "active" }), true);
+  assert.equal(boardCheckoutMayGrantPremium({ paymentStatus: "paid", subscriptionStatus: "trialing" }), true);
+  assert.equal(boardCheckoutMayGrantPremium({ paymentStatus: "unpaid", subscriptionStatus: "active" }), false);
+  assert.equal(boardCheckoutMayGrantPremium({ paymentStatus: "paid", subscriptionStatus: "incomplete" }), false);
+  assert.equal(boardCheckoutMayGrantPremium({ paymentStatus: "paid", subscriptionStatus: "past_due" }), false);
+  assert.equal(boardCheckoutMayGrantPremium({ paymentStatus: "paid", subscriptionStatus: "canceled" }), false);
+  assert.deepEqual(boardCheckoutWelcomePayment({ paymentStatus: "paid", sessionStatus: "complete" }), {
+    paid: true,
+    processing: false,
+  });
+  assert.deepEqual(boardCheckoutWelcomePayment({ paymentStatus: "unpaid", sessionStatus: "complete" }), {
+    paid: false,
+    processing: true,
+  });
+  assert.deepEqual(boardCheckoutWelcomePayment({ paymentStatus: "unpaid", sessionStatus: "open" }), {
+    paid: false,
+    processing: false,
+  });
 });
 
 test("cancel at period end while still active keeps paid window", () => {

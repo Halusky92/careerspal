@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { stripeKeyForCheckoutSession } from "../../../../lib/boardAccess";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { boardCheckoutWelcomePayment } from "../../../../lib/stripeBoardPremium";
 import { premiumEntitledNow, welcomeCheckoutState } from "../../../../lib/welcomeCheckout";
 
 export const runtime = "nodejs";
@@ -36,11 +37,16 @@ export async function GET(request: Request) {
     .eq("id", auth.profile.id)
     .maybeSingle();
   const row = billing.data as { board_premium_until?: string | null; stripe_subscription_status?: string | null } | null;
+  const checkoutPayment = boardCheckoutWelcomePayment({
+    paymentStatus: session.payment_status,
+    sessionStatus: session.status,
+  });
   const result = welcomeCheckoutState({
     sessionProfileId: session.metadata?.profileId || "",
     viewerId: auth.profile.id,
     purpose: session.metadata?.purpose || "",
-    paid: session.payment_status === "paid" || session.status === "complete",
+    paid: checkoutPayment.paid,
+    processing: checkoutPayment.processing,
     entitled: premiumEntitledNow({
       premiumUntil: row?.board_premium_until,
       subscriptionStatus: row?.stripe_subscription_status,

@@ -2,6 +2,36 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "./supabaseAdmin";
 
 export const PREMIUM_KEEP_STATUSES = new Set(["active", "trialing", "past_due"]);
+export const PREMIUM_CHECKOUT_GRANT_STATUSES = new Set(["active", "trialing"]);
+
+/** Checkout `status=complete` is not a payment. Only Stripe `payment_status=paid` is. */
+export function boardCheckoutPaymentPaid(paymentStatus?: string | null) {
+  return (paymentStatus || "") === "paid";
+}
+
+/**
+ * First Premium grant from Checkout. Unpaid, processing, and failed sessions stay closed.
+ * A retrieved subscription must already be active or trialing after that paid session.
+ */
+export function boardCheckoutMayGrantPremium(input: {
+  paymentStatus?: string | null;
+  subscriptionStatus?: string | null;
+}) {
+  if (!boardCheckoutPaymentPaid(input.paymentStatus)) return false;
+  return PREMIUM_CHECKOUT_GRANT_STATUSES.has((input.subscriptionStatus || "").trim());
+}
+
+/** Welcome can wait on a completed but still unpaid async Checkout. */
+export function boardCheckoutWelcomePayment(input: {
+  paymentStatus?: string | null;
+  sessionStatus?: string | null;
+}) {
+  const paid = boardCheckoutPaymentPaid(input.paymentStatus);
+  return {
+    paid,
+    processing: !paid && (input.sessionStatus || "") === "complete",
+  };
+}
 
 type PeriodSource = {
   id: string;

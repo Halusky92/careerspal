@@ -45,6 +45,18 @@ test("a celebration requires this account, a paid board checkout, and an active 
     }),
     { state: "unpaid" },
   );
+  assert.deepEqual(
+    welcomeCheckoutState({
+      sessionProfileId: viewer,
+      viewerId: viewer,
+      purpose: "board_access",
+      paid: false,
+      processing: true,
+      entitled: false,
+      returnJobId: "",
+    }),
+    { state: "pending" },
+  );
   assert.equal(
     welcomeCheckoutState({
       sessionProfileId: "other",
@@ -109,6 +121,8 @@ test("Stripe success opens the celebration and cancel returns to the plan", () =
   const welcome = readFileSync(new URL("../app/api/stripe/welcome/route.ts", import.meta.url), "utf8");
   assert.equal(welcome.includes("applyBoardSubscription"), false);
   assert.equal(welcome.includes("console."), false);
+  assert.equal(welcome.includes('session.status === "complete"'), false);
+  assert.match(welcome, /boardCheckoutWelcomePayment/);
 });
 
 test("fireworks rise from the boat and stop when the screen closes", () => {
