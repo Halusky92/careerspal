@@ -403,7 +403,7 @@ export default function PremiumOnboardSales({
           ))}
         </div>
       </div>
-      <div className="mt-2 flex flex-col items-center gap-1">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <div className="flex items-center gap-0.5" aria-hidden="true">
           {Array.from({ length: 5 }, (_, index) => (
             <svg key={index} viewBox="0 0 20 20" className="h-3.5 w-3.5 text-[#F6C445]">
@@ -414,7 +414,7 @@ export default function PremiumOnboardSales({
             </svg>
           ))}
         </div>
-        <p className="text-xs leading-5 text-[#D6CDEA]">Built for Operations job seekers.</p>
+        <p className="text-xs leading-5 text-[#D6CDEA]">Built for Operations professionals worldwide.</p>
       </div>
       {cta}
 
