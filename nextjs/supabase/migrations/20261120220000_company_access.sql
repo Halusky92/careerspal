@@ -1,4 +1,4 @@
--- Additive company access. Do not run 20261102_employer_dashboard.sql.
+-- Additive company access. Do not run the original 20261102 employer dashboard SQL.
 -- This file does not merge companies or jobs. Apply only after a backup.
 -- If jobs_apply_url_uidx fails, stop. That means two live rows share an Apply URL.
 

@@ -152,5 +152,5 @@ revoke insert, update (verified) on table public.companies from anon, authentica
 -- drop function if exists public.protect_company_privileged_columns();
 -- drop function if exists public.request_is_trusted_writer();
 -- Then restore public.protect_profile_billing_columns from
--- 20261109_profiles_billing_guard.sql and grant the revoked column
+-- 20261109000200_profiles_billing_guard.sql and grant the revoked column
 -- privileges back to anon and authenticated.
