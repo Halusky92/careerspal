@@ -25,6 +25,7 @@ test("apply urls must be a real page or mailto", () => {
 test("a timeout, 403, or 429 does not close a listing", () => {
   assert.equal(applyProbeFromStatus(403)?.dead, false);
   assert.equal(applyProbeFromStatus(429)?.dead, false);
+  assert.equal(applyProbeFromStatus(503)?.dead, false);
   assert.equal(applyProbeFromFetchError("The operation was aborted").dead, false);
   assert.equal(applyProbeFromFetchError("getaddrinfo ENOTFOUND jobs.example").dead, true);
 });

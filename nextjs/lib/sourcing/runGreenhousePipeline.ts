@@ -9,7 +9,7 @@ import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, i
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
 import { ensureSeedSlice } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
-import { applyEveningAuditHolds, closeConfirmedGoneJobs, closeJobsMissingFromBoard } from "./pipeline/closeMissingJobs";
+import { applyEveningAuditHolds, closeConfirmedGoneJobs, closeDisabledSourcePublishedJobs, closeJobsMissingFromBoard, closeUnlinkedConfirmedGoneJobs } from "./pipeline/closeMissingJobs";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
 import { backfillMissingCompanyLogos } from "./backfillCompanyLogos";
 import {
@@ -244,6 +244,13 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     } catch {
       (pipeSummary as any).close_from_board.breakers.push("close_error");
     }
+  }
+  try {
+    const unlinked = await closeUnlinkedConfirmedGoneJobs(supabaseAdmin, pipeSummary.ingestion.results);
+    const disabled = await closeDisabledSourcePublishedJobs(supabaseAdmin);
+    (pipeSummary as any).close_from_board.closed += Number(unlinked.closed || 0) + Number(disabled.closed || 0);
+  } catch {
+    (pipeSummary as any).close_from_board.breakers.push("close_error");
   }
 
   const perSourceRawLimit = mode === "full" && !sourceId ? Math.max(40, Math.ceil(limitRaw / Math.max(1, eligibleSources.length))) : limitRaw;

@@ -15,7 +15,7 @@ async function main() {
     autoPublishEligibleCandidates,
   } = await import("../lib/sourcing/pipeline/greenhouseSteps");
   const { enrichCandidatesSalaryBulk } = await import("../lib/sourcing/pipeline/salaryEnrichment");
-  const { applyEveningAuditHolds, closeConfirmedGoneJobs, closeJobsMissingFromBoard } = await import("../lib/sourcing/pipeline/closeMissingJobs");
+  const { applyEveningAuditHolds, closeConfirmedGoneJobs, closeDisabledSourcePublishedJobs, closeJobsMissingFromBoard, closeUnlinkedConfirmedGoneJobs } = await import("../lib/sourcing/pipeline/closeMissingJobs");
   const { syncPublishedSourcedJobs } = await import("../lib/sourcing/pipeline/syncPublishedJobs");
   const { backfillMissingCompanyLogos, backfillRecentPublishedLogos } = await import("../lib/sourcing/backfillCompanyLogos");
 
@@ -41,6 +41,7 @@ async function main() {
     return only.has(String(s.ats_identifier || "").toLowerCase());
   });
   console.log(`sources=${eligible.length}`);
+  const closeSignals: Array<{ sourceId: string; status?: string | null; incomplete?: boolean; externalIds?: string[] }> = [];
 
   const skipIngest = process.env.SOURCING_SKIP_INGEST === "1";
   const batch = Math.min(500, Math.max(80, Number(process.env.SOURCING_LIMIT) || 250));
@@ -66,6 +67,7 @@ async function main() {
       await closeJobsMissingFromBoard(supabaseAdmin, result);
       await closeConfirmedGoneJobs(supabaseAdmin, result);
     }
+    closeSignals.push(...((ingest.results || []) as Array<{ sourceId: string; status?: string | null; incomplete?: boolean; externalIds?: string[] }>));
     const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, { sourceId: s.id, limit: batch, scanLimit: 4000 });
     await syncPublishedSourcedJobs(supabaseAdmin, { sourceId: s.id, limit: 200 });
     const ev = await evaluateCandidates(supabaseAdmin, { sourceId: s.id, limit: batch });
@@ -120,6 +122,9 @@ async function main() {
       }),
     );
   }
+
+  await closeUnlinkedConfirmedGoneJobs(supabaseAdmin, closeSignals);
+  await closeDisabledSourcePublishedJobs(supabaseAdmin);
 
   const holds = await applyEveningAuditHolds(supabaseAdmin);
   console.log("eveningAuditHolds", holds);

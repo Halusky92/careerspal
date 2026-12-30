@@ -46,6 +46,7 @@ export type CandidateRow = {
   publish_status: string | null;
   publish_notes?: string | null;
   external_job_id?: string | null;
+  missing_board_streak?: number | null;
   sourcing_candidate_scores?: { score_total?: number } | null;
   sourcing_candidate_decisions?: { decision?: string; blocking_reason_codes?: string[] } | null;
   provenance?: unknown;
@@ -263,7 +264,7 @@ export async function syncPublishedSourcedJobs(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status,publish_notes," +
+      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status,publish_notes,missing_board_streak," +
         "sourcing_candidate_scores(score_total)," +
         "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
     )
@@ -362,6 +363,10 @@ export async function syncPublishedSourcedJobs(
     }
 
     if (unchangedContent && blockers.length === 0) {
+      if ((Number(candidate.missing_board_streak) || 0) > 0) {
+        unchanged += 1;
+        continue;
+      }
       await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
       await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
       unchanged += 1;

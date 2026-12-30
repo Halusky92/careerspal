@@ -26,6 +26,7 @@ import { inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
 import { isOnNicheJob, titleNeedsBoardDetail } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
 import { probeApplyUrl } from "../../jobs/applyLinkHealth";
+import { confirmListingGone } from "../confirmGone";
 import { salaryTextForSourced } from "../../formatSalary";
 import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { listingContentChanged } from "../sourceHash";
@@ -973,6 +974,23 @@ export async function autoPublishEligibleCandidates(
         })
         .eq("id", candidate.id);
       results.push({ candidateId: candidate.id, status: "skipped", reason: `apply_dead:${applyProbe.reason}` });
+      continue;
+    }
+    const gone = await confirmListingGone({
+      applyUrl,
+      storedAtsId: candidate.external_job_id,
+      sourceType: candidate.source_type,
+    });
+    if (gone.close) {
+      skipped += 1;
+      await sb
+        .from("sourcing_sourced_job_candidates")
+        .update({
+          publish_status: "skipped_not_eligible",
+          publish_notes: `Original posting is gone (${gone.reason}).`,
+        })
+        .eq("id", candidate.id);
+      results.push({ candidateId: candidate.id, status: "skipped", reason: `apply_dead:${gone.reason}` });
       continue;
     }
     const sourcedPatch = buildSourcedJobContentPatch(candidate as never, {

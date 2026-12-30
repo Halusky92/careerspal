@@ -99,6 +99,9 @@ export async function probeApplyUrl(raw: string, timeoutMs = 10000): Promise<App
     const statusProbe = applyProbeFromStatus(response.status);
     if (statusProbe?.dead || (statusProbe && /temporary|status /.test(statusProbe.reason))) return statusProbe;
     const text = (await response.text()).slice(0, 80000);
+    if ((response.url || "").toLowerCase().includes("error=true")) {
+      return { ok: false, dead: true, reason: "greenhouse error redirect" };
+    }
     if (isClosedApplyCopy(text)) {
       return { ok: false, dead: true, reason: "closed copy" };
     }
@@ -120,7 +123,9 @@ export function applyUrlLooksSourcedAts(raw?: string | null) {
     value.includes("ashbyhq.com") ||
     value.includes("jobs.lever.co") ||
     value.includes("lever.co/") ||
-    value.includes("jobs.smartrecruiters.com")
+    value.includes("jobs.smartrecruiters.com") ||
+    value.includes("workable.com") ||
+    value.includes("gh_jid=")
   );
 }
 
