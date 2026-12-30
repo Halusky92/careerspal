@@ -8,8 +8,8 @@ import { createJobSlug } from "../../lib/jobs";
 import { formatJobSalary } from "../../lib/formatSalary";
 import { displayJobTitle } from "../../lib/displayTitle";
 import { loadHomeCards } from "../../lib/homePreview";
-import { publicBoardHeaderStats } from "../../lib/boardStrip";
-import { loadCachedBoardCatalog, loadCachedHomeBoard, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
+import { loadPublicBoardCountGeneration } from "../../lib/publicBoardCounts";
+import { loadCachedHomeBoard } from "../../lib/publicBoardCatalog";
 import HomeBoardMotion from "../../components/HomeBoardMotion";
 import { WhyLookHere } from "../../components/HomeSales";
 import HomeDirectory from "../../components/HomeDirectory";
@@ -55,20 +55,16 @@ function StaticHomeJobs({ jobs }: { jobs: Job[] }) {
 }
 
 async function HomeHeroBlock() {
-  // Same catalog and headline counts as /jobs. The stored snapshot is only a fallback.
-  const catalog = await loadCachedBoardCatalog().catch(() => []);
-  let header = catalog.length > 0 ? publicBoardHeaderStats(catalog) : null;
-  if (!header) {
-    const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
-    header = ready?.header ?? null;
-  }
+  // Same catalog generation as /jobs and the public count APIs.
+  const header = await loadPublicBoardCountGeneration().catch(() => null);
   return <HomeHero header={header} />;
 }
 
 async function HomeCards() {
-  const [cards, ready] = await Promise.all([
+  const [cards, ready, counts] = await Promise.all([
     loadHomeCards("public").catch(() => ({ cards: [] as Job[], pool: [] as Job[] })),
     loadCachedHomeBoard().catch(() => null),
+    loadPublicBoardCountGeneration().catch(() => null),
   ]);
   const preview = cards.cards;
   const initialLocationMenu: StoredLocationMenu | null = ready?.locationMenu ?? null;
@@ -87,12 +83,12 @@ async function HomeCards() {
           </Suspense>
         }
         boardRest={
-          ready ? (
+          counts ? (
             <PublishHomeLiveTotal
-              total={ready.active}
-              companies={ready.companies}
-              premium={ready.premium}
-              earlyByCategory={ready.earlyByCategory}
+              total={counts.active}
+              companies={counts.companies}
+              premium={counts.active}
+              earlyByCategory={ready?.earlyByCategory ?? null}
             />
           ) : null
         }

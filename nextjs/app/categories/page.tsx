@@ -9,7 +9,8 @@ import { indexableTitleHubPages } from "../../lib/titleHubPages";
 import { indexableUnitedStatesMarketPages } from "../../lib/unitedStatesMarketPages";
 import { indexableSeoSlicePages } from "../../lib/seoSlicePages";
 import { getCanonicalSiteUrl } from "../../lib/alerts/siteUrl";
-import { loadCachedBoardCatalog, loadHomeBoardSnapshot } from "../../lib/publicBoardCatalog";
+import { loadCachedBoardCatalog } from "../../lib/publicBoardCatalog";
+import { loadPublicBoardHeaderStats } from "../../lib/publicBoardCounts";
 import CategoryMark from "../../components/CategoryMark";
 import Compass from "../../components/Compass";
 import PublicBoardHeader from "../../components/PublicBoardHeader";
@@ -104,8 +105,7 @@ export default function CategoriesPage() {
 }
 
 async function CategoryBoardCounts() {
-  const ready = await loadHomeBoardSnapshot("guest").catch(() => null);
-  const header = ready?.header;
+  const header = await loadPublicBoardHeaderStats().catch(() => null);
   if (!header) return null;
   return (
     <PublicBoardHeader

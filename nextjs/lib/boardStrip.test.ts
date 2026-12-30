@@ -188,10 +188,11 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(hero, /PublicBoardHeader/);
 
   const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
-  assert.match(home, /loadHomeBoardSnapshot\("guest"\)/);
-  assert.match(home, /loadCachedBoardCatalog\(\)/);
-  assert.match(home, /publicBoardHeaderStats\(catalog\)/);
+  assert.match(home, /loadPublicBoardCountGeneration\(\)/);
+  assert.equal(home.includes("loadHomeBoardSnapshot"), false);
   assert.match(home, /header=\{header\}/);
+  assert.match(home, /total=\{counts\.active\}/);
+  assert.match(home, /premium=\{counts\.active\}/);
   const client = fs.readFileSync(new URL("../app/HomeClient.tsx", import.meta.url), "utf8");
   assert.match(client, /For candidates/);
   assert.match(client, /Alert for candidates/);
@@ -216,10 +217,13 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(catalog, /header: publicBoardHeaderStats\(snap\.stamps, now\)/);
 });
 
-test("the homepage header falls back to the stored snapshot or the cached board catalog", () => {
+test("the homepage header uses the same public count generation as the board", () => {
   const home = fs.readFileSync(new URL("../app/(home)/page.tsx", import.meta.url), "utf8");
-  assert.match(home, /loadCachedBoardCatalog\(\)/);
-  assert.match(home, /publicBoardHeaderStats\(catalog\)/);
+  assert.match(home, /loadPublicBoardCountGeneration\(\)/);
+  assert.equal(home.includes("loadHomeBoardSnapshot"), false);
+  const counts = fs.readFileSync(new URL("./publicBoardCounts.ts", import.meta.url), "utf8");
+  assert.match(counts, /loadPublicCatalogJobs/);
+  assert.match(counts, /publicBoardHeaderStats\(jobs, now\)/);
   const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(catalog, /return \(await fromStored\(\)\) \?\? empty/);
   assert.match(catalog, /snapshotFromCards\(cards, Date\.now\(\), source, now\)/);

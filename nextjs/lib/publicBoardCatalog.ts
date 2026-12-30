@@ -152,6 +152,19 @@ async function readSnapshot(sb: AdminSb, withPayload: boolean): Promise<Snapshot
   return metaFrom((data || null) as Parameters<typeof metaFrom>[0]);
 }
 
+/** Snapshot generation id. Metadata only: this does not read the board payload. */
+export async function readBoardSnapshotGeneration(): Promise<number> {
+  if (localCards?.builtAt) return localCards.builtAt;
+  if (!supabaseAdmin) return 0;
+  try {
+    const meta = await readSnapshot(supabaseAdmin, false);
+    if (meta === "off") return localCards?.builtAt || 0;
+    return meta.builtAt || 0;
+  } catch {
+    return localCards?.builtAt || 0;
+  }
+}
+
 function localSingleFlight(sb: AdminSb) {
   if (localCards && Date.now() - localCards.builtAt < 300_000) return Promise.resolve(localCards.cards);
   if (!localFlight) {
@@ -391,18 +404,23 @@ async function buildSharedIndex(sb: AdminSb, source: string | null) {
     },
     build: () => loadBoardIndex(sb),
     write: async (cards, builtAt, sourceUpdatedAt) => {
-      const { data, error } = await sb
-        .from("board_index_snapshot")
-        .update({
-          payload: cards,
-          built_at: new Date(builtAt).toISOString(),
-          source_updated_at: sourceUpdatedAt,
-        })
-        .eq("id", SNAPSHOT_ID)
-        .eq("lease_owner", owner)
-        .select("id");
-      if (error) throw new Error(error.message);
-      if (!data?.length) throw new Error("Board index lease was lost before the snapshot was saved.");
+      const counts = snapshotFromCards(cards, builtAt, sourceUpdatedAt, Date.now());
+      const row = {
+        payload: cards,
+        built_at: new Date(builtAt).toISOString(),
+        source_updated_at: sourceUpdatedAt,
+      };
+      const save = (values: typeof row & { counts?: typeof counts }) =>
+        sb.from("board_index_snapshot").update(values).eq("id", SNAPSHOT_ID).eq("lease_owner", owner).select("id");
+      let saved = countsColumn === "off" ? await save(row) : await save({ ...row, counts });
+      if (saved.error && missingCountsColumn(saved.error) && countsColumn !== "off") {
+        countsColumn = "off";
+        saved = await save(row);
+      } else if (!saved.error && countsColumn !== "off") {
+        countsColumn = "on";
+      }
+      if (saved.error) throw new Error(saved.error.message);
+      if (!saved.data?.length) throw new Error("Board index lease was lost before the snapshot was saved.");
       localCards = { builtAt, loadedAt: Date.now(), cards };
       rememberBoardCounts(cards, builtAt, sourceUpdatedAt);
     },

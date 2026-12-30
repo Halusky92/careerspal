@@ -12,7 +12,7 @@ import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, matchPublicBoard } from "../../../lib/boardListQuery";
-import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
+import { loadPublicCatalogJobs } from "../../../lib/publicBoardCounts";
 
 export const revalidate = 300;
 
@@ -100,7 +100,7 @@ async function JobsBoard() {
   let headerReady = false;
   let headerStats: BoardStripStats | null = null;
   try {
-    const catalog = await loadCachedBoardCatalog();
+    const catalog = await loadPublicCatalogJobs();
     model = publicBoardModel(catalog);
     premiumEarly = categoryAvailability(catalog, "guest").early;
     headerStats = publicBoardHeaderStats(catalog);

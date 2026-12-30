@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { loadPublicBoardHeaderStats } from "../../../../lib/publicBoardCounts";
+import {
+  loadPublicBoardCountGeneration,
+  PUBLIC_BOARD_COUNT_CACHE_CONTROL,
+} from "../../../../lib/publicBoardCounts";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 
 export async function GET(request: Request) {
@@ -9,10 +12,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
   }
   if (status === "published") {
-    const stats = await loadPublicBoardHeaderStats();
+    const stats = await loadPublicBoardCountGeneration();
     return NextResponse.json(
-      { count: stats.active },
-      { headers: { "Cache-Control": "s-maxage=60, stale-while-revalidate=300" } },
+      { count: stats.active, companies: stats.companies, generation: stats.generation },
+      { headers: { "Cache-Control": PUBLIC_BOARD_COUNT_CACHE_CONTROL } },
     );
   }
   const { count } = await supabaseAdmin
@@ -21,6 +24,6 @@ export async function GET(request: Request) {
     .eq("status", status);
   return NextResponse.json(
     { count: count || 0 },
-    { headers: { "Cache-Control": "s-maxage=60, stale-while-revalidate=300" } },
+    { headers: { "Cache-Control": PUBLIC_BOARD_COUNT_CACHE_CONTROL } },
   );
 }

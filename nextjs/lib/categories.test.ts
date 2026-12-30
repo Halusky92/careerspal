@@ -132,7 +132,8 @@ test("category pages use the jobs board, and Compass sits next to Browse jobs", 
   assert.match(index, /Compass/);
   assert.match(index, /These are what the categories hold\./);
   assert.equal(index.includes("The number is how many roles are on the board."), false);
-  assert.match(index, /loadHomeBoardSnapshot\("guest"\)/);
+  assert.match(index, /loadPublicBoardHeaderStats\(\)/);
+  assert.equal(index.includes("loadHomeBoardSnapshot"), false);
   assert.match(index, /active=\{header\.active\}/);
   assert.match(index, /newThisWeek=\{header\.newThisWeek\}/);
   assert.match(index, /companies=\{header\.companies\}/);
