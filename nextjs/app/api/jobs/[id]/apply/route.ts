@@ -31,6 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   let data: { id?: string | null; status?: string | null; apply_url?: string | null } | null = null;
   let error: { code?: string | null; message?: string | null } | null = null;
   try {
+    // apply_url is not granted to anon or authenticated. The service role reads it
+    // here, and the URL is returned only after decideApplyAccess allows Premium.
     const result = await supabaseAdmin.from("jobs").select("id,status,apply_url").eq("id", jobId).maybeSingle();
     data = result.data;
     error = result.error;
