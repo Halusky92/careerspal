@@ -459,7 +459,14 @@ const perkJob = {
 };
 
 test("a published perk-only listing is rejected and is not sent to pending review", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response("Apply for this job Revenue Operations Manager", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    })) as typeof fetch;
   const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  try {
   const out = await syncPublishedSourcedJobs(
     fakeSyncSb({
       candidate: {
@@ -482,6 +489,9 @@ test("a published perk-only listing is rejected and is not sent to pending revie
   assert.equal(jobUpdate?.statusFilter, "published");
   const candidateUpdate = updates.find((update) => update.table === "sourcing_sourced_job_candidates");
   assert.match(String(candidateUpdate?.payload.publish_notes), /salary_ai_budget/);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test("an unchanged perk reject stays rejected on the next refresh", async () => {
@@ -548,7 +558,14 @@ test("an empty description after a source miss does not reject a published listi
 });
 
 test("a keep-list listing stays published even if a perk blocker is present", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response("Apply for this job Revenue Operations Manager", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    })) as typeof fetch;
   const updates: Array<{ table: string; payload: Record<string, unknown> }> = [];
+  try {
   const out = await syncPublishedSourcedJobs(
     fakeSyncSb({
       candidate: {
@@ -568,6 +585,9 @@ test("a keep-list listing stays published even if a perk blocker is present", as
   assert.equal(out.rejected, 0);
   assert.equal(out.held, 0);
   assert.equal(updates.some((update) => update.payload.status === "rejected" || update.payload.status === "pending_review"), false);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test("paid employer listings are skipped; sourced rows are not treated as paid", () => {
