@@ -17,22 +17,11 @@ async function main() {
   const claimedProbe = await supabase.from("companies").select("id,claimed_by,founding_expires_at").limit(1);
   console.log(`jobs.origin=${originProbe.error ? "MISSING" : "ok"}`);
   console.log(`companies.claim=${claimedProbe.error ? "MISSING" : "ok"}`);
-
-  if (!originProbe.error) {
-    const sourced = await supabase
-      .from("sourcing_sourced_job_candidates")
-      .select("published_job_id")
-      .not("published_job_id", "is", null);
-    const ids = Array.from(
-      new Set((sourced.data || []).map((row) => row.published_job_id).filter(Boolean)),
-    ) as string[];
-    for (let i = 0; i < ids.length; i += 100) {
-      const group = ids.slice(i, i + 100);
-      await supabase.from("jobs").update({ origin: "greenhouse" }).in("id", group);
-    }
-    console.log(`marked_greenhouse=${ids.length}`);
-  } else {
-    console.log("Apply supabase/migrations/20261102_employer_dashboard.sql in the Supabase SQL editor.");
+  console.log("Read-only probe. This script does not rewrite jobs.origin.");
+  console.log("Do not apply the original 20261102 employer dashboard SQL.");
+  if (claimedProbe.error) {
+    console.log("Pending safe remainder: nextjs/supabase/migrations/20261102000000_employer_dashboard.sql");
+    console.log("Apply that file only in a later approved schema step. This cleanup does not apply it.");
   }
 }
 

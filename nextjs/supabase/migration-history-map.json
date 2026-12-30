@@ -1,0 +1,488 @@
+{
+  "generated_for": "migration history cleanup stage 1",
+  "production_project": "uahdliiwhvviinujtyjj",
+  "production_history_unchanged": true,
+  "notes": [
+    "This map is a dry-run. It does not repair, push, or apply migrations.",
+    "C3 version 20261230123000 / jobs_status_rejected stays unchanged.",
+    "Discovery cap stays 980. Do not re-run 620 or 900 cap SQL.",
+    "C4 publishing and confirmed-gone close rules are unchanged."
+  ],
+  "current_production_history": [
+    {"version": "20261109_board_premium", "name": "board_premium"},
+    {"version": "20261109_board_subscription", "name": "board_subscription"},
+    {"version": "20261109_profiles_billing_guard", "name": "profiles_billing_guard"},
+    {"version": "20261109120000", "name": "sourcing_freshness"},
+    {"version": "20261109120100", "name": "sourcing_close_from_board"},
+    {"version": "20261111100000", "name": "sourcing_discovery_ledger"},
+    {"version": "20261112180000", "name": "discovery_search_cap_620"},
+    {"version": "20261129150000", "name": "applications_insert_own"},
+    {"version": "20261129153000", "name": "files_account_url_check"},
+    {"version": "20261129170000", "name": "applications_lock_user_id"},
+    {"version": "20261230123000", "name": "jobs_status_rejected"}
+  ],
+  "migrations": [
+    {
+      "old_file": "20261102_employer_dashboard.sql",
+      "file": "20261102000000_employer_dashboard.sql",
+      "version": "20261102000000",
+      "name": "employer_dashboard",
+      "classification": "superseded",
+      "schema_status": "pending",
+      "history_now": null,
+      "planned_history": "leave absent until the safe remainder is applied later",
+      "objects": [
+        "companies.claimed_by missing",
+        "companies.founding_expires_at missing",
+        "jobs.origin present from company_access, not from this file",
+        "jobs_status_check includes rejected from C3, not from this file"
+      ]
+    },
+    {
+      "old_file": "20261105_start_pack_ledger.sql",
+      "file": "20261105000000_start_pack_ledger.sql",
+      "version": "20261105000000",
+      "name": "start_pack_ledger",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261105000000 / start_pack_ledger",
+      "objects": [
+        "public.start_pack_ledger",
+        "start_pack_ledger_job_id_uidx",
+        "start_pack_ledger_email_idx",
+        "start_pack_ledger_company_key_idx",
+        "start_pack_ledger_work_domain_idx",
+        "RLS enabled"
+      ]
+    },
+    {
+      "old_file": "20261109_board_premium.sql",
+      "file": "20261109000000_board_premium.sql",
+      "version": "20261109000000",
+      "name": "board_premium",
+      "classification": "misrecorded",
+      "schema_status": "applied",
+      "history_now": {"version": "20261109_board_premium", "name": "board_premium"},
+      "planned_history": "repair reverted 20261109_board_premium, then repair applied 20261109000000",
+      "objects": ["profiles.board_premium_until"]
+    },
+    {
+      "old_file": "20261109_board_subscription.sql",
+      "file": "20261109000100_board_subscription.sql",
+      "version": "20261109000100",
+      "name": "board_subscription",
+      "classification": "misrecorded",
+      "schema_status": "applied",
+      "history_now": {"version": "20261109_board_subscription", "name": "board_subscription"},
+      "planned_history": "repair reverted 20261109_board_subscription, then repair applied 20261109000100",
+      "objects": [
+        "profiles.board_premium_until",
+        "profiles.stripe_customer_id",
+        "profiles.stripe_subscription_id",
+        "profiles.stripe_subscription_status",
+        "profiles.newsletter_opt_in"
+      ]
+    },
+    {
+      "old_file": "20261109_profiles_billing_guard.sql",
+      "file": "20261109000200_profiles_billing_guard.sql",
+      "version": "20261109000200",
+      "name": "profiles_billing_guard",
+      "classification": "misrecorded",
+      "schema_status": "applied",
+      "history_now": {"version": "20261109_profiles_billing_guard", "name": "profiles_billing_guard"},
+      "planned_history": "repair reverted 20261109_profiles_billing_guard, then repair applied 20261109000200",
+      "objects": [
+        "public.stripe_webhook_events",
+        "policy stripe_webhook_events_admin_select",
+        "trigger profiles_protect_billing_columns",
+        "function protect_profile_billing_columns later replaced by freeze_privileged_columns"
+      ]
+    },
+    {
+      "old_file": "20261109120000_sourcing_freshness.sql",
+      "file": "20261109120000_sourcing_freshness.sql",
+      "version": "20261109120000",
+      "name": "sourcing_freshness",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261109120000", "name": "sourcing_freshness"},
+      "planned_history": "keep",
+      "objects": [
+        "sourcing_sourced_jobs_raw.last_seen_at",
+        "sourcing_sourced_job_candidates.last_seen_at",
+        "jobs.last_seen_at",
+        "jobs.content_hash"
+      ]
+    },
+    {
+      "old_file": "20261109120100_sourcing_close_from_board.sql",
+      "file": "20261109120100_sourcing_close_from_board.sql",
+      "version": "20261109120100",
+      "name": "sourcing_close_from_board",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261109120100", "name": "sourcing_close_from_board"},
+      "planned_history": "keep",
+      "objects": [
+        "sourcing_sourced_job_candidates.missing_board_streak",
+        "sourcing_sourced_job_candidates.missing_board_streak_at"
+      ]
+    },
+    {
+      "old_file": "20261111100000_sourcing_discovery_ledger.sql",
+      "file": "20261111100000_sourcing_discovery_ledger.sql",
+      "version": "20261111100000",
+      "name": "sourcing_discovery_ledger",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261111100000", "name": "sourcing_discovery_ledger"},
+      "planned_history": "keep",
+      "objects": [
+        "public.sourcing_discovery_usage",
+        "public.sourcing_discovery_phrases",
+        "public.sourcing_discovery_boards",
+        "function claim_discovery_search later raised past 250"
+      ]
+    },
+    {
+      "old_file": "20261112180000_discovery_search_cap_620.sql",
+      "file": "20261112180000_discovery_search_cap_620.sql",
+      "version": "20261112180000",
+      "name": "discovery_search_cap_620",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261112180000", "name": "discovery_search_cap_620"},
+      "planned_history": "keep; do not re-run SQL; live cap is 980",
+      "objects": [
+        "history row present",
+        "live sourcing_discovery_usage_search_count_check is <= 980, not 620"
+      ]
+    },
+    {
+      "old_file": "20261113230000_google_index_notifications.sql",
+      "file": "20261113230000_google_index_notifications.sql",
+      "version": "20261113230000",
+      "name": "google_index_notifications",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261113230000 / google_index_notifications",
+      "objects": [
+        "public.google_index_notifications",
+        "google_index_notifications_url_created_idx",
+        "google_index_notifications_sent_at_idx"
+      ]
+    },
+    {
+      "old_file": "20261117220000_discovery_search_cap_900.sql",
+      "file": "20261117220000_discovery_search_cap_900.sql",
+      "version": "20261117220000",
+      "name": "discovery_search_cap_900",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261117220000 / discovery_search_cap_900; do not re-run SQL; live cap is 980",
+      "objects": [
+        "claim_discovery_search default 900",
+        "live check is <= 980 with November 2026 exception 980"
+      ]
+    },
+    {
+      "old_file": "20261120220000_company_access.sql",
+      "file": "20261120220000_company_access.sql",
+      "version": "20261120220000",
+      "name": "company_access",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261120220000 / company_access",
+      "objects": [
+        "jobs.origin nullable",
+        "jobs_origin_check includes smartrecruiters after later migration",
+        "jobs_apply_url_uidx",
+        "public.company_memberships",
+        "public.company_access_requests",
+        "public.company_aliases",
+        "FORCE RLS and revoke anon/authenticated"
+      ]
+    },
+    {
+      "old_file": "20261125220000_board_index_snapshot.sql",
+      "file": "20261125220000_board_index_snapshot.sql",
+      "version": "20261125220000",
+      "name": "board_index_snapshot",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261125220000 / board_index_snapshot",
+      "objects": [
+        "public.board_index_snapshot",
+        "row id=public",
+        "jobs_updated_at_desc_idx",
+        "board_index_claim",
+        "board_index_release"
+      ]
+    },
+    {
+      "old_file": "20261126230000_google_index_guard.sql",
+      "file": "20261126230000_google_index_guard.sql",
+      "version": "20261126230000",
+      "name": "google_index_guard",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261126230000 / google_index_guard",
+      "objects": [
+        "public.google_index_digest",
+        "public.google_index_run row indexing",
+        "google_index_claim",
+        "google_index_release",
+        "FORCE RLS"
+      ]
+    },
+    {
+      "old_file": "20261127001000_google_index_confirmation.sql",
+      "file": "20261127001000_google_index_confirmation.sql",
+      "version": "20261127001000",
+      "name": "google_index_confirmation",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261127001000 / google_index_confirmation",
+      "objects": [
+        "google_index_notifications.notify_time",
+        "google_index_notifications.confirmed"
+      ]
+    },
+    {
+      "old_file": "20261128180000_market_role_notes.sql",
+      "file": "20261128180000_market_role_notes.sql",
+      "version": "20261128180000",
+      "name": "market_role_notes",
+      "classification": "pending",
+      "schema_status": "pending",
+      "history_now": null,
+      "planned_history": "leave absent",
+      "objects": ["public.market_role_notes missing"]
+    },
+    {
+      "old_file": "20261129120000_freeze_privileged_columns.sql",
+      "file": "20261129120000_freeze_privileged_columns.sql",
+      "version": "20261129120000",
+      "name": "freeze_privileged_columns",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261129120000 / freeze_privileged_columns",
+      "objects": [
+        "request_is_trusted_writer",
+        "protect_job_privileged_columns",
+        "protect_company_privileged_columns",
+        "jobs_protect_privileged_columns",
+        "companies_protect_privileged_columns",
+        "profiles_protect_billing_columns uses request_is_trusted_writer"
+      ]
+    },
+    {
+      "old_file": "20261129133000_revoke_table_level_writes.sql",
+      "file": "20261129133000_revoke_table_level_writes.sql",
+      "version": "20261129133000",
+      "name": "revoke_table_level_writes",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261129133000 / revoke_table_level_writes",
+      "objects": [
+        "authenticated/anon lack INSERT/UPDATE on jobs",
+        "authenticated/anon lack INSERT/UPDATE on companies",
+        "authenticated/anon lack INSERT on profiles"
+      ]
+    },
+    {
+      "old_file": "20261129150000_applications_insert_own.sql",
+      "file": "20261129150000_applications_insert_own.sql",
+      "version": "20261129150000",
+      "name": "applications_insert_own",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261129150000", "name": "applications_insert_own"},
+      "planned_history": "keep",
+      "objects": ["policy applications_insert_own"]
+    },
+    {
+      "old_file": "20261129153000_files_account_url_check.sql",
+      "file": "20261129153000_files_account_url_check.sql",
+      "version": "20261129153000",
+      "name": "files_account_url_check",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261129153000", "name": "files_account_url_check"},
+      "planned_history": "keep",
+      "objects": ["policy files_insert_own", "constraint files_url_account_upload"]
+    },
+    {
+      "old_file": "20261129170000_applications_lock_user_id.sql",
+      "file": "20261129170000_applications_lock_user_id.sql",
+      "version": "20261129170000",
+      "name": "applications_lock_user_id",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261129170000", "name": "applications_lock_user_id"},
+      "planned_history": "keep",
+      "objects": ["function is_admin SECURITY DEFINER", "trigger applications_lock_user_id"]
+    },
+    {
+      "old_file": "20261129193000_rate_limit_buckets.sql",
+      "file": "20261129193000_rate_limit_buckets.sql",
+      "version": "20261129193000",
+      "name": "rate_limit_buckets",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261129193000 / rate_limit_buckets",
+      "objects": [
+        "public.rate_limit_buckets",
+        "rate_limit_buckets_expires_at_idx",
+        "consume_rate_limits execute granted to service_role only"
+      ]
+    },
+    {
+      "old_file": "20261203180000_board_index_counts.sql",
+      "file": "20261203180000_board_index_counts.sql",
+      "version": "20261203180000",
+      "name": "board_index_counts",
+      "classification": "pending",
+      "schema_status": "pending",
+      "history_now": null,
+      "planned_history": "leave absent",
+      "objects": ["board_index_snapshot.counts missing"]
+    },
+    {
+      "old_file": "20261204180000_smartrecruiters_source.sql",
+      "file": "20261204180000_smartrecruiters_source.sql",
+      "version": "20261204180000",
+      "name": "smartrecruiters_source",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261204180000 / smartrecruiters_source",
+      "objects": [
+        "sourcing_sources_source_type_check includes smartrecruiters",
+        "jobs_origin_check includes smartrecruiters"
+      ]
+    },
+    {
+      "old_file": "20261215230000_saved_companies.sql",
+      "file": "20261215230000_saved_companies.sql",
+      "version": "20261215230000",
+      "name": "saved_companies",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261215230000 / saved_companies",
+      "objects": [
+        "public.saved_companies",
+        "saved_companies_select_own",
+        "saved_companies_insert_own",
+        "saved_companies_delete_own"
+      ]
+    },
+    {
+      "old_file": "20261216120000_search_tabs.sql",
+      "file": "20261216120000_search_tabs.sql",
+      "version": "20261216120000",
+      "name": "search_tabs",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261216120000 / search_tabs",
+      "objects": [
+        "public.search_tabs",
+        "search_tabs_select_own",
+        "search_tabs_insert_own",
+        "search_tabs_update_own"
+      ]
+    },
+    {
+      "old_file": "20261216180000_profile_compass_answers.sql",
+      "file": "20261216180000_profile_compass_answers.sql",
+      "version": "20261216180000",
+      "name": "profile_compass_answers",
+      "classification": "pending",
+      "schema_status": "pending",
+      "history_now": null,
+      "planned_history": "leave absent",
+      "objects": ["profiles.compass_answers missing"]
+    },
+    {
+      "old_file": "20261216220000_profile_bell_seen.sql",
+      "file": "20261216220000_profile_bell_seen.sql",
+      "version": "20261216220000",
+      "name": "profile_bell_seen",
+      "classification": "pending",
+      "schema_status": "pending",
+      "history_now": null,
+      "planned_history": "leave absent",
+      "objects": [
+        "profiles.bell_seen missing",
+        "audit_logs_header_bell_seen_idx missing"
+      ]
+    },
+    {
+      "old_file": "20261217180000_ats_discovery_registry.sql",
+      "file": "20261217180000_ats_discovery_registry.sql",
+      "version": "20261217180000",
+      "name": "ats_discovery_registry",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261217180000 / ats_discovery_registry",
+      "objects": [
+        "sourcing_discovery_boards.api_url",
+        "discovery_status and qualification_status checks",
+        "decision and qualifying_jobs nullable"
+      ]
+    },
+    {
+      "old_file": "20261217180000_job_hours_per_week.sql",
+      "file": "20261217180100_job_hours_per_week.sql",
+      "version": "20261217180100",
+      "name": "job_hours_per_week",
+      "classification": "pending",
+      "schema_status": "pending",
+      "history_now": null,
+      "planned_history": "leave absent",
+      "objects": ["jobs.hours_per_week missing"]
+    },
+    {
+      "old_file": "20261222220000_site_analytics.sql",
+      "file": "20261222220000_site_analytics.sql",
+      "version": "20261222220000",
+      "name": "site_analytics",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": null,
+      "planned_history": "repair applied as 20261222220000 / site_analytics",
+      "objects": [
+        "public.site_visitors",
+        "site_visitors_first_seen_idx",
+        "site_visitors_last_seen_idx",
+        "policy site_visitors_select_admin",
+        "audit_logs_action_created_idx"
+      ]
+    },
+    {
+      "old_file": "20261230123000_jobs_status_rejected.sql",
+      "file": "20261230123000_jobs_status_rejected.sql",
+      "version": "20261230123000",
+      "name": "jobs_status_rejected",
+      "classification": "applied",
+      "schema_status": "applied",
+      "history_now": {"version": "20261230123000", "name": "jobs_status_rejected"},
+      "planned_history": "keep; C3 record stays unchanged",
+      "objects": ["jobs_status_check includes rejected"]
+    }
+  ]
+}

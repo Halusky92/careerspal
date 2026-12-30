@@ -1,0 +1,27 @@
+name: CareersPal - migration filenames
+
+# Filename-only guard. Does not connect to Supabase or any production database.
+on:
+  pull_request:
+    paths:
+      - "nextjs/supabase/migrations/**"
+      - "nextjs/scripts/check-migration-filenames.mjs"
+      - ".github/workflows/careerspal-migration-filenames.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "nextjs/supabase/migrations/**"
+      - "nextjs/scripts/check-migration-filenames.mjs"
+      - ".github/workflows/careerspal-migration-filenames.yml"
+
+jobs:
+  check-filenames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Require unique 14-digit migration timestamps
+        run: node nextjs/scripts/check-migration-filenames.mjs
