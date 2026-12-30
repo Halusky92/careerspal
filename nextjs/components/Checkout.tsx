@@ -23,7 +23,7 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
   const [step, setStep] = useState<'form' | 'processing' | 'success'>('form');
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<ListingScreenIssue[]>([]);
-  const { user, accessToken, profile, loading: authLoading, refreshProfile } = useSupabaseAuth();
+  const { user, accessToken, profile, loading: authLoading } = useSupabaseAuth();
   const owner = postingOwnerKey(user?.id, profile?.email);
   const [ownershipRecoveryAttempted, setOwnershipRecoveryAttempted] = useState(false);
   const [overridePrice, setOverridePrice] = useState<number | null>(null);
@@ -76,32 +76,7 @@ const Checkout: React.FC<CheckoutProps> = ({ jobData, jobId, onSuccess, onCancel
       return;
     }
 
-    // If user is signed in but role is not employer/admin (or profile not loaded yet),
-    // upgrade role to employer so they can create/pay for a listing.
-    const currentRole = profile?.role || null;
-    const roleOk = currentRole === "employer" || currentRole === "admin";
-    if (!roleOk) {
-      try {
-        const roleResp = await authFetch(
-          "/api/account/role",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role: "employer" }),
-          },
-          accessToken,
-        );
-        if (!roleResp.ok) {
-          setError("Please sign in as an employer to continue.");
-          setStep("form");
-          return;
-        }
-        await refreshProfile();
-      } catch {
-        router.push(authRedirectUrl);
-        return;
-      }
-    }
+    // Checkout stays available to the signed-in listing owner. Role is not self-assigned here.
 
     setError(null);
     setIssues([]);

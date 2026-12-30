@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
+import { actorCanReadCandidateDirectory } from "../../../lib/peopleAccessDb";
 import { toPublicPerson } from "../../../lib/publicPerson";
 
 export async function GET(request: Request) {
@@ -8,8 +9,11 @@ export async function GET(request: Request) {
   if (!auth?.profile) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const role = auth.profile.role;
-  if (role !== "employer" && role !== "admin") {
+  const allowed = await actorCanReadCandidateDirectory({
+    profileId: auth.profile.id,
+    role: auth.profile.role,
+  });
+  if (!allowed) {
     return NextResponse.json({ error: "Employer sign-in required." }, { status: 403 });
   }
   if (!supabaseAdmin) {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
+import { actorCanReadCandidateDirectory } from "../../../../lib/peopleAccessDb";
 import { isProfileVisibility } from "../../../../lib/profileVisibility";
 
 export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
@@ -25,7 +26,10 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
 
   const auth = await getSupabaseProfile(request);
   const isOwner = auth?.profile?.id === data.id;
-  const isEmployer = auth?.profile?.role === "employer" || auth?.profile?.role === "admin";
+  const isEmployer = await actorCanReadCandidateDirectory({
+    profileId: auth?.profile?.id,
+    role: auth?.profile?.role,
+  });
   if (visibility === "employers" && !isOwner && !isEmployer) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }

@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
+import { decideSelfServeRole } from "../../../lib/accountRole";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../lib/supabaseServerAuth";
 import { hasPostedEmployerJob } from "../../../lib/postedJob";
-
-const ALLOWED_ROLES = new Set(["candidate", "employer"]);
 
 export async function GET(request: Request) {
   const auth = await getSupabaseProfile(request);
@@ -79,8 +78,17 @@ export async function PATCH(request: Request) {
     compassAnswers?: string;
   };
 
-  const nextRole =
-    body.role && ALLOWED_ROLES.has(body.role) ? body.role : undefined;
+  let nextRole: string | undefined;
+  if (body.role) {
+    const decision = decideSelfServeRole({
+      currentRole: auth.profile.role,
+      requestedRole: body.role,
+    });
+    if (!decision.ok && decision.status === 400) {
+      return NextResponse.json({ error: decision.error }, { status: 400 });
+    }
+    if (decision.ok && !decision.unchanged) nextRole = decision.role;
+  }
 
   const updates: Record<string, string | boolean | null | undefined> = {
     full_name: body.name?.trim() || undefined,
