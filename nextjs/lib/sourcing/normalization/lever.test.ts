@@ -138,3 +138,19 @@ test("a Lever city without a country name still uses the country code", () => {
   assert.equal(row.remote_policy, "Hybrid");
   assert.equal(row.provenance.employment_type, "Contract");
 });
+
+test("Lever text fallback does not store a workspace stipend as salary", () => {
+  const row = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/sprinto",
+    externalJobId: "dac47af7-e54d-4f0d-ac5e-0694617f9146",
+    rawPayload: {
+      text: "Senior Marketing Operations Specialist",
+      categories: { location: "Bengaluru, India", commitment: "Full-time" },
+      workplaceType: "remote",
+      country: "IN",
+      descriptionPlain: "We chip in INR 35,000 to help you build a setup that works for you.",
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_amount_min, null);
+});

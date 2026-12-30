@@ -39,3 +39,19 @@ test("Atlas Air uses the cities the posting names as the work base", () => {
   assert.equal(row.location_text, "Erlanger, KY or Dania Beach, Florida");
   assert.equal(String(row.location_text).includes("Miami"), false);
 });
+
+test("Greenhouse does not store an AI-tool budget as salary", () => {
+  const row = normalizeGreenhouseRawPayload({
+    sourceUrl: "https://boards.greenhouse.io/upvest",
+    externalJobId: "ai-budget",
+    rawPayload: {
+      id: 1,
+      title: "Senior RevOps Manager",
+      absolute_url: "https://boards.greenhouse.io/upvest/jobs/1",
+      location: { name: "Remote" },
+      content: "<p>Every employee has €20,000 per year to spend on the best AI tools available.</p>",
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_amount_min, null);
+});

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chooseOfficialSalary, parseSalaryFromText, parsedSalaryFromStructured, storedPayLooksLikePerk } from "./salary";
+import {
+  chooseOfficialSalary,
+  parseSalaryFromText,
+  parsedSalaryFromStructured,
+  perkSalaryRejectReason,
+  storedPayLooksLikePerk,
+} from "./salary";
 
 test("a structured zero range is not pay", () => {
   const parsed = parsedSalaryFromStructured({ min: 0, max: 0, currency: "EUR", period: "YEARLY" });
@@ -287,5 +293,102 @@ test("a real low euro salary is not dropped by the perk filter", () => {
       salary_amount_max: null,
     }),
     true,
+  );
+});
+
+test("each confirmed perk salary type gets its own reject reason", () => {
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: 20000,
+    }),
+    "salary_ai_budget",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "We chip in INR 35,000 to help you build a setup that works for you.",
+      salary_amount_min: 35000,
+    }),
+    "salary_stipend",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Life insurance: $100,000 policy fully covered. We also give people an AI tool login.",
+      salary_amount_min: 100000,
+    }),
+    "salary_insurance",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Learning and development: Education budget of €25,000 per year for courses and conferences.",
+      salary_amount_min: 25000,
+    }),
+    "salary_education_budget",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Annual performance bonus of $25,000.",
+      salary_amount_min: 25000,
+    }),
+    "salary_bonus",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "The company has raised $500,000 in seed funding to fuel our mission.",
+      salary_amount_min: 500000,
+    }),
+    "salary_funding",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Health insurance with coverage up to $50,000 per year for you and your family.",
+      salary_amount_min: 50000,
+    }),
+    "salary_insurance",
+  );
+});
+
+test("a re-normalized perk posting with cleared amounts is still rejected from the description", () => {
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: null,
+      salary_amount_max: null,
+    }),
+    "salary_ai_budget",
+  );
+});
+
+test("the four confirmed listings are planned for reject from current posting data", async () => {
+  const { planPerkSalaryReject } = await import("../../../scripts/prepare-perk-salary-rejects");
+  assert.equal(
+    planPerkSalaryReject({
+      jobId: "31573afd-fdd0-4a68-9950-cb46e1ffb4bf",
+      status: "published",
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: 20000,
+    }).reason,
+    "salary_ai_budget",
+  );
+  assert.equal(
+    planPerkSalaryReject({
+      jobId: "e3e95e04-8127-4623-993c-53e6ee555c7a",
+      status: "published",
+      description: "Life insurance: $100,000 policy fully covered.",
+      salary_amount_min: 100000,
+    }).action,
+    "reject",
+  );
+});
+
+test("an empty description is ambiguous and is not a perk reject", () => {
+  assert.equal(perkSalaryRejectReason({ description: "", salary_amount_min: 20000 }), null);
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Salary: €20,000 - €24,000 a year.",
+      salary_amount_min: 20000,
+      salary_amount_max: 24000,
+    }),
+    null,
   );
 });

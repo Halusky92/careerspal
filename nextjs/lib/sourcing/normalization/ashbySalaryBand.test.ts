@@ -195,3 +195,20 @@ test("an Ashby on-site description stays onsite when workplace type is empty", (
   });
   assert.equal(reducto.remote_policy, "Onsite");
 });
+
+test("Ashby text fallback does not store an AI-tool budget as salary", () => {
+  const row = normalizeAshbyRawPayload({
+    sourceUrl: "https://jobs.ashbyhq.com/upvest",
+    externalJobId: "42a4eef5-62c6-4517-822d-90968d356d65",
+    rawPayload: {
+      id: "42a4eef5-62c6-4517-822d-90968d356d65",
+      title: "Senior RevOps Manager",
+      location: "Remote",
+      workplaceType: "Remote",
+      descriptionPlain: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      applyUrl: "https://jobs.ashbyhq.com/upvest/42a4eef5-62c6-4517-822d-90968d356d65",
+    },
+  });
+  assert.equal(row.salary_present, false);
+  assert.equal(row.salary_amount_min, null);
+});

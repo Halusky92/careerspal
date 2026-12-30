@@ -444,6 +444,37 @@ test("a returned role that fails salary-first stays unpublished", async () => {
   assert.equal(updates.find((u) => u.table === "jobs")?.payload.status, "pending_review");
 });
 
+test("a returned perk-only posting is rejected and is not sent to pending review", async () => {
+  const updates: UpdateCall[] = [];
+  const out = await closeJobsMissingFromBoard(
+    fakeSb({
+      previousRuns: [{ id: "prev", fetched_count: 1 }],
+      candidates: [
+        {
+          ...eligibleCandidate,
+          description_clean: `${eligibleCandidate.description_clean} Every employee has €20,000 per year to spend on the best AI tools available.`,
+          salary_text_raw: "€20,000",
+          salary_amount_min: 20000,
+          salary_amount_max: null,
+          salary_currency: "EUR",
+        },
+      ],
+      jobs: [{ id: "j1", status: "closed", origin: "ashby", plan_price: null, stripe_payment_status: null }],
+      updates,
+    }) as never,
+    {
+      sourceId: "src-1",
+      status: "success",
+      fetchedCount: 1,
+      detailFailures: 0,
+      externalIds: ["101"],
+    },
+  );
+  assert.equal(out.reopened, 0);
+  assert.equal(out.held, 1);
+  assert.equal(updates.find((u) => u.table === "jobs")?.payload.status, "rejected");
+});
+
 test("a manual close is not reopened when the role returns to the ATS", async () => {
   const updates: UpdateCall[] = [];
   const out = await closeJobsMissingFromBoard(

@@ -33,7 +33,7 @@ import { buildSourcedJobContentPatch } from "./syncPublishedJobs";
 import { mentionedPostingTools } from "../../postingTools";
 import { isBoilerplateDescription, isForeignCompanyBlurb } from "../../companyBoard";
 import { inferWorkMode } from "../../workMode";
-import { storedPayLooksLikePerk } from "../normalization/salary";
+import { perkSalaryRejectReason } from "../normalization/salary";
 import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPublishGate";
 import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
@@ -884,16 +884,13 @@ export async function autoPublishEligibleCandidates(
     if (!String(candidate.salary_currency || "").trim()) ineligibleReasons.push("salary_currency_unconfirmed");
     if (payBelowBoard(candidate)) ineligibleReasons.push("salary_below_board");
     if (payIsZero(candidate)) ineligibleReasons.push("salary_zero");
-    if (
-      storedPayLooksLikePerk({
-        description: candidate.description_clean,
-        salary_amount_min: candidate.salary_amount_min,
-        salary_amount_max: candidate.salary_amount_max,
-        salary_text_raw: candidate.salary_text_raw,
-      })
-    ) {
-      ineligibleReasons.push("salary_perk_not_base");
-    }
+    const perkReason = perkSalaryRejectReason({
+      description: candidate.description_clean,
+      salary_amount_min: candidate.salary_amount_min,
+      salary_amount_max: candidate.salary_amount_max,
+      salary_text_raw: candidate.salary_text_raw,
+    });
+    if (perkReason) ineligibleReasons.push(perkReason);
     if (/referral/i.test(`${src?.ats_identifier || ""} ${candidate.company_name || ""} ${derivedCompanyName || ""}`)) {
       ineligibleReasons.push("referral_board");
     }
@@ -1176,23 +1173,22 @@ export async function autoPublishEligibleCandidates(
       continue;
     }
   }
-  if (
-    storedPayLooksLikePerk({
-      description: candidate.description_clean,
-      salary_amount_min: minAmt,
-      salary_amount_max: maxAmt,
-      salary_text_raw: candidate.salary_text_raw,
-    })
-  ) {
+  const lastLinePerkReason = perkSalaryRejectReason({
+    description: candidate.description_clean,
+    salary_amount_min: minAmt,
+    salary_amount_max: maxAmt,
+    salary_text_raw: candidate.salary_text_raw,
+  });
+  if (lastLinePerkReason) {
     skipped += 1;
     await sb
       .from("sourcing_sourced_job_candidates")
       .update({
         publish_status: "skipped_not_eligible",
-        publish_notes: "Skipped: stored pay is a perk amount, not base salary.",
+        publish_notes: `Rejected: ${lastLinePerkReason}. Perk amount is not base salary.`,
       })
       .eq("id", candidate.id);
-    results.push({ candidateId: candidate.id, status: "skipped", reason: "salary_perk_not_base" });
+    results.push({ candidateId: candidate.id, status: "skipped", reason: lastLinePerkReason });
     continue;
   }
 

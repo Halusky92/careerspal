@@ -266,6 +266,122 @@ function findAmountIndexes(clean: string, amount: number) {
   return hits;
 }
 
+export const PERK_SALARY_REASON_CODES = [
+  "salary_ai_budget",
+  "salary_stipend",
+  "salary_insurance",
+  "salary_education_budget",
+  "salary_bonus",
+  "salary_funding",
+  "salary_perk_not_base",
+] as const;
+
+export type PerkSalaryReasonCode = (typeof PERK_SALARY_REASON_CODES)[number];
+
+const PERK_SALARY_REASON_SET = new Set<string>(PERK_SALARY_REASON_CODES);
+
+export function isPerkSalaryReasonCode(code?: string | null): code is PerkSalaryReasonCode {
+  return PERK_SALARY_REASON_SET.has(String(code || "").trim());
+}
+
+export function candidateNotesArePerkSalaryReject(notes?: string | null) {
+  return PERK_SALARY_REASON_CODES.some((code) => String(notes || "").includes(code));
+}
+
+const PERK_REASON_PATTERNS: Array<[RegExp, PerkSalaryReasonCode]> = [
+  [/\b(ai[- ]tools?|to spend on|spend(?:ing)? on)\b/gi, "salary_ai_budget"],
+  [/\b(stipends?|chip(?:s|ped)? in|workspace setup|home[- ]office)\b/gi, "salary_stipend"],
+  [/\b(life insurance|insurance cap|coverage up to|insurance)\b/gi, "salary_insurance"],
+  [/\b(education budget|learning budget|development budget)\b/gi, "salary_education_budget"],
+  [/\bbonus(?:es)?\b/gi, "salary_bonus"],
+  [/\b(raised|total funding|in funding|funding)\b/gi, "salary_funding"],
+];
+
+/** Match the perk phrase next to the amount, so a posting that also mentions AI tools still classifies a life-insurance figure as insurance. */
+export function classifyPerkSalaryReason(text: string, amountIndex?: number): PerkSalaryReasonCode {
+  const nearby = text || "";
+  if (typeof amountIndex === "number") {
+    let best: { dist: number; code: PerkSalaryReasonCode } | null = null;
+    for (const [pattern, code] of PERK_REASON_PATTERNS) {
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(nearby))) {
+        const dist = Math.abs((match.index || 0) - amountIndex);
+        if (!best || dist < best.dist) best = { dist, code };
+      }
+    }
+    if (best) return best.code;
+  }
+  const lower = nearby.toLowerCase();
+  if (/\b(ai[- ]tools?|to spend on|spend(?:ing)? on)\b/.test(lower)) return "salary_ai_budget";
+  if (/\b(stipends?|chip(?:s|ped)? in|workspace setup|home[- ]office)\b/.test(lower)) return "salary_stipend";
+  if (/\b(life insurance|insurance cap|coverage up to|insurance)\b/.test(lower)) return "salary_insurance";
+  if (/\b(education budget|learning budget|development budget)\b/.test(lower)) return "salary_education_budget";
+  if (/\bbonus(?:es)?\b/.test(lower)) return "salary_bonus";
+  if (/\b(raised|total funding|in funding|funding)\b/.test(lower)) return "salary_funding";
+  return "salary_perk_not_base";
+}
+
+function classifyPerkNeighborhoods(description: string, amounts?: number[]): PerkSalaryReasonCode {
+  const clean = collapseThousandGroups(decodeSalaryEntities(description));
+  const reasons: PerkSalaryReasonCode[] = [];
+  const pushIfPerk = (index: number, matchLen: number) => {
+    if (!amountLooksLikePerk(clean, index, matchLen)) return;
+    const start = Math.max(0, index - 72);
+    const nearby = clean.slice(start, index + matchLen + 72);
+    reasons.push(classifyPerkSalaryReason(nearby, index - start));
+  };
+  if (amounts && amounts.length > 0) {
+    for (const amount of amounts) {
+      for (const index of findAmountIndexes(clean, amount)) {
+        const token = clean.slice(index).match(/^[0-9][0-9,.\s]*k?/i);
+        pushIfPerk(index, token?.[0].length || 1);
+      }
+    }
+  } else {
+    const salaryRe =
+      /(?:€|£|¥|\$|EUR|USD|GBP|INR|CAD|AUD|CHF|SGD)\s*[0-9][0-9,]*(?:\.[0-9]+)?k?|[0-9][0-9,]*(?:\.[0-9]+)?k?\s*(?:EUR|USD|GBP|INR|CAD|AUD)/gi;
+    let match: RegExpExecArray | null;
+    while ((match = salaryRe.exec(clean))) {
+      const digitAt = match[0].search(/[0-9]/);
+      const index = (match.index || 0) + Math.max(0, digitAt);
+      const token = clean.slice(index).match(/^[0-9][0-9,.\s]*k?/i);
+      pushIfPerk(index, token?.[0].length || 1);
+    }
+  }
+  return reasons[0] || classifyPerkSalaryReason(description);
+}
+
+/**
+ * Confirmed perk-only pay. Empty or missing posting text is ambiguous and returns null,
+ * so a source outage does not reject the listing.
+ */
+export function perkSalaryRejectReason(args: {
+  description?: string | null;
+  salary_amount_min?: number | null;
+  salary_amount_max?: number | null;
+  salary_text_raw?: string | null;
+}): PerkSalaryReasonCode | null {
+  const description = (args.description || "").trim();
+  if (!description) return null;
+  const official = chooseOfficialSalary(description);
+  if (official.salary_present) return null;
+  const amounts = [args.salary_amount_min, args.salary_amount_max].filter(
+    (amount): amount is number => typeof amount === "number" && Number.isFinite(amount) && amount > 0,
+  );
+  if (amounts.length > 0 && storedPayLooksLikePerk(args)) {
+    return classifyPerkNeighborhoods(description, amounts);
+  }
+  const parsed = parseSalaryFromText(description);
+  if (
+    official.salary_parse_notes.includes("perk_not_base") ||
+    parsed.salary_parse_notes.includes("perk_not_base")
+  ) {
+    return classifyPerkNeighborhoods(description);
+  }
+  return null;
+}
+
 /** Stored pay is a perk when the posting only names that amount as a budget, stipend, bonus, cap, or funding total. */
 export function storedPayLooksLikePerk(args: {
   description?: string | null;
