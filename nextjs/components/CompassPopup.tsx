@@ -43,8 +43,8 @@ export default function CompassPopup({
       data-compass-popup={page}
       className={`pointer-events-none fixed z-[80] ${
         jobPage
-          ? "inset-x-3 bottom-[5.5rem] lg:inset-x-auto lg:bottom-4 lg:right-4"
-          : "left-3 right-[7rem] bottom-3 lg:left-auto lg:right-4 lg:bottom-4"
+          ? "inset-x-3 bottom-[5.5rem] lg:inset-0 lg:flex lg:items-center lg:justify-center lg:p-4"
+          : "left-3 right-[7rem] bottom-3 lg:inset-0 lg:flex lg:items-center lg:justify-center lg:p-4"
       }`}
     >
       <div
