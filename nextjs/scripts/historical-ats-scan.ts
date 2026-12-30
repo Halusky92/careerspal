@@ -32,6 +32,16 @@ import {
 import { bratislavaDayIndex, sliceForDay } from "../lib/historicalAts/slice";
 import { mergeSnapshots, temporaryBoardError } from "../lib/historicalAts/snapshots";
 import { historicalMonitoringEnabled } from "../lib/historicalAts/switches";
+import {
+  mergeUnreadBacklog,
+  oldestUnreadAgeMs,
+  plannedWorkableWaitMs,
+  runWorkableQueue,
+  selectWorkableScanBoards,
+  unreadFromPreviousErrors,
+  workableQueueConfig,
+  type UnreadWorkableBoard,
+} from "../lib/historicalAts/workableQueue";
 
 type Listed = { id: string; title: string | null; payload: unknown; needsDetail: boolean };
 type Snapshot = {
@@ -59,13 +69,9 @@ const PREV_PRIORITY = process.env.HISTORICAL_ATS_PREV_PRIORITY || join(OUT, "pre
 const PREV_QUEUE = process.env.HISTORICAL_ATS_PREV_QUEUE || join(OUT, "prev-candidate-queue.json");
 const PREV_HANDOFF_QUEUE = process.env.HISTORICAL_ATS_PREV_HANDOFF_QUEUE || join(OUT, "prev-handoff-candidate-queue.json");
 const PREV_PUBLISH_CANDIDATES = process.env.HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES || join(OUT, "prev-publish-candidates.json");
+const PREV_UNREAD = process.env.HISTORICAL_ATS_PREV_UNREAD || join(OUT, "prev-unread-boards.json");
 
-const WORKABLE = {
-  concurrency: 1,
-  gap_ms: 1200,
-  max_retries: 3,
-  backoff_ms: [2000, 4000, 8000],
-};
+const WORKABLE = workableQueueConfig();
 const OTHER = { concurrency: 4, gap_ms: 120 };
 
 const started = Date.now();
@@ -74,7 +80,7 @@ const statusCounts: Record<string, number> = {};
 const hostNext = new Map<string, number>();
 
 function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
 function sha(value: string) {
@@ -89,22 +95,13 @@ async function pace(host: string, gapMs: number) {
   if (wait) await sleep(wait);
 }
 
-function retryAfterMs(header: string | null) {
-  if (!header) return null;
-  const text = header.trim();
-  if (/^\d+$/.test(text)) return Number(text) * 1000;
-  const when = Date.parse(text);
-  if (Number.isFinite(when)) return Math.max(0, when - Date.now());
-  return null;
-}
-
 async function getJson(
   url: string,
   timeoutMs: number,
   opts: { gapMs: number; workable?: boolean },
 ): Promise<{ ok: boolean; status: number | "timeout"; json: unknown; retryAfter: string | null }> {
   const host = new URL(url).host;
-  const attempts = opts.workable ? WORKABLE.max_retries + 1 : 2;
+  const attempts = opts.workable ? 1 : 2;
   let last: { ok: boolean; status: number | "timeout"; json: unknown; retryAfter: string | null } = {
     ok: false,
     status: 0 as unknown as number,
@@ -127,26 +124,19 @@ async function getJson(
       last = { ok: false, status: res.status, json: null, retryAfter };
       const temporary = res.status === 429 || res.status >= 500;
       if (!temporary || attempt >= attempts - 1) return last;
-      if (opts.workable && res.status === 429) {
-        const wait = retryAfterMs(retryAfter);
-        await sleep(wait == null ? WORKABLE.backoff_ms[attempt] : wait);
-      } else if (opts.workable) {
-        await sleep(WORKABLE.backoff_ms[attempt]);
-      } else {
-        await sleep(800);
-      }
+      await sleep(800);
     } catch (error) {
       const timeout = error instanceof Error && /abort|timeout/i.test(error.message);
       statusCounts[timeout ? "timeout" : "fetch_error"] = (statusCounts[timeout ? "timeout" : "fetch_error"] || 0) + 1;
       last = { ok: false, status: timeout ? "timeout" : 0, json: null, retryAfter: null };
       if (attempt >= attempts - 1) return last;
-      await sleep(opts.workable ? WORKABLE.backoff_ms[attempt] : 400);
+      await sleep(400);
     }
   }
   return last;
 }
 
-async function listBoard(board: HistoricalBoard): Promise<{ host: string; jobs: Listed[]; error?: string; status?: number | "timeout" }> {
+async function listBoard(board: HistoricalBoard): Promise<{ host: string; jobs: Listed[]; error?: string; status?: number | "timeout"; retryAfter?: string | null }> {
   const slug = board.slug;
   const workable = board.ats === "workable";
   const gapMs = workable ? WORKABLE.gap_ms : OTHER.gap_ms;
@@ -188,11 +178,11 @@ async function listBoard(board: HistoricalBoard): Promise<{ host: string; jobs: 
   if (board.ats === "workable") {
     const host = "apply.workable.com";
     const res = await getJson(`https://${host}/api/v1/widget/accounts/${encodeURIComponent(slug)}?details=true`, 20_000, { gapMs, workable: true });
-    if (!res.ok) return { host, jobs: [], error: res.status === 404 ? "http_404" : `http_${res.status}`, status: res.status };
+    if (!res.ok) return { host, jobs: [], error: res.status === 404 ? "http_404" : `http_${res.status}`, status: res.status, retryAfter: res.retryAfter };
     const jobs = (((res.json as { jobs?: Array<{ shortcode?: string; title?: string | null }> })?.jobs || []) as Array<{ shortcode?: string; title?: string | null }>)
       .filter((job) => Boolean(job.shortcode))
       .map((job) => ({ id: String(job.shortcode), title: job.title || null, payload: job, needsDetail: false }));
-    return { host, jobs };
+    return { host, jobs, retryAfter: res.retryAfter };
   }
   const host = "api.smartrecruiters.com";
   const jobs: Listed[] = [];
@@ -303,6 +293,7 @@ async function main() {
     if (existsSync(PREV_DERIVERGE)) copyFileSync(PREV_DERIVERGE, join(OUT, "deriverge-snapshot.json"));
     if (existsSync(PREV_ADDITIONS)) copyFileSync(PREV_ADDITIONS, join(OUT, "registry-additions.json"));
     if (existsSync(PREV_PRIORITY)) copyFileSync(PREV_PRIORITY, join(OUT, "priority-queue.json"));
+    if (existsSync(PREV_UNREAD)) copyFileSync(PREV_UNREAD, join(OUT, "unread-boards.json"));
     const restoredQueue = restorePreviousScanQueue({
       previousQueue: readJsonFile(PREV_QUEUE, []),
       previousHandoffQueue: readJsonFile(PREV_HANDOFF_QUEUE, []),
@@ -345,10 +336,23 @@ async function main() {
   const previousErrors: Array<{ ats: string; slug: string; region: string; error?: string | null }> = existsSync(PREV_ERRORS)
     ? (JSON.parse(readFileSync(PREV_ERRORS, "utf8")) as Array<{ ats: string; slug: string; region: string; error?: string | null }>)
     : [];
-  const retryKeys = new Set(previousErrors.filter((row) => temporaryBoardError(row.error)).map((row) => boardKey(row)));
+  const retryKeys = new Set(
+    previousErrors.filter((row) => temporaryBoardError(row.error) && row.ats !== "workable").map((row) => boardKey(row)),
+  );
   const sliceKeys = new Set(slice.map((board) => boardKey(board)));
   const retryBoards = registry.filter((board) => retryKeys.has(boardKey(board)) && !sliceKeys.has(boardKey(board)));
   let boards = boardsForScan({ registry, slice, priority: priorityQueue, retries: retryBoards });
+  const previousUnread = mergeUnreadBacklog(
+    readJsonFile<UnreadWorkableBoard[]>(PREV_UNREAD, []),
+    unreadFromPreviousErrors(previousErrors, new Date().toISOString()),
+  );
+  const workableSelection = selectWorkableScanBoards({
+    unread: previousUnread,
+    today: boards.filter((board) => board.ats === "workable"),
+    registry,
+    rescanLimit: WORKABLE.rescan_limit,
+  });
+  boards = [...boards.filter((board) => board.ats !== "workable"), ...workableSelection.boards];
   if (limit > 0) boards = boards.slice(0, limit);
 
   const published = await loadPublished();
@@ -366,9 +370,10 @@ async function main() {
 
   const otherBoards = boards.filter((board) => board.ats !== "workable");
   const workableBoards = boards.filter((board) => board.ats === "workable");
+  const listedWorkable = new Map<string, Awaited<ReturnType<typeof listBoard>>>();
 
-  async function scanBoard(board: HistoricalBoard) {
-    const listed = await listBoard(board);
+  async function scanBoard(board: HistoricalBoard, listedArg?: Awaited<ReturnType<typeof listBoard>>) {
+    const listed = listedArg || (await listBoard(board));
     const row = {
       ats: board.ats,
       slug: board.slug,
@@ -476,8 +481,38 @@ async function main() {
     }
   }
 
-  await mapPool(otherBoards, OTHER.concurrency, scanBoard);
-  await mapPool(workableBoards, WORKABLE.concurrency, scanBoard);
+  await mapPool(otherBoards, OTHER.concurrency, (board) => scanBoard(board));
+  const workableRun = await runWorkableQueue({
+    boards: workableBoards,
+    previousUnread,
+    config: WORKABLE,
+    sleep,
+    fetchBoard: async (board) => {
+      let listed = await listBoard(board);
+      if (!listed.error || listed.status === 404 || listed.status === 429) {
+        listedWorkable.set(boardKey(board), listed);
+        return { ok: !listed.error, status: listed.status ?? (listed.error ? 0 : 200), retryAfter: listed.retryAfter ?? null, error: listed.error };
+      }
+      for (let attempt = 0; attempt < WORKABLE.max_retries; attempt += 1) {
+        const planned = plannedWorkableWaitMs({ retryAfter: listed.retryAfter ?? null, attempt, backoffMs: WORKABLE.backoff_ms });
+        await sleep(planned.waitMs);
+        listed = await listBoard(board);
+        if (!listed.error || listed.status === 404 || listed.status === 429) break;
+      }
+      listedWorkable.set(boardKey(board), listed);
+      return { ok: !listed.error, status: listed.status ?? (listed.error ? 0 : 200), retryAfter: listed.retryAfter ?? null, error: listed.error };
+    },
+  });
+  for (const board of workableRun.read) {
+    await scanBoard(board, listedWorkable.get(boardKey(board)));
+  }
+  for (const board of workableRun.failed) {
+    await scanBoard(board, listedWorkable.get(boardKey(board)) || { host: "apply.workable.com", jobs: [], error: board.error, status: board.status ?? undefined });
+  }
+  for (const board of workableRun.deferred) {
+    await scanBoard(board, { host: "apply.workable.com", jobs: [], error: board.reason, status: board.reason === "http_429" ? 429 : undefined });
+  }
+  const unreadBoards = mergeUnreadBacklog(workableSelection.deferredUnread, workableRun.deferred);
 
   let deriverge: Record<string, unknown> | null = null;
   const registryKeys = new Set(registry.map((board) => boardKey(board)));
@@ -538,6 +573,15 @@ async function main() {
     errors: errors.length,
     requests: requestCount,
     status_counts: statusCounts,
+    workable_read: workableRun.read.length,
+    workable_http_429: workableRun.http429,
+    workable_deferred: unreadBoards.length,
+    workable_retry_after: workableRun.retryAfterValues,
+    workable_backlog: unreadBoards.length,
+    workable_oldest_unread_age_ms: oldestUnreadAgeMs(unreadBoards),
+    workable_stop_reason: workableRun.stopReason,
+    workable_rescan_limit: WORKABLE.rescan_limit,
+    workable_max_wait_ms: WORKABLE.max_wait_ms,
     snapshots: snapshots.length,
     durable_snapshots: durableSnapshots.length,
     new_offers: changes.filter((row) => row.kind === "new").length,
@@ -553,7 +597,15 @@ async function main() {
     queue_published: candidateQueue.filter((row) => row.state === "published").length,
     queue_rejected: candidateQueue.filter((row) => row.state === "rejected").length,
     queue_duplicate: candidateQueue.filter((row) => row.state === "duplicate").length,
-    workable_queue: WORKABLE,
+    workable_queue: {
+      concurrency: WORKABLE.concurrency,
+      gap_ms: WORKABLE.gap_ms,
+      max_retries: WORKABLE.max_retries,
+      backoff_ms: WORKABLE.backoff_ms,
+      max_wait_ms: WORKABLE.max_wait_ms,
+      rescan_limit: WORKABLE.rescan_limit,
+      jitter_ratio: WORKABLE.jitter_ratio,
+    },
     publish: false,
     production_write: false,
     production_activation: false,
@@ -570,6 +622,7 @@ async function main() {
   writeJson("currency-review.json", currencyReview);
   writeJson("boards-for-activation.json", boardsForActivation);
   writeJson("errors.json", errors);
+  writeJson("unread-boards.json", unreadBoards);
   writeJson("boards.json", boardRows);
   writeJson("registry.json", registry);
   writeJson("registry-additions.json", additions);
@@ -593,6 +646,12 @@ async function main() {
     `- Priority queue remaining: ${nextPriority.length}`,
     `- Boards in slice: ${boards.length}`,
     `- Boards read: ${summary.boards_read}`,
+    `- Workable boards read: ${summary.workable_read}`,
+    `- Workable HTTP 429: ${summary.workable_http_429}`,
+    `- Workable deferred boards: ${summary.workable_deferred}`,
+    `- Workable Retry-After values: ${summary.workable_retry_after.length ? summary.workable_retry_after.map((value) => value || "missing").join(", ") : "none"}`,
+    `- Workable backlog: ${summary.workable_backlog}`,
+    `- Oldest unread Workable board age ms: ${summary.workable_oldest_unread_age_ms ?? "none"}`,
     `- Errors: ${errors.length}`,
     `- Requests: ${requestCount}`,
     `- Runtime ms: ${summary.runtime_ms}`,

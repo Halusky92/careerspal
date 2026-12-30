@@ -67,6 +67,10 @@ jobs:
             if [ -n "$publish" ]; then
               cp "$publish" nextjs/historical-ats-prev/publish-candidates.json
             fi
+            unread=$(find /tmp/historical-ats-prev -name unread-boards.json | head -n 1)
+            if [ -n "$unread" ]; then
+              cp "$unread" nextjs/historical-ats-prev/unread-boards.json
+            fi
             break
           done
           handoff_ids=$(gh run list --workflow=careerspal-historical-ats-auto-handoff.yml --branch="${{ github.ref_name }}" --status=success --limit=20 --json databaseId --jq '.[].databaseId')
@@ -92,6 +96,9 @@ jobs:
           HISTORICAL_ATS_PREV_QUEUE: ${{ github.workspace }}/nextjs/historical-ats-prev/candidate-queue.json
           HISTORICAL_ATS_PREV_HANDOFF_QUEUE: ${{ github.workspace }}/nextjs/historical-ats-prev/handoff-candidate-queue.json
           HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES: ${{ github.workspace }}/nextjs/historical-ats-prev/publish-candidates.json
+          HISTORICAL_ATS_PREV_UNREAD: ${{ github.workspace }}/nextjs/historical-ats-prev/unread-boards.json
+          HISTORICAL_ATS_WORKABLE_RESCAN_LIMIT: ${{ vars.HISTORICAL_ATS_WORKABLE_RESCAN_LIMIT }}
+          HISTORICAL_ATS_WORKABLE_MAX_WAIT_MS: ${{ vars.HISTORICAL_ATS_WORKABLE_MAX_WAIT_MS }}
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
         run: npx tsx scripts/historical-ats-scan.ts

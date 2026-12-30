@@ -325,6 +325,8 @@ test("00:00 start uses the existing Vercel schedule path and not a GitHub Action
   assert.equal(workflow.includes("registry-additions.json"), true);
   assert.equal(workflow.includes("priority-queue.json"), true);
   assert.equal(workflow.includes("retention-days: 90"), true);
+  assert.equal(workflow.includes("unread-boards.json"), true);
+  assert.equal(workflow.includes("HISTORICAL_ATS_WORKABLE_RESCAN_LIMIT"), true);
   assert.equal(workflow.includes("actions/cache"), false);
   const handoff = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-handoff.yml"), "utf8");
   assert.equal(/\bschedule:/.test(handoff), false);
@@ -332,10 +334,14 @@ test("00:00 start uses the existing Vercel schedule path and not a GitHub Action
 
 test("scanner keeps the slower Workable queue and does not publish", () => {
   const source = readFileSync(join(ROOT, "scripts/historical-ats-scan.ts"), "utf8");
-  assert.equal(source.includes("concurrency: 1"), true);
-  assert.equal(source.includes("gap_ms: 1200"), true);
-  assert.equal(source.includes("max_retries: 3"), true);
-  assert.equal(source.includes("backoff_ms: [2000, 4000, 8000]"), true);
+  const workable = readFileSync(join(ROOT, "lib/historicalAts/workableQueue.ts"), "utf8");
+  assert.equal(workable.includes("concurrency: 1"), true);
+  assert.equal(workable.includes("gap_ms: 1200"), true);
+  assert.equal(workable.includes("max_retries: 3"), true);
+  assert.equal(workable.includes("backoff_ms: [2000, 4000, 8000]"), true);
+  assert.equal(source.includes("workableQueueConfig"), true);
+  assert.equal(source.includes("runWorkableQueue"), true);
+  assert.equal(source.includes("unread-boards.json"), true);
   assert.equal(source.includes("autoPublishEligibleCandidates"), false);
   assert.equal(source.includes("publishSourceNow"), false);
   assert.equal(source.includes("closeMissingJobs"), false);
