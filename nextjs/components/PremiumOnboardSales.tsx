@@ -11,7 +11,9 @@ import { rememberedApplyRole } from "../lib/candidateApply";
 import { warmPage } from "../lib/warmPage";
 import { markCompassSearchPending } from "../lib/searchTabsSync";
 import {
+  PREVIEW_PREMIUM_CATALOG,
   formatPremiumUsdFromCents,
+  premiumChargeCents,
   premiumMonthlyEquivalentCents,
   premiumSavePercent,
   type PremiumInterval,
@@ -60,6 +62,27 @@ function formatCountdown(ms: number) {
   const seconds = total % 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
+
+function previewOfferPlans(offerActive: boolean): OfferPlan[] {
+  return (["year", "quarter", "month"] as const).flatMap((interval) => {
+    const charge = premiumChargeCents(interval, offerActive, PREVIEW_PREMIUM_CATALOG);
+    if (!charge) return [];
+    return [{
+      interval,
+      unitAmount: charge.unitAmount,
+      renewUnitAmount: charge.renewUnitAmount,
+      intro: charge.intro,
+      months: charge.months,
+    }];
+  });
+}
+
+const PREVIEW_OFFER_FALLBACK: OfferPayload = {
+  preview: true,
+  offerActive: true,
+  monthlyBaseline: PREVIEW_PREMIUM_CATALOG.monthlyBaseline,
+  plans: previewOfferPlans(true),
+};
 
 function planCopy(plan: OfferPlan, monthlyBaseline: number, offerActive: boolean) {
   const shown = offerActive ? plan.unitAmount : plan.renewUnitAmount;
@@ -110,7 +133,7 @@ export default function PremiumOnboardSales({
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
-  const [offer, setOffer] = useState<OfferPayload | null>(null);
+  const [offer, setOffer] = useState<OfferPayload | null>(PREVIEW_OFFER_FALLBACK);
   const [now, setNow] = useState(() => Date.now());
   const [picked, setPicked] = useState<PremiumInterval>("year");
   const [busy, setBusy] = useState(false);
@@ -128,7 +151,7 @@ export default function PremiumOnboardSales({
 
   useEffect(() => {
     trackFunnelOnce("offer_view", { from: "onboard" });
-    void loadOffer().catch(() => setOffer({ preview: true, offerActive: false, plans: [] }));
+    void loadOffer().catch(() => setOffer(PREVIEW_OFFER_FALLBACK));
   }, [loadOffer]);
 
   useEffect(() => {
@@ -145,7 +168,7 @@ export default function PremiumOnboardSales({
   }, [offer?.expiresAt]);
 
   const remainingMs = offer?.expiresAt ? Math.max(0, offer.expiresAt - now) : 0;
-  const offerActive = Boolean(offer?.offerActive && remainingMs > 0);
+  const offerActive = Boolean(offer?.offerActive && (!offer.expiresAt || remainingMs > 0));
 
   useEffect(() => {
     if (!offer?.expiresAt || remainingMs > 0 || expiredSent.current) return;
@@ -307,7 +330,9 @@ export default function PremiumOnboardSales({
         {offer?.preview ? (
           <p className="mb-1 text-center text-sm leading-6 text-[#F6E7B2]" aria-live="polite">
             {offerActive
-              ? `Welcome offer ${formatCountdown(remainingMs)}. Save up to 70% vs monthly billing.`
+              ? offer?.expiresAt
+                ? `Welcome offer ${formatCountdown(remainingMs)}. Save up to 70% vs monthly billing.`
+                : "Welcome offer. Save up to 70% vs monthly billing."
               : "The welcome offer has ended. Regular prices now apply."}
           </p>
         ) : null}

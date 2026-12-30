@@ -9,9 +9,11 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   const reviews = readFileSync(new URL("../components/PremiumReviews.tsx", import.meta.url), "utf8");
   const screen = readFileSync(new URL("../components/compass/CompassScreen.tsx", import.meta.url), "utf8");
   const checkout = readFileSync(new URL("../app/api/stripe/checkout/route.ts", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(sales, /Your next move is on the map\./);
   assert.match(sales, /We found \$\{countLabel\}/);
   assert.match(sales, /Welcome offer/);
+  assert.match(sales, /PREVIEW_OFFER_FALLBACK/);
   assert.match(sales, /Save up to 70% vs monthly billing/);
   assert.match(sales, /Unlock all applications/);
   assert.match(sales, /Cancel future renewals anytime/);
@@ -38,6 +40,8 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.match(cards, /jobs\.slice\(0, 3\)/);
   assert.match(cards, /index === 2/);
   assert.match(cards, /cp-premium-match-blur/);
+  assert.match(css, /\.cp-premium-match-blur \{[\s\S]*?filter: blur\(2\.5px\);/);
+  assert.equal(/\.cp-premium-match-blur \{[^}]*pointer-events:\s*none/.test(css), false);
   assert.match(cards, /Browse the full board for free/);
   assert.match(cards, /Premium unlocks direct applications/);
   assert.equal(cards.includes("fake"), false);

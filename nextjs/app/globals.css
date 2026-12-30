@@ -1229,7 +1229,6 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 .cp-premium-match-blur {
   filter: blur(2.5px);
   opacity: 0.72;
-  pointer-events: none;
 }
 
 .cp-premium-sales h1 {
