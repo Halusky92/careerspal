@@ -256,7 +256,7 @@ export default function JobCard({
           className={`inline-flex items-center justify-center h-9 px-4 rounded-lg text-sm font-medium transition-colors ${
             isElite
               ? "bg-slate-900 text-white hover:bg-black"
-              : "bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800"
+              : "bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 active:scale-[0.96]"
           }`}
         >
           Apply

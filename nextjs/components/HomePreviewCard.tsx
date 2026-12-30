@@ -127,7 +127,7 @@ export default function HomePreviewCard({
                   event.stopPropagation();
                   onApply();
                 }}
-                className={`pointer-events-auto inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 ${tight ? "h-6 px-2 text-[11px]" : compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
+                className={`pointer-events-auto inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] font-semibold text-white hover:brightness-95 active:scale-[0.96] active:brightness-90 ${tight ? "h-6 px-2 text-[11px]" : compass ? "h-8 px-3 text-sm" : "h-7 px-2.5 text-sm"}`}
               >
                 Apply
                 <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
