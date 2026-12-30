@@ -8,12 +8,14 @@ import { signupPromptEntry, signupPromptFromPath, type SignupPromptEntry } from 
 
 type SignupPromptContextValue = {
   entry: SignupPromptEntry | null;
+  promptOpen: boolean;
   setEntry: (entry: SignupPromptEntry | null) => void;
   openPrompt: (entry?: SignupPromptEntry | null) => boolean;
 };
 
 const SignupPromptContext = createContext<SignupPromptContextValue>({
   entry: null,
+  promptOpen: false,
   setEntry: () => {},
   openPrompt: () => false,
 });
@@ -56,10 +58,11 @@ export default function SignupPromptProvider({ children }: { children: ReactNode
   const value = useMemo(
     () => ({
       entry,
+      promptOpen: open,
       setEntry: setOverride,
       openPrompt,
     }),
-    [entry, openPrompt],
+    [entry, open, openPrompt],
   );
 
   return (
