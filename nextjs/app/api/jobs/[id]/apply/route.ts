@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { applyLinkReady } from "../../../../../lib/applyGate";
 import { decideApplyAccess } from "../../../../../lib/applyAccess";
-import { resolveBoardTier } from "../../../../../lib/boardAccess";
+import { tierForPublicList } from "../../../../../lib/boardAccess";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import {
@@ -31,6 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   let data: { id?: string | null; status?: string | null; apply_url?: string | null } | null = null;
   let error: { code?: string | null; message?: string | null } | null = null;
   try {
+    // apply_url is not granted to anon or authenticated. The service role reads it
+    // here, and the URL is returned only after decideApplyAccess allows Premium.
     const result = await supabaseAdmin.from("jobs").select("id,status,apply_url").eq("id", jobId).maybeSingle();
     data = result.data;
     error = result.error;
@@ -51,13 +53,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (auth?.profile) {
     const { data: billing } = await supabaseAdmin
       .from("profiles")
-      .select("role,board_premium_until")
+      .select("role,board_premium_until,stripe_subscription_status")
       .eq("id", auth.profile.id)
       .maybeSingle();
-    tier = resolveBoardTier({
+    tier = tierForPublicList({
       signedIn: true,
       role: billing?.role || auth.profile.role,
       premiumUntil: billing?.board_premium_until,
+      subscriptionStatus: billing?.stripe_subscription_status,
     });
   }
 

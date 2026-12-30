@@ -262,6 +262,36 @@ create policy "jobs_delete_owner"
 on public.jobs for delete
 using (created_by = auth.uid() or public.is_admin());
 
+-- Table-level SELECT would expose apply_url, Stripe ids, and created_by.
+-- Keep those columns on the service role. Public pages read through the server.
+revoke select on table public.jobs from public, anon, authenticated;
+
+do $$
+declare
+  public_columns text;
+begin
+  select string_agg(format('%I', column_name), ', ' order by ordinal_position)
+    into public_columns
+  from information_schema.columns
+  where table_schema = 'public'
+    and table_name = 'jobs'
+    and column_name not in (
+      'apply_url',
+      'stripe_session_id',
+      'stripe_payment_status',
+      'created_by'
+    );
+
+  if public_columns is null then
+    raise exception 'jobs has no public columns to grant';
+  end if;
+
+  execute format(
+    'grant select (%s) on table public.jobs to anon, authenticated',
+    public_columns
+  );
+end $$;
+
 -- Tags
 create table if not exists public.tags (
   id uuid primary key default gen_random_uuid(),

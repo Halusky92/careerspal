@@ -117,6 +117,8 @@ test("premium delta is private and only the paid tier receives early roles", () 
   assert.deepEqual(visibleDescriptionIds(catalog, ["early-role", "public-role"], "paid", now), ["early-role", "public-role"]);
   assert.deepEqual(cardsForViewer(catalog, ["early-role", "public-role"], "guest", now).map((job) => job.id), ["public-role"]);
   assert.deepEqual(cardsForViewer(catalog, ["early-role", "public-role"], "paid", now).map((job) => job.id), ["early-role", "public-role"]);
+  assert.equal(cardsForViewer(catalog, ["early-role"], "paid", now).some((job) => "applyUrl" in job), false);
+  assert.equal(boardDeltaJobs(catalog, "paid", now).some((job) => "applyUrl" in job), false);
 });
 
 test("a 10 000 role index stays compact and still filters past the first screen", () => {
@@ -146,6 +148,18 @@ test("a 10 000 role index stays compact and still filters past the first screen"
   const cardBytes = Buffer.byteLength(JSON.stringify(jobs.map((job) => ({ ...job, description: "y".repeat(400) }))));
   assert.ok(indexBytes * 3 < cardBytes, `index ${indexBytes} card payload ${cardBytes}`);
   console.log(`filter_10k_ms ${elapsed} index_bytes ${indexBytes} full_card_bytes ${cardBytes}`);
+});
+
+test("public board cards and the filter index drop the Apply URL", () => {
+  const jobs = [
+    role({ id: "public-role", timestamp: now - 10 * 24 * 60 * 60 * 1000 }),
+    role({ id: "second-role", timestamp: now - 11 * 24 * 60 * 60 * 1000 }),
+  ];
+  const model = publicBoardModel(jobs, now);
+  const packed = JSON.stringify(model);
+  assert.equal(packed.includes("https://example.com/apply"), false);
+  assert.equal(model.cards.some((job) => "applyUrl" in job), false);
+  assert.equal(model.index.some((job) => "applyUrl" in job), false);
 });
 
 test("the public jobs page does not read the session", () => {

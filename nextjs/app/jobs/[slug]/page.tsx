@@ -13,6 +13,7 @@ import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { mapSupabaseJob, type SupabaseJobRow } from "../../../lib/supabaseJobs";
 import type { Job } from "../../../types";
 import { isOnNicheJob } from "../../../lib/nicheScope";
+import { omitPublicApplyUrl } from "../../../lib/applyAccess";
 import { formatJobSalary, jobSalaryBands, listingPayIsZero } from "../../../lib/formatSalary";
 import { displayJobTitle } from "../../../lib/displayTitle";
 import PublicRoleCard from "../../../components/PublicRoleCard";
@@ -424,8 +425,10 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
     { ...job, description: sanitizeDescription(job.description) || job.description },
     canonicalUrl,
   );
+  // JSON-LD uses the Apply URL on the server. The page, RSC payload, and similar cards do not.
+  const listing = omitPublicApplyUrl(job);
 
-  const early = isEarlyAccessListing(job);
+  const early = isEarlyAccessListing(listing);
   const companySlug = (job.companySlug || "").toString().trim();
   const companyHref = `/companies/${(companySlug && companySlug !== "undefined" && companySlug !== "null"
     ? companySlug
@@ -468,7 +471,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
 
   return (
     <div className="min-h-dvh bg-[#282241] pb-8 max-lg:pb-28">
-      <SignupPromptSeed entry={signupPromptFromJob(job, canonicalPath)} />
+      <SignupPromptSeed entry={signupPromptFromJob(listing, canonicalPath)} />
       <div>
       <JobViewTracker jobId={job.id} />
       {jobPostingLd ? (
@@ -534,7 +537,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
                           Posted {postedLabel}
                         </span>
                       ) : null}
-                      {isPaidFeaturedListing(job) ? <FeaturedBadge job={job} size="md" /> : <NewListingBadge job={job} />}
+                      {isPaidFeaturedListing(listing) ? <FeaturedBadge job={listing} size="md" /> : <NewListingBadge job={listing} />}
                     </div>
 
                     <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-[#231F33] sm:text-4xl">
@@ -702,13 +705,13 @@ export default async function JobDetailPage({ params, searchParams }: PageProps)
             ) : null}
 
             <Suspense fallback={null}>
-              <RoleAlerts job={job} tier={tier} alertsHref={alertsHref} />
+              <RoleAlerts job={listing} tier={tier} alertsHref={alertsHref} />
             </Suspense>
           </aside>
         </div>
 
         <Suspense fallback={null}>
-          <SimilarRoles job={job} tier={tier} />
+          <SimilarRoles job={listing} tier={tier} />
         </Suspense>
       </div>
 

@@ -1,6 +1,6 @@
 import type { Job } from "../types";
 import type { BoardTier } from "./boardAccess";
-import { EMPTY_BOARD_FILTERS, filterAndSortBoard, type BoardListFilters } from "./boardListQuery";
+import { EMPTY_BOARD_FILTERS, filterAndSortBoard, matchPublicBoard, type BoardListFilters } from "./boardListQuery";
 import { isEarlyAccessListing, listingsForViewer } from "./listingWindow";
 
 /** One screen of cards in the first HTML. The rest of the public catalog stays in the filter index. */
@@ -24,10 +24,11 @@ const SHARED_DROP = [
   "matches",
   "stripePaymentStatus",
   "stripeSessionId",
+  "applyUrl",
   "preview",
 ] as const;
 
-const FILTER_ONLY_DROP = ["logo", "applyUrl", "companyWebsite", "planType", "isFeatured", "status"] as const;
+const FILTER_ONLY_DROP = ["logo", "companyWebsite", "planType", "isFeatured", "status"] as const;
 
 function withoutKeys(job: Job, keys: readonly string[]) {
   const next = { ...job };
@@ -66,11 +67,11 @@ export function publicBoardModel(catalog: Job[], now = Date.now(), filters: Boar
 
 /**
  * Guest cards for /onboard/matches.
- * Same rows the public board matches, with the apply link kept so the three cards follow the same dedupe.
+ * Dedupe still sees the apply link, then the public card drops it.
  * The posting body stays out, the same way the jobs page stays small enough to cache.
  */
 export function publicMatchBoard(catalog: Job[], now = Date.now()): Job[] {
-  const guest = filterAndSortBoard(listingsForViewer(catalog, "guest", now), EMPTY_BOARD_FILTERS, now);
+  const guest = matchPublicBoard(listingsForViewer(catalog, "guest", now), EMPTY_BOARD_FILTERS, now);
   return guest.map((job) => toPublicIndexJob(job, "card"));
 }
 

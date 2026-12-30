@@ -12,10 +12,15 @@ import {
   publicJobLookupFailure,
 } from "../../../../lib/jobs/publicJobLookup";
 
+const PRIVATE_JOB = {
+  "Cache-Control": "private, no-store",
+  Vary: "Cookie, Authorization",
+};
+
 export const GET = async (_request: NextRequest, context: { params: Promise<{ id: string }> }) => {
   const { id } = await context.params;
   if (!supabaseAdmin) {
-    return NextResponse.json({ error: "Supabase not configured." }, { status: 500 });
+    return NextResponse.json({ error: "Supabase not configured." }, { status: 500, headers: PRIVATE_JOB });
   }
 
   let data: unknown = null;
@@ -37,7 +42,7 @@ export const GET = async (_request: NextRequest, context: { params: Promise<{ id
   const lookup = classifyJobRowLookup({ data, error });
   if (lookup !== "found") {
     const failure = publicJobLookupFailure(lookup);
-    return NextResponse.json({ error: failure.error }, { status: failure.status });
+    return NextResponse.json({ error: failure.error }, { status: failure.status, headers: PRIVATE_JOB });
   }
 
   const row = data as SupabaseJobRow & { created_by?: string | null };
@@ -47,11 +52,14 @@ export const GET = async (_request: NextRequest, context: { params: Promise<{ id
   const isAdmin = auth?.profile?.role === "admin";
   if (row.status !== "published" || !isOnNicheJob(mapped) || listingPayIsZero(mapped)) {
     if (!auth?.profile || (!isOwner && !isAdmin)) {
-      return NextResponse.json({ error: "Job not found" }, { status: 404 });
+      return NextResponse.json({ error: "Job not found" }, { status: 404, headers: PRIVATE_JOB });
     }
-    return NextResponse.json({ job: mapped });
+    return NextResponse.json({ job: mapped }, { headers: PRIVATE_JOB });
   }
-  return NextResponse.json({ job: isOwner || isAdmin ? mapped : omitPublicApplyUrl(mapped) });
+  return NextResponse.json(
+    { job: isOwner || isAdmin ? mapped : omitPublicApplyUrl(mapped) },
+    { headers: PRIVATE_JOB },
+  );
 };
 
 export const PATCH = async (request: NextRequest, context: { params: Promise<{ id: string }> }) => {

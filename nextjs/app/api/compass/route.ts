@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 
   if (view === "catalog") {
     return NextResponse.json(
-      { jobs },
+      { jobs: jobs.map((job) => toBoardCard(job)) },
       { headers: { "Cache-Control": "private, max-age=60" } },
     );
   }

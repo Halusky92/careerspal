@@ -278,10 +278,8 @@ test("the embedded matches board keeps the same roles as the catalog", () => {
   const embedded = publicMatchBoard(jobs, now);
   assert.equal(embedded.some((item) => item.description), false);
   assert.equal(embedded.some((item) => item.preview?.length), false);
-  assert.equal(
-    embedded.find((item) => item.id === "product")?.applyUrl,
-    "https://example.com/jobs/product",
-  );
+  assert.equal("applyUrl" in (embedded.find((item) => item.id === "product") || {}), false);
+  assert.equal(JSON.stringify(embedded).includes("https://example.com/jobs/product"), false);
   assert.deepEqual(
     compassMatchJobs(embedded, answers, now).map((item) => item.id),
     compassMatchJobs(jobs, answers, now).map((item) => item.id),
