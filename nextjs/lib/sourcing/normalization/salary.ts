@@ -233,6 +233,21 @@ const LOCAL_PERK_AFTER =
   /^\s*(?:per year\s+|a year\s+|annually\s+)?(?:to spend on|stipends?|budgets?|bonus(?:es)?|reimburs(?:e|ement)|allowances?|policy|for (?:the )?(?:best )?(?:ai )?tools?|for (?:your )?(?:home[- ]office |workspace )?setup|insurance|coverage)\b/i;
 const PLUS_BONUS_AFTER =
   /^\s*(?:base\s+)?(?:\+|plus|and)\s+(?:\d+%\s+)?(?:a\s+|an\s+)?(?:annual\s+|performance[- ]based\s+|performance\s+)?bonus\b/i;
+const WAGE_CONTEXT =
+  /\b(base salary|base pay|salary range|pay range|pay rate|annual salary|base compensation|compensation range|sales compensation|earning potential|pay transparency|salary|compensation|wages?|remuneration|base)\b/i;
+const EXPLICIT_PAY_PERIOD =
+  /(?:\/\s*(?:year|yr|annum|hour|hr|month|mo|day)\b|\b(?:per|a)\s+(?:year|yr|annum|hour|hr|month|mo|day)\b|\b(?:yearly|annually|hourly|monthly)\b)/i;
+
+/**
+ * A two-bound range is already a pay band. A single amount needs a nearby wage word
+ * or an explicit pay period. Currency alone is not proof of pay.
+ * Stored salary strings such as "USD 160000 a year" keep the period marker.
+ */
+export function amountHasWageContext(clean: string, index: number, matchLen: number, isRange: boolean) {
+  if (isRange) return true;
+  const nearby = clean.slice(Math.max(0, index - 72), index + matchLen + 72);
+  return WAGE_CONTEXT.test(nearby) || EXPLICIT_PAY_PERIOD.test(nearby);
+}
 
 /** Tool budgets, stipends, bonuses, insurance caps, and funding totals are not base pay. */
 export function amountLooksLikePerk(clean: string, index: number, matchLen: number) {
@@ -482,6 +497,9 @@ export function parseSalaryFromText(text: string): ParsedSalary {
     if (!period) localNotes.push("period_missing");
     const perk = amountLooksLikePerk(clean, index, m[0].length);
     if (perk) localNotes.push("perk_not_base");
+    const isRange = min != null && max != null && max !== min;
+    const wageContext = amountHasWageContext(clean, index, m[0].length, isRange);
+    if (!wageContext) localNotes.push("wage_context_missing");
     const present = Boolean(currency && period && (min || max));
     const implausible = present && isImplausibleSalary(period, min, max);
     return {
@@ -490,8 +508,8 @@ export function parseSalaryFromText(text: string): ParsedSalary {
       salary_amount_max: max,
       salary_currency: currency,
       salary_period: period,
-      salary_present: present && !implausible && !perk,
-      salary_confidence: (present && !implausible && !perk ? "medium" : "low") as SalaryConfidence,
+      salary_present: present && !implausible && !perk && wageContext,
+      salary_confidence: (present && !implausible && !perk && wageContext ? "medium" : "low") as SalaryConfidence,
       salary_detected_from: "text_body" as SalaryDetectedFrom,
       salary_parse_notes: localNotes.concat(implausible ? ["implausible_salary_amount"] : []),
     };
@@ -692,11 +710,14 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     ].filter((note): note is string => Boolean(note));
     const amount = Math.max(min || 0, max || 0);
     const perk = amountLooksLikePerk(clean, start, match[0].length);
+    const isRange = min != null && max != null && max !== min;
+    const wageContext = amountHasWageContext(clean, start, match[0].length, isRange);
     const countsAsBand =
       !precedingIsNotBase(clean, start) &&
       !perk &&
+      wageContext &&
       amount > 0 &&
-      ((max != null && max !== min) ||
+      (isRange ||
         (period ? !isImplausibleSalary(period, min, max) : amount >= MIN_PLAUSIBLE_BY_PERIOD.year));
     return {
       ote: precedingIsNotBase(clean, start),
@@ -707,14 +728,18 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
       period,
       parsed: {
         salary_text_raw: match[0].trim().slice(0, 240),
-        salary_amount_min: present && !perk ? min : null,
-        salary_amount_max: present && !perk ? max : null,
-        salary_currency: present && !perk ? currency : null,
-        salary_period: present && !perk ? period : null,
-        salary_present: present && !implausible && !perk,
-        salary_confidence: (present && !implausible && !perk ? "medium" : "low") as SalaryConfidence,
+        salary_amount_min: present && !perk && wageContext ? min : null,
+        salary_amount_max: present && !perk && wageContext ? max : null,
+        salary_currency: present && !perk && wageContext ? currency : null,
+        salary_period: present && !perk && wageContext ? period : null,
+        salary_present: present && !implausible && !perk && wageContext,
+        salary_confidence: (present && !implausible && !perk && wageContext ? "medium" : "low") as SalaryConfidence,
         salary_detected_from: "text_comp_section" as SalaryDetectedFrom,
-        salary_parse_notes: perk ? [...notes, "perk_not_base"] : notes,
+        salary_parse_notes: perk
+          ? [...notes, "perk_not_base"]
+          : wageContext
+            ? notes
+            : [...notes, "wage_context_missing"],
       },
     };
   });
@@ -758,6 +783,9 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     if (hits.some((hit) => hit.perk && (hit.rawMin || hit.rawMax))) return absentOfficialSalary("perk_not_base");
     if (listed.some((hit) => hit.parsed.salary_parse_notes.includes("currency_unconfirmed"))) {
       return absentOfficialSalary("currency_unconfirmed");
+    }
+    if (hits.some((hit) => hit.parsed.salary_parse_notes.includes("wage_context_missing") && (hit.rawMin || hit.rawMax))) {
+      return absentOfficialSalary("wage_context_missing");
     }
     return parseSalaryFromText(clean);
   }

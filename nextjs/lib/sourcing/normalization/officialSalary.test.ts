@@ -381,6 +381,38 @@ test("the four confirmed listings are planned for reject from current posting da
   );
 });
 
+test("a bare amount with a currency is not proof of pay", () => {
+  for (const text of ["€20,000", "$100,000", "INR 35,000", "The package mentions €20,000 and equity."]) {
+    for (const parsed of [chooseOfficialSalary(text), parseSalaryFromText(text)]) {
+      assert.equal(parsed.salary_present, false, text);
+    }
+    assert.equal(chooseOfficialSalary(text).salary_amount_min, null, text);
+  }
+});
+
+test("a single amount stays pay when the posting names the wage or the period", () => {
+  const labeled = chooseOfficialSalary("Salary : $160,000");
+  assert.equal(labeled.salary_present, true);
+  assert.equal(labeled.salary_amount_min, 160000);
+  const period = chooseOfficialSalary("Saxbys | Philadelphia, PA (Hybrid) | $72,000/year + Annual Bonus + Benefits");
+  assert.equal(period.salary_present, true);
+  assert.equal(period.salary_amount_min, 72000);
+  const hourly = chooseOfficialSalary("Compensation: $200 per hour");
+  assert.equal(hourly.salary_present, true);
+  assert.equal(hourly.salary_amount_min, 200);
+  assert.equal(hourly.salary_period, "hour");
+  const stored = parseSalaryFromText("USD 160000 a year");
+  assert.equal(stored.salary_present, true);
+  assert.equal(stored.salary_amount_min, 160000);
+});
+
+test("structured ATS pay stays pay without a text wage sentence", () => {
+  const parsed = parsedSalaryFromStructured({ min: 90000, max: 90000, currency: "EUR", period: "YEARLY" });
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_amount_min, 90000);
+  assert.equal(parsed.salary_detected_from, "ats_structured");
+});
+
 test("an empty description is ambiguous and is not a perk reject", () => {
   assert.equal(perkSalaryRejectReason({ description: "", salary_amount_min: 20000 }), null);
   assert.equal(
