@@ -1,3 +1,10 @@
+import {
+  activePremiumCatalog,
+  premiumCatalogPublicPlans,
+  premiumSalesPreviewEnabled,
+  premiumStripeRecurring,
+} from "./premiumCatalog";
+
 export function boardCapsEnabled(flag = process.env.BOARD_PREMIUM_CAPS) {
   return flag === "1";
 }
@@ -16,6 +23,12 @@ type PremiumEnv = {
   STRIPE_BOARD_PRICE_ID?: string;
   STRIPE_PREMIUM_YEARLY_PRICE_ID?: string;
   STRIPE_BOARD_YEARLY_PRICE_ID?: string;
+  STRIPE_BOARD_QUARTERLY_PRICE_ID?: string;
+  STRIPE_BOARD_YEARLY_INTRO_COUPON?: string;
+  STRIPE_BOARD_QUARTERLY_INTRO_COUPON?: string;
+  PREMIUM_SALES_PREVIEW?: string;
+  VERCEL_ENV?: string;
+  STAGING?: string;
 };
 
 function premiumEnv(env?: PremiumEnv): PremiumEnv {
@@ -30,6 +43,12 @@ function premiumEnv(env?: PremiumEnv): PremiumEnv {
     STRIPE_BOARD_PRICE_ID: process.env.STRIPE_BOARD_PRICE_ID,
     STRIPE_PREMIUM_YEARLY_PRICE_ID: process.env.STRIPE_PREMIUM_YEARLY_PRICE_ID,
     STRIPE_BOARD_YEARLY_PRICE_ID: process.env.STRIPE_BOARD_YEARLY_PRICE_ID,
+    STRIPE_BOARD_QUARTERLY_PRICE_ID: process.env.STRIPE_BOARD_QUARTERLY_PRICE_ID,
+    STRIPE_BOARD_YEARLY_INTRO_COUPON: process.env.STRIPE_BOARD_YEARLY_INTRO_COUPON,
+    STRIPE_BOARD_QUARTERLY_INTRO_COUPON: process.env.STRIPE_BOARD_QUARTERLY_INTRO_COUPON,
+    PREMIUM_SALES_PREVIEW: process.env.PREMIUM_SALES_PREVIEW,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    STAGING: process.env.STAGING,
   };
 }
 
@@ -70,16 +89,17 @@ export function premiumSubscriptionBlocksNewCheckout(statuses: Array<string | nu
   return statuses.some((status) => ACTIVE_PREMIUM_SUBSCRIPTION.has((status || "").trim()));
 }
 
-export type PremiumInterval = "month" | "year";
+export type PremiumInterval = "month" | "quarter" | "year";
 
 export const PREMIUM_UNIT_AMOUNT = 1199;
 export const PREMIUM_YEARLY_UNIT_AMOUNT = 7499;
 export const PREMIUM_CURRENCY = "usd";
 
-/** Missing interval stays monthly. Anything else is rejected so a yearly checkout cannot be repriced by accident. */
-export function premiumIntervalFromBody(value: unknown): PremiumInterval | null {
+/** Missing interval stays monthly. Quarter is accepted only on the Preview catalog. */
+export function premiumIntervalFromBody(value: unknown, env?: PremiumEnv): PremiumInterval | null {
   if (value == null || value === "") return "month";
   if (value === "month" || value === "year") return value;
+  if (value === "quarter" && premiumSalesPreviewEnabled(env || premiumEnv())) return "quarter";
   return null;
 }
 
@@ -87,24 +107,24 @@ export function premiumIntervalFromCheckout(input: {
   interval?: string | null;
   amountCents?: number | null;
 }): PremiumInterval {
-  if (input.interval === "year" || input.interval === "month") return input.interval;
-  if (input.amountCents === PREMIUM_YEARLY_UNIT_AMOUNT) return "year";
+  if (input.interval === "year" || input.interval === "month" || input.interval === "quarter") return input.interval;
+  if (input.amountCents === PREMIUM_YEARLY_UNIT_AMOUNT || input.amountCents === 9999 || input.amountCents === 8999) return "year";
+  if (input.amountCents === 5999 || input.amountCents === 4999) return "quarter";
   return "month";
 }
 
-export function premiumCheckoutAmount(interval: PremiumInterval) {
+export function premiumCheckoutAmount(interval: PremiumInterval, env?: PremiumEnv) {
+  const catalog = activePremiumCatalog(env || premiumEnv());
+  const plan = catalog.plans[interval] || catalog.plans.month;
   return {
-    currency: PREMIUM_CURRENCY,
-    unitAmount: interval === "year" ? PREMIUM_YEARLY_UNIT_AMOUNT : PREMIUM_UNIT_AMOUNT,
-    interval,
+    currency: catalog.currency,
+    unitAmount: plan?.unitAmount ?? (interval === "year" ? PREMIUM_YEARLY_UNIT_AMOUNT : PREMIUM_UNIT_AMOUNT),
+    interval: plan ? interval : "month",
   };
 }
 
-export function premiumPublicPlans() {
-  return (["month", "year"] as const).map((interval) => {
-    const price = premiumCheckoutAmount(interval);
-    return { interval, currency: price.currency, unitAmount: price.unitAmount };
-  });
+export function premiumPublicPlans(env?: PremiumEnv) {
+  return premiumCatalogPublicPlans(activePremiumCatalog(env || premiumEnv()));
 }
 
 export function formatPremiumUsd(amount: number) {
@@ -114,15 +134,25 @@ export function formatPremiumUsd(amount: number) {
 export function premiumPriceIdForInterval(stripeKey: string, interval: PremiumInterval, env?: PremiumEnv) {
   env = premiumEnv(env);
   const live = stripeKey.startsWith("sk_live_");
+  if (live) {
+    if (interval === "quarter") return "";
+    const id = interval === "year" ? env.STRIPE_PREMIUM_YEARLY_PRICE_ID : env.STRIPE_PREMIUM_PRICE_ID;
+    return (id || "").trim();
+  }
   const id =
     interval === "year"
-      ? live
-        ? env.STRIPE_PREMIUM_YEARLY_PRICE_ID
-        : env.STRIPE_BOARD_YEARLY_PRICE_ID
-      : live
-        ? env.STRIPE_PREMIUM_PRICE_ID
+      ? env.STRIPE_BOARD_YEARLY_PRICE_ID
+      : interval === "quarter"
+        ? env.STRIPE_BOARD_QUARTERLY_PRICE_ID
         : env.STRIPE_BOARD_PRICE_ID;
   return (id || "").trim();
+}
+
+export function premiumIntroCouponForInterval(interval: PremiumInterval, env?: PremiumEnv) {
+  env = premiumEnv(env);
+  if (interval === "year") return (env.STRIPE_BOARD_YEARLY_INTRO_COUPON || "").trim();
+  if (interval === "quarter") return (env.STRIPE_BOARD_QUARTERLY_INTRO_COUPON || "").trim();
+  return "";
 }
 
 export function premiumPriceIdForKey(stripeKey: string, env?: PremiumEnv) {
@@ -133,15 +163,17 @@ type PremiumPriceShape = {
   unit_amount?: number | null;
   currency?: string | null;
   active?: boolean | null;
-  recurring?: { interval?: string | null } | null;
+  recurring?: { interval?: string | null; interval_count?: number | null } | null;
 };
 
-export function premiumPriceIsCurrent(price: PremiumPriceShape, interval: PremiumInterval) {
-  const expected = premiumCheckoutAmount(interval);
+export function premiumPriceIsCurrent(price: PremiumPriceShape, interval: PremiumInterval, env?: PremiumEnv) {
+  const expected = premiumCheckoutAmount(interval, env);
+  const recurring = premiumStripeRecurring(interval);
   return (
     price.unit_amount === expected.unitAmount &&
     price.currency === expected.currency &&
-    price.recurring?.interval === interval &&
+    price.recurring?.interval === recurring.interval &&
+    (price.recurring?.interval_count ?? 1) === recurring.interval_count &&
     price.active !== false
   );
 }
@@ -154,16 +186,20 @@ export function premiumPriceIsCurrentYearly(price: PremiumPriceShape) {
   return premiumPriceIsCurrent(price, "year");
 }
 
+export function premiumPriceIsCurrentQuarterly(price: PremiumPriceShape, env?: PremiumEnv) {
+  return premiumPriceIsCurrent(price, "quarter", env);
+}
+
 export function premiumPaidConfirmation(input: { interval: PremiumInterval; amount?: number | null }) {
   const catalog = premiumCheckoutAmount(input.interval);
   const amount =
     typeof input.amount === "number" && Number.isFinite(input.amount) ? input.amount : catalog.unitAmount / 100;
-  const period = input.interval === "year" ? "year" : "month";
+  const period = input.interval === "year" ? "year" : input.interval === "quarter" ? "3 months" : "month";
   return `Payment received. Premium is ${formatPremiumUsd(amount)} per ${period} and renews automatically. If you cancel, it stays on until the end of this paid period.`;
 }
 
 export function premiumPendingConfirmation(interval: PremiumInterval) {
-  const period = interval === "year" ? "each year" : "each month";
+  const period = interval === "year" ? "each year" : interval === "quarter" ? "every 3 months" : "each month";
   return `Stripe will confirm this payment, then Premium renews ${period} until you cancel.`;
 }
 

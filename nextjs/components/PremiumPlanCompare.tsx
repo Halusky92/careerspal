@@ -8,7 +8,7 @@ const ROWS = [
   { feature: "Follow companies", free: "Up to 3", premium: "Unlimited" },
   { feature: "Alerts from followed companies", free: "Weekly", premium: "Instant" },
   { feature: "Unlock Apply", free: "no", premium: "yes" },
-  { feature: "Price", free: "$0", premium: "$11.99/month" },
+  { feature: "Price", free: "$0", premium: "price" },
 ] as const;
 
 const FREE_FOR_EVERYONE = [
@@ -38,9 +38,11 @@ function CompareCell({ value }: { value: string }) {
 export default function PremiumPlanCompare({
   className = "",
   collapsed = false,
+  premiumPrice = "$11.99/month",
 }: {
   className?: string;
   collapsed?: boolean;
+  premiumPrice?: string;
 }) {
   const table = (
     <>
@@ -61,7 +63,7 @@ export default function PremiumPlanCompare({
                   <CompareCell value={row.free} />
                 </td>
                 <td className="bg-[rgba(13,148,136,0.12)] px-3 py-3 text-white">
-                  <CompareCell value={row.premium} />
+                  <CompareCell value={row.feature === "Price" ? premiumPrice : row.premium} />
                 </td>
               </tr>
             ))}
@@ -81,7 +83,7 @@ export default function PremiumPlanCompare({
 
   if (collapsed) {
     return (
-      <details className={className} open>
+      <details className={className}>
         <summary className="cursor-pointer text-center text-sm font-semibold text-white">Compare Free and Premium</summary>
         <div className="mt-4" aria-label="Free and Premium">
           {table}

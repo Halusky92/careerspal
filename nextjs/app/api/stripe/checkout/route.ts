@@ -13,6 +13,7 @@ import {
   premiumCheckoutAmount,
   premiumCheckoutOpen,
   premiumIntervalFromBody,
+  premiumIntroCouponForInterval,
   premiumLiveBuyerAllowed,
   premiumPriceIdForInterval,
   premiumPriceIsCurrent,
@@ -20,6 +21,8 @@ import {
   premiumSubscriptionBlocksNewCheckout,
   resolvePremiumStripeKey,
 } from "../../../../lib/boardAccess";
+import { premiumChargeCents, premiumSalesPreviewEnabled, premiumStripeRecurring } from "../../../../lib/premiumCatalog";
+import { premiumOfferCookieFromHeader, premiumOfferState } from "../../../../lib/premiumOffer";
 import { chargeForStoredJob, resolveEmployerStripeKey } from "../../../../lib/employerPlans";
 import { stripeScopeMetadata } from "../../../../lib/stripeWebhookInbox";
 import { checkoutAllowedForCompany } from "../../../../lib/companyAccess";
@@ -106,14 +109,23 @@ export async function POST(request: Request) {
   if (body.purpose === "board_access") {
     const interval = premiumIntervalFromBody(body.interval);
     if (!interval) {
-      return NextResponse.json({ error: "Choose monthly or yearly Premium." }, { status: 400 });
+      return NextResponse.json({ error: premiumSalesPreviewEnabled() ? "Choose a Premium plan." : "Choose monthly or yearly Premium." }, { status: 400 });
     }
     const premiumKey = resolvePremiumStripeKey();
     if (!premiumCheckoutOpen(undefined, premiumKey) || !premiumLiveBuyerAllowed(auth.user.email, premiumKey)) {
       return NextResponse.json({ error: "Premium checkout is not open." }, { status: 403 });
     }
     const origin = boardReturnOrigin(request);
-    const charge = premiumCheckoutAmount(interval);
+    const preview = premiumSalesPreviewEnabled();
+    const offer = premiumOfferState(premiumOfferCookieFromHeader(request.headers.get("cookie")));
+    const priced = preview ? premiumChargeCents(interval, offer.active) : null;
+    const charge = priced
+      ? { currency: priced.currency, unitAmount: priced.renewUnitAmount, interval }
+      : premiumCheckoutAmount(interval);
+    if (preview && !priced) {
+      return NextResponse.json({ error: "Choose a Premium plan." }, { status: 400 });
+    }
+    const introActive = Boolean(preview && priced?.intro && offer.active);
     try {
       const stripe = new Stripe(premiumKey, { apiVersion: "2026-01-28.clover" });
       const priceId = premiumPriceIdForInterval(premiumKey, interval);
@@ -125,6 +137,23 @@ export async function POST(request: Request) {
         } catch {
           catalogPriceId = "";
         }
+      }
+      let introCoupon = introActive ? premiumIntroCouponForInterval(interval) : "";
+      if (introActive && !introCoupon && premiumKey.startsWith("sk_test_") && priced) {
+        const amountOff = priced.renewUnitAmount - priced.unitAmount;
+        if (amountOff > 0) {
+          const coupon = await stripe.coupons.create({
+            amount_off: amountOff,
+            currency: "usd",
+            duration: "once",
+            name: `CareersPal Premium ${interval} welcome`,
+            max_redemptions: 1,
+          });
+          introCoupon = coupon.id;
+        }
+      }
+      if (introActive && !introCoupon) {
+        return NextResponse.json({ error: "The welcome offer could not be applied." }, { status: 409 });
       }
       const { data: billing } = await supabaseAdmin
         .from("profiles")
@@ -155,17 +184,23 @@ export async function POST(request: Request) {
                 price_data: {
                   currency: charge.currency,
                   product_data: {
-                    name: interval === "year" ? "CareersPal Premium yearly" : "CareersPal Premium",
+                    name:
+                    interval === "year"
+                      ? "CareersPal Premium yearly"
+                      : interval === "quarter"
+                        ? "CareersPal Premium quarterly"
+                        : "CareersPal Premium",
                     description: "Instant alerts while Premium is active. A free account keeps the Tuesday email.",
                   },
                   unit_amount: charge.unitAmount,
-                  recurring: { interval: charge.interval },
+                  recurring: premiumStripeRecurring(interval),
                 },
                 quantity: 1,
               },
         ],
         success_url: returns.successUrl,
         cancel_url: returns.cancelUrl,
+        ...(introCoupon ? { discounts: [{ coupon: introCoupon }] } : {}),
         client_reference_id: auth.profile.id,
         customer: existingCustomer,
         customer_email: existingCustomer ? undefined : auth.profile.email || undefined,
@@ -173,6 +208,8 @@ export async function POST(request: Request) {
           purpose: "board_access",
           profileId: auth.profile.id,
           premiumInterval: interval,
+          premiumOffer: introActive ? "welcome" : "regular",
+          premiumCharge: String(introActive && priced ? priced.unitAmount : charge.unitAmount),
           ...(returnJobId ? { returnJobId } : {}),
         }),
         subscription_data: {

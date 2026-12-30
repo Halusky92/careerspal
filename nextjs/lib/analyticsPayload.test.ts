@@ -69,6 +69,20 @@ test("compass popup events are kept", () => {
   }
 });
 
+test("premium sales funnel events are kept", () => {
+  for (const event of ["offer_view", "plan_select", "offer_expiry", "checkout_started", "purchase", "continue_free"]) {
+    const payload = readTrackBody(
+      JSON.stringify({
+        event,
+        path: "/onboard/premium",
+        sessionId: "sid-12345",
+        extra: { from: "onboard", purpose: "year" },
+      }),
+    );
+    assert.equal(payload?.event, event);
+  }
+});
+
 test("a missing event name is a page view", () => {
   const payload = readTrackBody(JSON.stringify({ path: "/", sessionId: "sid-12345" }));
   assert.equal(payload?.event, "page_view");

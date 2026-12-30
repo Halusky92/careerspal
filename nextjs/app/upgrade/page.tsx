@@ -7,12 +7,11 @@ import PremiumSalesBenefits from "../../components/PremiumSalesBenefits";
 import PremiumSalesIntro from "../../components/PremiumSalesIntro";
 import UpgradeManageLink from "../../components/UpgradeManageLink";
 import {
-  BOARD_PREMIUM_PRICE,
-  BOARD_PREMIUM_YEARLY_PRICE,
   formatPremiumUsd,
   premiumCheckoutOpen,
   resolvePremiumStripeKey,
 } from "../../lib/boardAccess";
+import { activePremiumCatalog } from "../../lib/premiumCatalog";
 import { premiumFeature, premiumJobId, premiumUpgradePath } from "../../lib/premiumApplyJob";
 import { loadPremiumApplyRole } from "../../lib/premiumApplyJobLoad";
 
@@ -24,8 +23,9 @@ type PageProps = {
 
 export default async function UpgradePage({ searchParams }: PageProps) {
   const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
-  const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
+  const catalog = activePremiumCatalog();
+  const monthly = formatPremiumUsd((catalog.plans.month?.unitAmount || 1199) / 100);
+  const yearly = formatPremiumUsd((catalog.plans.year?.unitAmount || 7499) / 100);
   const query = (await searchParams) || {};
   const rawJobId = Array.isArray(query.jobId) ? query.jobId[0] : query.jobId;
   const rawFeature = Array.isArray(query.feature) ? query.feature[0] : query.feature;
@@ -52,9 +52,13 @@ export default async function UpgradePage({ searchParams }: PageProps) {
             checkoutOpen={checkoutOpen}
             signInFrom={upgradePath}
             cancelTo={upgradePath}
+            initialPlans={[
+              { interval: "month", unitAmount: catalog.plans.month?.unitAmount || 1199 },
+              { interval: "year", unitAmount: catalog.plans.year?.unitAmount || 7499 },
+            ]}
           />
         </div>
-        <PremiumPlanCompare className="mt-10" />
+        <PremiumPlanCompare className="mt-10" premiumPrice={`${monthly}/month`} />
         <div className="mt-4 flex justify-center">
           <UpgradeManageLink />
         </div>

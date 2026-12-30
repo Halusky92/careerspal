@@ -15,12 +15,34 @@ import {
   premiumYearlySavePercent,
   type PremiumInterval,
 } from "../lib/boardAccess";
-const YEARLY_SAVE = premiumYearlySavePercent();
 
-const PLANS: { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string }[] = [
+type PlanChoice = { interval: PremiumInterval; amount: number; cadence: string; label: string; billed: string };
+
+const LIVE_PLANS: PlanChoice[] = [
   { interval: "month", amount: BOARD_PREMIUM_PRICE, cadence: "month", label: "Monthly", billed: "Billed monthly." },
   { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
 ];
+
+function isPremiumInterval(value: string | undefined): value is PremiumInterval {
+  return value === "month" || value === "quarter" || value === "year";
+}
+
+function plansFromCheckout(rows: Array<{ interval?: string; unitAmount?: number }> | undefined): PlanChoice[] {
+  if (!Array.isArray(rows) || rows.length === 0) return LIVE_PLANS;
+  const next: PlanChoice[] = [];
+  for (const row of rows) {
+    if (!isPremiumInterval(row.interval)) continue;
+    if (typeof row.unitAmount !== "number") continue;
+    next.push({
+      interval: row.interval,
+      amount: row.unitAmount / 100,
+      cadence: row.interval === "year" ? "year" : row.interval === "quarter" ? "3 months" : "month",
+      label: row.interval === "year" ? "Yearly" : row.interval === "quarter" ? "Quarterly" : "Monthly",
+      billed: row.interval === "year" ? "Billed once a year." : row.interval === "quarter" ? "Billed every 3 months." : "Billed monthly.",
+    });
+  }
+  return next.length ? next : LIVE_PLANS;
+}
 
 export default function PremiumPlanChoices({
   from,
@@ -33,6 +55,7 @@ export default function PremiumPlanChoices({
   cancelTo = "/upgrade",
   applyGreen = false,
   compact = false,
+  initialPlans,
 }: {
   from: string;
   layout?: "cards" | "priced" | "inline" | "offer" | "pass" | "upgrade";
@@ -49,6 +72,7 @@ export default function PremiumPlanChoices({
   signInFrom?: string;
   /** Stripe cancel returns here. Only the Premium plan pages are accepted. */
   cancelTo?: string;
+  initialPlans?: Array<{ interval?: string; unitAmount?: number }>;
 }) {
   const router = useRouter();
   const { accessToken, loading } = useSupabaseAuth();
@@ -56,6 +80,11 @@ export default function PremiumPlanChoices({
   const [picked, setPicked] = useState<PremiumInterval>(compact && layout === "offer" ? "year" : layout === "pass" || layout === "offer" || layout === "upgrade" ? "month" : "year");
   const [error, setError] = useState("");
   const [open, setOpen] = useState<boolean | null>(checkoutOpen ?? null);
+  const [plans, setPlans] = useState<PlanChoice[]>(() => plansFromCheckout(initialPlans));
+  const YEARLY_SAVE = premiumYearlySavePercent(
+    plans.find((plan) => plan.interval === "month")?.amount,
+    plans.find((plan) => plan.interval === "year")?.amount,
+  );
   const pending = useRef<PremiumInterval | null>(null);
   const inverse = tone === "inverse";
 
@@ -64,15 +93,16 @@ export default function PremiumPlanChoices({
   }, [from]);
 
   useEffect(() => {
-    if (checkoutOpen != null) return;
     let cancelled = false;
     authFetch("/api/stripe/checkout", {}, accessToken)
       .then((response) => response.json())
-      .then((data: { available?: boolean }) => {
-        if (!cancelled) setOpen(data.available === true);
+      .then((data: { available?: boolean; plans?: Array<{ interval?: string; unitAmount?: number }> }) => {
+        if (cancelled) return;
+        if (checkoutOpen == null) setOpen(data.available === true);
+        setPlans(plansFromCheckout(data.plans));
       })
       .catch(() => {
-        if (!cancelled) setOpen(false);
+        if (!cancelled && checkoutOpen == null) setOpen(false);
       });
     return () => {
       cancelled = true;
@@ -138,6 +168,7 @@ export default function PremiumPlanChoices({
   const disabled = busy !== null || open === false;
   const grid = columns === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2";
   const inline = layout === "inline";
+  const PLANS = plans;
   const pickedPlan = PLANS.find((plan) => plan.interval === picked) || PLANS[0];
 
   if (layout === "pass") {
@@ -184,8 +215,10 @@ export default function PremiumPlanChoices({
   }
 
   if (layout === "cards") {
-    const equivalent = premiumYearlyMonthlyEquivalent();
-    const savePercent = premiumYearlySavePercent();
+    const yearlyAmount = PLANS.find((plan) => plan.interval === "year")?.amount || BOARD_PREMIUM_YEARLY_PRICE;
+    const monthlyAmount = PLANS.find((plan) => plan.interval === "month")?.amount || BOARD_PREMIUM_PRICE;
+    const equivalent = premiumYearlyMonthlyEquivalent(yearlyAmount);
+    const savePercent = premiumYearlySavePercent(monthlyAmount, yearlyAmount);
     return (
       <div className={className}>
         <div className={`grid ${grid} gap-3`}>
@@ -231,8 +264,10 @@ export default function PremiumPlanChoices({
   }
 
   if (layout === "offer") {
-    const equivalent = premiumYearlyMonthlyEquivalent();
-    const savePercent = premiumYearlySavePercent();
+    const yearlyAmount = PLANS.find((plan) => plan.interval === "year")?.amount || BOARD_PREMIUM_YEARLY_PRICE;
+    const monthlyAmount = PLANS.find((plan) => plan.interval === "month")?.amount || BOARD_PREMIUM_PRICE;
+    const equivalent = premiumYearlyMonthlyEquivalent(yearlyAmount);
+    const savePercent = premiumYearlySavePercent(monthlyAmount, yearlyAmount);
     return (
       <div className={className}>
         <div className={`mx-auto grid grid-cols-1 sm:grid-cols-2 ${compact ? "max-w-[560px] gap-2" : "max-w-3xl gap-4"}`}>
@@ -296,12 +331,14 @@ export default function PremiumPlanChoices({
   }
 
   if (layout === "upgrade") {
-    const equivalent = premiumYearlyMonthlyEquivalent();
-    const savePercent = premiumYearlySavePercent();
+    const yearlyAmount = PLANS.find((plan) => plan.interval === "year")?.amount || BOARD_PREMIUM_YEARLY_PRICE;
+    const monthlyAmount = PLANS.find((plan) => plan.interval === "month")?.amount || BOARD_PREMIUM_PRICE;
+    const equivalent = premiumYearlyMonthlyEquivalent(yearlyAmount);
+    const savePercent = premiumYearlySavePercent(monthlyAmount, yearlyAmount);
     const cta =
       picked === "year"
-        ? `Unlock Premium – ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)}/year`
-        : `Unlock Premium – ${formatPremiumUsd(BOARD_PREMIUM_PRICE)}/month`;
+        ? `Unlock Premium – ${formatPremiumUsd(pickedPlan.amount)}/year`
+        : `Unlock Premium – ${formatPremiumUsd(pickedPlan.amount)}/month`;
     return (
       <div className={className}>
         <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
