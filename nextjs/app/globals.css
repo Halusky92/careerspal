@@ -991,13 +991,14 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 .cp-open-slot {
   display: flex;
   align-items: center;
+  justify-content: center;
   width: 100%;
   height: 50px;
 }
 
 .cp-open-tube {
   position: relative;
-  width: 100%;
+  width: min(100%, 280px);
   height: 42px;
   overflow: hidden;
   border-radius: 999px;
@@ -1014,7 +1015,7 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 .cp-open-tube-water {
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--cp-open-water, 0%);
+  width: 0%;
   background: linear-gradient(180deg, #5eead4 0%, #14b8a6 48%, #0f766e 100%);
 }
 

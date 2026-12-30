@@ -789,6 +789,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(opening, /\/upgrade-faces\/woman-glasses\.jpg/);
   assert.match(opening, /\/upgrade-faces\/woman\.jpg/);
   assert.match(opening, /\/upgrade-faces\/man\.jpg/);
+  assert.match(opening, /\/upgrade-faces\/woman-blonde-glasses\.jpg/);
   assert.match(opening, /text-\[#22c55e\]/);
   assert.match(opening, /Built for Operations professionals worldwide\./);
   assert.match(opening, /text-\[#D6CDEA\]/);
@@ -855,7 +856,11 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("cp-open-fill"), false);
   assert.match(screen, /cp-open-tube/);
   assert.match(screen, /cp-open-continue/);
+  assert.match(css, /\.cp-open-tube \{[\s\S]*width:\s*min\(100%,\s*280px\);/);
   assert.match(css, /\.cp-open-tube \{[\s\S]*height:\s*42px;/);
+  assert.match(opening, /waterRef/);
+  assert.match(opening, /INTRO_WAIT_MS/);
+  assert.match(opening, /toFixed\(3\)/);
   assert.match(css, /\.cp-open-slot \{[\s\S]*height:\s*50px;/);
   assert.match(screen, /, 700\);/);
   assert.match(screen, /Let's go/);
