@@ -1950,7 +1950,7 @@ function startStepNeighbors() {
   };
 }
 
-const INTRO_FACES = ["/upgrade-faces/woman-glasses.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man.jpg"] as const;
+const INTRO_FACES = ["/upgrade-faces/woman-glasses.jpg", "/upgrade-faces/woman.jpg", "/upgrade-faces/man.jpg", "/upgrade-faces/woman-blonde-glasses.jpg"] as const;
 const INTRO_BENEFITS = ["Salary transparency", "Verified listings", "Remote & hybrid"] as const;
 const INTRO_WAIT_MS = 3000;
 
@@ -1970,6 +1970,7 @@ function OpeningScreen() {
   const [continueReady, setContinueReady] = useState(false);
   const [progress, setProgress] = useState(0);
   const [companies, setCompanies] = useState(0);
+  const waterRef = useRef<HTMLSpanElement>(null);
   useHoldScroll();
   useEffect(() => {
     void loadCompassBoard();
@@ -1982,9 +1983,11 @@ function OpeningScreen() {
     const started = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const next = Math.min(100, Math.round(((now - started) / INTRO_WAIT_MS) * 100));
-      setProgress(next);
-      if (next < 100) frame = window.requestAnimationFrame(tick);
+      const ratio = Math.min(1, (now - started) / INTRO_WAIT_MS);
+      if (waterRef.current) waterRef.current.style.width = `${(ratio * 100).toFixed(3)}%`;
+      const next = Math.min(100, Math.round(ratio * 100));
+      setProgress((current) => (current === next ? current : next));
+      if (ratio < 1) frame = window.requestAnimationFrame(tick);
       else setContinueReady(true);
     };
     frame = window.requestAnimationFrame(tick);
@@ -2038,9 +2041,8 @@ function OpeningScreen() {
               aria-valuemax={100}
               aria-valuenow={progress}
               aria-label="Getting your Compass ready"
-              style={{ ["--cp-open-water" as string]: `${progress}%` }}
             >
-              <span className="cp-open-tube-water" style={{ width: `${progress}%` }} aria-hidden="true">
+              <span ref={waterRef} className="cp-open-tube-water" aria-hidden="true">
                 <span className="cp-open-tube-wave" />
                 <span className="cp-open-tube-bubble" />
                 <span className="cp-open-tube-bubble" />
