@@ -23,11 +23,15 @@ const LIVE_PLANS: PlanChoice[] = [
   { interval: "year", amount: BOARD_PREMIUM_YEARLY_PRICE, cadence: "year", label: "Yearly", billed: "Billed once a year." },
 ];
 
+function isPremiumInterval(value: string | undefined): value is PremiumInterval {
+  return value === "month" || value === "quarter" || value === "year";
+}
+
 function plansFromCheckout(rows: Array<{ interval?: string; unitAmount?: number }> | undefined): PlanChoice[] {
   if (!Array.isArray(rows) || rows.length === 0) return LIVE_PLANS;
   const next: PlanChoice[] = [];
   for (const row of rows) {
-    if (row.interval !== "month" && row.interval !== "year") continue;
+    if (!isPremiumInterval(row.interval)) continue;
     if (typeof row.unitAmount !== "number") continue;
     next.push({
       interval: row.interval,
