@@ -45,6 +45,7 @@ import {
   interpretApiFallback,
   interpretDirectLookup,
   JobLookupUnavailableError,
+  lookupErrorFromUnknown,
 } from "../../../lib/jobs/publicJobLookup";
 
 export const runtime = "nodejs";
@@ -122,7 +123,7 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
 > {
   const jobId = getJobIdFromSlug(slug);
   let row: Job | null = null;
-  let error: { code?: string | null } | null = null;
+  let error: { code?: string | null; message?: string | null } | null = null;
 
   if (jobId && supabaseAdmin) {
     try {
@@ -133,10 +134,10 @@ async function fetchPublishedJobBySlug(slug: string): Promise<
         )
         .eq("id", jobId)
         .single();
-      error = result.error ? { code: result.error.code } : null;
+      error = result.error ? lookupErrorFromUnknown(result.error) : null;
       if (result.data && !result.error) row = mapSupabaseJob(result.data as SupabaseJobRow);
-    } catch {
-      error = { code: "FETCH_FAILED" };
+    } catch (caught) {
+      error = lookupErrorFromUnknown(caught);
     }
   }
 

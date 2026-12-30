@@ -2,9 +2,70 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { interpretApiFallback, interpretDirectLookup } from "./publicJobLookup";
+import {
+  APPLY_CLOSED_NOTICE,
+  APPLY_LOOKUP_UNAVAILABLE_NOTICE,
+  JOB_LOOKUP_UNAVAILABLE_ERROR,
+  JOB_LOOKUP_UNAVAILABLE_STATUS,
+  JOB_NOT_FOUND_ERROR,
+  applyJobLookupFailure,
+  classifyJobRowLookup,
+  interpretApiFallback,
+  interpretDirectLookup,
+  publicJobLookupFailure,
+} from "./publicJobLookup";
 
 const hiddenStatuses = ["paused", "draft", "rejected", "pending_review", "private", "closed", "archived"] as const;
+
+const timeoutError = { code: "FETCH_FAILED", message: "FetchError: request timeout" };
+const statementTimeout = { code: "57014", message: "canceling statement due to statement timeout" };
+const upstream5xx = { code: "PGRST000", message: "Could not connect to the database. HTTP 503" };
+const schemaCacheError = {
+  code: "PGRST205",
+  message: "Could not find the table 'public.jobs' in the schema cache",
+};
+const missingRowError = { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" };
+
+function assertUnavailableLookup(error: { code?: string; message?: string }) {
+  assert.equal(classifyJobRowLookup({ data: null, error }), "unavailable");
+  assert.deepEqual(publicJobLookupFailure("unavailable"), {
+    status: JOB_LOOKUP_UNAVAILABLE_STATUS,
+    error: JOB_LOOKUP_UNAVAILABLE_ERROR,
+  });
+  assert.deepEqual(applyJobLookupFailure({ lookup: "unavailable" }), {
+    status: JOB_LOOKUP_UNAVAILABLE_STATUS,
+    notice: APPLY_LOOKUP_UNAVAILABLE_NOTICE,
+  });
+  assert.notEqual(applyJobLookupFailure({ lookup: "unavailable" })?.notice, APPLY_CLOSED_NOTICE);
+
+  const direct = interpretDirectLookup({
+    jobId: "job_1",
+    configured: true,
+    row: null,
+    error,
+    isPublic: false,
+  });
+  assert.deepEqual(direct, { outcome: "retry", reason: "query_failed" });
+  if (direct.outcome !== "retry") return;
+  assert.deepEqual(
+    interpretApiFallback({
+      reason: direct.reason,
+      status: 404,
+      job: null,
+      isPublic: false,
+    }),
+    { outcome: "unavailable" },
+  );
+  assert.deepEqual(
+    interpretApiFallback({
+      reason: direct.reason,
+      status: 503,
+      job: null,
+      isPublic: false,
+    }),
+    { outcome: "unavailable" },
+  );
+}
 
 for (const status of hiddenStatuses) {
   test(`${status} job is a real miss, not a database outage`, () => {
@@ -62,6 +123,55 @@ test("unknown id and deleted row are misses", () => {
     }),
     { outcome: "missing" },
   );
+});
+
+test("a timeout is not a closed or missing job", () => {
+  assertUnavailableLookup(timeoutError);
+  assertUnavailableLookup(statementTimeout);
+  assertUnavailableLookup({ code: "", message: "TypeError: fetch failed" });
+});
+
+test("a 5xx or upstream database failure is not a closed or missing job", () => {
+  assertUnavailableLookup(upstream5xx);
+  assertUnavailableLookup({ code: "08006", message: "connection failure" });
+});
+
+test("a schema-cache failure is not a closed or missing job", () => {
+  assertUnavailableLookup(schemaCacheError);
+  assertUnavailableLookup({
+    code: "PGRST204",
+    message: "Could not find the 'status' column of 'jobs' in the schema cache",
+  });
+});
+
+test("a real missing job stays a miss and Apply can still say closed", () => {
+  assert.equal(classifyJobRowLookup({ data: null, error: missingRowError }), "missing");
+  assert.equal(classifyJobRowLookup({ data: null, error: null }), "missing");
+  assert.deepEqual(publicJobLookupFailure("missing"), { status: 404, error: JOB_NOT_FOUND_ERROR });
+  assert.deepEqual(applyJobLookupFailure({ lookup: "missing" }), {
+    status: 404,
+    notice: APPLY_CLOSED_NOTICE,
+  });
+});
+
+test("a real closed job stays closed on Apply and hidden from the public job API", () => {
+  const row = { id: "job_closed", status: "closed" };
+  assert.equal(classifyJobRowLookup({ data: row, error: null }), "found");
+  assert.deepEqual(
+    interpretDirectLookup({
+      jobId: row.id,
+      configured: true,
+      row,
+      error: null,
+      isPublic: false,
+    }),
+    { outcome: "missing" },
+  );
+  assert.deepEqual(applyJobLookupFailure({ lookup: "found", status: "closed" }), {
+    status: 410,
+    notice: APPLY_CLOSED_NOTICE,
+  });
+  assert.equal(applyJobLookupFailure({ lookup: "found", status: "published" }), null);
 });
 
 test("a failed database read is not turned into a miss when the API also returns 404", () => {
@@ -128,7 +238,7 @@ test("without a database client, only an explicit API 404 is a miss", () => {
   );
 });
 
-test("job detail is outside every loading boundary so notFound can commit HTTP 404", () => {
+test("job page and job API keep lookup failures off the closed path", () => {
   const app = path.join(process.cwd(), "app");
   assert.equal(fs.existsSync(path.join(app, "loading.tsx")), false);
   assert.equal(fs.existsSync(path.join(app, "jobs", "loading.tsx")), false);
@@ -140,12 +250,32 @@ test("job detail is outside every loading boundary so notFound can commit HTTP 4
   const missing = page.indexOf("notFound();");
   const suspense = page.indexOf("<Suspense");
   assert.ok(missing > 0 && suspense > missing);
-  assert.match(page, /fallback=\{<PageSkeleton/);
+  assert.match(page, /fallback=\{null\}/);
   assert.match(page, /export const dynamic = "force-dynamic"/);
   assert.match(page, /publicJobPostingLd/);
   assert.match(page, /JobLookupUnavailableError/);
   assert.match(page, /interpretDirectLookup/);
   assert.match(page, /interpretApiFallback/);
+  assert.match(page, /lookupErrorFromUnknown/);
+  assert.match(page, /outcome === "unavailable"/);
+
+  const jobApi = fs.readFileSync(path.join(app, "api", "jobs", "[id]", "route.ts"), "utf8");
+  const getHandler = jobApi.slice(0, jobApi.indexOf("export const PATCH"));
+  assert.match(getHandler, /classifyJobRowLookup/);
+  assert.match(getHandler, /publicJobLookupFailure/);
+  assert.match(getHandler, /result\.error/);
+  assert.equal(getHandler.includes("if (!data)"), false);
+
+  const applyApi = fs.readFileSync(path.join(app, "api", "jobs", "[id]", "apply", "route.ts"), "utf8");
+  assert.match(applyApi, /classifyJobRowLookup/);
+  assert.match(applyApi, /applyJobLookupFailure/);
+  assert.match(applyApi, /result\.error/);
+  assert.match(applyApi, /APPLY_LOOKUP_UNAVAILABLE_NOTICE/);
+
+  const applyClient = fs.readFileSync(path.join(process.cwd(), "lib", "candidateApply.ts"), "utf8");
+  assert.match(applyClient, /status >= 500/);
+  assert.match(applyClient, /Apply is not available right now/);
+
   const middleware = fs.readFileSync(path.join(process.cwd(), "middleware.ts"), "utf8");
   assert.equal(middleware.includes("fetchPublishedJobBySlug"), false);
   assert.equal(middleware.includes("loadPublicJob"), false);
