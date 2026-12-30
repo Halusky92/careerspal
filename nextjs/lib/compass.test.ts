@@ -686,6 +686,8 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.equal(screen.includes("Apply directly and get instant alerts"), false);
   assert.match(screen, /View my matches/);
   assert.match(screen, /Confirming your payment/);
+  assert.match(screen, /href=\{jobsHref\} onClick=\{\(\) => markCompassSearchPending\(\)\} className=\{`\$\{LIT_BUTTON\} mt-4`\}>\s*Continue/);
+  assert.equal(screen.includes("View my matches →"), false);
   assert.match(screen, /stepId === "benefits"\) return 84/);
   assert.match(screen, /stepId === "premium"\) return 93/);
   assert.match(screen, /stepId === "welcome"\) return 100/);
