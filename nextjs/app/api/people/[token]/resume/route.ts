@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
+import { canReadCandidateResume } from "../../../../../lib/peopleAccess";
+import { loadCandidateDirectoryActor } from "../../../../../lib/peopleAccessDb";
 import { isProfileVisibility } from "../../../../../lib/profileVisibility";
 
 function attachmentName(name: string) {
@@ -8,7 +10,7 @@ function attachmentName(name: string) {
   return cleaned.slice(0, 120);
 }
 
-/** An employer downloads the résumé with no extra charge. The profile still has to be visible to them. */
+/** An authorized employer downloads the résumé with no extra charge. The profile still has to be visible to them. */
 export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
   if (!token || !supabaseAdmin) {
@@ -31,11 +33,15 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
 
   const auth = await getSupabaseProfile(request);
   const isOwner = auth?.profile?.id === data.id;
-  const isEmployer = auth?.profile?.role === "employer" || auth?.profile?.role === "admin";
-  if (visibility === "employers" && !isOwner && !isEmployer) {
+  const actor = await loadCandidateDirectoryActor({
+    profileId: auth?.profile?.id,
+    role: auth?.profile?.role,
+  });
+  const allowed = canReadCandidateResume({ isOwner, actor });
+  if (visibility === "employers" && !allowed) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
-  if (!isOwner && !isEmployer) {
+  if (!allowed) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
+import { decideSelfServeRole } from "../../../../lib/accountRole";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
-
-const ALLOWED_ROLES = new Set(["candidate", "employer"]);
 
 export async function PATCH(request: Request) {
   const auth = await getSupabaseProfile(request);
@@ -14,16 +13,20 @@ export async function PATCH(request: Request) {
   }
 
   const body = (await request.json()) as { role?: string };
-  if (!body.role || !ALLOWED_ROLES.has(body.role)) {
-    return NextResponse.json({ error: "Invalid role." }, { status: 400 });
+  const decision = decideSelfServeRole({
+    currentRole: auth.profile.role,
+    requestedRole: body.role,
+  });
+  if (!decision.ok) {
+    return NextResponse.json({ error: decision.error, role: decision.role }, { status: decision.status });
   }
-  if (auth.profile.role === "admin") {
-    return NextResponse.json({ error: "Admin role cannot be switched here.", role: "admin" }, { status: 403 });
+  if (decision.unchanged) {
+    return NextResponse.json({ role: decision.role });
   }
 
   const { data: updated } = await supabaseAdmin
     .from("profiles")
-    .update({ role: body.role })
+    .update({ role: decision.role })
     .eq("id", auth.profile.id)
     .select("role")
     .single();

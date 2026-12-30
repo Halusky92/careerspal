@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
+import { actorCanReadCandidateDirectory } from "../../../../lib/peopleAccessDb";
 import { toPublicPerson } from "../../../../lib/publicPerson";
 
 export async function GET(request: Request) {
@@ -15,15 +16,20 @@ export async function GET(request: Request) {
   const role = auth.profile.role;
   const url = new URL(request.url);
   const jobId = url.searchParams.get("jobId");
+  const allowed = await actorCanReadCandidateDirectory({
+    profileId: auth.profile.id,
+    role,
+  });
+  if (!allowed) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   let jobQuery = supabaseAdmin.from("jobs").select("id, title, created_by, status");
   if (role === "admin") {
     if (jobId) jobQuery = jobQuery.eq("id", jobId);
-  } else if (role === "employer") {
+  } else {
     jobQuery = jobQuery.eq("created_by", auth.profile.id);
     if (jobId) jobQuery = jobQuery.eq("id", jobId);
-  } else {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { data: jobs } = await jobQuery.limit(80);

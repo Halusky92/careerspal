@@ -204,31 +204,8 @@ const PostJobPageInner = () => {
       return;
     }
 
-    const role = profile?.role || null;
-    const roleOk = role === "employer" || role === "admin";
-    if (!roleOk) {
-      try {
-        const roleResp = await authFetch(
-          "/api/account/role",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role: "employer" }),
-          },
-          accessToken,
-        );
-        if (!roleResp.ok) {
-          setSubmitting(false);
-          router.push(`/auth?role=employer&from=${encodeURIComponent("/post-a-job")}`);
-          return;
-        }
-        await refreshProfile();
-      } catch {
-        setSubmitting(false);
-        router.push(`/auth?role=employer&from=${encodeURIComponent("/post-a-job")}`);
-        return;
-      }
-    }
+    // Employer directory access is granted after a company is created or membership is approved.
+    // A signed-in account can start a listing without switching its own role.
 
     try {
       if (!accessToken) throw new Error("Missing auth");

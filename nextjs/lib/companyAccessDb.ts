@@ -10,6 +10,7 @@ import {
 } from "./companyAccess";
 import { classifyCompanyMatch, type CompanyMatchCandidate } from "./companyMatch";
 import { applyUrlAtsId, canonicalApplyUrl, classifyJobDuplicate, type ExistingJobIdentity } from "./jobDuplicate";
+import { grantEmployerRole } from "./peopleAccessDb";
 import { emailDomain } from "./workEmailDomain";
 
 type Db = SupabaseClient<any, "public", any>;
@@ -218,6 +219,7 @@ export async function reviewAccessRequest(
       { onConflict: "company_id,profile_id" },
     );
     if (saved.error) return { error: "save_failed" as const };
+    await grantEmployerRole(request.profile_id);
     const adopted = await adoptCompanyListings(sb, request.company_id, request.profile_id);
     if (adopted.error) return { error: "save_failed" as const };
     adoptedListings = adopted.adopted;
