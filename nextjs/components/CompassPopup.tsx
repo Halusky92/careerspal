@@ -51,7 +51,7 @@ export default function CompassPopup({
         role="dialog"
         aria-modal="false"
         aria-labelledby={titleId}
-        className="pointer-events-auto relative w-full rounded-2xl border border-white/10 bg-[#302943] px-3.5 pb-3 pt-2.5 text-left shadow-[0_18px_40px_rgba(8,6,18,0.45)] lg:w-[19.5rem]"
+        className="pointer-events-auto relative w-full rounded-2xl border border-white/10 bg-[#302943] px-3.5 pb-3 pt-2.5 text-left shadow-[0_18px_40px_rgba(8,6,18,0.45)] lg:w-[350px]"
       >
         <button
           ref={closeRef}
@@ -82,7 +82,7 @@ export default function CompassPopup({
         >
           {COMPASS_POPUP_BUTTON}
         </Link>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 flex items-center gap-2 lg:mt-2.5 lg:flex-col lg:items-center lg:gap-1.5">
           <div className="flex shrink-0 -space-x-2">
             {COMPASS_POPUP_FACES.map((src) => (
               <img
@@ -93,7 +93,7 @@ export default function CompassPopup({
               />
             ))}
           </div>
-          <p className="min-w-0 text-[11px] font-medium leading-4 text-[#D6CDEA]">{COMPASS_POPUP_TRUST}</p>
+          <p className="min-w-0 text-[11px] font-medium leading-4 text-[#D6CDEA] lg:text-center">{COMPASS_POPUP_TRUST}</p>
         </div>
       </div>
     </div>,

@@ -76,6 +76,8 @@ test("copy, faces, and tracking stay on the existing Compass assets", () => {
   assert.match(popup, /#C4B5FD/);
   assert.match(popup, /#0F766E/);
   assert.match(popup, /lg:items-center lg:justify-center/);
+  assert.match(popup, /lg:w-\[350px\]/);
+  assert.match(popup, /lg:flex-col lg:items-center/);
   assert.equal(popup.includes("lg:bottom-4 lg:right-4"), false);
   assert.match(host, /compass_popup_view/);
   assert.match(host, /compass_popup_close/);
