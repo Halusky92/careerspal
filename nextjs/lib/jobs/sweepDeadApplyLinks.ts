@@ -52,6 +52,7 @@ export async function sweepDeadApplyLinks(
     .select("id,title,apply_url,status,origin,plan_price,stripe_payment_status")
     .eq("status", "published")
     .order("timestamp", { ascending: true })
+    .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
   const page =
     first.error && /origin|plan_price|stripe_payment_status/i.test(first.error.message || "")
@@ -60,6 +61,7 @@ export async function sweepDeadApplyLinks(
           .select("id,title,apply_url,status")
           .eq("status", "published")
           .order("timestamp", { ascending: true })
+          .order("id", { ascending: true })
           .range(offset, offset + limit - 1)
       : first;
   if (page.error) throw new Error(page.error.message);

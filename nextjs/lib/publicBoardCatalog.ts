@@ -64,7 +64,12 @@ export async function loadBoardIndex(sb: AdminSb): Promise<Job[]> {
   const rows: Array<SupabaseJobRow & { updated_at?: string | null; company_id?: string | null }> = [];
   for (let offset = 0; offset < INDEX_MAX_ROWS; offset += INDEX_PAGE) {
     const { data, error } = await applyLiveBoardFilter(
-      sb.from("jobs").select(BOARD_CARD_SELECT).eq("status", "published").order("timestamp", { ascending: false }),
+      sb
+        .from("jobs")
+        .select(BOARD_CARD_SELECT)
+        .eq("status", "published")
+        .order("timestamp", { ascending: false })
+        .order("id", { ascending: true }),
     ).range(offset, offset + INDEX_PAGE - 1);
     if (error) throw new Error(error.message);
     const page = (data as unknown as typeof rows | null) || [];
