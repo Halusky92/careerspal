@@ -34,7 +34,8 @@ test("onboard premium sales page keeps CareersPal copy and real match cards", ()
   assert.match(sales, /checkout_started/);
   assert.match(sales, /continue_free/);
   assert.match(sales, /UPGRADE_FACES/);
-  assert.match(sales, /Built for Operations job seekers\./);
+  assert.match(sales, /Built for Operations professionals worldwide\./);
+  assert.equal(sales.includes("Built for Operations job seekers."), false);
   assert.equal(sales.includes("YOUR WELCOME OFFER"), false);
   assert.equal(sales.includes("UpgradeStars"), false);
   assert.equal(/money-back|job guarantee|refund/i.test(sales), false);
