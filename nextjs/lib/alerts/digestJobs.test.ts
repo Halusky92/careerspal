@@ -26,6 +26,16 @@ test("the tuesday note is a few roles, not a link dump", () => {
   assert.equal(template.includes("View on CareersPal"), false);
 });
 
+test("digest matching reads the cadence window, not the newest 80 jobs", () => {
+  const source = readFileSync(new URL("./sendDigest.ts", import.meta.url), "utf8");
+  assert.match(source, /loadPublishedAlertJobs/);
+  assert.match(source, /alertJobsSince\(now, lookbackDays\)/);
+  assert.match(source, /alertJobIsOnNiche/);
+  assert.equal(source.includes(".limit(trial ? 40 : 80)"), false);
+  assert.equal(source.includes("apply_url"), false);
+  assert.match(source, /lookbackDays = trial \? 30 : cadence === "weekly" \? 8 : 4/);
+});
+
 test("scheduled digest stays silent when nothing matched", () => {
   assert.deepEqual(jobsForDigest([], ["a"], false), []);
 });
