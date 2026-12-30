@@ -1,6 +1,7 @@
 -- Supabase schema for CareersPal job board
 
 create extension if not exists "pgcrypto";
+create extension if not exists pg_trgm;
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -221,10 +222,29 @@ create index if not exists jobs_category_idx on public.jobs (category);
 create index if not exists jobs_plan_type_idx on public.jobs (plan_type);
 create index if not exists jobs_type_idx on public.jobs (type);
 create index if not exists jobs_location_idx on public.jobs (location);
+create index if not exists jobs_description_trgm_idx
+  on public.jobs using gin (description gin_trgm_ops);
+
+create or replace function public.set_jobs_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'UPDATE'
+     and (to_jsonb(new) - 'updated_at' - 'views' - 'matches' - 'last_seen_at')
+       = (to_jsonb(old) - 'updated_at' - 'views' - 'matches' - 'last_seen_at')
+  then
+    new.updated_at = old.updated_at;
+    return new;
+  end if;
+  new.updated_at = now();
+  return new;
+end;
+$$;
 
 create trigger jobs_set_updated_at
 before update on public.jobs
-for each row execute function public.set_updated_at();
+for each row execute function public.set_jobs_updated_at();
 
 create or replace function public.set_job_slug()
 returns trigger

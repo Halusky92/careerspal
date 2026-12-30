@@ -139,6 +139,7 @@ const missingCountsColumn = (error: { code?: string; message?: string } | null) 
 };
 
 async function latestJobUpdate(sb: AdminSb) {
+  // jobs.updated_at moves on catalog writes. View, match, and last-seen stamps leave it unchanged.
   const { data, error } = await sb.from("jobs").select("updated_at").order("updated_at", { ascending: false }).limit(1);
   if (error) throw new Error(error.message);
   const value = data?.[0]?.updated_at;
@@ -619,12 +620,17 @@ const fillHomeCountSnapshot = unstable_cache(
   { revalidate: BOARD_INDEX_REVALIDATE_SECONDS },
 );
 
+/** Same sanitizer the ILIKE search has always used. Wildcards stay out of the pattern. */
+export function sanitizeDescriptionQuery(query: string) {
+  return query.replace(/[%_\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
 /** Description matches for the search route. The board response still omits the posting body. */
 export async function descriptionMatchIds(query: string) {
   const ids = new Set<string>();
   const sb = catalogAdmin();
   if (!sb) return ids;
-  const safe = query.replace(/[%_\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  const safe = sanitizeDescriptionQuery(query);
   if (safe.length < 2) return ids;
   for (let from = 0; from < 2000; from += 500) {
     const { data, error } = await sb
