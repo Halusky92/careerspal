@@ -39,12 +39,16 @@ export default async function UpgradePage({ searchParams }: PageProps) {
       <div className="mx-auto max-w-5xl px-4 pb-20 pt-8">
         <PremiumApplyRoleFromUrl initial={applyRole} />
         <PremiumFeatureContext initial={feature} />
-        <PremiumSalesIntro />
+        <PremiumSalesIntro
+          heading="Your next career move starts with instant alerts and Apply."
+          subheading="Get instant alerts and apply directly."
+          faces
+        />
         <PremiumSalesBenefits className="mt-6" />
         <div className="mt-6">
           <PremiumPlanChoices
             from="upgrade"
-            layout="offer"
+            layout="upgrade"
             checkoutOpen={checkoutOpen}
             signInFrom={upgradePath}
             cancelTo={upgradePath}

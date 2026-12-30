@@ -407,7 +407,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.equal(premiumFacts.includes("one email on Tuesday"), false);
   assert.match(upgrade, /One email on Tuesday/);
   assert.match(upgrade, /instant matches from saved filters/);
-  assert.match(upgrade, /layout="offer"/);
+  assert.match(upgrade, /layout="upgrade"/);
   assert.match(upgrade, /BOARD_PREMIUM_YEARLY_PRICE/);
   assert.equal(upgrade.includes("After each search"), false);
   assert.equal(upgrade.includes("Before everyone else"), false);
