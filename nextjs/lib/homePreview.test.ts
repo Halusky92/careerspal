@@ -92,6 +92,7 @@ test("a homepage card keeps the selected category and opens the guest modal firs
   assert.match(modal, /\/upgrade-faces\/woman-glasses\.jpg/);
   assert.match(modal, /\/upgrade-faces\/woman\.jpg/);
   assert.match(modal, /\/upgrade-faces\/man\.jpg/);
+  assert.match(modal, /\/upgrade-faces\/woman-blonde-glasses\.jpg/);
   assert.match(modal, /signupPromptEntry\(\{ source: "home" \}\)/);
   assert.match(modal, /copy\.button/);
   assert.match(modal, /role="dialog"/);
