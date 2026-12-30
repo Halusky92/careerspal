@@ -223,6 +223,82 @@ function precedingIsNotBase(clean: string, index: number) {
   return /\b(ote|on-target earnings|on target earnings|up to)\b/.test(before);
 }
 
+const SALARY_LABEL =
+  /\b(base salary|base pay|salary range|pay range|pay rate|annual salary|base compensation|compensation range|sales compensation|earning potential|salary|compensation)\b/i;
+const STRONG_PERK =
+  /\b(stipends?|chip(?:s|ped)? in|spend(?:ing)? on|ai[- ]tools?|education budget|learning budget|development budget|tool(?:ing)? budget|workspace setup|home[- ]office stipend|life insurance|insurance cap|coverage up to|raised|total funding|in funding)\b/i;
+const LOCAL_PERK_BEFORE =
+  /(?:stipends?|budgets?|bonus(?:es)?|insurance(?:\s+cap)?|life insurance|coverage(?:\s+up to)?|reimburs(?:e|ement)|allowances?|funding|raised|chip(?:s|ped)? in|education budget|learning budget|workspace(?:\s+setup)?|home[- ]office|ai[- ]tools?)\s*(?:of|for|:)?\s*$/i;
+const LOCAL_PERK_AFTER =
+  /^\s*(?:per year\s+|a year\s+|annually\s+)?(?:to spend on|stipends?|budgets?|bonus(?:es)?|reimburs(?:e|ement)|allowances?|policy|for (?:the )?(?:best )?(?:ai )?tools?|for (?:your )?(?:home[- ]office |workspace )?setup|insurance|coverage)\b/i;
+const PLUS_BONUS_AFTER =
+  /^\s*(?:base\s+)?(?:\+|plus|and)\s+(?:\d+%\s+)?(?:a\s+|an\s+)?(?:annual\s+|performance[- ]based\s+|performance\s+)?bonus\b/i;
+
+/** Tool budgets, stipends, bonuses, insurance caps, and funding totals are not base pay. */
+export function amountLooksLikePerk(clean: string, index: number, matchLen: number) {
+  const before = clean.slice(Math.max(0, index - 72), index);
+  const after = clean.slice(index + matchLen, index + matchLen + 72);
+  const salaryImmediate =
+    /(?:base salary|base pay|salary range|pay range|pay rate|annual salary|compensation range|sales compensation|earning potential|salary|compensation)[^$€£¥0-9]{0,28}$/i;
+  if (salaryImmediate.test(before) || PLUS_BONUS_AFTER.test(after)) return false;
+  if (LOCAL_PERK_BEFORE.test(before) || LOCAL_PERK_AFTER.test(after)) return true;
+  const nearby = `${before.slice(-48)} ${after.slice(0, 56)}`;
+  return STRONG_PERK.test(nearby) && !SALARY_LABEL.test(nearby);
+}
+
+function amountNeedles(amount: number) {
+  const whole = Math.round(amount);
+  const grouped = whole.toLocaleString("en-US");
+  const dotted = grouped.replace(/,/g, ".");
+  const compact = whole >= 1000 && whole % 1000 === 0 ? `${whole / 1000}k` : "";
+  return [...new Set([String(whole), grouped, dotted, compact].filter(Boolean))];
+}
+
+function findAmountIndexes(clean: string, amount: number) {
+  const hits: number[] = [];
+  for (const needle of amountNeedles(amount)) {
+    const re = new RegExp(`(?:^|[^0-9])(${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![0-9])`, "gi");
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(clean))) {
+      hits.push((match.index || 0) + match[0].indexOf(match[1]));
+    }
+  }
+  return hits;
+}
+
+/** Stored pay is a perk when the posting only names that amount as a budget, stipend, bonus, cap, or funding total. */
+export function storedPayLooksLikePerk(args: {
+  description?: string | null;
+  salary_amount_min?: number | null;
+  salary_amount_max?: number | null;
+  salary_text_raw?: string | null;
+}): boolean {
+  const description = (args.description || "").trim();
+  if (!description) return false;
+  const amounts = [args.salary_amount_min, args.salary_amount_max].filter(
+    (amount): amount is number => typeof amount === "number" && Number.isFinite(amount) && amount > 0,
+  );
+  if (amounts.length === 0) return false;
+  const official = chooseOfficialSalary(description);
+  if (
+    official.salary_present &&
+    amounts.every(
+      (amount) => amount === official.salary_amount_min || amount === official.salary_amount_max,
+    )
+  ) {
+    return false;
+  }
+  const clean = collapseThousandGroups(decodeSalaryEntities(description));
+  return amounts.every((amount) => {
+    const indexes = findAmountIndexes(clean, amount);
+    if (indexes.length === 0) return false;
+    return indexes.every((index) => {
+      const token = clean.slice(index).match(/^[0-9][0-9,.\s]*k?/i);
+      return amountLooksLikePerk(clean, index, token?.[0].length || 1);
+    });
+  });
+}
+
 export function parseSalaryFromText(text: string): ParsedSalary {
   const notes: string[] = [];
   const clean = collapseSplitSalaryRanges(collapseThousandGroups(decodeSalaryEntities(text || "")))
@@ -288,6 +364,8 @@ export function parseSalaryFromText(text: string): ParsedSalary {
     if (m[3] && !max) localNotes.push("max_parse_failed");
     const period = periodAroundSalary(context, min, max);
     if (!period) localNotes.push("period_missing");
+    const perk = amountLooksLikePerk(clean, index, m[0].length);
+    if (perk) localNotes.push("perk_not_base");
     const present = Boolean(currency && period && (min || max));
     const implausible = present && isImplausibleSalary(period, min, max);
     return {
@@ -296,8 +374,8 @@ export function parseSalaryFromText(text: string): ParsedSalary {
       salary_amount_max: max,
       salary_currency: currency,
       salary_period: period,
-      salary_present: present && !implausible,
-      salary_confidence: (present && !implausible ? "medium" : "low") as SalaryConfidence,
+      salary_present: present && !implausible && !perk,
+      salary_confidence: (present && !implausible && !perk ? "medium" : "low") as SalaryConfidence,
       salary_detected_from: "text_body" as SalaryDetectedFrom,
       salary_parse_notes: localNotes.concat(implausible ? ["implausible_salary_amount"] : []),
     };
@@ -309,7 +387,21 @@ export function parseSalaryFromText(text: string): ParsedSalary {
     const rangeB = b.salary_amount_min != null && b.salary_amount_max != null && b.salary_amount_min !== b.salary_amount_max ? 1 : 0;
     return rangeB - rangeA;
   });
-  return usable[0] || parsedMatches[0];
+  if (usable[0]) return usable[0];
+  if (parsedMatches.some((item) => item.salary_parse_notes.includes("perk_not_base"))) {
+    return {
+      salary_text_raw: null,
+      salary_amount_min: null,
+      salary_amount_max: null,
+      salary_currency: null,
+      salary_period: null,
+      salary_present: false,
+      salary_confidence: "low",
+      salary_detected_from: "text_body",
+      salary_parse_notes: ["perk_not_base"],
+    };
+  }
+  return parsedMatches[0];
 }
 
 /** "$199,660 - $249,240 CAD" is Canadian dollars. A bare $ stays dollars. */
@@ -483,27 +575,30 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
       implausible ? "implausible_salary_amount" : null,
     ].filter((note): note is string => Boolean(note));
     const amount = Math.max(min || 0, max || 0);
+    const perk = amountLooksLikePerk(clean, start, match[0].length);
     const countsAsBand =
       !precedingIsNotBase(clean, start) &&
+      !perk &&
       amount > 0 &&
       ((max != null && max !== min) ||
         (period ? !isImplausibleSalary(period, min, max) : amount >= MIN_PLAUSIBLE_BY_PERIOD.year));
     return {
       ote: precedingIsNotBase(clean, start),
+      perk,
       countsAsBand,
       rawMin: min,
       rawMax: max,
       period,
       parsed: {
         salary_text_raw: match[0].trim().slice(0, 240),
-        salary_amount_min: present ? min : null,
-        salary_amount_max: present ? max : null,
-        salary_currency: present ? currency : null,
-        salary_period: present ? period : null,
-        salary_present: present && !implausible,
-        salary_confidence: (present && !implausible ? "medium" : "low") as SalaryConfidence,
+        salary_amount_min: present && !perk ? min : null,
+        salary_amount_max: present && !perk ? max : null,
+        salary_currency: present && !perk ? currency : null,
+        salary_period: present && !perk ? period : null,
+        salary_present: present && !implausible && !perk,
+        salary_confidence: (present && !implausible && !perk ? "medium" : "low") as SalaryConfidence,
         salary_detected_from: "text_comp_section" as SalaryDetectedFrom,
-        salary_parse_notes: notes,
+        salary_parse_notes: perk ? [...notes, "perk_not_base"] : notes,
       },
     };
   });
@@ -544,6 +639,7 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
   const base = listed.filter((hit) => hit.parsed.salary_present && !hit.ote);
   if (base.length === 0) {
     if (listed.some((hit) => hit.ote)) return absentOfficialSalary("ote_not_base");
+    if (hits.some((hit) => hit.perk && (hit.rawMin || hit.rawMax))) return absentOfficialSalary("perk_not_base");
     if (listed.some((hit) => hit.parsed.salary_parse_notes.includes("currency_unconfirmed"))) {
       return absentOfficialSalary("currency_unconfirmed");
     }

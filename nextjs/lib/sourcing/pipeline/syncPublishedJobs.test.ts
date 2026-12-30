@@ -78,6 +78,48 @@ test("salary-first holds when compensation disappears", () => {
   assert.ok(noSalary.includes("salary_range_missing"));
 });
 
+test("refresh does not republish an AI-tool budget or workspace stipend as salary", () => {
+  const upvest = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} Every employee has €20,000 per year to spend on the best AI tools available.`,
+      salary_text_raw: "€20,000",
+      salary_amount_min: 20000,
+      salary_amount_max: null,
+      salary_currency: "EUR",
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  const sprinto = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} We chip in INR 35,000 to help you build a setup that works for you.`,
+      salary_text_raw: "INR 35,000",
+      salary_amount_min: 35000,
+      salary_amount_max: null,
+      salary_currency: "INR",
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  const realEuro = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} Salary: €20,000 - €24,000 a year.`,
+      salary_text_raw: "EUR 20000-24000",
+      salary_amount_min: 20000,
+      salary_amount_max: 24000,
+      salary_currency: "EUR",
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  assert.ok(upvest.includes("salary_perk_not_base"));
+  assert.ok(sprinto.includes("salary_perk_not_base"));
+  assert.equal(realEuro.includes("salary_perk_not_base"), false);
+});
+
 test("thin description after an ATS rewrite is held", () => {
   const thin = sourcedPublishBlockers({ ...base, description_clean: "Short update." }, 90, "auto_publish_candidate");
   assert.ok(thin.includes("description_thin"));

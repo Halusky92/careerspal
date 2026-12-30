@@ -8,6 +8,7 @@ import { hoursPerWeekFromText, salaryTextForSourced } from "../../formatSalary";
 import { sourceContentHash } from "../sourceHash";
 import { isOnNicheJob } from "../../nicheScope";
 import { contentNicheBlocker } from "./contentNiche";
+import { storedPayLooksLikePerk } from "../normalization/salary";
 import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPublishGate";
 import { workModeDecision } from "../../workMode";
 import { resolveCategoryHub } from "../../categories";
@@ -142,6 +143,16 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
   if (!String(candidate.salary_currency || "").trim()) reasons.push("salary_currency_unconfirmed");
   if (payBelowBoard(candidate)) reasons.push("salary_below_board");
   if (payIsZero(candidate)) reasons.push("salary_zero");
+  if (
+    storedPayLooksLikePerk({
+      description: candidate.description_clean,
+      salary_amount_min: candidate.salary_amount_min,
+      salary_amount_max: candidate.salary_amount_max,
+      salary_text_raw: candidate.salary_text_raw,
+    })
+  ) {
+    reasons.push("salary_perk_not_base");
+  }
   const applyUrl = (candidate.apply_url || "").trim();
   if (!applyUrl || applyUrl === "#") reasons.push("apply_missing");
   if (((candidate.description_clean || "").trim().length) < 280) reasons.push("description_thin");
