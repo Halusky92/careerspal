@@ -300,6 +300,8 @@ test("job page and job API keep lookup failures off the closed path", () => {
   const applyClient = fs.readFileSync(path.join(process.cwd(), "lib", "candidateApply.ts"), "utf8");
   assert.match(applyClient, /status >= 500/);
   assert.match(applyClient, /Apply is not available right now/);
+  assert.equal(applyClient.includes("window.location.assign"), false);
+  assert.match(applyClient, /openApplyInNewTab/);
 
   const middleware = fs.readFileSync(path.join(process.cwd(), "middleware.ts"), "utf8");
   assert.equal(middleware.includes("fetchPublishedJobBySlug"), false);
