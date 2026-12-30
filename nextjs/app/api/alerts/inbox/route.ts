@@ -7,77 +7,7 @@ import { isOnNicheJob } from "../../../../lib/nicheScope";
 import { createJobSlug } from "../../../../lib/jobs";
 import { watchesForUser, type SavedCompanyRow } from "../../../../lib/alerts/companyAlert";
 import { newAlertRoles, type AlertMatchJob } from "../../../../lib/headerBell";
-import { mapSupabaseJob, type SupabaseJobRow } from "../../../../lib/supabaseJobs";
-import type { Job } from "../../../../types";
-
-type CompanyJoin = {
-  name?: string | null;
-  slug?: string | null;
-  logo_url?: string | null;
-  website?: string | null;
-  verified?: boolean | null;
-};
-
-type JobRow = AlertMatchJob & {
-  type?: string | null;
-  salary_min?: number | null;
-  salary_max?: number | null;
-  salary_currency?: string | null;
-  posted_at_text?: string | null;
-  apply_url?: string | null;
-  company_website?: string | null;
-  logo_url?: string | null;
-  companies?: CompanyJoin | CompanyJoin[] | null;
-};
-
-function oneCompany(row: JobRow): CompanyJoin | null {
-  const companies = row.companies;
-  return Array.isArray(companies) ? companies[0] || null : companies || null;
-}
-
-/** Card fields for roles that already matched. This does not choose a different set. */
-function inboxCard(row: JobRow): Job {
-  const company = oneCompany(row);
-  return mapSupabaseJob({
-    id: row.id,
-    title: row.title || "",
-    description: "",
-    location: row.location || "",
-    remote_policy: row.remote_policy || "",
-    type: row.type || null,
-    salary: row.salary || "",
-    salary_min: row.salary_min ?? null,
-    salary_max: row.salary_max ?? null,
-    salary_currency: row.salary_currency ?? null,
-    posted_at_text: row.posted_at_text || null,
-    timestamp: typeof row.timestamp === "number" ? row.timestamp : null,
-    published_at: row.published_at || null,
-    created_at: row.created_at || null,
-    category: row.category || null,
-    apply_url: row.apply_url || null,
-    company_description: null,
-    company_website: row.company_website || null,
-    logo_url: row.logo_url || null,
-    tags: row.tags,
-    tools: row.tools,
-    benefits: null,
-    keywords: row.keywords || null,
-    match_score: null,
-    is_featured: false,
-    status: "published",
-    plan_type: null,
-    plan_price: null,
-    plan_currency: null,
-    views: null,
-    matches: null,
-    companies: company,
-  } as SupabaseJobRow);
-}
-
-function companyOf(row: JobRow) {
-  const one = oneCompany(row);
-  return { name: one?.name || "", slug: one?.slug || "" };
-}
+import { inboxCard, inboxCompanyOf, type InboxJobRow } from "../../../../lib/alerts/inboxCard";
 
 /** New roles for the alerts this account has switched on. No payment fields. */
 export async function GET(request: Request) {
@@ -121,9 +51,9 @@ export async function GET(request: Request) {
     .order("timestamp", { ascending: false })
     .limit(80);
 
-  const matched = ((recent || []) as JobRow[]).filter((job) => isOnNicheJob(job));
+  const matched = ((recent || []) as InboxJobRow[]).filter((job) => isOnNicheJob(job));
   const jobs: AlertMatchJob[] = matched.map((job) => {
-    const company = companyOf(job);
+    const company = inboxCompanyOf(job);
     return {
       id: job.id,
       title: job.title,
@@ -153,7 +83,7 @@ export async function GET(request: Request) {
   const byId = new Map(matched.map((row) => [row.id, row]));
   const cards = roles.flatMap((role) => {
     const row = byId.get(role.id);
-    return row ? [inboxCard(row)] : [];
+    return row ? [inboxCard(row, paid)] : [];
   });
 
   return NextResponse.json({ alertOn: true, roles, jobs: cards });
