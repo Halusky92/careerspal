@@ -28,8 +28,8 @@ function oneCompany(row: InboxJobRow): CompanyJoin | null {
   return Array.isArray(companies) ? companies[0] || null : companies || null;
 }
 
-/** Card fields for roles that already matched. Non-Premium accounts do not receive the Apply URL. */
-export function inboxCard(row: InboxJobRow, paid: boolean): Job {
+/** Card fields for roles that already matched. Apply URL stays on POST /api/jobs/[id]/apply. */
+export function inboxCard(row: InboxJobRow): Job {
   const company = oneCompany(row);
   const card = mapSupabaseJob({
     id: row.id,
@@ -65,7 +65,7 @@ export function inboxCard(row: InboxJobRow, paid: boolean): Job {
     matches: null,
     companies: company,
   } as SupabaseJobRow);
-  return paid ? card : omitPublicApplyUrl(card);
+  return omitPublicApplyUrl(card);
 }
 
 export function inboxCompanyOf(row: InboxJobRow) {

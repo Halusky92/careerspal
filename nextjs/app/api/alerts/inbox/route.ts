@@ -83,8 +83,11 @@ export async function GET(request: Request) {
   const byId = new Map(matched.map((row) => [row.id, row]));
   const cards = roles.flatMap((role) => {
     const row = byId.get(role.id);
-    return row ? [inboxCard(row, paid)] : [];
+    return row ? [inboxCard(row)] : [];
   });
 
-  return NextResponse.json({ alertOn: true, roles, jobs: cards });
+  return NextResponse.json(
+    { alertOn: true, roles, jobs: cards },
+    { headers: { "Cache-Control": "private, no-store", Vary: "Cookie, Authorization" } },
+  );
 }

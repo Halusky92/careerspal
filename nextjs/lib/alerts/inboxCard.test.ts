@@ -12,21 +12,19 @@ const row: InboxJobRow = {
   companies: { name: "Acme", slug: "acme" },
 };
 
-test("a signed-in account that is not Premium does not receive the inbox Apply URL", () => {
-  const card = inboxCard(row, false);
+test("inbox cards omit the Apply URL for every signed-in account", () => {
+  const card = inboxCard(row);
   assert.equal(card.applyUrl, "");
   assert.equal(card.id, "job-1");
   assert.equal(card.title, "Revenue Operations Manager");
+  assert.equal(JSON.stringify(card).includes("jobs.example/revops/apply"), false);
 });
 
-test("Premium inbox cards keep the Apply URL", () => {
-  const card = inboxCard(row, true);
-  assert.equal(card.applyUrl, "https://jobs.example/revops/apply");
-});
-
-test("the alerts inbox route strips Apply URLs unless the viewer is paid", () => {
+test("the alerts inbox route strips Apply URLs before the response", () => {
   const route = readFileSync(new URL("../../app/api/alerts/inbox/route.ts", import.meta.url), "utf8");
-  assert.match(route, /inboxCard\(row, paid\)/);
+  assert.match(route, /inboxCard\(row\)/);
   assert.match(route, /tierForPublicList/);
+  assert.match(route, /private, no-store/);
   assert.equal(route.includes("apply_url: row.apply_url"), false);
+  assert.equal(route.includes("inboxCard(row, paid)"), false);
 });
