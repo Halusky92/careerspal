@@ -12,6 +12,7 @@ import CanonicalHostRedirect from "../components/CanonicalHostRedirect";
 import ApplyResume from "../components/ApplyResume";
 import HashScroll from "../components/HashScroll";
 import SignupPromptProvider from "../components/SignupPromptProvider";
+import CompassPopupHost from "../components/CompassPopupHost";
 import { getCanonicalSiteUrl } from "../lib/alerts/siteUrl";
 import { jsonLdScriptHtml } from "../lib/jsonLdScript";
 import { isNonProductionDeployment } from "../lib/siteIndexing";
@@ -130,6 +131,7 @@ export default function RootLayout({
           <Navbar />
           <ApplyResume />
           <HashScroll />
+          <CompassPopupHost />
           <main>{children}</main>
           <Suspense fallback={null}>
             <Footer />

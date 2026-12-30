@@ -12,6 +12,7 @@ import {
 } from "@/lib/authBoot";
 import { bindPostingSessionOwner, clearUnscopedPostingSession, hasPendingPosting, postingOwnerKey } from "@/lib/postingSession";
 import { trackFunnel } from "../lib/funnelTrack";
+import { compassPopupStartedRecently } from "../lib/compassPopup";
 import { shouldSyncSession } from "@/lib/authSession";
 import { authLandingUrl } from "@/lib/authHandoff";
 import { pushCompassSearchTab } from "../lib/searchTabsSync";
@@ -191,6 +192,9 @@ const Providers = ({ children }: ProvidersProps) => {
             if (confirmedNow && session.user?.id && typeof window !== "undefined" && !window.localStorage.getItem(key)) {
               window.localStorage.setItem(key, "1");
               trackFunnel("signup_completed");
+              if (compassPopupStartedRecently()) {
+                trackFunnel("compass_popup_signup", { from: "compass_popup" });
+              }
             }
           } catch {
             // ignore

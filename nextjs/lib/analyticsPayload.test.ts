@@ -49,6 +49,26 @@ test("signup modal views are kept", () => {
   assert.deepEqual(payload?.extra, { from: "home" });
 });
 
+test("compass popup events are kept", () => {
+  for (const event of [
+    "compass_popup_view",
+    "compass_popup_close",
+    "compass_popup_click",
+    "compass_popup_complete",
+    "compass_popup_signup",
+  ]) {
+    const payload = readTrackBody(
+      JSON.stringify({
+        event,
+        path: "/jobs/revenue-operations-manager--abc",
+        sessionId: "sid-12345",
+        extra: { from: event === "compass_popup_view" ? "job" : "compass_popup" },
+      }),
+    );
+    assert.equal(payload?.event, event);
+  }
+});
+
 test("a missing event name is a page view", () => {
   const payload = readTrackBody(JSON.stringify({ path: "/", sessionId: "sid-12345" }));
   assert.equal(payload?.event, "page_view");
