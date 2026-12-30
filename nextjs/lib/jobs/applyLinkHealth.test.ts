@@ -25,6 +25,7 @@ test("apply urls must be a real page or mailto", () => {
 test("a timeout, 403, or 429 does not close a listing", () => {
   assert.equal(applyProbeFromStatus(403)?.dead, false);
   assert.equal(applyProbeFromStatus(429)?.dead, false);
+  assert.equal(applyProbeFromStatus(503)?.dead, false);
   assert.equal(applyProbeFromFetchError("The operation was aborted").dead, false);
   assert.equal(applyProbeFromFetchError("getaddrinfo ENOTFOUND jobs.example").dead, true);
 });
@@ -40,6 +41,17 @@ test("only a GET 404 or 410 confirms the listing is gone", () => {
 test("closed job pages are detected from copy", () => {
   assert.equal(isClosedApplyCopy("This job is no longer available."), true);
   assert.equal(isClosedApplyCopy("Join our operations team."), false);
+});
+
+test("a Workable not_found redirect is a dead apply page", async () => {
+  const { applyProbeFromPage } = await import("./applyGone");
+  assert.equal(
+    applyProbeFromPage({
+      status: 200,
+      finalUrl: "https://apply.workable.com/magic-careers/?not_found=true",
+    })?.dead,
+    true,
+  );
 });
 
 test("an empty price or owner does not make an employer apply link sourced", () => {

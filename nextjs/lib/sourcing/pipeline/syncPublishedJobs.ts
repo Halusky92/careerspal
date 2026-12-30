@@ -17,6 +17,7 @@ import { discoveryMarketBlockers, payBelowBoard, payIsZero } from "./discoveryPu
 import { workModeDecision } from "../../workMode";
 import { resolveCategoryHub } from "../../categories";
 import { applyUrlLooksSourcedAts, probeApplyUrl } from "../../jobs/applyLinkHealth";
+import { confirmListingGone } from "../confirmGone";
 import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
@@ -46,6 +47,7 @@ export type CandidateRow = {
   publish_status: string | null;
   publish_notes?: string | null;
   external_job_id?: string | null;
+  missing_board_streak?: number | null;
   sourcing_candidate_scores?: { score_total?: number } | null;
   sourcing_candidate_decisions?: { decision?: string; blocking_reason_codes?: string[] } | null;
   provenance?: unknown;
@@ -263,7 +265,7 @@ export async function syncPublishedSourcedJobs(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status,publish_notes," +
+      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status,publish_notes,missing_board_streak," +
         "sourcing_candidate_scores(score_total)," +
         "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
     )
@@ -335,7 +337,32 @@ export async function syncPublishedSourcedJobs(
     }
     if (!unchangedContent && applyUrl && applyUrl !== "#") {
       const probe = await probeApplyUrl(applyUrl);
-      if (probe.dead) blockers.push(`apply_dead:${probe.reason}`);
+      if (probe.dead) {
+        const gone = await confirmListingGone({
+          applyUrl,
+          storedAtsId: candidate.external_job_id,
+          sourceType: candidate.source_type,
+        });
+        if (gone.close) {
+          await patchJob(sb, jobRow.id, { status: "closed", unpublished_at: now }, "published");
+          await sb
+            .from("sourcing_sourced_job_candidates")
+            .update({
+              last_seen_at: now,
+              publish_status: "skipped_not_eligible",
+              publish_notes: "closed_from_board: ATS id, stored apply URL, and original posting confirmed gone.",
+            })
+            .eq("id", candidate.id);
+          held += 1;
+          await notifyIndexNow([jobRemovalUrl({ id: jobRow.id, title: candidate.title })]);
+          continue;
+        }
+        if (gone.reason === "ats_temporary" || gone.reason === "apply_temporary") {
+          unchanged += 1;
+          continue;
+        }
+        blockers.push(`apply_dead:${probe.reason}`);
+      }
     }
 
     const liveStatus = perkSalaryReject ? "rejected" : "published";
@@ -362,6 +389,10 @@ export async function syncPublishedSourcedJobs(
     }
 
     if (unchangedContent && blockers.length === 0) {
+      if ((Number(candidate.missing_board_streak) || 0) > 0) {
+        unchanged += 1;
+        continue;
+      }
       await patchJob(sb, jobRow.id, { last_seen_at: now }, "published");
       await sb.from("sourcing_sourced_job_candidates").update({ last_seen_at: now }).eq("id", candidate.id);
       unchanged += 1;

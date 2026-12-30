@@ -235,6 +235,7 @@ test("two healthy misses close a sourced job and skip paid employer ads", async 
       status: "success",
       fetchedCount: 2,
       externalIds: ["still-1", "still-2"],
+      confirmGone: async () => ({ close: true, reason: "confirmed_gone" }),
     },
   );
   assert.equal(out.breaker, null);
@@ -268,6 +269,7 @@ test("a missing unpublished_at column still closes the sourced job", async () =>
       status: "success",
       fetchedCount: 2,
       externalIds: ["still-1", "still-2"],
+      confirmGone: async () => ({ close: true, reason: "confirmed_gone" }),
     },
   );
   assert.equal(out.closed, 1);
@@ -342,6 +344,7 @@ test("a missing origin column still closes an auto-published ATS job", async () 
       status: "success",
       fetchedCount: 1,
       externalIds: ["still-1"],
+      confirmGone: async () => ({ close: true, reason: "confirmed_gone" }),
     },
   );
   assert.equal(out.breaker, null);
@@ -371,6 +374,20 @@ test("missing origin does not turn a duplicate or an employer listing into an AT
   assert.equal(
     boardCloseProtectsEmployer({ plan_price: null, stripe_payment_status: null }, "skipped_duplicate"),
     true,
+  );
+  assert.equal(
+    boardCloseProtectsEmployer(
+      { plan_price: null, stripe_payment_status: null, apply_url: "https://boards.greenhouse.io/acme/jobs/1" },
+      "skipped_duplicate",
+    ),
+    false,
+  );
+  assert.equal(
+    boardCloseProtectsEmployer(
+      { origin: "greenhouse", plan_price: null, stripe_payment_status: null, apply_url: "https://stripe.com/jobs/search?gh_jid=1" },
+      null,
+    ),
+    false,
   );
   assert.equal(
     boardCloseProtectsEmployer({ origin: "employer", plan_price: null, stripe_payment_status: null }, "auto_published"),
@@ -536,6 +553,38 @@ test("a superseded SmartRecruiters posting is gone when Apply now uses the live 
     }),
     false,
   );
+});
+
+test("two healthy misses do not close until ATS id, apply URL, and the original confirm gone", async () => {
+  const updates: UpdateCall[] = [];
+  const out = await closeJobsMissingFromBoard(
+    fakeSb({
+      previousRuns: [{ id: "prev", fetched_count: 2 }],
+      candidates: [
+        {
+          id: "c-src",
+          external_job_id: "gone",
+          published_job_id: "j-src",
+          missing_board_streak: 1,
+          missing_board_streak_at: new Date(Date.now() - 13 * 60 * 60 * 1000).toISOString(),
+          publish_notes: null,
+          apply_url: "https://boards.greenhouse.io/acme/jobs/1",
+        },
+      ],
+      jobs: [{ id: "j-src", status: "published", origin: "greenhouse", plan_price: null, stripe_payment_status: null }],
+      updates,
+    }) as never,
+    {
+      sourceId: "src-1",
+      runId: "run-now",
+      status: "success",
+      fetchedCount: 1,
+      externalIds: ["still-1"],
+      confirmGone: async () => ({ close: false, reason: "apply_temporary" }),
+    },
+  );
+  assert.equal(out.closed, 0);
+  assert.equal(updates.filter((u) => u.payload.status === "closed").length, 0);
 });
 
 test("a nightly refresh cannot publish pending_review or rejected listings again", () => {
