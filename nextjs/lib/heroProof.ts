@@ -2,7 +2,7 @@
 export function heroCompanyLine(count: number): string | null {
   if (!Number.isFinite(count) || count < 1) return null;
   const companies = Math.floor(count);
-  if (companies >= 300) return "300+ verified companies";
+  if (companies >= 300) return "300+ companies";
   if (companies === 1) return "1 company";
   return `${companies.toLocaleString("en-US")} companies`;
 }
