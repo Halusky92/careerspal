@@ -44,7 +44,7 @@ test("salary rebuild select does not load posting bodies", () => {
   assert.match(catalog, /rememberSalaryBoardJobsFromBoardRows/);
   assert.match(catalog, /writeSharedSalarySnapshot/);
   const migration = fs.readFileSync(
-    new URL("../supabase/migrations/20261230120000_board_index_salary_payload.sql", import.meta.url),
+    new URL("../supabase/migrations/20261230130000_board_index_salary_payload.sql", import.meta.url),
     "utf8",
   );
   assert.match(migration, /salary_payload jsonb/);
