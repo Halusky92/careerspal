@@ -23,6 +23,11 @@ import { isOnNicheJob } from "./nicheScope";
 import { jobIsUnitedStatesMarket } from "./unitedStatesMarket";
 import { supabaseAdmin } from "./supabaseAdmin";
 import { listingPayIsZero } from "./formatSalary";
+import {
+  lastBuiltSalaryBoardJobs,
+  rememberSalaryBoardJobsFromBoardRows,
+  writeSharedSalarySnapshot,
+} from "./salaryBoardCache";
 import { mapSupabaseJob, type SupabaseJobRow } from "./supabaseJobs";
 import { BOARD_INDEX_REVALIDATE_SECONDS, toBoardCard } from "./boardListQuery";
 import { publicBoardHeaderStats, type BoardStripStats } from "./boardStrip";
@@ -70,6 +75,7 @@ export async function loadBoardIndex(sb: AdminSb): Promise<Job[]> {
     sb,
     rows.map((row) => row.id),
   );
+  rememberSalaryBoardJobsFromBoardRows(rows, descriptions);
   const cards: Job[] = [];
   for (const row of rows) {
     if (!isLiveBoardJob(row)) continue;
@@ -405,6 +411,14 @@ async function buildSharedIndex(sb: AdminSb, source: string | null) {
       if (!data?.length) throw new Error("Board index lease was lost before the snapshot was saved.");
       localCards = { builtAt, loadedAt: Date.now(), cards };
       rememberBoardCounts(cards, builtAt, sourceUpdatedAt);
+      const salaryJobs = lastBuiltSalaryBoardJobs();
+      if (salaryJobs) {
+        try {
+          await writeSharedSalarySnapshot(sb, salaryJobs, builtAt);
+        } catch {
+          // The board snapshot is already saved. Salary pages can rebuild on their own.
+        }
+      }
     },
     release: async () => {
       await sb.rpc("board_index_release", { owner });
