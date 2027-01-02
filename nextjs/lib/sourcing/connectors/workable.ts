@@ -1,3 +1,5 @@
+import { throwIfAtsHttpFailed } from "./atsHttp";
+
 export type WorkableLocation = {
   country?: string | null;
   countryCode?: string | null;
@@ -87,7 +89,7 @@ export async function fetchWorkableJobList(account: string): Promise<WorkableJob
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Workable list failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "Workable list failed");
   const json = (await res.json()) as WidgetResponse;
   return listedJobs(json);
 }
@@ -131,7 +133,7 @@ export async function fetchWorkableJobDetail(account: string, shortcode: string)
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Workable detail failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "Workable detail failed");
   return (await res.json()) as WorkableDetail;
 }
 
@@ -146,7 +148,7 @@ export async function fetchWorkableBoard(account: string): Promise<WorkableJob[]
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Workable list failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "Workable list failed");
   const json = (await res.json()) as WidgetResponse;
   return listedJobs(json);
 }
