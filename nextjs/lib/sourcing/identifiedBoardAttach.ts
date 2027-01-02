@@ -195,8 +195,8 @@ export function identifiedBoardAttachBlocked(plans: readonly IdentifiedBoardAtta
 }
 
 async function loadIdentifiedSources(sb: SupabaseClient) {
-  const identifiers = IDENTIFIED_PROBLEM_BOARDS.map((board) => board.atsIdentifier).filter(
-    (value): value is string => Boolean(value),
+  const identifiers = IDENTIFIED_PROBLEM_BOARDS.flatMap((board) =>
+    board.atsIdentifier == null ? [] : [board.atsIdentifier],
   );
   const identified = await sb.from("sourcing_sources").select(SOURCE_COLUMNS).in("ats_identifier", identifiers);
   if (identified.error) {
