@@ -23,6 +23,7 @@ import {
   premiumIntervalFromCheckout,
   premiumPaidConfirmation,
   premiumPendingConfirmation,
+  premiumLiveCheckoutAllowsInlinePrice,
   premiumPriceIdForInterval,
   premiumPriceIsCurrentMonthly,
   premiumPriceIsCurrentQuarterly,
@@ -221,6 +222,14 @@ test("new Premium plans are 14.99 monthly, 34.99 quarterly, and 89.99 yearly", (
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", {}), "price_1UtTdZJXVdCq90R9dKr0qvoI");
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "quarter", {}), "price_1UtTdaJXVdCq90R9piJqcX5T");
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "year", {}), "price_1UtTdaJXVdCq90R9VkcB4jEk");
+  assert.equal(premiumLiveCheckoutAllowsInlinePrice("sk_live_premium"), false);
+  assert.equal(premiumLiveCheckoutAllowsInlinePrice("sk_test_premium"), true);
+  const staleLiveMonth = { STRIPE_PREMIUM_PRICE_ID: "price_1UsPfOJXVdCq90R9LyK0C4VZ" };
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", staleLiveMonth), "price_1UsPfOJXVdCq90R9LyK0C4VZ");
+  assert.equal(
+    premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: false, recurring: { interval: "month", interval_count: 1 } }),
+    false,
+  );
   assert.equal(premiumPaidConfirmation({ interval: "month" }), "Payment received. Premium is $14.99 per month and renews automatically. If you cancel, it stays on until the end of this paid period.");
   assert.equal(premiumPaidConfirmation({ interval: "quarter" }), "Payment received. Premium is $34.99 per 3 months and renews automatically. If you cancel, it stays on until the end of this paid period.");
   assert.equal(premiumPaidConfirmation({ interval: "year", amount: 89.99 }), "Payment received. Premium is $89.99 per year and renews automatically. If you cancel, it stays on until the end of this paid period.");

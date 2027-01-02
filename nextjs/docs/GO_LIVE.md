@@ -32,7 +32,7 @@ Live keys (`sk_live_` / live `whsec_`) only after that path works. Do not reuse 
 
 New memberships: **$14.99 USD / month**, **$34.99 USD / 3 months**, **$89.99 USD / year**. Do not edit Prices that existing subscriptions already use. Create new Price objects and point checkout at those ids.
 
-Checkout uses a catalog Price only when that Price is active, USD, and the matching amount and interval. Otherwise it charges the same amount with an inline Stripe price on the existing Premium secret key. No new API key.
+Checkout uses a catalog Price only when that Price is active, USD, and the matching amount and interval. Live checkout then stops. It does not create a new Stripe Price. Test checkout can still use an inline price when no current test Price id is set. No new API key.
 
 Live Prices on product `prod_VbyROEccDit0Jh`: monthly `price_1UtTdZJXVdCq90R9dKr0qvoI` ($14.99), quarterly `price_1UtTdaJXVdCq90R9piJqcX5T` ($34.99 every 3 months), yearly `price_1UtTdaJXVdCq90R9VkcB4jEk` ($89.99). Live checkout uses those ids when `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_PREMIUM_QUARTERLY_PRICE_ID`, and `STRIPE_PREMIUM_YEARLY_PRICE_ID` are empty. Leave the old Price objects in place so current subscriptions keep renewing at their existing amounts.
 
