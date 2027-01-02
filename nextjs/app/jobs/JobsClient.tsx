@@ -260,6 +260,11 @@ export default function JobsClient({
   }, [accessToken, authLoading, lockedCategory, freezeCatalog, indexReady]);
 
   useEffect(() => {
+    if (authLoading || accessToken) return;
+    setCatalogSettled(true);
+  }, [accessToken, authLoading]);
+
+  useEffect(() => {
     if (indexDelivery !== "prefetch") return;
     let cancelled = false;
     const arm = (index: Job[]) => {

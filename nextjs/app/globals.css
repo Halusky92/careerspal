@@ -804,6 +804,66 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   animation: cp-detail-in 220ms ease-out;
 }
 
+@keyframes cp-bell-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cp-bell-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes cp-bell-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cp-bell-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.cp-bell-panel.is-open {
+  animation: cp-bell-panel-in 160ms ease-out;
+}
+
+.cp-bell-panel.is-closed {
+  animation: cp-bell-panel-out 140ms ease-in forwards;
+}
+
+.cp-bell-sheet.is-open {
+  animation: cp-bell-sheet-in 180ms ease-out;
+}
+
+.cp-bell-sheet.is-closed {
+  animation: cp-bell-sheet-out 150ms ease-in forwards;
+}
+
 /* Job description type on the /jobs panel and the full role page. */
 .cp-job-desc {
   color: #e2dfeb;
@@ -915,6 +975,12 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
 
 @media (prefers-reduced-motion: reduce) {
   .cp-detail-in {
+    animation: none;
+  }
+  .cp-bell-panel.is-open,
+  .cp-bell-panel.is-closed,
+  .cp-bell-sheet.is-open,
+  .cp-bell-sheet.is-closed {
     animation: none;
   }
 }

@@ -143,9 +143,10 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
   );
   const bell = alertBellTarget({ alertOn: true, roles, seenIds: [] });
   assert.equal(bell.show, true);
-  assert.equal(bell.href, "/jobs?alert=new");
+  assert.equal(bell.href, "/jobs");
   assert.equal(bell.count, 1);
-  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: ["job-1"] }).show, false);
+  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: ["job-1"] }).show, true);
+  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: ["job-1"] }).count, 0);
   assert.equal(alertBellTarget({ alertOn: false, roles, seenIds: [] }).show, false);
 
   const companyOnly = newAlertRoles({
@@ -155,7 +156,7 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
     paid: true,
     now: Date.parse("2026-12-16T00:00:00.000Z"),
   });
-  assert.equal(alertBellTarget({ alertOn: true, roles: companyOnly, seenIds: [] }).href, "/companies?alert=new");
+  assert.equal(alertBellTarget({ alertOn: true, roles: companyOnly, seenIds: [] }).href, "/jobs");
 
   const inbox = readFileSync(new URL("../app/api/alerts/inbox/route.ts", import.meta.url), "utf8");
   const payments = readFileSync(new URL("../app/api/admin/payments/route.ts", import.meta.url), "utf8");
@@ -178,14 +179,20 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
   assert.match(bellSource, /seenIdsAfterBellOpen/);
   assert.match(bellSource, /Open Pricing/);
   assert.match(bellSource, /AlertJobsBell/);
+  assert.match(bellSource, /onMarkRead=\{markRoleRead\}/);
+  assert.equal(bellSource.includes("markRolesSeen"), false);
+  assert.equal(bellSource.includes("cp_bell_preview"), false);
   const menu = readFileSync(new URL("../components/AlertJobsBell.tsx", import.meta.url), "utf8");
-  assert.match(menu, /See new jobs/);
-  assert.match(menu, /role="menu"/);
-  assert.equal(menu.includes("href="), false);
-  const table = readFileSync(new URL("../components/NewJobsTable.tsx", import.meta.url), "utf8");
-  assert.match(table, /aria-label="Close"/);
-  assert.match(table, /CompactBoardFilters/);
-  assert.match(table, /cp-dark-board/);
+  assert.match(menu, /Notifications/);
+  assert.match(menu, /role="dialog"/);
+  assert.match(menu, /openBoardJob/);
+  assert.equal(menu.includes("See new jobs"), false);
+  assert.equal(menu.includes("NewJobsTable"), false);
+  assert.equal(menu.includes("Apply"), false);
+  assert.equal(menu.includes("CompactBoardFilters"), false);
+  const redirect = readFileSync(new URL("../components/AlertNewRoles.tsx", import.meta.url), "utf8");
+  assert.match(redirect, /next.delete\("alert"\)/);
+  assert.equal(redirect.includes("NewJobsTable"), false);
   const filters = readFileSync(new URL("../components/CompactBoardFilters.tsx", import.meta.url), "utf8");
   assert.match(filters, /locationSelectionLabel\(pickedPlaces\)/);
   assert.match(filters, /togglePlace\(value\.location, label\)/);

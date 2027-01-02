@@ -322,7 +322,7 @@ export function seenIdsAfterBellOpen<T extends { id: string; sessionId?: string 
   return trimSeenIds(next);
 }
 
-/** The bell is only for an account with an alert on, and only while a new role is unseen. */
+/** The bell stays available while alerts are on, including after every current role is read. */
 export function alertBellTarget(input: {
   alertOn: boolean;
   roles: Pick<AlertRole, "id" | "source">[];
@@ -331,7 +331,5 @@ export function alertBellTarget(input: {
   if (!input.alertOn) return { show: false, href: null, count: 0 };
   const seen = new Set(input.seenIds);
   const unseen = input.roles.filter((role) => !seen.has(role.id));
-  if (!unseen.length) return { show: false, href: null, count: 0 };
-  const href = unseen.some((role) => role.source === "search") ? "/jobs?alert=new" : "/companies?alert=new";
-  return { show: true, href, count: unseen.length };
+  return { show: true, href: "/jobs", count: unseen.length };
 }
