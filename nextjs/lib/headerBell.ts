@@ -333,3 +333,14 @@ export function alertBellTarget(input: {
   const unseen = input.roles.filter((role) => !seen.has(role.id));
   return { show: true, href: "/jobs", count: unseen.length };
 }
+
+export function mergeAlertSeen(seenIds: string[], ids: string[]) {
+  return Array.from(new Set([...seenIds, ...ids.map((id) => id.trim()).filter(Boolean)]));
+}
+
+/** Jobs still listed after the panel X clears the current notifications. */
+export function visibleAlertJobs<T extends { id: string }>(jobs: T[], clearedIds: string[]) {
+  if (!clearedIds.length) return jobs;
+  const cleared = new Set(clearedIds);
+  return jobs.filter((job) => !cleared.has(job.id));
+}

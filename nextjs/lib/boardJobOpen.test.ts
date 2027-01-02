@@ -30,7 +30,8 @@ test("notification open uses jobId and does not add a parallel job query", () =>
   const header = readFileSync(new URL("../components/HeaderBell.tsx", import.meta.url), "utf8");
   assert.equal(header.includes("cp_bell_preview"), false);
   assert.match(header, /onMarkRead=\{markRoleRead\}/);
-  assert.equal(header.includes("markRolesSeen"), false);
+  assert.match(header, /onMarkSeen=\{markRolesSeen\}/);
+  assert.match(header, /onClear=\{clearRoles\}/);
 });
 
 test("desktop detail close sits below the sticky header", () => {
