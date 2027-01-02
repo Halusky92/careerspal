@@ -1,6 +1,7 @@
 /** Existing Jobs board selection. The indexable address stays `/jobs/[slug]`. */
 export const BOARD_JOB_PARAM = "jobId";
 export const BOARD_JOB_EVENT = "cp-open-board-job";
+export const BOARD_JOB_CLOSE_EVENT = "cp-close-board-job";
 
 export function boardJobHref(jobId: string, search = ""): string {
   const id = jobId.trim();

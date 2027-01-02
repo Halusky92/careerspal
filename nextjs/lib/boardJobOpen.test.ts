@@ -32,3 +32,19 @@ test("notification open uses jobId and does not add a parallel job query", () =>
   assert.match(header, /onMarkRead=\{markRoleRead\}/);
   assert.equal(header.includes("markRolesSeen"), false);
 });
+
+test("desktop detail close sits below the sticky header", () => {
+  const panel = readFileSync(new URL("../components/JobDetailPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /lg:top-\[calc\(3\.5rem\+1px\)\]/);
+  assert.equal(panel.includes("lg:inset-y-0"), false);
+  assert.match(panel, /aria-label="Close"/);
+});
+
+test("header Jobs closes an open board detail", () => {
+  const nav = readFileSync(new URL("../components/Navbar.tsx", import.meta.url), "utf8");
+  const board = readFileSync(new URL("../components/FindJobs.tsx", import.meta.url), "utf8");
+  assert.match(nav, /BOARD_JOB_CLOSE_EVENT/);
+  assert.match(nav, /window\.location\.pathname === "\/jobs"/);
+  assert.match(board, /BOARD_JOB_CLOSE_EVENT/);
+  assert.match(board, /closeJobInfoRef/);
+});
