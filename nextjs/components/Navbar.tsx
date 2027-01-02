@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { beginJobsNavigation, finishJobsNavigation, jobsNavWait, subscribeJobsNavWait } from "../lib/jobsNavWait";
+import { BOARD_JOB_CLOSE_EVENT } from "../lib/boardJobOpen";
 import { loadBoardIndex } from "../lib/boardIndexCache";
 import Compass from "./Compass";
 import { useSupabaseAuth } from "./Providers";
@@ -228,6 +229,9 @@ const Navbar: React.FC = () => {
       const link = (event.target as Element | null)?.closest?.("a[href]");
       if (!link) return;
       if ((link.getAttribute("href") || "") !== "/jobs") return;
+      if (window.location.pathname === "/jobs") {
+        window.dispatchEvent(new Event(BOARD_JOB_CLOSE_EVENT));
+      }
       beginJobsNavigation();
     };
     document.addEventListener("click", onClick, true);

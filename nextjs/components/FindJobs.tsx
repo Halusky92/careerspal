@@ -39,7 +39,7 @@ import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, locationSelectionLabel, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type BoardTier, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
-import { BOARD_JOB_EVENT } from "../lib/boardJobOpen";
+import { BOARD_JOB_CLOSE_EVENT, BOARD_JOB_EVENT } from "../lib/boardJobOpen";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
 function rolePageHref(job: Job) {
@@ -295,6 +295,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   }, [boardPath, category, locationQuery, lockedCategory, query, salaryMin, seniority, workMode]);
   const suppressUrlUpdateRef = useRef(false);
   const phoneJobHistoryRef = useRef(false);
+  const closeJobInfoRef = useRef(() => {});
   const skipJobHistoryWriteRef = useRef(false);
   const pendingUrlUpdateRef = useRef(false);
   const titleRef = useRef<HTMLDivElement>(null);
@@ -1491,6 +1492,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
       // the panel is already closed in state
     }
   };
+  closeJobInfoRef.current = closeJobInfo;
 
   useEffect(() => {
     if (!detailOpen) return;
@@ -1601,11 +1603,17 @@ const FindJobs: React.FC<FindJobsProps> = ({
       setDetailOpen(true);
       setUnavailableJobId(null);
     };
+    const onCloseBoardJob = () => {
+      phoneJobHistoryRef.current = false;
+      closeJobInfoRef.current();
+    };
     window.addEventListener("popstate", onPop);
     window.addEventListener(BOARD_JOB_EVENT, onBoardJob);
+    window.addEventListener(BOARD_JOB_CLOSE_EVENT, onCloseBoardJob);
     return () => {
       window.removeEventListener("popstate", onPop);
       window.removeEventListener(BOARD_JOB_EVENT, onBoardJob);
+      window.removeEventListener(BOARD_JOB_CLOSE_EVENT, onCloseBoardJob);
     };
   }, []);
 
