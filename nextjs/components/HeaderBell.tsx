@@ -8,15 +8,19 @@ import { authFetch } from "../lib/authFetch";
 import AlertJobsBell from "./AlertJobsBell";
 import {
   alertBellTarget,
+  mergeAlertSeen,
   mergeBellSeen,
   normalizeSeenIds,
   paymentBellListing,
   seenIdsAfterBellOpen,
+  visibleAlertJobs,
   type AlertRole,
   type GatewayPayment,
 } from "../lib/headerBell";
 
 const ALERT_SEEN_KEY = "cp_alert_bell_seen";
+const ALERT_CLEARED_KEY = "cp_alert_bell_cleared";
+const ALERT_BELL_SYNC = "cp-alert-bell-sync";
 
 function seenStorageKey(email: string) {
   return `cp_admin_payments_seen:${email.trim().toLowerCase()}`;
@@ -35,6 +39,7 @@ function readIds(key: string): string[] {
 function writeIds(key: string, ids: string[]) {
   try {
     window.localStorage.setItem(key, JSON.stringify(ids.slice(-200)));
+    window.dispatchEvent(new Event(ALERT_BELL_SYNC));
   } catch {
     // The count can stay until storage is available.
   }
@@ -69,13 +74,24 @@ export default function HeaderBell() {
   const [cards, setCards] = useState<Job[] | null>(null);
   const [alertOn, setAlertOn] = useState(false);
   const [seenRoles, setSeenRoles] = useState<string[]>([]);
+  const [clearedRoles, setClearedRoles] = useState<string[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const armed = useRef(false);
   const admin = profile?.role === "admin";
   const email = profile?.email || "";
 
   useEffect(() => {
-    setSeenRoles(readIds(ALERT_SEEN_KEY));
+    const sync = () => {
+      setSeenRoles(readIds(ALERT_SEEN_KEY));
+      setClearedRoles(readIds(ALERT_CLEARED_KEY));
+    };
+    sync();
+    window.addEventListener(ALERT_BELL_SYNC, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(ALERT_BELL_SYNC, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -217,13 +233,41 @@ export default function HeaderBell() {
     );
   }
 
-  const bell = alertBellTarget({ alertOn, roles, seenIds: seenRoles });
+  const visibleRoles = visibleAlertJobs(roles, clearedRoles);
+  const visibleCards = cards == null ? null : visibleAlertJobs(cards, clearedRoles);
+  const bell = alertBellTarget({ alertOn, roles: visibleRoles, seenIds: seenRoles });
   if (!bell.show) return null;
   const markRoleRead = (jobId: string) => {
     if (!jobId || seenRoles.includes(jobId)) return;
-    const ids = Array.from(new Set([...seenRoles, jobId]));
+    const ids = mergeAlertSeen(seenRoles, [jobId]);
     setSeenRoles(ids);
     writeIds(ALERT_SEEN_KEY, ids);
   };
-  return <AlertJobsBell count={bell.count} jobs={cards} seenIds={seenRoles} onMarkRead={markRoleRead} />;
+  const markRolesSeen = () => {
+    const ids = mergeAlertSeen(
+      seenRoles,
+      visibleRoles.map((role) => role.id),
+    );
+    setSeenRoles(ids);
+    writeIds(ALERT_SEEN_KEY, ids);
+  };
+  const clearRoles = () => {
+    const ids = mergeAlertSeen(
+      clearedRoles,
+      visibleRoles.map((role) => role.id),
+    );
+    setClearedRoles(ids);
+    writeIds(ALERT_CLEARED_KEY, ids);
+    markRolesSeen();
+  };
+  return (
+    <AlertJobsBell
+      count={bell.count}
+      jobs={visibleCards}
+      seenIds={seenRoles}
+      onMarkRead={markRoleRead}
+      onMarkSeen={markRolesSeen}
+      onClear={clearRoles}
+    />
+  );
 }

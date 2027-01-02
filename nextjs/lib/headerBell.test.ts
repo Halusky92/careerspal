@@ -5,6 +5,7 @@ import { loadBellSeen, saveBellSeen, type BellSeenStore } from "./bellSeen";
 import {
   alertBellTarget,
   collectGatewayPayments,
+  mergeAlertSeen,
   mergeBellSeen,
   newAlertRoles,
   paymentBellListing,
@@ -13,6 +14,7 @@ import {
   showHeaderPremium,
   showMobileHeaderPremium,
   trimSeenIds,
+  visibleAlertJobs,
 } from "./headerBell";
 
 test("header Premium shows only for guests and accounts that are not Premium", () => {
@@ -180,12 +182,15 @@ test("a signed-in alert bell opens matching jobs or companies and never payments
   assert.match(bellSource, /Open Pricing/);
   assert.match(bellSource, /AlertJobsBell/);
   assert.match(bellSource, /onMarkRead=\{markRoleRead\}/);
-  assert.equal(bellSource.includes("markRolesSeen"), false);
+  assert.match(bellSource, /onMarkSeen=\{markRolesSeen\}/);
+  assert.match(bellSource, /onClear=\{clearRoles\}/);
   assert.equal(bellSource.includes("cp_bell_preview"), false);
   const menu = readFileSync(new URL("../components/AlertJobsBell.tsx", import.meta.url), "utf8");
   assert.match(menu, /Notifications/);
   assert.match(menu, /role="dialog"/);
   assert.match(menu, /openBoardJob/);
+  assert.match(menu, /onClearRef\.current\?\.\(\)/);
+  assert.match(menu, /closeAndMarkSeen/);
   assert.equal(menu.includes("See new jobs"), false);
   assert.equal(menu.includes("NewJobsTable"), false);
   assert.equal(menu.includes("Apply"), false);
@@ -270,6 +275,46 @@ test("a missing profile column still keeps seen bell ids for the next login", as
   const login = await loadBellSeen(store);
   assert.equal(paymentBellListing([{ id: "pay-1", sessionId: "" }], login).items.length, 0);
   assert.equal(paymentBellListing([{ id: "pay-1", sessionId: "" }], login).emptyNotice, false);
+});
+
+test("opening the alert bell then dismissing or clicking beside marks the current roles seen", () => {
+  const roles = [
+    { id: "job-1", source: "search" as const },
+    { id: "job-2", source: "search" as const },
+    { id: "job-3", source: "company" as const },
+  ];
+  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: [] }).count, 3);
+  const afterOne = mergeAlertSeen([], ["job-1"]);
+  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: afterOne }).count, 2);
+  const afterPanel = mergeAlertSeen(afterOne, roles.map((role) => role.id));
+  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: afterPanel }).count, 0);
+  assert.equal(alertBellTarget({ alertOn: true, roles, seenIds: afterPanel }).show, true);
+  const later = alertBellTarget({
+    alertOn: true,
+    roles: [...roles, { id: "job-4", source: "search" as const }],
+    seenIds: afterPanel,
+  });
+  assert.equal(later.count, 1);
+});
+
+test("the panel X clears the notifications currently listed", () => {
+  const jobs = [{ id: "job-1" }, { id: "job-2" }, { id: "job-3" }];
+  const cleared = mergeAlertSeen([], jobs.map((job) => job.id));
+  assert.deepEqual(visibleAlertJobs(jobs, cleared), []);
+  assert.deepEqual(
+    visibleAlertJobs([...jobs, { id: "job-4" }], cleared).map((job) => job.id),
+    ["job-4"],
+  );
+  const bell = alertBellTarget({
+    alertOn: true,
+    roles: visibleAlertJobs(
+      [...jobs, { id: "job-4" }].map((job) => ({ ...job, source: "search" as const })),
+      cleared,
+    ),
+    seenIds: cleared,
+  });
+  assert.equal(bell.count, 1);
+  assert.equal(bell.show, true);
 });
 
 test("the clear marker stays when old payment ids are trimmed", () => {

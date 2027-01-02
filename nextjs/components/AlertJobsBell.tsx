@@ -80,11 +80,15 @@ export default function AlertJobsBell({
   jobs,
   seenIds,
   onMarkRead,
+  onMarkSeen,
+  onClear,
 }: {
   count: number;
   jobs: Job[] | null;
   seenIds: string[];
   onMarkRead?: (jobId: string) => void;
+  onMarkSeen?: () => void;
+  onClear?: () => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -94,12 +98,27 @@ export default function AlertJobsBell({
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const seen = new Set(seenIds);
+  const onMarkSeenRef = useRef(onMarkSeen);
+  const onClearRef = useRef(onClear);
+  onMarkSeenRef.current = onMarkSeen;
+  onClearRef.current = onClear;
 
   const close = () => setOpen(false);
   const dismiss = () => {
     setOpen(false);
     setPresent(false);
   };
+  const opened = useRef(false);
+  const markSeenIfOpened = () => {
+    if (!opened.current) return;
+    onMarkSeenRef.current?.();
+  };
+  const closeAndMarkSeen = () => {
+    markSeenIfOpened();
+    close();
+  };
+  const closeAndMarkSeenRef = useRef(closeAndMarkSeen);
+  closeAndMarkSeenRef.current = closeAndMarkSeen;
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -111,6 +130,7 @@ export default function AlertJobsBell({
 
   useEffect(() => {
     if (open) {
+      opened.current = true;
       setPresent(true);
       return;
     }
@@ -124,10 +144,10 @@ export default function AlertJobsBell({
     const onPointer = (event: MouseEvent) => {
       const target = event.target as Node;
       if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
-      close();
+      closeAndMarkSeenRef.current();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") closeAndMarkSeenRef.current();
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -142,6 +162,7 @@ export default function AlertJobsBell({
 
   const openJob = (job: Job) => {
     onMarkRead?.(job.id);
+    markSeenIfOpened();
     dismiss();
     openBoardJob(job.id, {
       pathname: pathname || "",
@@ -168,7 +189,10 @@ export default function AlertJobsBell({
         <button
           type="button"
           aria-label="Close"
-          onClick={close}
+          onClick={() => {
+            onClearRef.current?.();
+            dismiss();
+          }}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none text-[#C4BED4] hover:bg-[#3C375A]"
         >
           <span aria-hidden="true">×</span>
@@ -201,7 +225,13 @@ export default function AlertJobsBell({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={present ? "job-notification-panel" : undefined}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (open) {
+            closeAndMarkSeen();
+            return;
+          }
+          setOpen(true);
+        }}
       >
         <BellIcon />
         <Count value={count} />
@@ -213,7 +243,7 @@ export default function AlertJobsBell({
                 type="button"
                 aria-label="Close notifications"
                 className={`fixed inset-0 z-[119] bg-slate-900/30 ${open ? "opacity-100" : "opacity-0"} transition-opacity duration-150`}
-                onClick={close}
+                onClick={closeAndMarkSeen}
               />
               {panel}
             </>,
