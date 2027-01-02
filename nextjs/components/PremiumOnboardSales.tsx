@@ -45,7 +45,7 @@ type OfferPayload = {
 
 const PLAN_LABEL: Record<PremiumInterval, string> = {
   year: "Annual",
-  quarter: "3 months",
+  quarter: "Quarterly",
   month: "Monthly",
 };
 
@@ -120,8 +120,8 @@ function planCopy(plan: OfferPlan, monthlyBaseline: number, offerActive: boolean
   return {
     monthly: plan.renewUnitAmount,
     save: 0,
-    billed: `${formatPremiumUsdFromCents(plan.renewUnitAmount)}/month`,
-    renews: "Billed monthly.",
+    billed: `${formatPremiumUsdFromCents(plan.renewUnitAmount)} billed monthly`,
+    renews: "renews monthly",
   };
 }
 
@@ -385,7 +385,7 @@ export default function PremiumOnboardSales({
                 </span>
                 <span className="mt-0.5 block text-sm leading-5 text-white/85">
                   {copy.billed}
-                  {plan.interval === "month" ? "" : ` · ${copy.renews}`}
+                  {` · ${copy.renews}`}
                 </span>
                 <span className="mt-0.5 block text-xs leading-4 text-[#D6CDEA]">Same Premium features.</span>
               </span>

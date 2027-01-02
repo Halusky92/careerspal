@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { premiumPriceSentence } from "../lib/premiumCatalog";
 import PremiumPlanChoices from "./PremiumPlanChoices";
 
 const AboutUs: React.FC = () => {
@@ -42,7 +42,7 @@ const AboutUs: React.FC = () => {
             <li>An account is required. A free account gets one email a week, on Tuesday, after a role is public.</li>
             <li>That email uses the one search the account saves.</li>
             <li>
-              Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. The board itself stays open.
+              {premiumPriceSentence()} Instant alerts from saved filters go out until the membership ends. The board itself stays open.
             </li>
           </ul>
           <PremiumPlanChoices from="about" layout="priced" applyGreen className="mt-4 max-w-md" />

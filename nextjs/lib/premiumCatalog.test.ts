@@ -4,8 +4,10 @@ import {
   LIVE_PREMIUM_CATALOG,
   PREVIEW_PREMIUM_CATALOG,
   activePremiumCatalog,
+  premiumBuySentence,
   premiumChargeCents,
   premiumIntervalFromStripePrice,
+  premiumPriceSentence,
   premiumSalesPreviewEnabled,
   premiumSavePercent,
   premiumStripeRecurring,
@@ -25,19 +27,33 @@ import {
   startPremiumOffer,
 } from "./premiumOffer";
 
-test("production catalog stays 11.99 a month and 74.99 a year", () => {
+test("production catalog is 14.99 a month, 34.99 a quarter, and 89.99 a year", () => {
   assert.equal(premiumSalesPreviewEnabled({ VERCEL_ENV: "production", PREMIUM_LIVE: "1" }), false);
+  assert.equal(premiumSalesPreviewEnabled({ VERCEL_ENV: "preview" }), false);
   assert.equal(activePremiumCatalog({ VERCEL_ENV: "production" }).id, "live");
-  assert.equal(LIVE_PREMIUM_CATALOG.plans.month?.unitAmount, 1199);
-  assert.equal(LIVE_PREMIUM_CATALOG.plans.year?.unitAmount, 7499);
-  assert.equal(LIVE_PREMIUM_CATALOG.plans.quarter, null);
+  assert.equal(LIVE_PREMIUM_CATALOG.plans.month?.unitAmount, 1499);
+  assert.equal(LIVE_PREMIUM_CATALOG.plans.quarter?.unitAmount, 3499);
+  assert.equal(LIVE_PREMIUM_CATALOG.plans.year?.unitAmount, 8999);
+  assert.equal(LIVE_PREMIUM_CATALOG.monthlyBaseline, 1499);
   assert.deepEqual(premiumPublicPlans({ VERCEL_ENV: "production" }), [
-    { interval: "month", currency: "usd", unitAmount: 1199 },
-    { interval: "year", currency: "usd", unitAmount: 7499 },
+    { interval: "year", currency: "usd", unitAmount: 8999 },
+    { interval: "quarter", currency: "usd", unitAmount: 3499 },
+    { interval: "month", currency: "usd", unitAmount: 1499 },
   ]);
-  assert.equal(premiumCheckoutAmount("month", { VERCEL_ENV: "production" }).unitAmount, 1199);
-  assert.equal(premiumCheckoutAmount("year", { VERCEL_ENV: "production" }).unitAmount, 7499);
-  assert.equal(premiumIntervalFromBody("quarter", { VERCEL_ENV: "production" }), null);
+  assert.equal(premiumCheckoutAmount("month", { VERCEL_ENV: "production" }).unitAmount, 1499);
+  assert.equal(premiumCheckoutAmount("quarter", { VERCEL_ENV: "production" }).unitAmount, 3499);
+  assert.equal(premiumCheckoutAmount("year", { VERCEL_ENV: "production" }).unitAmount, 8999);
+  assert.equal(premiumIntervalFromBody("quarter", { VERCEL_ENV: "production" }), "quarter");
+  assert.equal(premiumSavePercent(8999, 12, 1499), 50);
+  assert.equal(premiumSavePercent(3499, 3, 1499), 22);
+  assert.equal(
+    premiumPriceSentence(LIVE_PREMIUM_CATALOG),
+    "Premium is $14.99 a month, $34.99 every 3 months, or $89.99 a year.",
+  );
+  assert.equal(
+    premiumBuySentence(LIVE_PREMIUM_CATALOG),
+    "You buy Premium for $14.99 a month, $34.99 every 3 months, or $89.99 a year.",
+  );
 });
 
 test("preview catalog uses the welcome prices and a quarterly period", () => {
@@ -66,6 +82,7 @@ test("preview catalog uses the welcome prices and a quarterly period", () => {
     true,
   );
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "quarter", env), "");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", env), "");
   assert.equal(
     premiumPriceIdForInterval("sk_test_premium", "quarter", { ...env, STRIPE_BOARD_QUARTERLY_PRICE_ID: "price_test_quarter" }),
     "price_test_quarter",

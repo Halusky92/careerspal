@@ -16,7 +16,7 @@ import { ALERT_MIN_SALARIES, ALERT_WORK_MODES, alertLocations, alertPrefsLabel, 
 import AlertPlacePicker from "../../components/AlertPlacePicker";
 import ProfileVisibilitySelect from "../../components/ProfileVisibilitySelect";
 import AdminDeskBar from "../../components/AdminDeskBar";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../../lib/boardAccess";
+import { premiumPriceSentence } from "../../lib/premiumCatalog";
 import PremiumPlanChoices from "../../components/PremiumPlanChoices";
 import { noteCompanySaved } from "../../components/SaveCompanyButton";
 import { companyFollowPitch, readLocalSavedCompanies, savedCompaniesFromAccount, writeLocalSavedCompanies } from "../../lib/savedCompanies";
@@ -567,8 +567,8 @@ const AccountPageInner = () => {
                 {account?.role === "admin"
                   ? "This admin account sees new roles and the same alerts as Premium. There is no separate charge."
                   : premium
-                    ? `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts run until the membership ends.${account?.subscriptionStatus ? ` Stripe status: ${account.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
-                    : `A free account gets one email on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year.`}
+                    ? `Premium is active. Instant alerts run until the membership ends. This membership keeps the price of its current subscription.${account?.subscriptionStatus ? ` Stripe status: ${account.subscriptionStatus.replace(/_/g, " ")}.` : ""}`
+                    : `A free account gets one email on Tuesday. ${premiumPriceSentence()}`}
               </p>
               <div className="mt-4 rounded-xl border border-[#0D9488] bg-[#F8F7FC] px-3.5 py-3.5 shadow-[0_0_0_1px_#0F766E,0_10px_22px_rgba(15,118,110,0.2)]">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0F766E]">Premium includes</p>

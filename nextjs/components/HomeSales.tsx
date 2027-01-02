@@ -3,7 +3,7 @@ import { HomeCategoryChip } from "./HomeCategoryChip";
 import HoverLink from "./HoverLink";
 import CompanyLogo from "./CompanyLogo";
 import Compass from "./Compass";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { premiumBuySentence } from "../lib/premiumCatalog";
 import type { HiringEmployer } from "../lib/companyBoard";
 
 function RolesMark() {
@@ -123,7 +123,7 @@ const FAQ = [
   },
   {
     q: "What is Premium?",
-    a: `You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. The price is in US dollars, and instant alerts from saved filters go out until the membership ends. A free account gets one email on Tuesday. The board lists Operations roles worldwide. Every live role stays on the board. Apply is on the company site. With an upgrade, Apply opens.`,
+    a: `${premiumBuySentence()} The price is in US dollars, and instant alerts from saved filters go out until the membership ends. A free account gets one email on Tuesday. The board lists Operations roles worldwide. Every live role stays on the board. Apply is on the company site. With an upgrade, Apply opens.`,
   },
 ] as const;
 

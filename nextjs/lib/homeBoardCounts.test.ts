@@ -363,7 +363,7 @@ test("the homepage reads the count snapshot and leaves the early-access reminder
   assert.match(sales, /What is Premium\?/);
   const premiumAt = sales.indexOf('q: "What is Premium?"');
   const premium = sales.slice(premiumAt, sales.indexOf("] as const;", premiumAt));
-  assert.match(premium, /You buy Premium for \$\{formatPremiumUsd\(BOARD_PREMIUM_PRICE\)\} a month or \$\{formatPremiumUsd\(BOARD_PREMIUM_YEARLY_PRICE\)\} a year/);
+  assert.match(premium, /premiumBuySentence/);
   assert.match(premium, /instant alerts from saved filters go out until the membership ends/);
   assert.match(premium, /Apply is on the company site/);
   assert.match(premium, /With an upgrade, Apply opens/);

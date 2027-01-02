@@ -25,12 +25,16 @@ import {
   premiumPendingConfirmation,
   premiumPriceIdForInterval,
   premiumPriceIsCurrentMonthly,
+  premiumPriceIsCurrentQuarterly,
   premiumPriceIsCurrentYearly,
   premiumPublicPlans,
   premiumSubscriptionBlocksNewCheckout,
   BOARD_PREMIUM_PRICE,
+  BOARD_PREMIUM_QUARTERLY_PRICE,
   BOARD_PREMIUM_YEARLY_PRICE,
   premiumMonthlyYearTotal,
+  premiumQuarterlyMonthlyEquivalent,
+  premiumQuarterlySavePercent,
   premiumYearlyMonthlyEquivalent,
   premiumYearlySavePercent,
   premiumYearlySavings,
@@ -129,7 +133,8 @@ test("search caps stay off until enabled, and Premium checkout rejects a live ke
   );
   assert.equal(stripeKeyForEventMode(false, { STRIPE_SECRET_KEY: "sk_live_employer", STRIPE_PREMIUM_SECRET_KEY: "sk_live_premium" }), "sk_live_employer");
   assert.equal(stripeKeyForEventMode(true, { STRIPE_SECRET_KEY: "sk_live_employer", STRIPE_PREMIUM_SECRET_KEY: "sk_live_premium" }), "sk_live_premium");
-  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "month" } }), true);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1499, currency: "usd", active: true, recurring: { interval: "month" } }), true);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "month" } }), false);
   assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 799, currency: "usd", active: true, recurring: { interval: "month" } }), false);
 });
 
@@ -146,54 +151,81 @@ test("live Premium checkout is open to every signed-in account and blocks a seco
   assert.equal(premiumSubscriptionBlocksNewCheckout(["active"]), true);
   assert.equal(premiumSubscriptionBlocksNewCheckout(["trialing"]), true);
   assert.equal(premiumSubscriptionBlocksNewCheckout(["past_due"]), true);
-  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "month" } }), true);
-  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "eur", active: true, recurring: { interval: "month" } }), false);
-  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "year" } }), false);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1499, currency: "usd", active: true, recurring: { interval: "month" } }), true);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1499, currency: "eur", active: true, recurring: { interval: "month" } }), false);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 1499, currency: "usd", active: true, recurring: { interval: "year" } }), false);
 });
 
-test("yearly Premium is 74.99 USD and does not replace the monthly price", () => {
-  assert.equal(BOARD_PREMIUM_PRICE, 11.99);
-  assert.equal(BOARD_PREMIUM_YEARLY_PRICE, 74.99);
-  assert.equal(formatPremiumUsd(BOARD_PREMIUM_PRICE), "$11.99");
-  assert.equal(formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE), "$74.99");
-  assert.equal(premiumMonthlyYearTotal(), 143.88);
-  assert.equal(premiumYearlyMonthlyEquivalent(), 6.25);
-  assert.equal(premiumYearlySavings(), 68.89);
-  assert.equal(premiumYearlySavePercent(), 48);
+test("new Premium plans are 14.99 monthly, 34.99 quarterly, and 89.99 yearly", () => {
+  assert.equal(BOARD_PREMIUM_PRICE, 14.99);
+  assert.equal(BOARD_PREMIUM_QUARTERLY_PRICE, 34.99);
+  assert.equal(BOARD_PREMIUM_YEARLY_PRICE, 89.99);
+  assert.equal(formatPremiumUsd(BOARD_PREMIUM_PRICE), "$14.99");
+  assert.equal(formatPremiumUsd(BOARD_PREMIUM_QUARTERLY_PRICE), "$34.99");
+  assert.equal(formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE), "$89.99");
+  assert.equal(premiumMonthlyYearTotal(), 179.88);
+  assert.equal(premiumYearlyMonthlyEquivalent(), 7.5);
+  assert.equal(premiumQuarterlyMonthlyEquivalent(), 11.66);
+  assert.equal(premiumYearlySavings(), 89.89);
+  assert.equal(premiumYearlySavePercent(), 50);
+  assert.equal(premiumQuarterlySavePercent(), 22);
   const plans = premiumPublicPlans();
   assert.deepEqual(plans, [
-    { interval: "month", currency: "usd", unitAmount: 1199 },
-    { interval: "year", currency: "usd", unitAmount: 7499 },
+    { interval: "year", currency: "usd", unitAmount: 8999 },
+    { interval: "quarter", currency: "usd", unitAmount: 3499 },
+    { interval: "month", currency: "usd", unitAmount: 1499 },
   ]);
   assert.equal(plans[0].currency, plans[1].currency);
-  assert.equal(premiumCheckoutAmount("month").unitAmount, 1199);
-  assert.equal(premiumCheckoutAmount("year").unitAmount, 7499);
+  assert.equal(premiumCheckoutAmount("month").unitAmount, 1499);
+  assert.equal(premiumCheckoutAmount("quarter").unitAmount, 3499);
+  assert.equal(premiumCheckoutAmount("year").unitAmount, 8999);
   assert.equal(premiumCheckoutAmount("month").currency, premiumCheckoutAmount("year").currency);
   assert.equal(premiumIntervalFromBody(undefined), "month");
   assert.equal(premiumIntervalFromBody(""), "month");
   assert.equal(premiumIntervalFromBody("month"), "month");
+  assert.equal(premiumIntervalFromBody("quarter"), "quarter");
   assert.equal(premiumIntervalFromBody("year"), "year");
   assert.equal(premiumIntervalFromBody("week"), null);
   assert.equal(premiumIntervalFromCheckout({}), "month");
+  assert.equal(premiumIntervalFromCheckout({ amountCents: 8999 }), "year");
   assert.equal(premiumIntervalFromCheckout({ amountCents: 7499 }), "year");
-  assert.equal(premiumIntervalFromCheckout({ interval: "year", amountCents: 1199 }), "year");
-  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 7499, currency: "usd", active: true, recurring: { interval: "year" } }), true);
-  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 1199, currency: "usd", active: true, recurring: { interval: "year" } }), false);
-  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 7499, currency: "eur", active: true, recurring: { interval: "year" } }), false);
-  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 7499, currency: "usd", active: true, recurring: { interval: "month" } }), false);
+  assert.equal(premiumIntervalFromCheckout({ amountCents: 3499 }), "quarter");
+  assert.equal(premiumIntervalFromCheckout({ interval: "year", amountCents: 1499 }), "year");
+  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 8999, currency: "usd", active: true, recurring: { interval: "year" } }), true);
+  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 7499, currency: "usd", active: true, recurring: { interval: "year" } }), false);
+  assert.equal(premiumPriceIsCurrentYearly({ unit_amount: 8999, currency: "eur", active: true, recurring: { interval: "year" } }), false);
+  assert.equal(premiumPriceIsCurrentMonthly({ unit_amount: 8999, currency: "usd", active: true, recurring: { interval: "month" } }), false);
+  assert.equal(
+    premiumPriceIsCurrentQuarterly({
+      unit_amount: 3499,
+      currency: "usd",
+      active: true,
+      recurring: { interval: "month", interval_count: 3 },
+    }),
+    true,
+  );
   const env = {
     STRIPE_PREMIUM_PRICE_ID: "price_live_month",
+    STRIPE_PREMIUM_QUARTERLY_PRICE_ID: "price_live_quarter",
     STRIPE_PREMIUM_YEARLY_PRICE_ID: "price_live_year",
     STRIPE_BOARD_PRICE_ID: "price_test_month",
+    STRIPE_BOARD_QUARTERLY_PRICE_ID: "price_test_quarter",
     STRIPE_BOARD_YEARLY_PRICE_ID: "price_test_year",
   };
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", env), "price_live_month");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "quarter", env), "price_live_quarter");
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "year", env), "price_live_year");
   assert.equal(premiumPriceIdForInterval("sk_test_premium", "month", env), "price_test_month");
+  assert.equal(premiumPriceIdForInterval("sk_test_premium", "quarter", env), "price_test_quarter");
   assert.equal(premiumPriceIdForInterval("sk_test_premium", "year", env), "price_test_year");
-  assert.equal(premiumPaidConfirmation({ interval: "month" }), "Payment received. Premium is $11.99 per month and renews automatically. If you cancel, it stays on until the end of this paid period.");
-  assert.equal(premiumPaidConfirmation({ interval: "year", amount: 74.99 }), "Payment received. Premium is $74.99 per year and renews automatically. If you cancel, it stays on until the end of this paid period.");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", {}), "price_1UtTdZJXVdCq90R9dKr0qvoI");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "quarter", {}), "price_1UtTdaJXVdCq90R9piJqcX5T");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "year", {}), "price_1UtTdaJXVdCq90R9VkcB4jEk");
+  assert.equal(premiumPaidConfirmation({ interval: "month" }), "Payment received. Premium is $14.99 per month and renews automatically. If you cancel, it stays on until the end of this paid period.");
+  assert.equal(premiumPaidConfirmation({ interval: "quarter" }), "Payment received. Premium is $34.99 per 3 months and renews automatically. If you cancel, it stays on until the end of this paid period.");
+  assert.equal(premiumPaidConfirmation({ interval: "year", amount: 89.99 }), "Payment received. Premium is $89.99 per year and renews automatically. If you cancel, it stays on until the end of this paid period.");
   assert.equal(premiumPendingConfirmation("month"), "Stripe will confirm this payment, then Premium renews each month until you cancel.");
+  assert.equal(premiumPendingConfirmation("quarter"), "Stripe will confirm this payment, then Premium renews every 3 months until you cancel.");
   assert.equal(premiumPendingConfirmation("year"), "Stripe will confirm this payment, then Premium renews each year until you cancel.");
 });
 

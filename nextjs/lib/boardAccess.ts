@@ -1,6 +1,10 @@
 import {
+  LIVE_PREMIUM_MONTHLY_CENTS,
+  LIVE_PREMIUM_QUARTERLY_CENTS,
+  LIVE_PREMIUM_YEARLY_CENTS,
   activePremiumCatalog,
   premiumCatalogPublicPlans,
+  premiumKnownAmountInterval,
   premiumSalesPreviewEnabled,
   premiumStripeRecurring,
 } from "./premiumCatalog";
@@ -22,6 +26,7 @@ type PremiumEnv = {
   STRIPE_PREMIUM_PRICE_ID?: string;
   STRIPE_BOARD_PRICE_ID?: string;
   STRIPE_PREMIUM_YEARLY_PRICE_ID?: string;
+  STRIPE_PREMIUM_QUARTERLY_PRICE_ID?: string;
   STRIPE_BOARD_YEARLY_PRICE_ID?: string;
   STRIPE_BOARD_QUARTERLY_PRICE_ID?: string;
   STRIPE_BOARD_YEARLY_INTRO_COUPON?: string;
@@ -42,6 +47,7 @@ function premiumEnv(env?: PremiumEnv): PremiumEnv {
     STRIPE_PREMIUM_PRICE_ID: process.env.STRIPE_PREMIUM_PRICE_ID,
     STRIPE_BOARD_PRICE_ID: process.env.STRIPE_BOARD_PRICE_ID,
     STRIPE_PREMIUM_YEARLY_PRICE_ID: process.env.STRIPE_PREMIUM_YEARLY_PRICE_ID,
+    STRIPE_PREMIUM_QUARTERLY_PRICE_ID: process.env.STRIPE_PREMIUM_QUARTERLY_PRICE_ID,
     STRIPE_BOARD_YEARLY_PRICE_ID: process.env.STRIPE_BOARD_YEARLY_PRICE_ID,
     STRIPE_BOARD_QUARTERLY_PRICE_ID: process.env.STRIPE_BOARD_QUARTERLY_PRICE_ID,
     STRIPE_BOARD_YEARLY_INTRO_COUPON: process.env.STRIPE_BOARD_YEARLY_INTRO_COUPON,
@@ -91,15 +97,18 @@ export function premiumSubscriptionBlocksNewCheckout(statuses: Array<string | nu
 
 export type PremiumInterval = "month" | "quarter" | "year";
 
-export const PREMIUM_UNIT_AMOUNT = 1199;
-export const PREMIUM_YEARLY_UNIT_AMOUNT = 7499;
+export const PREMIUM_UNIT_AMOUNT = LIVE_PREMIUM_MONTHLY_CENTS;
+export const PREMIUM_QUARTERLY_UNIT_AMOUNT = LIVE_PREMIUM_QUARTERLY_CENTS;
+export const PREMIUM_YEARLY_UNIT_AMOUNT = LIVE_PREMIUM_YEARLY_CENTS;
 export const PREMIUM_CURRENCY = "usd";
 
-/** Missing interval stays monthly. Quarter is accepted only on the Preview catalog. */
+/** Missing interval stays monthly. Quarter is a live Premium plan. */
 export function premiumIntervalFromBody(value: unknown, env?: PremiumEnv): PremiumInterval | null {
   if (value == null || value === "") return "month";
-  if (value === "month" || value === "year") return value;
-  if (value === "quarter" && premiumSalesPreviewEnabled(env || premiumEnv())) return "quarter";
+  if (value === "month" || value === "year" || value === "quarter") {
+    const catalog = activePremiumCatalog(env || premiumEnv());
+    return catalog.plans[value] ? value : null;
+  }
   return null;
 }
 
@@ -108,9 +117,7 @@ export function premiumIntervalFromCheckout(input: {
   amountCents?: number | null;
 }): PremiumInterval {
   if (input.interval === "year" || input.interval === "month" || input.interval === "quarter") return input.interval;
-  if (input.amountCents === PREMIUM_YEARLY_UNIT_AMOUNT || input.amountCents === 9999 || input.amountCents === 8999) return "year";
-  if (input.amountCents === 5999 || input.amountCents === 4999) return "quarter";
-  return "month";
+  return premiumKnownAmountInterval(input.amountCents) || "month";
 }
 
 export function premiumCheckoutAmount(interval: PremiumInterval, env?: PremiumEnv) {
@@ -118,7 +125,13 @@ export function premiumCheckoutAmount(interval: PremiumInterval, env?: PremiumEn
   const plan = catalog.plans[interval] || catalog.plans.month;
   return {
     currency: catalog.currency,
-    unitAmount: plan?.unitAmount ?? (interval === "year" ? PREMIUM_YEARLY_UNIT_AMOUNT : PREMIUM_UNIT_AMOUNT),
+    unitAmount:
+      plan?.unitAmount ??
+      (interval === "year"
+        ? PREMIUM_YEARLY_UNIT_AMOUNT
+        : interval === "quarter"
+          ? PREMIUM_QUARTERLY_UNIT_AMOUNT
+          : PREMIUM_UNIT_AMOUNT),
     interval: plan ? interval : "month",
   };
 }
@@ -131,13 +144,27 @@ export function formatPremiumUsd(amount: number) {
   return `$${amount.toFixed(2)}`;
 }
 
+/** Live catalog Prices created 2 Jan 2027. Env ids still win when they are set. */
+export const LIVE_PREMIUM_PRICE_IDS: Record<PremiumInterval, string> = {
+  month: "price_1UtTdZJXVdCq90R9dKr0qvoI",
+  quarter: "price_1UtTdaJXVdCq90R9piJqcX5T",
+  year: "price_1UtTdaJXVdCq90R9VkcB4jEk",
+};
+
 export function premiumPriceIdForInterval(stripeKey: string, interval: PremiumInterval, env?: PremiumEnv) {
   env = premiumEnv(env);
   const live = stripeKey.startsWith("sk_live_");
   if (live) {
-    if (interval === "quarter") return "";
-    const id = interval === "year" ? env.STRIPE_PREMIUM_YEARLY_PRICE_ID : env.STRIPE_PREMIUM_PRICE_ID;
-    return (id || "").trim();
+    const id =
+      interval === "year"
+        ? env.STRIPE_PREMIUM_YEARLY_PRICE_ID
+        : interval === "quarter"
+          ? env.STRIPE_PREMIUM_QUARTERLY_PRICE_ID
+          : env.STRIPE_PREMIUM_PRICE_ID;
+    const fromEnv = (id || "").trim();
+    if (fromEnv) return fromEnv;
+    if (premiumSalesPreviewEnabled(env)) return "";
+    return LIVE_PREMIUM_PRICE_IDS[interval];
   }
   const id =
     interval === "year"
@@ -222,17 +249,22 @@ export function stripeKeyForCheckoutSession(sessionId: string, env?: PremiumEnv)
 export const GUEST_VISIBLE_JOBS = 4;
 export const REGISTERED_VISIBLE_JOBS = 14;
 export const REGISTERED_SAVED_SEARCHES = 1;
-export const BOARD_PREMIUM_PRICE = 11.99;
-export const BOARD_PREMIUM_YEARLY_PRICE = 74.99;
+export const BOARD_PREMIUM_PRICE = LIVE_PREMIUM_MONTHLY_CENTS / 100;
+export const BOARD_PREMIUM_QUARTERLY_PRICE = LIVE_PREMIUM_QUARTERLY_CENTS / 100;
+export const BOARD_PREMIUM_YEARLY_PRICE = LIVE_PREMIUM_YEARLY_CENTS / 100;
 
-/** $11.99 × 12. Used to compare with the yearly charge. Stripe still charges the monthly amount. */
+/** Monthly × 12. Used to compare with the yearly charge. Stripe still charges the monthly amount. */
 export function premiumMonthlyYearTotal(monthly = BOARD_PREMIUM_PRICE) {
   return Math.round(monthly * 12 * 100) / 100;
 }
 
-/** $74.99 spread across 12 months. Stripe still charges the yearly amount once a year. */
+/** Yearly amount spread across 12 months. Stripe still charges the yearly amount once a year. */
 export function premiumYearlyMonthlyEquivalent(yearly = BOARD_PREMIUM_YEARLY_PRICE) {
   return Math.round((yearly / 12) * 100) / 100;
+}
+
+export function premiumQuarterlyMonthlyEquivalent(quarterly = BOARD_PREMIUM_QUARTERLY_PRICE) {
+  return Math.round((quarterly / 3) * 100) / 100;
 }
 
 export function premiumYearlySavings(monthly = BOARD_PREMIUM_PRICE, yearly = BOARD_PREMIUM_YEARLY_PRICE) {
@@ -243,6 +275,28 @@ export function premiumYearlySavePercent(monthly = BOARD_PREMIUM_PRICE, yearly =
   const full = monthly * 12;
   if (full <= 0) return 0;
   return Math.round(100 * (1 - yearly / full));
+}
+
+export function premiumQuarterlySavePercent(monthly = BOARD_PREMIUM_PRICE, quarterly = BOARD_PREMIUM_QUARTERLY_PRICE) {
+  const full = monthly * 3;
+  if (full <= 0) return 0;
+  return Math.round(100 * (1 - quarterly / full));
+}
+
+export function premiumPlanSavePercent(
+  interval: PremiumInterval,
+  monthly = BOARD_PREMIUM_PRICE,
+  amount?: number,
+) {
+  if (interval === "year") return premiumYearlySavePercent(monthly, amount ?? BOARD_PREMIUM_YEARLY_PRICE);
+  if (interval === "quarter") return premiumQuarterlySavePercent(monthly, amount ?? BOARD_PREMIUM_QUARTERLY_PRICE);
+  return 0;
+}
+
+export function premiumPlanMonthlyEquivalent(interval: PremiumInterval, amount: number) {
+  if (interval === "year") return premiumYearlyMonthlyEquivalent(amount);
+  if (interval === "quarter") return premiumQuarterlyMonthlyEquivalent(amount);
+  return amount;
 }
 
 export type BoardTier = "guest" | "registered" | "paid";

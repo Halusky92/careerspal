@@ -1,6 +1,7 @@
 /**
- * Candidate Premium prices. Production stays on the live catalog until Marek
- * approves a change. Preview and explicit test flags use the sales catalog.
+ * Candidate Premium prices. One catalog feeds checkout, cards, FAQ, and copy.
+ * New memberships use these amounts. Existing Stripe subscriptions keep the
+ * Price they already have until the customer changes or cancels the plan.
  */
 
 export type PremiumInterval = "month" | "quarter" | "year";
@@ -28,8 +29,16 @@ type CatalogEnv = {
   PREMIUM_LIVE?: string;
 };
 
-export const LIVE_PREMIUM_MONTHLY_CENTS = 1199;
-export const LIVE_PREMIUM_YEARLY_CENTS = 7499;
+/** Display order: Annual, Quarterly, Monthly. */
+export const PREMIUM_PLAN_ORDER: PremiumInterval[] = ["year", "quarter", "month"];
+
+export const LIVE_PREMIUM_MONTHLY_CENTS = 1499;
+export const LIVE_PREMIUM_QUARTERLY_CENTS = 3499;
+export const LIVE_PREMIUM_YEARLY_CENTS = 8999;
+
+/** Previous live amounts. Kept so old Checkout sessions still map to a plan. */
+export const LEGACY_PREMIUM_MONTHLY_CENTS = 1199;
+export const LEGACY_PREMIUM_YEARLY_CENTS = 7499;
 
 export const PREVIEW_PREMIUM_MONTHLY_CENTS = 2499;
 export const PREVIEW_PREMIUM_QUARTERLY_CENTS = 5999;
@@ -37,26 +46,29 @@ export const PREVIEW_PREMIUM_QUARTERLY_INTRO_CENTS = 4999;
 export const PREVIEW_PREMIUM_YEARLY_CENTS = 9999;
 export const PREVIEW_PREMIUM_YEARLY_INTRO_CENTS = 8999;
 
+function plan(
+  interval: PremiumInterval,
+  unitAmount: number,
+  months: number,
+  introUnitAmount = unitAmount,
+): PremiumPlanPrice {
+  return {
+    interval,
+    unitAmount,
+    introUnitAmount,
+    renewUnitAmount: unitAmount,
+    months,
+  };
+}
+
 export const LIVE_PREMIUM_CATALOG: PremiumCatalog = {
   id: "live",
   currency: "usd",
   monthlyBaseline: LIVE_PREMIUM_MONTHLY_CENTS,
   plans: {
-    month: {
-      interval: "month",
-      unitAmount: LIVE_PREMIUM_MONTHLY_CENTS,
-      introUnitAmount: LIVE_PREMIUM_MONTHLY_CENTS,
-      renewUnitAmount: LIVE_PREMIUM_MONTHLY_CENTS,
-      months: 1,
-    },
-    quarter: null,
-    year: {
-      interval: "year",
-      unitAmount: LIVE_PREMIUM_YEARLY_CENTS,
-      introUnitAmount: LIVE_PREMIUM_YEARLY_CENTS,
-      renewUnitAmount: LIVE_PREMIUM_YEARLY_CENTS,
-      months: 12,
-    },
+    month: plan("month", LIVE_PREMIUM_MONTHLY_CENTS, 1),
+    quarter: plan("quarter", LIVE_PREMIUM_QUARTERLY_CENTS, 3),
+    year: plan("year", LIVE_PREMIUM_YEARLY_CENTS, 12),
   },
 };
 
@@ -65,27 +77,9 @@ export const PREVIEW_PREMIUM_CATALOG: PremiumCatalog = {
   currency: "usd",
   monthlyBaseline: PREVIEW_PREMIUM_MONTHLY_CENTS,
   plans: {
-    month: {
-      interval: "month",
-      unitAmount: PREVIEW_PREMIUM_MONTHLY_CENTS,
-      introUnitAmount: PREVIEW_PREMIUM_MONTHLY_CENTS,
-      renewUnitAmount: PREVIEW_PREMIUM_MONTHLY_CENTS,
-      months: 1,
-    },
-    quarter: {
-      interval: "quarter",
-      unitAmount: PREVIEW_PREMIUM_QUARTERLY_CENTS,
-      introUnitAmount: PREVIEW_PREMIUM_QUARTERLY_INTRO_CENTS,
-      renewUnitAmount: PREVIEW_PREMIUM_QUARTERLY_CENTS,
-      months: 3,
-    },
-    year: {
-      interval: "year",
-      unitAmount: PREVIEW_PREMIUM_YEARLY_CENTS,
-      introUnitAmount: PREVIEW_PREMIUM_YEARLY_INTRO_CENTS,
-      renewUnitAmount: PREVIEW_PREMIUM_YEARLY_CENTS,
-      months: 12,
-    },
+    month: plan("month", PREVIEW_PREMIUM_MONTHLY_CENTS, 1),
+    quarter: plan("quarter", PREVIEW_PREMIUM_QUARTERLY_CENTS, 3, PREVIEW_PREMIUM_QUARTERLY_INTRO_CENTS),
+    year: plan("year", PREVIEW_PREMIUM_YEARLY_CENTS, 12, PREVIEW_PREMIUM_YEARLY_INTRO_CENTS),
   },
 };
 
@@ -99,14 +93,13 @@ function catalogEnv(env?: CatalogEnv): CatalogEnv {
   };
 }
 
-/** Preview deploys and the explicit test flag. Production live stays on the current catalog. */
+/**
+ * Welcome-offer catalog stays behind an explicit flag. Production, preview
+ * deploys, and local runs use the live three-plan catalog unless that flag is on.
+ */
 export function premiumSalesPreviewEnabled(env?: CatalogEnv) {
   env = catalogEnv(env);
-  if (env.PREMIUM_SALES_PREVIEW === "1") return true;
-  if (env.PREMIUM_SALES_PREVIEW === "0") return false;
-  if (env.VERCEL_ENV === "production") return false;
-  if (env.PREMIUM_LIVE === "1" && env.VERCEL_ENV !== "preview" && env.STAGING !== "1") return false;
-  return env.VERCEL_ENV === "preview" || env.STAGING === "1";
+  return env.PREMIUM_SALES_PREVIEW === "1";
 }
 
 export function activePremiumCatalog(env?: CatalogEnv): PremiumCatalog {
@@ -114,7 +107,7 @@ export function activePremiumCatalog(env?: CatalogEnv): PremiumCatalog {
 }
 
 export function premiumCatalogIntervals(catalog: PremiumCatalog = activePremiumCatalog()): PremiumInterval[] {
-  return (["month", "quarter", "year"] as const).filter((interval) => catalog.plans[interval] != null);
+  return PREMIUM_PLAN_ORDER.filter((interval) => catalog.plans[interval] != null);
 }
 
 export function premiumPlanPrice(interval: PremiumInterval, catalog: PremiumCatalog = activePremiumCatalog()) {
@@ -126,16 +119,16 @@ export function premiumChargeCents(
   offerActive: boolean,
   catalog: PremiumCatalog = activePremiumCatalog(),
 ) {
-  const plan = premiumPlanPrice(interval, catalog);
-  if (!plan) return null;
-  const unitAmount = offerActive ? plan.introUnitAmount : plan.unitAmount;
+  const planPrice = premiumPlanPrice(interval, catalog);
+  if (!planPrice) return null;
+  const unitAmount = offerActive ? planPrice.introUnitAmount : planPrice.unitAmount;
   return {
     currency: catalog.currency,
     unitAmount,
-    renewUnitAmount: plan.renewUnitAmount,
+    renewUnitAmount: planPrice.renewUnitAmount,
     interval,
-    intro: offerActive && plan.introUnitAmount !== plan.renewUnitAmount,
-    months: plan.months,
+    intro: offerActive && planPrice.introUnitAmount !== planPrice.renewUnitAmount,
+    months: planPrice.months,
   };
 }
 
@@ -173,7 +166,78 @@ export function formatPremiumUsdFromCents(cents: number) {
 
 export function premiumCatalogPublicPlans(catalog: PremiumCatalog = activePremiumCatalog()) {
   return premiumCatalogIntervals(catalog).map((interval) => {
-    const plan = catalog.plans[interval]!;
-    return { interval, currency: catalog.currency, unitAmount: plan.unitAmount };
+    const planPrice = catalog.plans[interval]!;
+    return { interval, currency: catalog.currency, unitAmount: planPrice.unitAmount };
   });
+}
+
+export function premiumPlanMonths(interval: PremiumInterval) {
+  if (interval === "year") return 12;
+  if (interval === "quarter") return 3;
+  return 1;
+}
+
+export function premiumPlanLabel(interval: PremiumInterval) {
+  if (interval === "year") return "Annual";
+  if (interval === "quarter") return "Quarterly";
+  return "Monthly";
+}
+
+export function premiumPlanCadence(interval: PremiumInterval) {
+  if (interval === "year") return "year";
+  if (interval === "quarter") return "3 months";
+  return "month";
+}
+
+export function premiumRenewCopy(interval: PremiumInterval) {
+  if (interval === "year") return "Renews yearly. Cancel anytime.";
+  if (interval === "quarter") return "Renews every 3 months. Cancel anytime.";
+  return "Renews monthly. Cancel anytime.";
+}
+
+export function premiumBilledCopy(interval: PremiumInterval, amountCents: number) {
+  const amount = formatPremiumUsdFromCents(amountCents);
+  if (interval === "year") return `${amount} billed annually`;
+  if (interval === "quarter") return `${amount} billed every 3 months`;
+  return `${amount} billed monthly`;
+}
+
+/** One sentence for FAQ, terms, account, and other copy. */
+export function premiumPriceSentence(catalog: PremiumCatalog = activePremiumCatalog()) {
+  const monthly = catalog.plans.month ? formatPremiumUsdFromCents(catalog.plans.month.unitAmount) : "";
+  const quarterly = catalog.plans.quarter ? formatPremiumUsdFromCents(catalog.plans.quarter.unitAmount) : "";
+  const yearly = catalog.plans.year ? formatPremiumUsdFromCents(catalog.plans.year.unitAmount) : "";
+  if (monthly && quarterly && yearly) {
+    return `Premium is ${monthly} a month, ${quarterly} every 3 months, or ${yearly} a year.`;
+  }
+  if (monthly && yearly) return `Premium is ${monthly} a month or ${yearly} a year.`;
+  if (monthly) return `Premium is ${monthly} a month.`;
+  return "Premium is a paid membership.";
+}
+
+export function premiumBuySentence(catalog: PremiumCatalog = activePremiumCatalog()) {
+  return `You buy ${premiumPriceSentence(catalog).replace(/^Premium is /, "Premium for ")}`;
+}
+
+export function premiumKnownAmountInterval(amountCents: number | null | undefined): PremiumInterval | null {
+  if (amountCents == null || !Number.isFinite(amountCents)) return null;
+  if (
+    amountCents === LIVE_PREMIUM_YEARLY_CENTS ||
+    amountCents === LEGACY_PREMIUM_YEARLY_CENTS ||
+    amountCents === PREVIEW_PREMIUM_YEARLY_CENTS ||
+    amountCents === PREVIEW_PREMIUM_YEARLY_INTRO_CENTS
+  ) {
+    return "year";
+  }
+  if (
+    amountCents === LIVE_PREMIUM_QUARTERLY_CENTS ||
+    amountCents === PREVIEW_PREMIUM_QUARTERLY_CENTS ||
+    amountCents === PREVIEW_PREMIUM_QUARTERLY_INTRO_CENTS
+  ) {
+    return "quarter";
+  }
+  if (amountCents === LIVE_PREMIUM_MONTHLY_CENTS || amountCents === LEGACY_PREMIUM_MONTHLY_CENTS) {
+    return "month";
+  }
+  return null;
 }

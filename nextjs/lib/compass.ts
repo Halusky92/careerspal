@@ -29,10 +29,10 @@ import { listingsForViewer } from "./listingWindow";
 import { locationFacet, onboardLocationFacet } from "./locationFilter";
 import type { PlaceKind } from "./placeCatalog";
 import { inferWorkMode } from "./workMode";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
+import { premiumBuySentence } from "./premiumCatalog";
 
 export const COMPASS_STORAGE_KEY = "cp_career_compass";
-/** Set when Apply starts before sign-in, so the same Compass step can open the $11.99 checkout. */
+/** Set when Apply starts before sign-in, so the same Compass step can open Premium checkout. */
 export const COMPASS_PAY_KEY = "cp_compass_pay";
 /** Older visits stored a job URL here. Registration clears it and opens matches. */
 export const COMPASS_OPEN_KEY = "cp_compass_open";
@@ -544,7 +544,7 @@ export const COMPASS_FLOW: readonly CompassStep[] = [
     phase: 2,
     dotted: true,
     title: "Let CareersPal search for you.",
-    description: `Every live role is on the board. You buy Premium for ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.`,
+    description: `Every live role is on the board. ${premiumBuySentence()} Instant alerts from saved filters go out until the membership ends. Apply is on the company site. With an upgrade, Apply opens.`,
     next: "Continue",
     skip: false,
   },

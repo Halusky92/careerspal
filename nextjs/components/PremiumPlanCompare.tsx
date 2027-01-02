@@ -38,7 +38,7 @@ function CompareCell({ value }: { value: string }) {
 export default function PremiumPlanCompare({
   className = "",
   collapsed = false,
-  premiumPrice = "$11.99/month",
+  premiumPrice = "$14.99/month",
 }: {
   className?: string;
   collapsed?: boolean;
