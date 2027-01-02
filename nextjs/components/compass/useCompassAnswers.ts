@@ -3,17 +3,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authFetch } from "../../lib/authFetch";
 import {
-  COMPASS_STORAGE_KEY,
   emptyCompassAnswers,
   parseCompassAnswers,
   serializeCompassAnswers,
   type CompassAnswers,
 } from "../../lib/compass";
+import {
+  applyCompassAccountState,
+  compassAccountHasState,
+  parseCompassAccount,
+  readCompassAccountPayload,
+  readCompassProgress,
+  readStoredCompassAnswers,
+  writeStoredCompassAnswers,
+} from "../../lib/compassStore";
 import { COMPASS_ACCOUNT_KEY } from "../../lib/searchTabs";
 
 function readStoredAnswers(): string | null {
   try {
-    return localStorage.getItem(COMPASS_STORAGE_KEY);
+    return readStoredCompassAnswers() || null;
   } catch {
     return null;
   }
@@ -21,11 +29,23 @@ function readStoredAnswers(): string | null {
 
 function writeStoredAnswers(serialized: string) {
   try {
-    localStorage.setItem(COMPASS_STORAGE_KEY, serialized);
+    writeStoredCompassAnswers(serialized);
     localStorage.setItem(COMPASS_ACCOUNT_KEY, "1");
   } catch {
     // The search still works for this visit when storage is blocked.
   }
+}
+
+async function patchAccountCompass(accessToken: string, payload: string) {
+  await authFetch(
+    "/api/account",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ compassAnswers: payload }),
+    },
+    accessToken,
+  );
 }
 
 export function useCompassAnswers(accessToken?: string | null) {
@@ -60,20 +80,39 @@ export function useCompassAnswers(accessToken?: string | null) {
     editedDuringPull.current = false;
     const sync = async () => {
       const local = readStoredAnswers();
-      if (!local) {
-        try {
-          const response = await authFetch("/api/account", {}, accessToken);
-          if (!response.ok || cancelled || editedDuringPull.current) return;
-          const data = (await response.json()) as { user?: { compassAnswers?: string | null } };
-          const remote = data.user?.compassAnswers;
-          if (remote && !cancelled && !editedDuringPull.current) {
-            const parsed = parseCompassAnswers(remote);
-            setAnswers(parsed);
-            writeStoredAnswers(serializeCompassAnswers(parsed));
-          }
-        } catch {
-          // Local answers still stand when the profile cannot be read.
+      const localPayload = readCompassAccountPayload();
+      try {
+        const response = await authFetch("/api/account", {}, accessToken);
+        if (!response.ok || cancelled || editedDuringPull.current) {
+          if (!cancelled) setProfileReady(true);
+          return;
         }
+        const data = (await response.json()) as { user?: { compassAnswers?: string | null; name?: string | null } };
+        const remote = data.user?.compassAnswers || "";
+        const remoteHasState = compassAccountHasState(remote);
+        const localHasState = Boolean(local) || compassAccountHasState(localPayload);
+        if (!cancelled && !editedDuringPull.current) {
+          if (!localHasState && remoteHasState) {
+            const restored = applyCompassAccountState(remote);
+            setAnswers(restored.answers);
+            writeStoredAnswers(serializeCompassAnswers(restored.answers));
+          } else if (localHasState && !remoteHasState) {
+            await patchAccountCompass(accessToken, localPayload);
+          } else if (localHasState && remoteHasState) {
+            const remoteState = parseCompassAccount(remote);
+            const localAt = readCompassProgress()?.savedAt || 0;
+            const remoteAt = remoteState.progress?.savedAt || 0;
+            if (remoteAt > localAt) {
+              const restored = applyCompassAccountState(remote);
+              setAnswers(restored.answers);
+              writeStoredAnswers(serializeCompassAnswers(restored.answers));
+            } else {
+              await patchAccountCompass(accessToken, localPayload);
+            }
+          }
+        }
+      } catch {
+        // Local answers still stand when the profile cannot be read.
       }
       if (!cancelled) setProfileReady(true);
     };
@@ -86,20 +125,12 @@ export function useCompassAnswers(accessToken?: string | null) {
   useEffect(() => {
     if (!ready || !accessToken || !profileReady) return;
     const timer = window.setTimeout(() => {
-      void authFetch(
-        "/api/account",
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ compassAnswers: serializeCompassAnswers(answersRef.current) }),
-        },
-        accessToken,
-      ).catch(() => {
+      void patchAccountCompass(accessToken, readCompassAccountPayload()).catch(() => {
         // The device copy remains when the profile column is not available yet.
       });
     }, 300);
     return () => window.clearTimeout(timer);
   }, [answers, ready, accessToken, profileReady]);
 
-  return { answers, ready, save };
+  return { answers, ready, save, accountReady: !accessToken || profileReady };
 }

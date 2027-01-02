@@ -30,7 +30,6 @@ import {
   COMPASS_EVERYWHERE,
   COMPASS_FLOW,
   COMPASS_MATCH_CARDS,
-  COMPASS_STORAGE_KEY,
   COMPASS_OPEN_KEY,
   COMPASS_PAY_KEY,
   COMPASS_SIGNUP_HANDOFF,
@@ -98,6 +97,17 @@ import {
 } from "../../lib/compass";
 import type { Job } from "../../types";
 import { useCompassAnswers } from "./useCompassAnswers";
+import {
+  allowCompassIntro,
+  compassOnboardResumePath,
+  consumeCompassIntroAllow,
+  readCompassAccountPayload,
+  readCompassProgress,
+  readStoredCompassAnswers,
+  rememberCompassName,
+  rememberCompassStep,
+  storedCompassName,
+} from "../../lib/compassStore";
 import { loadCompassBoard, peekCompassBoard, seedCompassBoard } from "./compassBoard";
 import { heroCompanyLine } from "../../lib/heroProof";
 import { BOARD_TOOL_GROUPS } from "../../lib/postingTools";
@@ -117,7 +127,7 @@ const MatchSearchContext = createContext<(searching: boolean) => void>(() => {})
 
 function readCompassAnswers() {
   try {
-    return localStorage.getItem(COMPASS_STORAGE_KEY) ?? "";
+    return readStoredCompassAnswers() ?? "";
   } catch {
     return "";
   }
@@ -330,7 +340,7 @@ function Actions({
   onSkip?: () => void;
 }) {
   const step = compassStep(stepId);
-  const answersNow = typeof window === "undefined" ? null : parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
+  const answersNow = typeof window === "undefined" ? null : parseCompassAnswers(readStoredCompassAnswers());
   const skipNow = typeof window === "undefined" ? {} : readSignupPromptSkip();
   const next = step
     ? answersNow
@@ -430,7 +440,7 @@ export default function CompassScreen({
   const router = useRouter();
   const setMatching = useContext(MatchSearchContext);
   const { profile, accessToken, loading: authLoading, refreshProfile, signInWithGoogle, signInWithEmail } = useSupabaseAuth();
-  const { answers, ready, save } = useCompassAnswers(accessToken);
+  const { answers, ready, save, accountReady } = useCompassAnswers(accessToken);
   const storedRaw = useSyncExternalStore(subscribeCompassAnswers, readCompassAnswers, () => "");
   const matchAnswers =
     (step.id === "matches" || step.id === "welcome") && !ready && storedRaw
@@ -438,6 +448,7 @@ export default function CompassScreen({
       : answers;
   const [email, setEmail] = useState("");
   const [givenName, setGivenName] = useState("");
+  const displayName = (profile?.name || "").trim() || givenName;
   const [emailNote, setEmailNote] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [count, setCount] = useState<number | null>(null);
@@ -454,6 +465,68 @@ export default function CompassScreen({
   const [loading, setLoading] = useState(false);
   const [refineOpen, setRefineOpen] = useState(false);
   const [openJobId, setOpenJobId] = useState<string | null>(null);
+  const allowIntroRef = useRef(false);
+
+  useEffect(() => {
+    const saved = storedCompassName();
+    if (saved) setGivenName((current) => current || saved);
+  }, []);
+
+  useEffect(() => {
+    if (step.id === "open") return;
+    rememberCompassStep(step.id);
+    if (!accessToken || !accountReady) return;
+    const timer = window.setTimeout(() => {
+      void authFetch(
+        "/api/account",
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ compassAnswers: readCompassAccountPayload() }),
+        },
+        accessToken,
+      ).catch(() => {
+        // The device copy remains when the account cannot be updated.
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [accessToken, accountReady, step.id]);
+
+  useEffect(() => {
+    if (step.id !== "open") {
+      allowIntroRef.current = false;
+      return;
+    }
+    if (consumeCompassIntroAllow()) allowIntroRef.current = true;
+    if (allowIntroRef.current) return;
+    if (authLoading) return;
+    if (accessToken && !accountReady) return;
+    const progress = readCompassProgress();
+    const answersRaw = readStoredCompassAnswers();
+    const paid = resolveBoardTier({ signedIn: Boolean(accessToken), role: profile?.role, premiumUntil: profile?.premiumUntil }) === "paid";
+    const next = compassOnboardResumePath({ progress, paid, answersRaw });
+    if (next !== "/onboard") router.replace(next);
+  }, [accessToken, accountReady, authLoading, profile?.premiumUntil, profile?.role, router, step.id]);
+
+  useEffect(() => {
+    if (!accessToken || !(profile?.name || "").trim()) return;
+    rememberCompassName(profile?.name || "");
+  }, [accessToken, profile?.name]);
+
+  useEffect(() => {
+    if (!accessToken || authLoading) return;
+    const saved = storedCompassName();
+    if (!saved || (profile?.name || "").trim()) return;
+    void authFetch(
+      "/api/account/name",
+      { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: saved }) },
+      accessToken,
+    )
+      .then(() => refreshProfile())
+      .catch(() => {
+        // The device copy of the name remains when the profile cannot be updated.
+      });
+  }, [accessToken, authLoading, profile?.name, refreshProfile]);
 
   useEffect(() => {
     if (step.id !== "ready") return;
@@ -690,6 +763,7 @@ export default function CompassScreen({
 
   const saveGivenName = async () => {
     const trimmed = givenName.trim();
+    if (trimmed) rememberCompassName(trimmed);
     if (trimmed && accessToken) {
       await authFetch(
         "/api/account/name",
@@ -763,11 +837,11 @@ export default function CompassScreen({
 
   if (step.id === "open") return <OpeningScreen />;
   if (step.id === "start") return <StageScreen title={step.title} />;
-  if (step.id === "benefits") return <BenefitsStep name={profile?.name || ""} answers={matchAnswers} />;
+  if (step.id === "benefits") return <BenefitsStep name={displayName} answers={matchAnswers} />;
   if (step.id === "welcome") {
     return (
       <WelcomeStep
-        name={profile?.name || ""}
+        name={displayName}
         jobsHref={jobsHref}
         accessToken={accessToken}
         authLoading={authLoading}
@@ -1072,7 +1146,7 @@ export default function CompassScreen({
                 ) : (
                   <>
                     <h1 className="cp-matches-headline text-center font-semibold tracking-tight text-white">
-                      {compassMatchesHeading(profile?.name || "")}
+                      {compassMatchesHeading(displayName)}
                     </h1>
                     <p className="mt-3 text-center text-5xl font-semibold leading-none text-[#5eead4]">{total.toLocaleString("en-US")}</p>
                     <p className="mt-2 text-center text-sm leading-5 text-[#D6CDEA]">
@@ -1245,7 +1319,11 @@ export default function CompassScreen({
               id="compass-name"
               value={givenName}
               autoComplete="given-name"
-              onChange={(event) => setGivenName(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setGivenName(next);
+                rememberCompassName(next);
+              }}
               className="mt-2 h-12 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-base text-white outline-none focus:border-[#5eead4]"
             />
             <button type="button" onClick={() => void saveGivenName()} className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-[#0F766E] text-base font-semibold text-white">
@@ -1983,7 +2061,7 @@ function FindingStep({
 }
 
 function startStepNeighbors() {
-  const answersNow = parseCompassAnswers(typeof window === "undefined" ? "" : localStorage.getItem(COMPASS_STORAGE_KEY));
+  const answersNow = parseCompassAnswers(typeof window === "undefined" ? "" : readStoredCompassAnswers());
   const flags = typeof window === "undefined" ? {} : readSignupPromptSkip();
   return {
     back: compassNeighborSkipping("start", -1, answersNow, flags),
@@ -2276,7 +2354,11 @@ function StageScreen({ title }: { title: string }) {
         {"Let's go"}
       </Link>
       <div className="mt-3 flex">
-        <Link href={back?.path || "/onboard"} className="text-sm font-medium text-white/80 hover:text-white">
+        <Link
+          href={back?.path || "/onboard"}
+          onClick={() => allowCompassIntro()}
+          className="text-sm font-medium text-white/80 hover:text-white"
+        >
           Back
         </Link>
       </div>

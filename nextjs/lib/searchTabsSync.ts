@@ -1,7 +1,8 @@
 "use client";
 
 import { authFetch } from "./authFetch";
-import { COMPASS_STORAGE_KEY, parseCompassAnswers, type CompassAnswers } from "./compass";
+import { parseCompassAnswers, type CompassAnswers } from "./compass";
+import { readStoredCompassAnswers } from "./compassStore";
 import {
   COMPASS_ACCOUNT_KEY,
   searchTabsFromRow,
@@ -68,7 +69,7 @@ async function patchSearchTabs(accessToken: string, body: unknown): Promise<Sear
 export function markCompassSearchPending() {
   if (typeof window === "undefined") return;
   try {
-    if (!localStorage.getItem(COMPASS_STORAGE_KEY)) return;
+    if (!readStoredCompassAnswers()) return;
     localStorage.setItem(COMPASS_ACCOUNT_KEY, "1");
   } catch {
     // The jobs page still shows this visit from the address.
@@ -80,7 +81,7 @@ export function readPendingCompassAnswers(): CompassAnswers | null {
   if (typeof window === "undefined") return null;
   try {
     if (localStorage.getItem(COMPASS_ACCOUNT_KEY) !== "1") return null;
-    return parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
+    return parseCompassAnswers(readStoredCompassAnswers());
   } catch {
     return null;
   }
@@ -95,7 +96,7 @@ async function commitCompassSearch(accessToken: string): Promise<SearchTabsRecor
     let raw: string | null = null;
     try {
       pending = localStorage.getItem(COMPASS_ACCOUNT_KEY) === "1";
-      raw = localStorage.getItem(COMPASS_STORAGE_KEY);
+      raw = readStoredCompassAnswers();
     } catch {
       return saved;
     }
@@ -105,7 +106,7 @@ async function commitCompassSearch(accessToken: string): Promise<SearchTabsRecor
     saved = next;
     let latest: string | null = null;
     try {
-      latest = localStorage.getItem(COMPASS_STORAGE_KEY);
+      latest = readStoredCompassAnswers();
     } catch {
       return saved;
     }
