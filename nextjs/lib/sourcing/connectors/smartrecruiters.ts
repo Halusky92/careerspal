@@ -1,3 +1,4 @@
+import { throwIfAtsHttpFailed } from "./atsHttp";
 import { mapLimit } from "./greenhouse";
 
 export type SmartRecruitersCompensation = {
@@ -76,7 +77,7 @@ export async function fetchSmartRecruitersPosting(boardToken: string, postingId:
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`SmartRecruiters detail failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "SmartRecruiters detail failed");
   const json = (await res.json()) as SmartRecruitersPosting;
   if (!json.id) throw new Error("SmartRecruiters detail failed (missing id)");
   return json;
@@ -98,7 +99,7 @@ export async function listSmartRecruitersBoard(boardToken: string): Promise<Smar
       signal: AbortSignal.timeout(20_000),
       cache: "no-store",
     });
-    if (!res.ok) throw new Error(`SmartRecruiters list failed (${res.status})`);
+    throwIfAtsHttpFailed(res, "SmartRecruiters list failed");
     const json = (await res.json()) as ListResponse;
     const page = (json.content || [])
       .map((job) => ({ id: String(job.id || "").trim(), name: (job.name || "").trim() || null }))
