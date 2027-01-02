@@ -76,6 +76,7 @@ import {
   compassNeighbor,
   compassPayCount,
   compassPlaceChoices,
+  peekCompassPlaceChoices,
   compassRoleCounts,
   compassSalaryCounts,
   compassSearchParams,
@@ -442,7 +443,11 @@ export default function CompassScreen({
   const [count, setCount] = useState<number | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [places, setPlaces] = useState<Array<CompassPlace & { count?: number; value?: string }> | null>(null);
+  const [places, setPlaces] = useState<Array<CompassPlace & { count?: number; value?: string }> | null>(() => {
+    const cached = peekCompassBoard();
+    if (!cached || cached.failed) return null;
+    return peekCompassPlaceChoices(cached.jobs);
+  });
   const [boardJobs, setBoardJobs] = useState<Job[] | null>(peekCompassBoard()?.jobs ?? (Array.isArray(initialBoard) ? initialBoard : null));
   const [boardFailed, setBoardFailed] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -528,7 +533,10 @@ export default function CompassScreen({
     const apply = (catalog: Job[]) => {
       if (cancelled) return;
       if (step.id === "location") setPlaces(compassPlaceChoices(catalog));
-      else if (step.id === "pay") setCount(compassPayCount(catalog, answers.salaryMin));
+      else if (step.id === "pay") {
+        setCount(compassPayCount(catalog, answers.salaryMin));
+        compassPlaceChoices(catalog);
+      }
       else {
         const matched = compassMatchJobs(catalog, answers);
         setBoardJobs(catalog);

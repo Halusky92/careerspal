@@ -1,5 +1,5 @@
 import type { Job } from "../types";
-import { cityPlaceCountryLabel, locationOptionsFromIds, parsePlaceText, placeIdsFromText, placeLabelMatches, type CatalogPlace } from "./placeCatalog";
+import { cityPlaceCountryLabel, locationOptionsFromIds, parsePlaceText, placeIdsFromText, placeLabelMatches, type CatalogPlace, type ParsedPlace } from "./placeCatalog";
 import { geographyLabel } from "./workMode";
 
 type PlaceJob = Pick<Job, "location" | "remotePolicy"> & {
@@ -52,7 +52,19 @@ export function preferUnitedStates<T extends RankedPlace>(jobs: T[]): T[] {
   return [...us, ...rest];
 }
 
+let placesOnJobCalls = 0;
+
+/** How many listings `placesOnJob` has parsed. Tests use this to check the city list is not rebuilt per city. */
+export function placesOnJobCallCount(): number {
+  return placesOnJobCalls;
+}
+
+export function resetPlacesOnJobCallCount() {
+  placesOnJobCalls = 0;
+}
+
 export function placesOnJob(job: PlaceJob): Set<string> {
+  placesOnJobCalls += 1;
   const ids = new Set<string>();
   for (const part of placeParts(job)) {
     for (const id of placeIdsFromText(part)) ids.add(id);
@@ -108,37 +120,47 @@ export function locationFacet(jobs: PlaceJob[]): { options: PlaceOption[]; count
 
 export type OnboardPlaceOption = PlaceOption & { country?: string; state?: string; count: number };
 
-function cityStateFromJobs(jobs: PlaceJob[], cityId: string): string {
+type JobPlaces = {
+  ids: Set<string>;
+  cityParse: ParsedPlace;
+};
+
+function jobPlaces(job: PlaceJob): JobPlaces {
+  return {
+    ids: placesOnJob(job),
+    cityParse: parsePlaceText([job.location || "", job.remotePolicy || ""].filter(Boolean).join(" ")),
+  };
+}
+
+function cityStateFromPlaces(jobs: JobPlaces[], cityId: string): string {
   const states = new Set<string>();
   for (const job of jobs) {
-    const ids = placesOnJob(job);
-    if (!ids.has(cityId)) continue;
-    const parsed = parsePlaceText([job.location || "", job.remotePolicy || ""].filter(Boolean).join(" "));
-    if (!parsed.cities.some((city) => city.id === cityId)) continue;
-    if (parsed.states.length === 1) states.add(parsed.states[0]);
+    if (!job.ids.has(cityId)) continue;
+    if (!job.cityParse.cities.some((city) => city.id === cityId)) continue;
+    if (job.cityParse.states.length === 1) states.add(job.cityParse.states[0]);
   }
   return states.size === 1 ? [...states][0] : "";
 }
 
 /** Onboard location rows. Duplicate city names stay as separate choices. */
 export function onboardLocationFacet(jobs: PlaceJob[]): OnboardPlaceOption[] {
-  const grouped = jobs.map((job) => placesOnJob(job));
+  const grouped = jobs.map((job) => jobPlaces(job));
   const present = new Set<string>();
-  for (const ids of grouped) {
-    for (const id of ids) present.add(id);
+  for (const item of grouped) {
+    for (const id of item.ids) present.add(id);
   }
   return locationOptionsFromIds(present, { keepDuplicateCityLabels: true })
     .map((option) => {
       const count =
         option.kind === "city"
-          ? grouped.filter((ids) => ids.has(option.id)).length
-          : grouped.filter((ids) => placeLabelMatches(ids, option.label)).length;
+          ? grouped.filter((item) => item.ids.has(option.id)).length
+          : grouped.filter((item) => placeLabelMatches(item.ids, option.label)).length;
       if (option.kind !== "city") return { ...option, count };
       return {
         ...option,
         count,
         country: cityPlaceCountryLabel(option.id),
-        state: cityStateFromJobs(jobs, option.id),
+        state: cityStateFromPlaces(grouped, option.id),
       };
     })
     .filter((option) => option.count > 0);

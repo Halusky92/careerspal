@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, locationSelectionLabel, placesOnJob, preferUnitedStates, workModeFromPlaceLabel } from "./locationFilter";
+import { jobListsUnitedStates, jobMatchesLocationQuery, locationFilterOptions, locationSelectionLabel, onboardLocationFacet, placesOnJob, placesOnJobCallCount, preferUnitedStates, resetPlacesOnJobCallCount, workModeFromPlaceLabel } from "./locationFilter";
 import { BROWSE_REGIONS } from "./placeCatalog";
 
 test("anywhere keeps every country and the default order leads with the United States", () => {
@@ -118,6 +118,34 @@ test("several selected places keep a short label and one place keeps its name", 
   assert.equal(locationSelectionLabel(["United States"]), "United States");
   assert.equal(locationSelectionLabel(["United States", "Canada"]), "United States + 1");
   assert.equal(locationSelectionLabel(["United States", "Canada", "Germany"]), "United States + 2");
+});
+
+test("onboard city states parse each listing once", () => {
+  const cities = [
+    "Austin, TX",
+    "Seattle, WA",
+    "Chicago, IL",
+    "Boston, MA",
+    "Denver, CO",
+    "Atlanta, GA",
+    "Dallas, TX",
+    "Miami, FL",
+    "Portland, OR",
+    "Nashville, TN",
+    "Raleigh, NC",
+    "Salt Lake City, UT",
+  ];
+  const jobs = Array.from({ length: 48 }, (_, index) => ({
+    location: `${cities[index % cities.length]}, United States`,
+    remotePolicy: "Hybrid",
+  }));
+  resetPlacesOnJobCallCount();
+  const options = onboardLocationFacet(jobs);
+  const cityRows = options.filter((item) => item.kind === "city");
+  assert.equal(cityRows.length >= cities.length, true);
+  assert.equal(placesOnJobCallCount(), jobs.length);
+  assert.equal(options.find((item) => item.label === "Austin")?.state, "Texas");
+  assert.equal(options.find((item) => item.label === "Seattle")?.count, 4);
 });
 
 test("a stored exclusion suffix is not treated as the job city", () => {
