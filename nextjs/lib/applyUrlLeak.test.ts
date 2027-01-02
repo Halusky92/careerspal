@@ -44,7 +44,7 @@ test("anonymous and free Apply stay closed, Premium and admin can continue", () 
   assert.equal(resolveBoardTier({ signedIn: true, role: "employer" }), "registered");
   assert.equal(resolveBoardTier({ signedIn: true, role: "admin" }), "paid");
   assert.equal(
-    resolveBoardTier({ signedIn: true, role: "candidate", premiumUntil: new Date(now + 86_400_000).toISOString() }),
+    resolveBoardTier({ signedIn: true, role: "candidate", premiumUntil: new Date(Date.now() + 86_400_000).toISOString() }),
     "paid",
   );
   assert.equal(tierForPublicList({ signedIn: true, role: "admin" }), "paid");

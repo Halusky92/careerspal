@@ -85,7 +85,7 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   assert.match(pitch, /no cap/);
   assert.match(pitch, /gets that news instantly/);
   assert.match(pitch, /Instant stops when the membership ends/);
-  assert.match(pitch, /\$11\.99 a month or \$74\.99 a year/);
+  assert.match(pitch, /\$14\.99 a month, \$34\.99 every 3 months, or \$89\.99 a year/);
   assert.equal(pitch.toLowerCase().includes("free instant"), false);
   const account = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
   assert.match(account, /companyFollowPitch/);
@@ -119,7 +119,7 @@ test("the alerts card has Jobs and Companies sheets on the same rules", () => {
   const paid = companyAlertAccountLine(true);
   assert.match(free, /1 to 3 companies/);
   assert.match(free, /one email a week, on Tuesday/);
-  assert.match(free, /\$11\.99 a month or \$74\.99 a year/);
+  assert.match(free, /\$14\.99 a month, \$34\.99 every 3 months, or \$89\.99 a year/);
   assert.match(free, /instant alert when one of these companies adds a role/);
   assert.match(free, /Those alerts stop when the membership ends/);
   assert.match(paid, /follows with no cap/);

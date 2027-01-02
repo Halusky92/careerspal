@@ -109,7 +109,7 @@ export async function POST(request: Request) {
   if (body.purpose === "board_access") {
     const interval = premiumIntervalFromBody(body.interval);
     if (!interval) {
-      return NextResponse.json({ error: premiumSalesPreviewEnabled() ? "Choose a Premium plan." : "Choose monthly or yearly Premium." }, { status: 400 });
+      return NextResponse.json({ error: "Choose a Premium plan." }, { status: 400 });
     }
     const premiumKey = resolvePremiumStripeKey();
     if (!premiumCheckoutOpen(undefined, premiumKey) || !premiumLiveBuyerAllowed(auth.user.email, premiumKey)) {

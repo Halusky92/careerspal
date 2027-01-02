@@ -1,4 +1,4 @@
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "./boardAccess";
+import { premiumPriceSentence } from "./premiumCatalog";
 
 export const PENDING_COMPANY_SAVE_KEY = "cp_pending_save_company";
 export const LOCAL_SAVED_COMPANIES_KEY = "cp_saved_companies_local";
@@ -79,14 +79,12 @@ export function companyAlertAccountLine(premium: boolean): string {
   if (premium) {
     return "This account follows with no cap and sends an instant alert when one of these companies adds a role. Those alerts stop when the membership ends.";
   }
-  return `A free account follows 1 to 3 companies and gets one email a week, on Tuesday. Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year, follows with no cap, and sends an instant alert when one of these companies adds a role. Those alerts stop when the membership ends.`;
+  return `A free account follows 1 to 3 companies and gets one email a week, on Tuesday. ${premiumPriceSentence()} It follows with no cap, and sends an instant alert when one of these companies adds a role. Those alerts stop when the membership ends.`;
 }
 
 /** The highlighted line on the companies alert sheet. */
 export function companyFollowPitch(): string {
-  const monthly = formatPremiumUsd(BOARD_PREMIUM_PRICE);
-  const yearly = formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE);
-  return `A free account can save 1 to 3 companies and hears about new roles from those companies in the one Tuesday email. Premium follows companies with no cap and gets that news instantly. Instant stops when the membership ends. Premium is ${monthly} a month or ${yearly} a year.`;
+  return `A free account can save 1 to 3 companies and hears about new roles from those companies in the one Tuesday email. Premium follows companies with no cap and gets that news instantly. Instant stops when the membership ends. ${premiumPriceSentence()}`;
 }
 
 export function normalizeCompanySlug(value: string): string {

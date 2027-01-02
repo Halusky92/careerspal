@@ -13,6 +13,9 @@ test("the owner week starts at midnight in Europe/Bratislava", () => {
 });
 
 test("monthly revenue uses the Stripe interval and does not guess an unknown one", () => {
+  assert.equal(monthlyRecurringCents({ unitAmount: 1499, interval: "month" }), 1499);
+  assert.equal(monthlyRecurringCents({ unitAmount: 3499, interval: "month", intervalCount: 3 }), 1166);
+  assert.equal(monthlyRecurringCents({ unitAmount: 8999, interval: "year" }), 750);
   assert.equal(monthlyRecurringCents({ unitAmount: 1199, interval: "month" }), 1199);
   assert.equal(monthlyRecurringCents({ unitAmount: 7499, interval: "year" }), 625);
   assert.equal(monthlyRecurringCents({ unitAmount: 1199, interval: "week" }), null);

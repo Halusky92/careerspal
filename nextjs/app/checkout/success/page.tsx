@@ -75,8 +75,13 @@ function CheckoutSuccessInner() {
         <p className="mt-3 text-sm text-slate-600 leading-relaxed">
           {payload?.boardAccess
             ? paid
-              ? premiumPaidConfirmation({ interval: payload.interval === "year" ? "year" : "month", amount: payload.amount })
-              : premiumPendingConfirmation(payload.interval === "year" ? "year" : "month")
+              ? premiumPaidConfirmation({
+                  interval: payload.interval === "year" || payload.interval === "quarter" ? payload.interval : "month",
+                  amount: payload.amount,
+                })
+              : premiumPendingConfirmation(
+                  payload.interval === "year" || payload.interval === "quarter" ? payload.interval : "month",
+                )
             : paid && payload?.listingStatus === "published"
               ? `${title ? `“${title}”` : "Your listing"} is paid and on the board.`
               : paid && payload?.listingStatus === "draft"

@@ -1,5 +1,5 @@
 import React from "react";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { premiumPriceSentence } from "../lib/premiumCatalog";
 import { publicOperator } from "../lib/operator";
 
 const TermsOfService: React.FC = () => {
@@ -49,7 +49,7 @@ const TermsOfService: React.FC = () => {
         <section>
           <h2 className="text-base font-semibold text-[#F4F1FA]">5. Candidate Premium</h2>
           <p className="mt-2">
-            Premium is {formatPremiumUsd(BOARD_PREMIUM_PRICE)} per month or {formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} per year (USD). Instant alerts from saved filters go out until the membership ends. You can save one search. A published role is on the public board. The monthly plan renews each month and the yearly plan renews each year until you cancel. Canceling keeps Premium
+            {premiumPriceSentence()} Prices are in USD. Instant alerts from saved filters go out until the membership ends. You can save one search. A published role is on the public board. The monthly plan renews each month, the quarterly plan renews every 3 months, and the yearly plan renews each year until you cancel. A new membership uses the price shown at checkout. An existing membership keeps the price of its current subscription. Canceling keeps Premium
             until the end of the paid period. A failed renewal keeps that period while Stripe retries. A refund ends
             Premium immediately.
           </p>

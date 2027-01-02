@@ -31,8 +31,8 @@ test("the account page lists the four Premium lines with a mint lift", () => {
   assert.match(account, /account-alert-tab-\$\{item\.id\}/);
   assert.match(account, /mx-auto w-full max-w-\[860px\]/);
   assert.equal(account.includes("max-w-xl"), false);
-  assert.match(account, /BOARD_PREMIUM_PRICE/);
-  assert.match(account, /BOARD_PREMIUM_YEARLY_PRICE/);
+  assert.match(account, /premiumPriceSentence/);
+  assert.match(account, /keeps the price of its current subscription/);
   assert.equal(account.includes("Loading profile"), false);
   assert.equal(existsSync(new URL("../app/account/loading.tsx", import.meta.url)), false);
 });
@@ -46,7 +46,7 @@ test("company sort matches the jobs controls and membership cards use the yearly
   assert.match(cards, /yearly \? "cp-premium-year" : "cp-premium-month"/);
   const cardLayout = cards.slice(cards.indexOf('if (layout === "cards")'), cards.indexOf('if (layout === "offer")'));
   assert.match(cardLayout, /Save \{savePercent\}%/);
-  assert.match(cardLayout, /billed annually/);
+  assert.match(cardLayout, /plan.billed|billed annually/);
   assert.match(cardLayout, /\/ month/);
   assert.match(cardLayout, /Upgrade for \$\{formatPremiumUsd\(pickedPlan\.amount\)\}/);
   assert.equal(cardLayout.includes("per year"), false);

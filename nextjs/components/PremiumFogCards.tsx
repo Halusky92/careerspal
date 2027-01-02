@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BOARD_PREMIUM_PRICE, BOARD_PREMIUM_YEARLY_PRICE, formatPremiumUsd } from "../lib/boardAccess";
+import { premiumPriceSentence } from "../lib/premiumCatalog";
 import { trackFunnel } from "../lib/funnelTrack";
 
 function FogRow({ titleWidth, companyWidth }: { titleWidth: string; companyWidth: string }) {
@@ -40,7 +40,7 @@ export default function PremiumFogCards({
   className?: string;
 }) {
   const headline = premiumFogHeadline(hidden, categoryLabel);
-  const price = `Premium is ${formatPremiumUsd(BOARD_PREMIUM_PRICE)} a month, or ${formatPremiumUsd(BOARD_PREMIUM_YEARLY_PRICE)} a year. Cancel any time.`;
+  const price = `${premiumPriceSentence()} Cancel any time.`;
 
   return (
     <div className={className}>

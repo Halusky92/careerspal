@@ -1,5 +1,4 @@
-import { formatPremiumUsd } from "../lib/boardAccess";
-import { activePremiumCatalog } from "../lib/premiumCatalog";
+import { activePremiumCatalog, premiumBuySentence } from "../lib/premiumCatalog";
 
 type FactIcon = "board" | "link";
 
@@ -20,14 +19,13 @@ function Mark({ name }: { name: FactIcon }) {
 
 export default function PremiumFacts({ className = "" }: { className?: string }) {
   const catalog = activePremiumCatalog();
-  const monthly = formatPremiumUsd((catalog.plans.month?.unitAmount || 1199) / 100);
-  const yearly = formatPremiumUsd((catalog.plans.year?.unitAmount || 7499) / 100);
+  const buyLine = premiumBuySentence(catalog);
   const facts: { icon: FactIcon; title: string; text: string; price?: string }[] = [
     {
       icon: "link",
       title: "Your membership",
       text: "One saved search, and an email after each search. Instant alerts from saved filters go out until the membership ends.",
-      price: `You buy Premium for ${monthly} a month or ${yearly} a year. The price is in US dollars.`,
+      price: `${buyLine} The price is in US dollars.`,
     },
     {
       icon: "board",

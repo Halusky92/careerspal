@@ -11,7 +11,7 @@ import {
   premiumCheckoutOpen,
   resolvePremiumStripeKey,
 } from "../../lib/boardAccess";
-import { activePremiumCatalog } from "../../lib/premiumCatalog";
+import { activePremiumCatalog, premiumBuySentence, premiumCatalogPublicPlans, premiumPriceSentence } from "../../lib/premiumCatalog";
 import { premiumFeature, premiumJobId, premiumUpgradePath } from "../../lib/premiumApplyJob";
 import { loadPremiumApplyRole } from "../../lib/premiumApplyJobLoad";
 
@@ -24,8 +24,9 @@ type PageProps = {
 export default async function UpgradePage({ searchParams }: PageProps) {
   const checkoutOpen = premiumCheckoutOpen(undefined, resolvePremiumStripeKey());
   const catalog = activePremiumCatalog();
-  const monthly = formatPremiumUsd((catalog.plans.month?.unitAmount || 1199) / 100);
-  const yearly = formatPremiumUsd((catalog.plans.year?.unitAmount || 7499) / 100);
+  const monthly = formatPremiumUsd((catalog.plans.month?.unitAmount || 1499) / 100);
+  const priceLine = premiumPriceSentence(catalog);
+  const buyLine = premiumBuySentence(catalog);
   const query = (await searchParams) || {};
   const rawJobId = Array.isArray(query.jobId) ? query.jobId[0] : query.jobId;
   const rawFeature = Array.isArray(query.feature) ? query.feature[0] : query.feature;
@@ -52,10 +53,7 @@ export default async function UpgradePage({ searchParams }: PageProps) {
             checkoutOpen={checkoutOpen}
             signInFrom={upgradePath}
             cancelTo={upgradePath}
-            initialPlans={[
-              { interval: "month", unitAmount: catalog.plans.month?.unitAmount || 1199 },
-              { interval: "year", unitAmount: catalog.plans.year?.unitAmount || 7499 },
-            ]}
+            initialPlans={premiumCatalogPublicPlans(catalog)}
           />
         </div>
         <PremiumPlanCompare className="mt-10" premiumPrice={`${monthly}/month`} />
@@ -70,13 +68,13 @@ export default async function UpgradePage({ searchParams }: PageProps) {
               { q: "Is the board open without Premium?", a: "Yes. Every live role is on the board." },
               {
                 q: "What does Premium cost?",
-                a: `You buy Premium for ${monthly} a month or ${yearly} a year. The price is in US dollars.`,
+                a: `${buyLine} The price is in US dollars.`,
               },
               { q: "Where is Apply?", a: "Apply is on the company site. With an upgrade, Apply opens." },
               { q: "What does a free account get?", a: "One email on Tuesday, and one saved search." },
               {
                 q: "What does Premium add?",
-                a: `Premium is ${monthly} a month or ${yearly} a year. The price is in US dollars, and instant matches from saved filters go out until the membership ends. You can save one search. The board lists Operations roles worldwide, and it stays open.`,
+                a: `${priceLine} The price is in US dollars, and instant matches from saved filters go out until the membership ends. You can save one search. The board lists Operations roles worldwide, and it stays open.`,
               },
             ].map((item) => (
               <details key={item.q} className="group py-3">

@@ -69,7 +69,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(compare, /Weekly/);
   assert.match(compare, /Instant/);
   assert.match(compare, /Unlock Apply/);
-  assert.match(compare, /premiumPrice = "\$11\.99\/month"/);
+  assert.match(compare, /premiumPrice = "\$14\.99\/month"/);
   assert.match(compare, /\$0/);
   assert.match(compare, /aria-label="Yes"/);
   assert.match(compare, /✓/);
@@ -81,7 +81,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(compare, /reviewed before it goes on the public board/);
   assert.equal(compare.includes("With an upgrade, Apply opens"), false);
   assert.equal(/AI matching/i.test(compare), false);
-  assert.match(choices, /compact && layout === "offer" \? "year" : layout === "pass" \|\| layout === "offer" \|\| layout === "upgrade" \? "month" : "year"/);
+  assert.match(choices, /useState<PremiumInterval>\("year"\)/);
   assert.match(facts, /The board stays open/);
   assert.match(facts, /The board lists Operations roles worldwide/);
   assert.match(facts, /Every live role stays on the board/);
@@ -94,7 +94,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(facts, /Apply is on the company site/);
   assert.match(facts, /With an upgrade, Apply opens/);
   assert.equal(facts.includes("Apply stays the company link"), false);
-  assert.match(facts, /You buy Premium for \$\{monthly\} a month or \$\{yearly\} a year/);
+  assert.match(facts, /premiumBuySentence/);
   assert.match(facts, /The price is in US dollars/);
   assert.equal(/paid/i.test(facts), false);
   assert.equal(/with Premium/.test(facts), false);
@@ -110,7 +110,7 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(/more than one saved search/i.test(facts), false);
   assert.equal(/refund/i.test(facts), false);
   assert.match(page, /What does Premium cost\?/);
-  assert.match(page, /You buy Premium for \$\{monthly\} a month or \$\{yearly\} a year/);
+  assert.match(page, /premiumBuySentence/);
   assert.match(page, /Where is Apply\?/);
   assert.match(page, /Apply is on the company site\. With an upgrade, Apply opens/);
   assert.equal(page.includes("The company application opens"), false);
@@ -134,9 +134,11 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.equal(/refund/i.test(offer), false);
   assert.match(choices, /amount: BOARD_PREMIUM_PRICE/);
   assert.match(choices, /amount: BOARD_PREMIUM_YEARLY_PRICE/);
-  assert.match(offer, /premiumYearlyMonthlyEquivalent\(yearlyAmount\)/);
+  assert.match(choices, /amount: BOARD_PREMIUM_QUARTERLY_PRICE/);
+  assert.match(choices, /data-premium-plan=\{plan.interval\}/);
+  assert.match(offer, /premiumPlanMonthlyEquivalent\(plan.interval, plan.amount\)/);
   assert.equal(offer.includes("premiumMonthlyYearTotal"), false);
-  assert.match(offer, /billed annually/);
+  assert.match(offer, /premiumBilledCopy|billed annually|plan.billed/);
   assert.match(offer, /Save \{savePercent\}%/);
   assert.equal(offer.includes("premiumYearlySavings"), false);
   assert.equal(offer.includes("per year"), false);
@@ -149,9 +151,9 @@ test("candidate Premium is a dark two-card offer with the real prices and facts"
   assert.match(choices, /Upgrade for \$\{formatPremiumUsd\(plan\.amount\)\}/);
   assert.equal(choices.includes("and open all"), false);
   assert.match(upgradeOffer, /Best value · Save \{savePercent\}%/);
-  assert.match(upgradeOffer, /billed annually/);
-  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(pickedPlan.amount\)\}\/month/);
-  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(pickedPlan.amount\)\}\/year/);
+  assert.match(upgradeOffer, /plan.billed/);
+  assert.match(upgradeOffer, /Unlock Premium – \$\{formatPremiumUsd\(pickedPlan.amount\)\}\/\$\{pickedPlan.cadence\}/);
+  assert.match(upgradeOffer, /Same Premium features/);
   assert.match(upgradeOffer, /Cancel any time/);
   assert.match(upgradeOffer, /Secure payment with Stripe/);
   assert.match(upgradeOffer, /#C4B5FD/);
