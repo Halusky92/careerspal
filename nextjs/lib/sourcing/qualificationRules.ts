@@ -26,7 +26,7 @@ export const QUALIFICATION_RULE_SOURCE_FILES = [
 ] as const;
 
 /** Checked-in fingerprint of QUALIFICATION_RULE_SOURCE_FILES. Tests fail if the files drift. */
-export const QUALIFICATION_RULE_SOURCE_FINGERPRINT = "a4570445f5ddf12e";
+export const QUALIFICATION_RULE_SOURCE_FINGERPRINT = "ad3ad4e22ed012e0";
 
 export function hashQualificationRuleSources(root = process.cwd()): string {
   const hash = createHash("sha256");
