@@ -4755,6 +4755,61 @@ export function seedCompanyRename(atsIdentifier: string, currentName: string, di
   return null;
 }
 
+/** Same rule as public.slugify: lowercase, non-alphanumerics become hyphens. */
+export function seedCompanySlug(value: string | null | undefined) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+type SeedCompanyRow = {
+  id: string;
+  name?: string | null;
+  website?: string | null;
+  logo_url?: string | null;
+  slug?: string | null;
+};
+
+function seedCompanyLookupNames(values: Array<string | null | undefined>) {
+  const names: string[] = [];
+  for (const value of values) {
+    const name = String(value || "").trim();
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
+async function findExistingSeedCompany(
+  sb: SupabaseClient,
+  names: Array<string | null | undefined>,
+  retryDelayMs: number,
+  label: string,
+): Promise<SeedCompanyRow | null> {
+  const lookupNames = seedCompanyLookupNames(names);
+  for (const name of lookupNames) {
+    const named = await readSeedRow(`Unable to read ${label} company`, retryDelayMs, () =>
+      sb.from("companies").select("id,name,website,logo_url,slug").eq("name", name).maybeSingle(),
+    );
+    if (named?.id) return named as SeedCompanyRow;
+  }
+  const seenSlugs = new Set<string>();
+  for (const name of lookupNames) {
+    const slug = seedCompanySlug(name);
+    if (!slug || seenSlugs.has(slug)) continue;
+    seenSlugs.add(slug);
+    const slugged = await readSeedRow(`Unable to read ${label} company`, retryDelayMs, () =>
+      sb.from("companies").select("id,name,website,logo_url,slug").eq("slug", slug).maybeSingle(),
+    );
+    if (slugged?.id) return slugged as SeedCompanyRow;
+  }
+  return null;
+}
+
+function isSeedCompanySlugConflict(error: SeedDbError | null | undefined, status?: number, statusText?: string) {
+  return /companies_slug_key|Key \(slug\)=/i.test(seedDbErrorText(error, status, statusText));
+}
+
 function seedDbErrorText(error: SeedDbError | null | undefined, status?: number, statusText?: string) {
   const parts = [error?.message, error?.title, error?.detail, error?.code, error?.details, error?.hint]
     .map((value) => (typeof value === "string" ? value.trim() : ""))
@@ -4837,7 +4892,7 @@ async function ensureOneSeedBoard(
   const normalizedUrl = seedBoardUrl(board.baseUrl);
   let existing = await lookupSeedSource(sb, board, retryDelayMs);
 
-  let companyRow: { id: string; website?: string | null; logo_url?: string | null; name?: string | null } | null = null;
+  let companyRow: SeedCompanyRow | null = null;
   let companyId: string | null = null;
   if (existing?.company_id) {
     const linked = await readSeedRow(`Unable to read ${board.displayName} company`, retryDelayMs, () =>
@@ -4862,15 +4917,34 @@ async function ensureOneSeedBoard(
     }
   }
   if (!companyId) {
-    const named = await readSeedRow(`Unable to read ${board.displayName} company`, retryDelayMs, () =>
-      sb.from("companies").select("id,website,logo_url").eq("name", board.displayName).maybeSingle(),
+    const matched = await findExistingSeedCompany(
+      sb,
+      [board.displayName, board.atsIdentifier],
+      retryDelayMs,
+      board.displayName,
     );
-    companyId = named?.id || null;
-    companyRow = named;
+    companyId = matched?.id || null;
+    companyRow = matched;
   }
   if (!companyId) {
-    const created = await readSeedRow(`Unable to save ${board.displayName} company`, retryDelayMs, () =>
-      sb
+    const slug = seedCompanySlug(board.displayName) || seedCompanySlug(board.atsIdentifier);
+    if (slug) {
+      const taken = await readSeedRow(`Unable to read ${board.displayName} company`, retryDelayMs, () =>
+        sb.from("companies").select("id,name,website,logo_url,slug").eq("slug", slug).maybeSingle(),
+      );
+      if (taken?.id) {
+        companyId = taken.id;
+        companyRow = taken as SeedCompanyRow;
+      }
+    }
+  }
+  if (!companyId) {
+    let created: { id?: string } | null = null;
+    let createError: SeedDbError | null = null;
+    let createStatus: number | undefined;
+    let createStatusText: string | undefined;
+    for (let attempt = 1; attempt <= SEED_DB_ATTEMPTS; attempt += 1) {
+      const saved = await sb
         .from("companies")
         .upsert(
           {
@@ -4881,9 +4955,38 @@ async function ensureOneSeedBoard(
           { onConflict: "name" },
         )
         .select("id")
-        .single(),
-    );
-    companyId = created?.id || null;
+        .single();
+      if (!saved.error && saved.data?.id) {
+        created = saved.data;
+        break;
+      }
+      createError = saved.error;
+      createStatus = saved.status;
+      createStatusText = saved.statusText;
+      if (isSeedCompanySlugConflict(saved.error, saved.status, saved.statusText)) {
+        const recovered = await findExistingSeedCompany(
+          sb,
+          [board.displayName, board.atsIdentifier],
+          retryDelayMs,
+          board.displayName,
+        );
+        if (recovered?.id) {
+          companyId = recovered.id;
+          companyRow = recovered;
+          created = recovered;
+          break;
+        }
+        throw new Error(`Unable to save ${board.displayName} company: ${seedDbErrorText(saved.error, saved.status, saved.statusText)}`);
+      }
+      if (attempt === SEED_DB_ATTEMPTS || !isTransientSeedFailure(saved.error, saved.status)) {
+        throw new Error(`Unable to save ${board.displayName} company: ${seedDbErrorText(saved.error, saved.status, saved.statusText)}`);
+      }
+      await waitForSeedRetry(retryDelayMs * attempt);
+    }
+    if (!companyId) companyId = created?.id || null;
+    if (!companyId) {
+      throw new Error(`Unable to save ${board.displayName} company: ${seedDbErrorText(createError, createStatus, createStatusText)}`);
+    }
   } else {
     const patch: Record<string, unknown> = {};
     if (!companyRow?.website && board.website) patch.website = board.website;
@@ -4960,6 +5063,47 @@ function seedBoardsForEnsure(identifiers?: readonly string[]) {
   return SOURCING_SEED_BOARDS.filter((board) => wanted.has(board.atsIdentifier.toLowerCase()));
 }
 
+type UnlinkedSourceRow = {
+  id: string;
+  display_name: string | null;
+  ats_identifier: string | null;
+  company_id: string | null;
+};
+
+/**
+ * Attach an existing company to a source that has none.
+ * Looks up by exact name, then by slug. Never inserts or renames a company.
+ */
+export async function attachExistingCompaniesToUnlinkedSources(
+  sb: SupabaseClient,
+  args?: { retryDelayMs?: number; deadline?: number | null },
+) {
+  const retryDelayMs = args?.retryDelayMs ?? SEED_DB_RETRY_DELAY_MS;
+  const rows = await readSeedRow("Unable to read sources without a company", retryDelayMs, () =>
+    sb.from("sourcing_sources").select("id,display_name,ats_identifier,company_id").is("company_id", null),
+  );
+  let attached = 0;
+  for (const row of (rows || []) as UnlinkedSourceRow[]) {
+    if (!seedWriteAllowed(args?.deadline)) break;
+    if (!row?.id || row.company_id) continue;
+    const matched = await findExistingSeedCompany(
+      sb,
+      [row.display_name, row.ats_identifier],
+      retryDelayMs,
+      row.display_name || row.ats_identifier || "source",
+    );
+    if (!matched?.id) continue;
+    const updated = await sb.from("sourcing_sources").update({ company_id: matched.id }).eq("id", row.id).is("company_id", null);
+    if (updated.error) {
+      throw new Error(
+        `Unable to attach ${row.display_name || row.ats_identifier || "source"} company: ${seedDbErrorText(updated.error, updated.status, updated.statusText)}`,
+      );
+    }
+    attached += 1;
+  }
+  return { attached };
+}
+
 /** Offline full sync used by scripts. The nightly slice uses ensureSeedSlice instead. */
 export async function ensureSeedSourcingBoards(
   sb: SupabaseClient,
@@ -4968,6 +5112,9 @@ export async function ensureSeedSourcingBoards(
   const results: SeedWrite[] = [];
   for (const board of seedBoardsForEnsure(args?.identifiers)) {
     results.push(await ensureOneSeedBoard(sb, board, { retryDelayMs: args?.retryDelayMs }));
+  }
+  if (!args?.identifiers || args.identifiers.length === 0) {
+    await attachExistingCompaniesToUnlinkedSources(sb, { retryDelayMs: args?.retryDelayMs });
   }
   return results;
 }
@@ -5031,6 +5178,9 @@ export async function ensureSeedSlice(
   args?: { limit?: number; deadline?: number | null; boards?: readonly SeedBoard[] },
 ) {
   const boards = args?.boards || SOURCING_SEED_BOARDS;
+  if (seedWriteAllowed(args?.deadline)) {
+    await attachExistingCompaniesToUnlinkedSources(sb, { deadline: args?.deadline });
+  }
   const { stored, lookups } = await loadStoredSeedSources(sb, boards);
   const selected = selectSeedSliceWork(boards, stored, args?.limit ?? SEED_WRITES_PER_SLICE);
   if (!seedWriteAllowed(args?.deadline)) {
