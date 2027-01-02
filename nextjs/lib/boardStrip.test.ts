@@ -203,7 +203,7 @@ test("the board header is on the homepage and /jobs, and a missing figure is lef
   assert.match(jobs, /PublicBoardHeader/);
   assert.match(jobs, /headerReady/);
   assert.match(jobs, /const strip = boardStripStats\(index\)/);
-  assert.match(jobs, /headerStats = publicBoardHeaderStats\(catalog\)/);
+  assert.match(jobs, /headerStats = await loadPublicBoardCountGeneration/);
   assert.match(jobs, /const liveCounts = headerStats \?\? strip/);
   assert.match(jobs, /active=\{liveCounts\.active\}/);
   assert.match(jobs, /newThisWeek=\{liveCounts\.newThisWeek\}/);

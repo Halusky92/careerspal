@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { deleteWaitingJobs, publishWaitingJobs } from "../../../../../lib/adminPendingJobs";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
   try {
     if (body.action === "publish") {
       const result = await publishWaitingJobs(supabaseAdmin, auth.profile.id);
+      if (result.published > 0) await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
       return NextResponse.json({ ok: true, ...result });
     }
     const result = await deleteWaitingJobs(supabaseAdmin, auth.profile.id);

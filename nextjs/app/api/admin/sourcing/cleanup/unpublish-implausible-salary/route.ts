@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../../lib/supabaseServerAuth";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 
@@ -105,6 +106,8 @@ export async function POST(request: Request) {
       metadata: { sourceId, floors: { minHour, minDay, minMonth, minYear, minAny }, candidates: low.length },
     })),
   );
+
+  if (jobIds.length) await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({
     ok: true,

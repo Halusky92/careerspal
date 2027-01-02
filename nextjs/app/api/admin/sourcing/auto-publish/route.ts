@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { autoPublishEligibleCandidates } from "../../../../../lib/sourcing/pipeline/greenhouseSteps";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
       runId,
       limit,
     });
+    await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
     return NextResponse.json(out);
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Auto-publish failed." }, { status: 500 });

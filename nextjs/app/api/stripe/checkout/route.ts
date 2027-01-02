@@ -9,6 +9,7 @@ import { getPublicSiteUrl } from "../../../../lib/alerts/siteUrl";
 import { screenListingForBoard } from "../../../../lib/jobs/autoReviewListing";
 import { verifyScreenPass } from "../../../../lib/jobs/screenPass";
 import { canUseAdminTestPlan } from "../../../../lib/adminTestPlan";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../lib/publicBoardInvalidation";
 import {
   premiumCheckoutAmount,
   premiumCheckoutOpen,
@@ -311,6 +312,7 @@ export async function POST(request: Request) {
     }
     const origin =
       (request.headers.get("origin") || "").replace(/\/+$/, "") || getPublicSiteUrl();
+    await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
     return NextResponse.json({ url: `${origin}/dashboard/employer`, published: true });
   }
   if (isRenew && !canRenewUnpublished(jobRow)) {

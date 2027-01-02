@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../../lib/supabaseServerAuth";
 import { isOnNicheJob, offNicheReason } from "../../../../../../lib/nicheScope";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,8 @@ export async function POST(request: Request) {
       })),
     );
   }
+
+  if (jobIds.length) await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({
     ok: true,

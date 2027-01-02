@@ -9,6 +9,7 @@ import { purgeSourcingDebris } from "../../../../lib/jobs/purgeSourcingDebris";
 import { claimDailyLiveness, finishDailyLiveness } from "../../../../lib/sourcing/livenessDay";
 import { INDEXNOW_BACKFILL_URLS, notifyIndexNow } from "../../../../lib/indexNow";
 import { syncMarketNotes } from "../../../../lib/marketNotes";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
       ? await purgeUnpublishedJobs(supabaseAdmin, { dryRun, days: UNPUBLISHED_RETENTION_DAYS })
       : { skipped: true, reason: "weekly Sunday UTC only" };
     if (!dryRun) await notifyIndexNow(INDEXNOW_BACKFILL_URLS);
+    if (!dryRun) await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
     if (claimId) await finishDailyLiveness(supabaseAdmin, claimId, "done");
     return NextResponse.json({ ok: true, notes, expired, deadLinks, debris, purged });
   } catch (error) {

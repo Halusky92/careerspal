@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cronRequestAuthorized } from "@/lib/cronAuth";
 import { runPipelineGreenhouse, writeSourcingCronHealth } from "@/lib/sourcing/runGreenhousePipeline";
 import { parseSliceMode } from "@/lib/sourcing/pipeline/slice";
+import { invalidatePublicBoardIfCatalogMoved } from "@/lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
       timedOut: summary.timed_out,
       failedStep: summary.failed_step,
     }).catch(() => undefined);
+    await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
     return NextResponse.json({ ok: true, mode, done: summary.done, summary });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pipeline failed";

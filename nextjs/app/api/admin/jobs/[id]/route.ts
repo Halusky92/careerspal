@@ -4,6 +4,7 @@ import { mapSupabaseJob, SupabaseJobRow } from "../../../../../lib/supabaseJobs"
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
 import { waitingPublishDecision, waitingPublishPatch } from "../../../../../lib/adminPendingJobs";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 
@@ -116,6 +117,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     metadata: body.status ? { status: body.status, previousStatus: existing.status } : { fields: Object.keys(updateData) },
   });
 
+  await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
+
   return NextResponse.json({ job: updated ? mapSupabaseJob(updated as SupabaseJobRow) : null });
 }
 
@@ -135,6 +138,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     job_id: id,
     actor_id: auth.profile.id || null,
   });
+  await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({ success: true });
 }

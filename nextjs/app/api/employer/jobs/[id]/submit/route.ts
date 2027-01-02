@@ -7,6 +7,7 @@ import { screenListingForBoard } from "../../../../../../lib/jobs/autoReviewList
 import { createJobSlug } from "../../../../../../lib/jobs";
 import { verifyScreenPass } from "../../../../../../lib/jobs/screenPass";
 import { admitListingAi } from "../../../../../../lib/usageLimit";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../../lib/publicBoardInvalidation";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireEmployer(request);
@@ -194,6 +195,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     nextPrice: founding.nextPrice,
     jobId: data.id,
   });
+
+  await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({
     ok: true,

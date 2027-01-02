@@ -3,6 +3,7 @@ import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { maybeAutoPublishListing } from "../../../../../lib/jobs/autoReviewListing";
 import { admitAdminListingAi } from "../../../../../lib/usageLimit";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
     if (result.status === "published") published += 1;
     else held += 1;
   }
+
+  if (published > 0) await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({ ok: true, scanned: ids.length, published, held });
 }
