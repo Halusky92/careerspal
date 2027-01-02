@@ -78,13 +78,14 @@ async function HomeCards() {
         initialLocationMenu={initialLocationMenu}
         employers={ready?.employers ?? []}
         directory={
-          <Suspense fallback={null}>
+          <Suspense key="home-directory" fallback={null}>
             <HomeDirectory />
           </Suspense>
         }
         boardRest={
           counts ? (
             <PublishHomeLiveTotal
+              key="home-live-total"
               total={counts.active}
               companies={counts.companies}
               premium={counts.active}
