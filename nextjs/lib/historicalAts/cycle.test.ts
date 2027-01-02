@@ -256,4 +256,6 @@ test("monitoring workflow queues extra runs and restores a failed-run cursor", (
   assert.equal(scanner.includes("new_candidates_waiting_for_handoff"), true);
   assert.equal(scanner.includes("scan-cursor.json"), true);
   assert.equal(scanner.includes("workable-rate-state.json"), true);
+  assert.equal(scanner.includes("selectWorkableScanBoards"), true);
+  assert.equal(scanner.includes("remainingGroupBoards"), true);
 });
