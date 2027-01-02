@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { fetchGreenhouseJobDetail, fetchGreenhouseJobsList, inferGreenhouseBoardTokenFromUrl, sha256Json } from "../connectors/greenhouse";
-import { isUpstreamFetchError } from "../boardHealth";
+import { failureHttpSummary, shouldResumeAfterError } from "../connectors/atsHttp";
 import { countPublishOutcomes, forEachBatch, shouldReopenUnpublishedCandidate, sliceExpired } from "./slice";
 import { normalizeGreenhouseRawPayload } from "../normalization/greenhouse";
 import { normalizeAshbyRawPayload } from "../normalization/ashby";
@@ -51,8 +51,8 @@ type SourceRow = {
   ats_identifier: string | null;
 };
 
-function resumeLater(message: string) {
-  return isUpstreamFetchError(message) || /aborted|timeout/i.test(message);
+function resumeLater(message: string, madeProgress: boolean) {
+  return shouldResumeAfterError(message, madeProgress);
 }
 
 export async function ingestGreenhouseRawJobs(
@@ -111,8 +111,12 @@ export async function ingestGreenhouseRawJobs(
       continue;
     }
 
+    let listedCount = 0;
+    let insertedCount = 0;
+    let skippedCount = 0;
     try {
       const list = await fetchGreenhouseJobsList(boardToken);
+      listedCount = list.length;
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
       const refresh = new Set([
@@ -123,8 +127,6 @@ export async function ingestGreenhouseRawJobs(
       const fresh = list.filter((job) => freshIds.has(String(job.id)) && titleNeedsBoardDetail(job.title));
       const fetchedAt = new Date().toISOString();
       let detailFailures = 0;
-      let insertedCount = 0;
-      let skippedCount = 0;
       let insertAttempted = 0;
       const batch = await forEachBatch(fresh, 4, args.deadline, async (jobs) => {
         const detailed = await Promise.all(
@@ -203,7 +205,8 @@ export async function ingestGreenhouseRawJobs(
     } catch (e) {
       const finishedAt = new Date().toISOString();
       const msg = e instanceof Error ? e.message : "Greenhouse run failed";
-      const retry = resumeLater(msg);
+      const madeProgress = listedCount > 0 || insertedCount > 0 || skippedCount > 0;
+      const retry = resumeLater(msg, madeProgress);
       if (!retry && (/\(404\)/.test(msg) || msg.includes("Missing board token"))) {
         await sb.from("sourcing_sources").update({ enabled: false }).eq("id", s.id);
       }
@@ -213,7 +216,11 @@ export async function ingestGreenhouseRawJobs(
           .update({
             status: retry ? "partial" : "failed",
             finished_at: finishedAt,
+            fetched_count: listedCount,
+            inserted_count: insertedCount,
+            skipped_count: skippedCount,
             error_summary: retry ? "Stopped before the time limit. The next slice resumes this board." : msg,
+            http_summary: retry ? { fetchedCount: listedCount, insertedCount, skippedCount } : failureHttpSummary(e),
           })
           .eq("id", runId);
       }
@@ -222,7 +229,7 @@ export async function ingestGreenhouseRawJobs(
         runId,
         status: retry ? "partial" : "failed",
         error: msg,
-        fetchedCount: 0,
+        fetchedCount: listedCount,
         externalIds: [],
         incomplete: retry,
       });

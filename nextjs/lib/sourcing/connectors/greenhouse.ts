@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { throwIfAtsHttpFailed } from "./atsHttp";
 
 export type GreenhouseListJob = {
   id: number;
@@ -26,9 +27,7 @@ export async function fetchGreenhouseBoardJobs(boardToken: string): Promise<Gree
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
-  if (!res.ok) {
-    throw new Error(`Greenhouse list failed (${res.status})`);
-  }
+  throwIfAtsHttpFailed(res, "Greenhouse list failed");
   const json = (await res.json()) as GreenhouseListResponse;
   return (json.jobs || []).filter((j) => typeof j.id === "number");
 }
@@ -47,9 +46,7 @@ export async function fetchGreenhouseJobsList(boardToken: string): Promise<Green
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
-  if (!res.ok) {
-    throw new Error(`Greenhouse list failed (${res.status})`);
-  }
+  throwIfAtsHttpFailed(res, "Greenhouse list failed");
   const json = (await res.json()) as GreenhouseListResponse;
   return (json.jobs || []).filter((j) => typeof j.id === "number");
 }
@@ -68,9 +65,7 @@ export async function fetchGreenhouseJobDetail(boardToken: string, jobId: number
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
-  if (!res.ok) {
-    throw new Error(`Greenhouse detail failed (${res.status})`);
-  }
+  throwIfAtsHttpFailed(res, "Greenhouse detail failed");
   return (await res.json()) as unknown;
 }
 

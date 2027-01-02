@@ -1,3 +1,5 @@
+import { throwIfAtsHttpFailed } from "./atsHttp";
+
 export type LeverJob = {
   id?: string;
   text?: string | null;
@@ -33,7 +35,7 @@ export async function fetchLeverPosting(boardToken: string, postingId: string): 
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Lever detail failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "Lever detail failed");
   return (await res.json()) as LeverJob;
 }
 
@@ -47,7 +49,7 @@ export async function fetchLeverPostings(boardToken: string): Promise<LeverJob[]
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Lever list failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "Lever list failed");
   const json = (await res.json()) as LeverJob[];
   return (Array.isArray(json) ? json : []).filter((job) => Boolean(job.id));
 }

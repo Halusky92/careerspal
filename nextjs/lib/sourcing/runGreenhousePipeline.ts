@@ -56,20 +56,42 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
   if (eligible.length === 0) return [];
 
   const eligibleIds = new Set(eligible.map((source) => source.id));
-  const runs: { sourceId: string; startedAt: string; status: string | null }[] = [];
+  const runs: {
+    sourceId: string;
+    startedAt: string;
+    status: string | null;
+    fetchedCount: number | null;
+    httpSummary: unknown;
+    errorSummary: string | null;
+  }[] = [];
   const seenLatest = new Set<string>();
   const seenSuccess = new Set<string>();
   for (let from = 0; from < 50_000; from += 1000) {
     const { data, error: runsError } = await supabaseAdmin
       .from("sourcing_source_runs")
-      .select("source_id,started_at,status")
+      .select("source_id,started_at,status,fetched_count,http_summary,error_summary")
       .order("started_at", { ascending: false })
       .range(from, from + 999);
     if (runsError) throw new Error("Unable to load source runs.");
-    const rows = (data as { source_id: string; started_at: string; status: string | null }[] | null) || [];
+    const rows =
+      (data as {
+        source_id: string;
+        started_at: string;
+        status: string | null;
+        fetched_count: number | null;
+        http_summary: unknown;
+        error_summary: string | null;
+      }[] | null) || [];
     for (const row of rows) {
       if (!eligibleIds.has(row.source_id)) continue;
-      runs.push({ sourceId: row.source_id, startedAt: row.started_at, status: row.status });
+      runs.push({
+        sourceId: row.source_id,
+        startedAt: row.started_at,
+        status: row.status,
+        fetchedCount: row.fetched_count,
+        httpSummary: row.http_summary,
+        errorSummary: row.error_summary,
+      });
       seenLatest.add(row.source_id);
       if ((row.status || "") === "success") seenSuccess.add(row.source_id);
     }
@@ -77,7 +99,8 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
     if (seenLatest.size === eligibleIds.size && seenSuccess.size === eligibleIds.size) break;
   }
 
-  const dueIds = sourcesDueForRefresh(sourceAttemptsFromRuns(eligible.map((source) => source.id), runs), new Date(), limit);
+  const now = new Date();
+  const dueIds = sourcesDueForRefresh(sourceAttemptsFromRuns(eligible.map((source) => source.id), runs, now), now, limit);
   return dueIds.map((id) => eligible.find((source) => source.id === id)).filter((source): source is SourceRow => Boolean(source));
 }
 

@@ -1,3 +1,5 @@
+import { throwIfAtsHttpFailed } from "./atsHttp";
+
 export type AshbyJob = {
   id?: string;
   title?: string | null;
@@ -44,7 +46,7 @@ export async function fetchAshbyJobBoard(boardToken: string): Promise<AshbyJob[]
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Ashby list failed (${res.status})`);
+  throwIfAtsHttpFailed(res, "Ashby list failed");
   const json = (await res.json()) as { jobs?: AshbyJob[] };
   return (json.jobs || []).filter((job) => Boolean(job.id));
 }

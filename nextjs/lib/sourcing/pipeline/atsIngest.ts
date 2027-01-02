@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isUpstreamFetchError } from "../boardHealth";
+import { failureHttpSummary, shouldResumeAfterError } from "../connectors/atsHttp";
 import { fetchAshbyJobBoard, inferAshbyBoardTokenFromUrl } from "../connectors/ashby";
 import { fetchLeverPostings, inferLeverBoardTokenFromUrl } from "../connectors/lever";
 import {
@@ -45,8 +45,8 @@ type FetchContext = {
   onJobs: (jobs: ListedJob[]) => Promise<void>;
 };
 
-function resumeLater(message: string) {
-  return isUpstreamFetchError(message) || /aborted|timeout/i.test(message);
+function resumeLater(message: string, madeProgress: boolean) {
+  return shouldResumeAfterError(message, madeProgress);
 }
 
 export async function ingestAshbyRawJobs(
@@ -250,11 +250,12 @@ async function ingestBoardList(
       continue;
     }
 
+    let insertedCount = 0;
+    let skippedCount = 0;
+    let listedCount = 0;
     try {
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
-      let insertedCount = 0;
-      let skippedCount = 0;
       const board = await args.fetchBoard(token, known, {
         deadline: args.deadline,
         onJobs: async (jobs) => {
@@ -276,6 +277,7 @@ async function ingestBoardList(
           skippedCount += hashWrite.unchanged;
         },
       }, published);
+      listedCount = board.listedIds.length;
       const status = board.incomplete ? "partial" : "success";
 
       if (runId) {
@@ -309,7 +311,8 @@ async function ingestBoardList(
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : `${args.sourceType} run failed`;
-      const retry = resumeLater(msg);
+      const madeProgress = listedCount > 0 || insertedCount > 0 || skippedCount > 0;
+      const retry = resumeLater(msg, madeProgress);
       if (!retry && (/\(404\)/.test(msg) || /Missing .* board token/.test(msg))) {
         await disableBrokenSource(sb, s.id);
       }
@@ -319,7 +322,11 @@ async function ingestBoardList(
           .update({
             status: retry ? "partial" : "failed",
             finished_at: new Date().toISOString(),
+            fetched_count: listedCount,
+            inserted_count: insertedCount,
+            skipped_count: skippedCount,
             error_summary: retry ? "Stopped before the time limit. The next slice resumes this board." : msg,
+            http_summary: retry ? { fetchedCount: listedCount, insertedCount, skippedCount } : failureHttpSummary(e),
           })
           .eq("id", runId);
       }
@@ -328,7 +335,7 @@ async function ingestBoardList(
         runId,
         status: retry ? "partial" : "failed",
         error: msg,
-        fetchedCount: 0,
+        fetchedCount: listedCount,
         externalIds: [],
         incomplete: retry,
       });

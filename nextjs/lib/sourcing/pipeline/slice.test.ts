@@ -8,10 +8,16 @@ import {
   sliceBudgetMs,
   forEachBatch,
   sliceExpired,
+  failureCooldownMs,
+  refreshSlotStart,
+  REFRESH_SLICE_MS,
+  REFRESH_SLOT_BUDGET_MS,
+  SLOT_FAILED_ATTEMPT_CAP,
   sourceAttemptsFromRuns,
   sourcingDayKey,
   sourcingDayStart,
   sourcesDueForRefresh,
+  type SourceRunRef,
 } from "./slice";
 
 const NOW = Date.parse("2026-11-10T16:00:00.000Z");
@@ -161,15 +167,22 @@ test("run history keeps the latest success even after a later partial or failed 
   const attempts = sourceAttemptsFromRuns(
     ["zoox", "never"],
     [
-      { sourceId: "zoox", startedAt: hoursAgo(1), status: "partial" },
+      { sourceId: "zoox", startedAt: hoursAgo(1), status: "partial", fetchedCount: 18 },
       { sourceId: "zoox", startedAt: hoursAgo(40), status: "success" },
       { sourceId: "zoox", startedAt: hoursAgo(10), status: "failed" },
     ],
+    new Date(NOW),
   );
-  assert.deepEqual(attempts, [
-    { id: "zoox", lastSuccessAt: hoursAgo(40), lastAttemptAt: hoursAgo(1), lastStatus: "partial" },
+  assert.equal(attempts[0].lastSuccessAt, hoursAgo(40));
+  assert.equal(attempts[0].lastAttemptAt, hoursAgo(1));
+  assert.equal(attempts[0].lastStatus, "partial");
+  assert.equal(attempts[0].resumePartial, true);
+  assert.equal(attempts[0].failedAttemptsSinceSuccess, 1);
+  assert.equal(attempts[0].partialAttemptsSinceSuccess, 1);
+  assert.deepEqual(
+    { id: attempts[1].id, lastSuccessAt: attempts[1].lastSuccessAt, lastAttemptAt: attempts[1].lastAttemptAt, lastStatus: attempts[1].lastStatus },
     { id: "never", lastSuccessAt: null, lastAttemptAt: null, lastStatus: null },
-  ]);
+  );
 });
 
 test("a board finished before the UTC date changes stays finished until 24 hours pass", () => {
@@ -248,6 +261,183 @@ test("detail batches stop when the slice deadline has already passed", async () 
   });
   assert.equal(done.stopped, false);
   assert.equal(ran, 2);
+});
+
+test("refresh slots start at :30 Europe/Bratislava", () => {
+  assert.equal(refreshSlotStart(new Date("2026-11-10T23:45:00.000Z")).toISOString(), "2026-11-10T23:30:00.000Z");
+  assert.equal(refreshSlotStart(new Date("2026-11-11T00:10:00.000Z")).toISOString(), "2026-11-10T23:30:00.000Z");
+  assert.equal(refreshSlotStart(new Date("2026-11-11T00:30:00.000Z")).toISOString(), "2026-11-11T00:30:00.000Z");
+});
+
+test("a board may fail twice in one slot and then waits", () => {
+  const slotNow = new Date("2026-11-10T23:50:00.000Z");
+  const runs: SourceRunRef[] = [
+    { sourceId: "down", startedAt: "2026-11-10T23:40:00.000Z", status: "failed" },
+    { sourceId: "down", startedAt: "2026-11-10T23:35:00.000Z", status: "failed" },
+    { sourceId: "waiting", startedAt: hoursAgo(30, slotNow.getTime()), status: "success" },
+  ];
+  const due = sourcesDueForRefresh(sourceAttemptsFromRuns(["down", "waiting"], runs, slotNow), slotNow, 10);
+  assert.deepEqual(due, ["waiting"]);
+  assert.equal(SLOT_FAILED_ATTEMPT_CAP, 2);
+});
+
+test("repeated failures stay in cooldown across the next slot", () => {
+  const firstSlot = new Date("2026-11-10T23:50:00.000Z");
+  const nextSlot = new Date("2026-11-11T00:35:00.000Z");
+  const runs: SourceRunRef[] = [
+    { sourceId: "down", startedAt: "2026-11-10T23:40:00.000Z", status: "failed" },
+    { sourceId: "down", startedAt: "2026-11-10T23:35:00.000Z", status: "failed" },
+  ];
+  assert.deepEqual(sourcesDueForRefresh(sourceAttemptsFromRuns(["down"], runs, firstSlot), firstSlot, 10), []);
+  assert.deepEqual(sourcesDueForRefresh(sourceAttemptsFromRuns(["down"], runs, nextSlot), nextSlot, 10), []);
+  assert.equal(failureCooldownMs(2), 60 * 60 * 1000);
+  assert.equal(failureCooldownMs(4), 3 * 60 * 60 * 1000);
+  assert.equal(failureCooldownMs(6), 6 * 60 * 60 * 1000);
+  assert.equal(failureCooldownMs(8), 12 * 60 * 60 * 1000);
+});
+
+test("HTTP 429 waits until Retry-After", () => {
+  const now = new Date("2026-11-10T23:40:00.000Z");
+  const runs: SourceRunRef[] = [
+    {
+      sourceId: "limited",
+      startedAt: "2026-11-10T23:35:00.000Z",
+      status: "failed",
+      httpSummary: { httpStatus: 429, retryAfterUntil: "2026-11-10T23:50:00.000Z" },
+    },
+  ];
+  assert.deepEqual(sourcesDueForRefresh(sourceAttemptsFromRuns(["limited"], runs, now), now, 10), []);
+  const later = new Date("2026-11-10T23:51:00.000Z");
+  assert.deepEqual(sourcesDueForRefresh(sourceAttemptsFromRuns(["limited"], runs, later), later, 10), ["limited"]);
+});
+
+test("a successful fetch resets the failure count", () => {
+  const now = new Date("2026-11-11T02:00:00.000Z");
+  const runs: SourceRunRef[] = [
+    { sourceId: "back", startedAt: "2026-11-11T01:50:00.000Z", status: "success" },
+    { sourceId: "back", startedAt: "2026-11-10T23:40:00.000Z", status: "failed" },
+    { sourceId: "back", startedAt: "2026-11-10T23:35:00.000Z", status: "failed" },
+  ];
+  const [attempt] = sourceAttemptsFromRuns(["back"], runs, now);
+  assert.equal(attempt.failedAttemptsSinceSuccess, 0);
+  assert.equal(attempt.cooldownUntil, null);
+  assert.equal(attempt.lastStatus, "success");
+});
+
+test("partial progress and failed results stay on separate counts", () => {
+  const now = new Date("2026-11-10T23:50:00.000Z");
+  const runs: SourceRunRef[] = [
+    {
+      sourceId: "big",
+      startedAt: "2026-11-10T23:45:00.000Z",
+      status: "partial",
+      fetchedCount: 40,
+      errorSummary: "Stopped before the time limit. The next slice resumes this board.",
+    },
+    { sourceId: "big", startedAt: "2026-11-10T23:40:00.000Z", status: "failed" },
+    {
+      sourceId: "empty-partial",
+      startedAt: "2026-11-10T23:44:00.000Z",
+      status: "partial",
+      fetchedCount: 0,
+    },
+  ];
+  const attempts = sourceAttemptsFromRuns(["big", "empty-partial"], runs, now);
+  const big = attempts.find((row) => row.id === "big");
+  const empty = attempts.find((row) => row.id === "empty-partial");
+  assert.equal(big?.resumePartial, true);
+  assert.equal(big?.partialAttemptsSinceSuccess, 1);
+  assert.equal(big?.failedAttemptsSinceSuccess, 1);
+  assert.equal(empty?.resumePartial, false);
+  assert.equal(empty?.partialAttemptsSinceSuccess, 0);
+  assert.equal(empty?.failedAttemptsSinceSuccess, 1);
+  const due = sourcesDueForRefresh(attempts, now, 10);
+  assert.deepEqual(due, ["empty-partial", "big"]);
+});
+
+test("a partial board with progress can resume in the same slot after other boards", () => {
+  const now = new Date("2026-11-10T23:50:00.000Z");
+  const due = sourcesDueForRefresh(
+    sourceAttemptsFromRuns(
+      ["resume", "waiting"],
+      [
+        {
+          sourceId: "resume",
+          startedAt: "2026-11-10T23:45:00.000Z",
+          status: "partial",
+          fetchedCount: 22,
+        },
+        { sourceId: "waiting", startedAt: hoursAgo(30, now.getTime()), status: "success" },
+      ],
+      now,
+    ),
+    now,
+    10,
+  );
+  assert.deepEqual(due, ["waiting", "resume"]);
+});
+
+function simulateSlot(failingCount: number, waitingCount = 12) {
+  const start = new Date("2026-11-10T23:30:00.000Z");
+  const ids = [
+    ...Array.from({ length: waitingCount }, (_, index) => `wait-${String(index).padStart(2, "0")}`),
+    ...Array.from({ length: failingCount }, (_, index) => `fail-${String(index).padStart(2, "0")}`),
+  ];
+  const failing = new Set(ids.filter((id) => id.startsWith("fail-")));
+  const runs: SourceRunRef[] = ids
+    .filter((id) => id.startsWith("wait-"))
+    .map((id) => ({ sourceId: id, startedAt: hoursAgo(30, start.getTime()), status: "success" }));
+  let nowMs = start.getTime();
+  const endMs = start.getTime() + REFRESH_SLOT_BUDGET_MS;
+  let slices = 0;
+  let failedSlices = 0;
+  const failAttempts = new Map<string, number>();
+  while (nowMs < endMs) {
+    const now = new Date(nowMs);
+    const due = sourcesDueForRefresh(sourceAttemptsFromRuns(ids, runs, now), now, 1);
+    if (due.length === 0) {
+      return { slices, failedSlices, endedEarly: true, remainingMs: endMs - nowMs, failAttempts };
+    }
+    const id = due[0];
+    slices += 1;
+    if (failing.has(id)) {
+      failedSlices += 1;
+      failAttempts.set(id, (failAttempts.get(id) || 0) + 1);
+      runs.unshift({ sourceId: id, startedAt: now.toISOString(), status: "failed" });
+    } else {
+      runs.unshift({ sourceId: id, startedAt: now.toISOString(), status: "success" });
+    }
+    nowMs += REFRESH_SLICE_MS;
+  }
+  return { slices, failedSlices, endedEarly: false, remainingMs: 0, failAttempts };
+}
+
+test("the 54-minute simulation caps permanently failing boards and ends the slot early", () => {
+  for (const failingCount of [1, 2, 10]) {
+    const result = simulateSlot(failingCount);
+    assert.equal(result.endedEarly, true, `${failingCount} failing boards should end the slot early`);
+    assert.ok(result.failedSlices <= failingCount * SLOT_FAILED_ATTEMPT_CAP);
+    for (const count of result.failAttempts.values()) assert.ok(count <= SLOT_FAILED_ATTEMPT_CAP);
+    assert.ok(result.slices < 40, `${failingCount} failing boards used ${result.slices} slices`);
+  }
+});
+
+test("a board becomes available again after a temporary outage", () => {
+  const failAt = new Date("2026-11-10T23:35:00.000Z");
+  const secondFail = new Date("2026-11-10T23:40:00.000Z");
+  const duringCooldown = new Date("2026-11-11T00:20:00.000Z");
+  const afterCooldown = new Date("2026-11-11T00:41:00.000Z");
+  const runs: SourceRunRef[] = [
+    { sourceId: "blip", startedAt: secondFail.toISOString(), status: "failed" },
+    { sourceId: "blip", startedAt: failAt.toISOString(), status: "failed" },
+    { sourceId: "blip", startedAt: hoursAgo(30, failAt.getTime()), status: "success" },
+  ];
+  assert.deepEqual(sourcesDueForRefresh(sourceAttemptsFromRuns(["blip"], runs, duringCooldown), duringCooldown, 1), []);
+  assert.deepEqual(sourcesDueForRefresh(sourceAttemptsFromRuns(["blip"], runs, afterCooldown), afterCooldown, 1), ["blip"]);
+  runs.unshift({ sourceId: "blip", startedAt: afterCooldown.toISOString(), status: "success" });
+  const recovered = sourceAttemptsFromRuns(["blip"], runs, afterCooldown);
+  assert.equal(recovered[0].failedAttemptsSinceSuccess, 0);
+  assert.equal(recovered[0].lastStatus, "success");
 });
 
 test("a changed board listing reopens an unpublished candidate and leaves a live job alone", () => {

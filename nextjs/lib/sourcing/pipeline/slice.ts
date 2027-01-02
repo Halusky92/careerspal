@@ -5,6 +5,13 @@ export const SALARY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 export const REFRESH_DUE_MS = 24 * 60 * 60 * 1000;
 export const REFRESH_CEILING_MS = 48 * 60 * 60 * 1000;
 export const SOURCING_DAY_TIME_ZONE = "Europe/Bratislava";
+export const SLOT_FAILED_ATTEMPT_CAP = 2;
+export const REFRESH_SLOT_BUDGET_MS = 54 * 60 * 1000;
+export const REFRESH_SLICE_MS = 23_500;
+export const FAILURE_COOLDOWN_AFTER_2_MS = 60 * 60 * 1000;
+export const FAILURE_COOLDOWN_AFTER_4_MS = 3 * 60 * 60 * 1000;
+export const FAILURE_COOLDOWN_AFTER_6_MS = 6 * 60 * 60 * 1000;
+export const FAILURE_COOLDOWN_AFTER_8_MS = 12 * 60 * 60 * 1000;
 
 export type SliceMode = "refresh" | "salary" | "full";
 
@@ -27,12 +34,24 @@ export type SourceAttempt = {
   lastSuccessAt: string | null;
   lastAttemptAt: string | null;
   lastStatus: string | null;
+  failedAttemptsSinceSuccess?: number;
+  partialAttemptsSinceSuccess?: number;
+  failedAttemptsThisSlot?: number;
+  partialAttemptsThisSlot?: number;
+  lastFailedAt?: string | null;
+  lastPartialAt?: string | null;
+  cooldownUntil?: string | null;
+  retryAfterUntil?: string | null;
+  resumePartial?: boolean;
 };
 
 export type SourceRunRef = {
   sourceId: string;
   startedAt: string;
   status: string | null;
+  fetchedCount?: number | null;
+  httpSummary?: unknown;
+  errorSummary?: string | null;
 };
 
 function parseTime(iso: string | null | undefined) {
@@ -40,25 +59,102 @@ function parseTime(iso: string | null | undefined) {
   return Date.parse(iso);
 }
 
+function runProgress(run: SourceRunRef) {
+  return Number(run.fetchedCount) > 0;
+}
+
+function isResumePartial(run: SourceRunRef) {
+  if ((run.status || "") !== "partial") return false;
+  if (runProgress(run)) return true;
+  return /time limit|resumes this board/i.test(run.errorSummary || "");
+}
+
+function isFailedAttempt(run: SourceRunRef) {
+  const status = run.status || "";
+  if (status === "failed") return true;
+  return status === "partial" && !runProgress(run);
+}
+
+function retryAfterUntilFromRun(run: SourceRunRef | undefined): string | null {
+  if (!run?.httpSummary || typeof run.httpSummary !== "object") return null;
+  const until = (run.httpSummary as { retryAfterUntil?: unknown }).retryAfterUntil;
+  return typeof until === "string" && until ? until : null;
+}
+
+/** Cooldown after repeated failures. One failure can still retry in the same slot. */
+export function failureCooldownMs(consecutiveFailures: number) {
+  if (consecutiveFailures < 2) return 0;
+  if (consecutiveFailures < 4) return FAILURE_COOLDOWN_AFTER_2_MS;
+  if (consecutiveFailures < 6) return FAILURE_COOLDOWN_AFTER_4_MS;
+  if (consecutiveFailures < 8) return FAILURE_COOLDOWN_AFTER_6_MS;
+  return FAILURE_COOLDOWN_AFTER_8_MS;
+}
+
+function cooldownUntilIso(lastFailedAt: string | null, consecutiveFailures: number) {
+  const wait = failureCooldownMs(consecutiveFailures);
+  const failedMs = parseTime(lastFailedAt);
+  if (!wait || !Number.isFinite(failedMs)) return null;
+  return new Date(failedMs + wait).toISOString();
+}
+
 /** Latest attempt and latest successful fetch per board. Success means status=success. */
-export function sourceAttemptsFromRuns(sourceIds: readonly string[], runs: readonly SourceRunRef[]): SourceAttempt[] {
-  const latest = new Map<string, SourceRunRef>();
-  const lastSuccess = new Map<string, string>();
+export function sourceAttemptsFromRuns(
+  sourceIds: readonly string[],
+  runs: readonly SourceRunRef[],
+  now: Date = new Date(),
+): SourceAttempt[] {
+  const bySource = new Map<string, SourceRunRef[]>();
   for (const run of runs) {
-    const started = parseTime(run.startedAt);
-    if (!Number.isFinite(started)) continue;
-    const previous = latest.get(run.sourceId);
-    if (!previous || started > parseTime(previous.startedAt)) latest.set(run.sourceId, run);
-    if ((run.status || "") !== "success") continue;
-    const previousSuccess = lastSuccess.get(run.sourceId);
-    if (!previousSuccess || started > parseTime(previousSuccess)) lastSuccess.set(run.sourceId, run.startedAt);
+    if (!Number.isFinite(parseTime(run.startedAt))) continue;
+    const list = bySource.get(run.sourceId) || [];
+    list.push(run);
+    bySource.set(run.sourceId, list);
   }
-  return sourceIds.map((id) => ({
-    id,
-    lastSuccessAt: lastSuccess.get(id) || null,
-    lastAttemptAt: latest.get(id)?.startedAt || null,
-    lastStatus: latest.get(id)?.status || null,
-  }));
+  const slotStartMs = refreshSlotStart(now).getTime();
+  return sourceIds.map((id) => {
+    const history = (bySource.get(id) || []).slice().sort((a, b) => parseTime(b.startedAt) - parseTime(a.startedAt));
+    const latest = history[0];
+    let lastSuccessAt: string | null = null;
+    let failedAttemptsSinceSuccess = 0;
+    let partialAttemptsSinceSuccess = 0;
+    let failedAttemptsThisSlot = 0;
+    let partialAttemptsThisSlot = 0;
+    let lastFailedAt: string | null = null;
+    let lastPartialAt: string | null = null;
+    for (const run of history) {
+      if ((run.status || "") === "success") {
+        lastSuccessAt = run.startedAt;
+        break;
+      }
+      const startedMs = parseTime(run.startedAt);
+      if (isResumePartial(run)) {
+        partialAttemptsSinceSuccess += 1;
+        if (!lastPartialAt) lastPartialAt = run.startedAt;
+        if (startedMs >= slotStartMs) partialAttemptsThisSlot += 1;
+        continue;
+      }
+      if (!isFailedAttempt(run)) continue;
+      failedAttemptsSinceSuccess += 1;
+      if (!lastFailedAt) lastFailedAt = run.startedAt;
+      if (startedMs >= slotStartMs) failedAttemptsThisSlot += 1;
+    }
+    const latestFailed = history.find((run) => isFailedAttempt(run));
+    return {
+      id,
+      lastSuccessAt,
+      lastAttemptAt: latest?.startedAt || null,
+      lastStatus: latest?.status || null,
+      failedAttemptsSinceSuccess,
+      partialAttemptsSinceSuccess,
+      failedAttemptsThisSlot,
+      partialAttemptsThisSlot,
+      lastFailedAt,
+      lastPartialAt,
+      cooldownUntil: cooldownUntilIso(lastFailedAt, failedAttemptsSinceSuccess),
+      retryAfterUntil: latest && isFailedAttempt(latest) ? retryAfterUntilFromRun(latestFailed) : null,
+      resumePartial: latest ? isResumePartial(latest) : false,
+    };
+  });
 }
 
 function lastSuccessMs(source: SourceAttempt) {
@@ -73,6 +169,32 @@ function lastAttemptMs(source: SourceAttempt) {
 
 function retryLater(source: SourceAttempt) {
   return source.lastStatus === "failed" || source.lastStatus === "partial";
+}
+
+function stillCoolingDown(source: SourceAttempt, nowMs: number) {
+  const cooldownMs = parseTime(source.cooldownUntil);
+  if (Number.isFinite(cooldownMs) && nowMs < cooldownMs) return true;
+  const retryMs = parseTime(source.retryAfterUntil);
+  if (Number.isFinite(retryMs) && nowMs < retryMs) return true;
+  return false;
+}
+
+function slotFailureCapReached(source: SourceAttempt) {
+  return (source.failedAttemptsThisSlot || 0) >= SLOT_FAILED_ATTEMPT_CAP;
+}
+
+function eligibleForRefresh(source: SourceAttempt, nowMs: number) {
+  if (source.resumePartial) {
+    const retryMs = parseTime(source.retryAfterUntil);
+    return !(Number.isFinite(retryMs) && nowMs < retryMs);
+  }
+  if (stillCoolingDown(source, nowMs)) return false;
+  const failedLike = source.lastStatus === "failed" || (source.lastStatus === "partial" && source.resumePartial === false);
+  if (failedLike && slotFailureCapReached(source)) return false;
+  if (source.lastStatus === "partial") return true;
+  const successMs = parseTime(source.lastSuccessAt);
+  if (!Number.isFinite(successMs)) return true;
+  return nowMs - successMs >= REFRESH_DUE_MS;
 }
 
 function overdueCeiling(source: SourceAttempt, nowMs: number) {
@@ -127,20 +249,40 @@ export function sourcingDayStart(now: Date, timeZone = SOURCING_DAY_TIME_ZONE) {
   return new Date(midnightUtc - zonedOffsetMs(guess, timeZone));
 }
 
+/** Slot windows start at :30 Europe/Bratislava, matching the 00:30, 01:30 and 02:30 runs. */
+export function refreshSlotStart(now: Date, timeZone = SOURCING_DAY_TIME_ZONE) {
+  const offset = zonedOffsetMs(now, timeZone);
+  const local = new Date(now.getTime() + offset);
+  let year = local.getUTCFullYear();
+  let month = local.getUTCMonth();
+  let day = local.getUTCDate();
+  let hour = local.getUTCHours();
+  if (local.getUTCMinutes() < 30) {
+    hour -= 1;
+    if (hour < 0) {
+      hour = 23;
+      const previous = new Date(Date.UTC(year, month, day) - 24 * 60 * 60 * 1000);
+      year = previous.getUTCFullYear();
+      month = previous.getUTCMonth();
+      day = previous.getUTCDate();
+    }
+  }
+  const localSlot = Date.UTC(year, month, day, hour, 30, 0);
+  const guess = new Date(localSlot - offset);
+  return new Date(localSlot - zonedOffsetMs(guess, timeZone));
+}
+
 /**
  * Refresh queue ordered by the oldest successful fetch.
  * Never fetched comes first. A new Bratislava day does not reset the tail.
  * Boards with no successful fetch for 48 hours stay ahead of newer boards.
  * A failed or partial board is retried later so it cannot block the others.
+ * A board may fail at most twice in one slot. Repeated failures cool down across slots.
+ * A partial result with real progress resumes later and does not count as a failure.
  */
 export function sourcesDueForRefresh(sources: SourceAttempt[], now: Date, limit: number): string[] {
   const nowMs = now.getTime();
-  const pending = sources.filter((source) => {
-    if (source.lastStatus === "partial") return true;
-    const successMs = parseTime(source.lastSuccessAt);
-    if (!Number.isFinite(successMs)) return true;
-    return nowMs - successMs >= REFRESH_DUE_MS;
-  });
+  const pending = sources.filter((source) => eligibleForRefresh(source, nowMs));
   pending.sort((a, b) => compareRefreshQueue(a, b, nowMs));
   return pending.slice(0, Math.max(0, limit)).map((source) => source.id);
 }
