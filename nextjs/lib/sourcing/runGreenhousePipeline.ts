@@ -9,7 +9,8 @@ import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, i
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
 import { ensureSeedSlice } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
-import { applyEveningAuditHolds, closeConfirmedGoneJobs, closeDisabledSourcePublishedJobs, closeJobsMissingFromBoard, closeUnlinkedConfirmedGoneJobs } from "./pipeline/closeMissingJobs";
+import { applyEveningAuditHolds, closeConfirmedGoneJobs, closeJobsMissingFromBoard, closeUnlinkedConfirmedGoneJobs } from "./pipeline/closeMissingJobs";
+import { runDailyDisabledSourceClose } from "./disabledCloseDay";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
 import { backfillMissingCompanyLogos } from "./backfillCompanyLogos";
 import {
@@ -158,6 +159,23 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   const deadline = Date.now() + (args.timeBudgetMs && args.timeBudgetMs > 0 ? args.timeBudgetMs : sliceBudgetMs(mode));
   const trigger = args.trigger || (args.actorId ? "manual" : "cron");
 
+  let disabledClose: Awaited<ReturnType<typeof runDailyDisabledSourceClose>> | null = null;
+  if (!sourceId) {
+    try {
+      disabledClose = await runDailyDisabledSourceClose(supabaseAdmin, { deadline });
+    } catch {
+      disabledClose = {
+        action: "run",
+        reason: "failed",
+        done: false,
+        closed: 0,
+        processed: 0,
+        remaining: 0,
+        deferred: 0,
+      };
+    }
+  }
+
   let seedError: string | null = null;
   let seedSlice = { inserted: 0, updated: 0, remaining: 0, lookups: 0 };
   if (!sourceId && mode !== "salary") {
@@ -200,6 +218,7 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     done: false,
     seed_error: seedError,
     seed: seedSlice,
+    disabled_close: disabledClose,
     sources_processed: eligibleSources.length,
     timed_out: false,
     failed_step: null as string | null,
@@ -270,8 +289,8 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   }
   try {
     const unlinked = await closeUnlinkedConfirmedGoneJobs(supabaseAdmin, pipeSummary.ingestion.results);
-    const disabled = await closeDisabledSourcePublishedJobs(supabaseAdmin);
-    (pipeSummary as any).close_from_board.closed += Number(unlinked.closed || 0) + Number(disabled.closed || 0);
+    (pipeSummary as any).close_from_board.closed += Number(unlinked.closed || 0);
+    if (disabledClose?.action === "run") (pipeSummary as any).close_from_board.closed += Number(disabledClose.closed || 0);
   } catch {
     (pipeSummary as any).close_from_board.breakers.push("close_error");
   }

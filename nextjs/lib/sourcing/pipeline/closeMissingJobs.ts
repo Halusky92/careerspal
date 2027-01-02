@@ -580,36 +580,81 @@ function boardFetchTemporary(error: unknown) {
   return /\b(429|500|502|503|504|timeout|aborted|etimedout|econnreset|fetch failed|rate limit)\b/i.test(message) || !boardFetchGone(error);
 }
 
+export type DisabledCloseSource = {
+  id: string;
+  source_type: string | null;
+  ats_identifier: string | null;
+  normalized_url: string | null;
+  enabled?: boolean | null;
+};
+
+export type CloseDisabledOptions = {
+  skipSourceIds?: readonly string[];
+  deadline?: number | null;
+  fetchLiveIds?: (sourceType: string, token: string) => Promise<string[]>;
+  onSourceDone?: (sourceId: string, closed: number) => Promise<void> | void;
+};
+
+export type CloseDisabledResult = {
+  closed: number;
+  processedSourceIds: string[];
+  remainingSourceIds: string[];
+  deferredSourceIds: string[];
+  stopped: boolean;
+};
+
 /** Disabled sources are skipped by ingest. Still confirm published leftovers on the existing pipeline. */
-export async function closeDisabledSourcePublishedJobs(sb: AdminSb) {
+export async function closeDisabledSourcePublishedJobs(sb: AdminSb, args?: CloseDisabledOptions): Promise<CloseDisabledResult> {
   const { data: sources, error } = await sb
     .from("sourcing_sources")
     .select("id,source_type,ats_identifier,normalized_url,enabled")
     .eq("enabled", false);
   if (error) throw new Error(error.message || "disabled_sources_load_failed");
-  const rows = (sources as Array<{
-    id: string;
-    source_type: string | null;
-    ats_identifier: string | null;
-    normalized_url: string | null;
-    enabled?: boolean | null;
-  }> | null) || [];
+  const rows = (sources as DisabledCloseSource[] | null) || [];
+  const skip = new Set((args?.skipSourceIds || []).map((id) => String(id)));
+  const fetchLiveIds = args?.fetchLiveIds || fetchBoardLiveIds;
 
   let closed = 0;
+  const processedSourceIds: string[] = [];
+  const remainingSourceIds: string[] = [];
+  const deferredSourceIds: string[] = [];
+  let stopped = false;
+
   for (const source of rows) {
+    if (skip.has(source.id)) {
+      processedSourceIds.push(source.id);
+      continue;
+    }
+    if (typeof args?.deadline === "number" && Date.now() >= args.deadline) {
+      stopped = true;
+      remainingSourceIds.push(source.id);
+      continue;
+    }
     const { data: published } = await sb
       .from("sourcing_sourced_job_candidates")
       .select("id,published_job_id")
       .eq("source_id", source.id)
       .not("published_job_id", "is", null)
       .limit(1);
-    if (!published || published.length === 0) continue;
+    if (!published || published.length === 0) {
+      processedSourceIds.push(source.id);
+      if (args?.onSourceDone) await args.onSourceDone(source.id, 0);
+      continue;
+    }
     const token = boardTokenFromSource(source);
     const sourceType = String(source.source_type || "").toLowerCase();
-    if (!token) continue;
+    if (!token) {
+      processedSourceIds.push(source.id);
+      if (args?.onSourceDone) await args.onSourceDone(source.id, 0);
+      continue;
+    }
     try {
-      const liveIds = await fetchBoardLiveIds(sourceType, token);
-      if (liveIds.length === 0) continue;
+      const liveIds = await fetchLiveIds(sourceType, token);
+      if (liveIds.length === 0) {
+        processedSourceIds.push(source.id);
+        if (args?.onSourceDone) await args.onSourceDone(source.id, 0);
+        continue;
+      }
       const result = await closeConfirmedGoneJobs(sb, {
         sourceId: source.id,
         status: "success",
@@ -617,9 +662,17 @@ export async function closeDisabledSourcePublishedJobs(sb: AdminSb) {
         externalIds: liveIds,
       });
       closed += result.closed;
+      processedSourceIds.push(source.id);
+      if (args?.onSourceDone) await args.onSourceDone(source.id, result.closed);
     } catch (fetchError) {
-      if (boardFetchTemporary(fetchError) && !boardFetchGone(fetchError)) continue;
-      if (!boardFetchGone(fetchError)) continue;
+      if (boardFetchTemporary(fetchError) && !boardFetchGone(fetchError)) {
+        deferredSourceIds.push(source.id);
+        continue;
+      }
+      if (!boardFetchGone(fetchError)) {
+        deferredSourceIds.push(source.id);
+        continue;
+      }
       const result = await closeConfirmedGoneJobs(sb, {
         sourceId: source.id,
         status: "success",
@@ -628,9 +681,18 @@ export async function closeDisabledSourcePublishedJobs(sb: AdminSb) {
         boardGone: true,
       });
       closed += result.closed;
+      processedSourceIds.push(source.id);
+      if (args?.onSourceDone) await args.onSourceDone(source.id, result.closed);
     }
   }
-  return { closed };
+  if (stopped) {
+    for (const source of rows) {
+      if (!processedSourceIds.includes(source.id) && !remainingSourceIds.includes(source.id) && !deferredSourceIds.includes(source.id)) {
+        remainingSourceIds.push(source.id);
+      }
+    }
+  }
+  return { closed, processedSourceIds, remainingSourceIds, deferredSourceIds, stopped };
 }
 
 /** Same status write as a freshness hold. A published sourced card becomes pending review and leaves the public URL. */

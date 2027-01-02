@@ -587,6 +587,12 @@ test("two healthy misses do not close until ATS id, apply URL, and the original 
   assert.equal(updates.filter((u) => u.payload.status === "closed").length, 0);
 });
 
+test("sourced expiry still closes only a confirmed removal", async () => {
+  const { shouldExpireSourcedByAge } = await import("../freshness");
+  assert.equal(shouldExpireSourcedByAge({ lastSeenAt: "2020-01-01T00:00:00.000Z" }), false);
+  assert.equal(shouldExpireSourcedByAge({ confirmedRemoved: true }), true);
+});
+
 test("a nightly refresh cannot publish pending_review or rejected listings again", () => {
   const allowed = new Set<string>(SOURCED_REOPEN_STATUSES);
   assert.equal(allowed.has("pending_review"), false);
