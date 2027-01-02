@@ -1,3 +1,5 @@
+import { atsIdentifiersMatch } from "../atsIdentifierCase";
+
 /** A refresh slice may write this many missing or disabled seed boards, then it fetches one due board. */
 export const SEED_WRITES_PER_SLICE = 8;
 
@@ -42,20 +44,33 @@ export function seedWriteAllowed(deadline: number | null | undefined, now = Date
 }
 
 function matchesBoard(board: SeedSliceBoard, row: StoredSeedSource) {
-  if (row.atsIdentifier && row.atsIdentifier === board.atsIdentifier) return true;
-  return Boolean(row.normalizedUrl) && row.normalizedUrl === seedBoardUrl(board.baseUrl);
+  if (row.sourceType && row.sourceType !== board.sourceType) return false;
+  if (row.atsIdentifier && atsIdentifiersMatch(board.sourceType, row.atsIdentifier, board.atsIdentifier)) return true;
+  if (!row.normalizedUrl) return false;
+  const storedUrl = seedBoardUrl(row.normalizedUrl);
+  const boardUrl = seedBoardUrl(board.baseUrl);
+  if (storedUrl === boardUrl) return true;
+  return atsIdentifiersMatch(board.sourceType, storedUrl, boardUrl);
+}
+
+function preferredBoardMatch(board: SeedSliceBoard, existing: readonly StoredSeedSource[]) {
+  const matches = existing.filter((row) => matchesBoard(board, row));
+  if (matches.length === 0) return null;
+  const enabled = matches.filter((row) => row.enabled === true);
+  const pool = enabled.length > 0 ? enabled : matches;
+  return pool.find((row) => row.atsIdentifier === board.atsIdentifier) || pool[0] || null;
 }
 
 /** A stored board is refreshable when the nightly queue is allowed to fetch it. */
 export function seedBoardNeedsWrite(board: SeedSliceBoard, existing: readonly StoredSeedSource[]) {
-  const match = existing.find((row) => matchesBoard(board, row));
+  const match = preferredBoardMatch(board, existing);
   if (!match) return true;
   if (match.enabled !== true && match.confirmedDead) return false;
   return (
     match.enabled !== true ||
     match.validationState !== "allowed" ||
     match.sourceType !== board.sourceType ||
-    match.atsIdentifier !== board.atsIdentifier ||
+    !atsIdentifiersMatch(board.sourceType, match.atsIdentifier, board.atsIdentifier) ||
     !match.companyId
   );
 }

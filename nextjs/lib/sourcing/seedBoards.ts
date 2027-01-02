@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { atsIdentifierAllowsCaseInsensitiveMatch, escapeIlikeExact, pickExistingSourceRow } from "./atsIdentifierCase";
+import { lookupExistingSourcingSource } from "./sourceLookup";
 import { selectSeedSliceWork, SEED_LOOKUP_CHUNK, SEED_WRITES_PER_SLICE, seedBoardUrl, seedWriteAllowed, sourceRunConfirmsDeadAts, type StoredSeedSource } from "./pipeline/seedSlice";
+
 
 /** Mid-market ATS boards — not the employers we want to convert to paid listings. */
 export const SOURCING_SEED_BOARDS = [
@@ -4864,6 +4867,7 @@ type SeedSourceRow = {
   ats_identifier: string | null;
   company_id: string | null;
   display_name: string | null;
+  normalized_url?: string | null;
 };
 
 async function lookupSeedSource(
@@ -4872,15 +4876,28 @@ async function lookupSeedSource(
   retryDelayMs: number,
 ): Promise<SeedSourceRow | null> {
   const normalizedUrl = seedBoardUrl(board.baseUrl);
-  const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id,display_name";
+  const sourceColumns = "id,enabled,validation_state,source_type,ats_identifier,company_id,display_name,normalized_url";
   const byToken = await readSeedRow(`Unable to read ${board.displayName} source`, retryDelayMs, () =>
-    sb.from("sourcing_sources").select(sourceColumns).eq("ats_identifier", board.atsIdentifier).limit(1).maybeSingle(),
+    lookupExistingSourcingSource<SeedSourceRow>(sb as never, {
+      ats: board.sourceType,
+      slug: board.atsIdentifier,
+      columns: sourceColumns,
+    }),
   );
-  if (byToken?.id) return byToken as SeedSourceRow;
+  if (byToken?.id) return byToken;
   const byUrl = await readSeedRow(`Unable to read ${board.displayName} source`, retryDelayMs, () =>
     sb.from("sourcing_sources").select(sourceColumns).eq("normalized_url", normalizedUrl).limit(1).maybeSingle(),
   );
-  return (byUrl as SeedSourceRow | null) || null;
+  if (byUrl?.id) return byUrl as SeedSourceRow;
+  if (!atsIdentifierAllowsCaseInsensitiveMatch(board.sourceType)) return null;
+  const urlRows = await readSeedRow(`Unable to read ${board.displayName} source`, retryDelayMs, () =>
+    sb
+      .from("sourcing_sources")
+      .select(sourceColumns)
+      .eq("source_type", board.sourceType)
+      .ilike("normalized_url", escapeIlikeExact(normalizedUrl)),
+  );
+  return pickExistingSourceRow((urlRows || []) as SeedSourceRow[], board.atsIdentifier);
 }
 
 async function ensureOneSeedBoard(

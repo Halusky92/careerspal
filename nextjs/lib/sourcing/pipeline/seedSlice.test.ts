@@ -65,6 +65,20 @@ test("Altana seed points at the live Ashby board", () => {
   );
 });
 
+test("an enabled Ashby seed twin is kept and the disabled case twin is not treated as missing", () => {
+  const carian = SOURCING_SEED_BOARDS.find((board) => board.atsIdentifier === "carian");
+  assert.ok(carian);
+  const page = selectSeedSliceWork(
+    [carian!],
+    [
+      stored(carian!, { atsIdentifier: "CARIAN", normalizedUrl: "https://jobs.ashbyhq.com/CARIAN", enabled: false }),
+      stored(carian!),
+    ],
+    8,
+  );
+  assert.equal(page.work.length, 0);
+});
+
 test("a stored enabled board is not written again, and a disabled one is", () => {
   const [first, second, third] = SOURCING_SEED_BOARDS;
   const page = selectSeedSliceWork([first, second, third], [stored(first)], 8);
@@ -125,6 +139,9 @@ function mockClient(known: Map<string, (typeof SOURCING_SEED_BOARDS)[number]>) {
     const urlFilter = query.filters.find((filter) => filter.op === "in" && filter.col === "normalized_url");
     if (query.table === "sourcing_sources" && urlFilter) return { data: [], error: null };
     if (query.action === "maybeSingle") return { data: null, error: null };
+    if (query.table === "sourcing_sources" && (query.filters.some((filter) => filter.op === "ilike") || query.filters.some((filter) => filter.op === "eq" && filter.col === "ats_identifier"))) {
+      return { data: [], error: null };
+    }
     if (query.action === "update") return { error: null };
     if (query.table === "companies") return { data: { id: `co-${calls.length}` }, error: null };
     return { data: { id: `src-${calls.length}` }, error: null };
@@ -137,6 +154,10 @@ function mockClient(known: Map<string, (typeof SOURCING_SEED_BOARDS)[number]>) {
       },
       eq(col: string, val: unknown) {
         query.filters.push({ op: "eq", col, val });
+        return chain;
+      },
+      ilike(col: string, val: unknown) {
+        query.filters.push({ op: "ilike", col, val });
         return chain;
       },
       is(col: string, val: unknown) {
