@@ -154,3 +154,21 @@ test("Lever text fallback does not store a workspace stipend as salary", () => {
   assert.equal(row.salary_present, false);
   assert.equal(row.salary_amount_min, null);
 });
+
+test("Lever reads a shortened $115–155K range as thousands", () => {
+  const row = normalizeLeverRawPayload({
+    sourceUrl: "https://jobs.lever.co/example",
+    externalJobId: "k-range",
+    rawPayload: {
+      text: "Business Operations Lead",
+      categories: { location: "Remote, United States", commitment: "Full-time" },
+      workplaceType: "remote",
+      country: "US",
+      descriptionPlain: "This remote business operations role owns the operating cadence. Base salary $115–155K USD.",
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_amount_min, 115000);
+  assert.equal(row.salary_amount_max, 155000);
+  assert.equal(row.salary_currency, "USD");
+});

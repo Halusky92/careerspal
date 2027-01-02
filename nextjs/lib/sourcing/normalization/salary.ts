@@ -96,11 +96,75 @@ function collapseThousandGroups(text: string) {
   return next;
 }
 
-function normalizeNumber(value: string): number | null {
-  const raw = collapseThousandGroups(value || "")
+/** Amounts such as 115, 115.5, 115,000, 115k, or 115 k. */
+const SALARY_AMOUNT_TOKEN = String.raw`[0-9][0-9,]*(?:\.[0-9]+)?(?:\s*[km])?`;
+
+function compactSalaryAmountToken(value: string) {
+  return collapseThousandGroups(value || "")
     .replace(/,/g, "")
+    .replace(/\s+/g, "")
     .trim()
     .toLowerCase();
+}
+
+function salaryAmountSuffix(value: string): "k" | "m" | null {
+  const compact = compactSalaryAmountToken(value);
+  if (compact.endsWith("k")) return "k";
+  if (compact.endsWith("m")) return "m";
+  return null;
+}
+
+function salaryAmountMagnitude(value: string): number | null {
+  const compact = compactSalaryAmountToken(value).replace(/[km]$/i, "");
+  if (!compact) return null;
+  const n = Number(compact);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * "$115-155k" is one shortened band: both bounds inherit k.
+ * A full amount such as 90,000 does not inherit. Hourly 25-35 stays 25-35.
+ * Millions inherit only for small magnitudes, matching normalizeNumber.
+ */
+export function inheritSharedRangeSuffix(lowRaw: string, highRaw: string): { low: string; high: string } {
+  if (!highRaw) return { low: lowRaw, high: highRaw };
+  const lowSuffix = salaryAmountSuffix(lowRaw);
+  const highSuffix = salaryAmountSuffix(highRaw);
+  const low = compactSalaryAmountToken(lowRaw);
+  const high = compactSalaryAmountToken(highRaw);
+  if ((lowSuffix && highSuffix) || (!lowSuffix && !highSuffix)) return { low, high };
+  const suffix = lowSuffix || highSuffix;
+  if (!suffix) return { low, high };
+  const unsuffixed = lowSuffix ? highRaw : lowRaw;
+  const magnitude = salaryAmountMagnitude(unsuffixed);
+  if (magnitude == null || magnitude >= 1000) return { low, high };
+  if (suffix === "m" && magnitude > 20) return { low, high };
+  return {
+    low: lowSuffix ? low : `${salaryAmountMagnitude(lowRaw)}${suffix}`,
+    high: highSuffix ? high : `${salaryAmountMagnitude(highRaw)}${suffix}`,
+  };
+}
+
+/** "€114.000-€142" is 114000-142000. A short unbound such as 25-35 stays 25-35. */
+function inheritSharedThousands(min: number | null, max: number | null): { min: number | null; max: number | null } {
+  if (min == null || max == null) return { min, max };
+  const minShort = min > 0 && min < 1000;
+  const maxShort = max > 0 && max < 1000;
+  if (minShort && max >= 10_000) return { min: Math.round(min * 1000), max };
+  if (maxShort && min >= 10_000) return { min, max: Math.round(max * 1000) };
+  return { min, max };
+}
+
+function parseRangeBounds(lowRaw: string, highRaw?: string | null): { min: number | null; max: number | null } {
+  const inherited = inheritSharedRangeSuffix(lowRaw, highRaw || "");
+  return inheritSharedThousands(
+    normalizeNumber(inherited.low),
+    highRaw ? normalizeNumber(inherited.high) : null,
+  );
+}
+
+function normalizeNumber(value: string): number | null {
+  const raw = compactSalaryAmountToken(value);
   if (!raw) return null;
   if (/^\d{1,3}(?:\.\d{3})+$/.test(raw)) {
     const grouped = Number(raw.replace(/\./g, ""));
@@ -129,7 +193,7 @@ const NAMED_CURRENCY = CURRENCY_CODES.join("|");
 /** "239,000 SGD" becomes "SGD 239,000". Amounts that already have $, £, or € are left for the range parser. */
 function nameSalaryCurrencies(text: string) {
   return text.replace(
-    new RegExp(`(?<![0-9,$€£¥A-Za-z-])([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(${NAMED_CURRENCY})\\b`, "gi"),
+    new RegExp(`(?<![0-9.,$€£¥A-Za-z-])(${SALARY_AMOUNT_TOKEN})\\s*(${NAMED_CURRENCY})\\b`, "gi"),
     (_match, amount: string, code: string) => `${code.toUpperCase()} ${amount}`,
   );
 }
@@ -187,7 +251,10 @@ function isNonExplicitSalary(text: string): boolean {
 /** "$180,000/year - $270,000/year" is one band. The period word must not split it into two floors. */
 export function collapseSplitSalaryRanges(text: string) {
   return (text || "").replace(
-    /((?:CA\$|C\$|A\$|US\$|USD|EUR|GBP|CAD|AUD|CHF|[$€£¥]))\s*([0-9][0-9,]*(?:\.[0-9]+)?[km]?)\s*(?:\/\s*|\bper\s+|\ba\s+)(year|yr|annum|hour|hr|month|mo|day)\b\s*[-–—]\s*(?:CA\$|C\$|A\$|US\$|USD|EUR|GBP|CAD|AUD|CHF|[$€£¥])?\s*([0-9][0-9,]*(?:\.[0-9]+)?[km]?)(?:\s*(?:\/\s*|\bper\s+|\ba\s+)\3\b)?/gi,
+    new RegExp(
+      `((?:CA\\$|C\\$|A\\$|US\\$|USD|EUR|GBP|CAD|AUD|CHF|[$€£¥]))\\s*(${SALARY_AMOUNT_TOKEN})\\s*(?:\\/\\s*|\\bper\\s+|\\ba\\s+)(year|yr|annum|hour|hr|month|mo|day)\\b\\s*[-–—]\\s*(?:CA\\$|C\\$|A\\$|US\\$|USD|EUR|GBP|CAD|AUD|CHF|[$€£¥])?\\s*(${SALARY_AMOUNT_TOKEN})(?:\\s*(?:\\/\\s*|\\bper\\s+|\\ba\\s+)\\3\\b)?`,
+      "gi",
+    ),
     (_match, currency, low, period, high) => `${currency}${low}-${currency}${high} per ${period}`,
   );
 }
@@ -220,7 +287,22 @@ function absentOfficialSalary(note: string): ParsedSalary {
 
 function precedingIsNotBase(clean: string, index: number) {
   const before = clean.slice(Math.max(0, index - 64), index).toLowerCase();
-  return /\b(ote|on-target earnings|on target earnings|up to)\b/.test(before);
+  if (!/\b(ote|on-target earnings|on target earnings|up to)\b/.test(before)) return false;
+  // "On-target Earnings OR Base Salary range $64,000-$80,000" is still base pay.
+  const marker = [...before.matchAll(/\b(?:on-target earnings|on target earnings|ote|up to)\b/g)].at(-1);
+  const afterMarker = marker ? before.slice(marker.index || 0) : before;
+  if (/\b(base salary|base pay|salary range|pay range)\b/.test(afterMarker)) return false;
+  return true;
+}
+
+/** "$200-240K OTE" is on-target pay, not a guaranteed base band. */
+function followingIsNotBase(clean: string, index: number, matchLen: number) {
+  const after = clean.slice(index + matchLen, index + matchLen + 32).toLowerCase();
+  return /^\s*(?:\+|plus)?\s*(?:ote|on-target earnings|on target earnings)\b/.test(after);
+}
+
+function amountIsNotBase(clean: string, index: number, matchLen: number) {
+  return precedingIsNotBase(clean, index) || followingIsNotBase(clean, index, matchLen);
 }
 
 const SALARY_LABEL =
@@ -230,7 +312,7 @@ const STRONG_PERK =
 const LOCAL_PERK_BEFORE =
   /(?:stipends?|budgets?|bonus(?:es)?|insurance(?:\s+cap)?|life insurance|coverage(?:\s+up to)?|reimburs(?:e|ement)|allowances?|funding|raised|chip(?:s|ped)? in|education budget|learning budget|workspace(?:\s+setup)?|home[- ]office|ai[- ]tools?)\s*(?:of|for|:)?\s*$/i;
 const LOCAL_PERK_AFTER =
-  /^\s*(?:per year\s+|a year\s+|annually\s+)?(?:to spend on|stipends?|budgets?|bonus(?:es)?|reimburs(?:e|ement)|allowances?|policy|for (?:the )?(?:best )?(?:ai )?tools?|for (?:your )?(?:home[- ]office |workspace )?setup|insurance|coverage)\b/i;
+  /^\s*(?:\+|plus)?\s*(?:per year\s+|a year\s+|annually\s+)?(?:to spend on|stipends?|budgets?|bonus(?:es)?|options?|reimburs(?:e|ement)|allowances?|policy|for (?:the )?(?:best )?(?:ai )?tools?|for (?:your )?(?:home[- ]office |workspace )?setup|insurance|coverage)\b/i;
 const PLUS_BONUS_AFTER =
   /^\s*(?:base\s+)?(?:\+|plus|and)\s+(?:\d+%\s+)?(?:a\s+|an\s+)?(?:annual\s+|performance[- ]based\s+|performance\s+)?bonus\b/i;
 const WAGE_CONTEXT =
@@ -474,7 +556,7 @@ export function parseSalaryFromText(text: string): ParsedSalary {
 
   const salaryRe =
     new RegExp(
-      `(?:^|[\\s(>])\\s*(${NAMED_CURRENCY}|[$€£¥])\\s*([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(?:(?:[-–]|to|through)\\s*(?:\\1\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?[km]?))?`,
+      `(?:^|[\\s(>])\\s*(${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*(${SALARY_AMOUNT_TOKEN})\\s*(?:(?:[-–]|to|through)\\s*(?:\\1\\s*)?(${SALARY_AMOUNT_TOKEN}))?`,
       "gi",
     );
   const matches = [...clean.matchAll(salaryRe)];
@@ -511,14 +593,17 @@ export function parseSalaryFromText(text: string): ParsedSalary {
     const context = clean.slice(Math.max(0, index - 48), index + m[0].length + 96);
     const currency = currencyBesideAmount(m[1] || "", context);
     if (!currency) localNotes.push("currency_unknown");
-    const min = normalizeNumber(m[2]);
-    const max = normalizeNumber(m[3] || "");
+    const bounds = parseRangeBounds(m[2], m[3] || "");
+    const min = bounds.min;
+    const max = bounds.max;
     if (!min) localNotes.push("min_parse_failed");
     if (m[3] && !max) localNotes.push("max_parse_failed");
     const period = periodAroundSalary(context, min, max);
     if (!period) localNotes.push("period_missing");
     const perk = amountLooksLikePerk(clean, index, m[0].length);
     if (perk) localNotes.push("perk_not_base");
+    const notBase = amountIsNotBase(clean, index, m[0].length);
+    if (notBase) localNotes.push("ote_not_base");
     const isRange = min != null && max != null && max !== min;
     const wageContext = amountHasWageContext(clean, index, m[0].length, isRange);
     if (!wageContext) localNotes.push("wage_context_missing");
@@ -530,8 +615,8 @@ export function parseSalaryFromText(text: string): ParsedSalary {
       salary_amount_max: max,
       salary_currency: currency,
       salary_period: period,
-      salary_present: present && !implausible && !perk && wageContext,
-      salary_confidence: (present && !implausible && !perk && wageContext ? "medium" : "low") as SalaryConfidence,
+      salary_present: present && !implausible && !perk && !notBase && wageContext,
+      salary_confidence: (present && !implausible && !perk && !notBase && wageContext ? "medium" : "low") as SalaryConfidence,
       salary_detected_from: "text_body" as SalaryDetectedFrom,
       salary_parse_notes: localNotes.concat(implausible ? ["implausible_salary_amount"] : []),
     };
@@ -662,7 +747,10 @@ function currencyForPlace(place: string): string | null {
 /** A pay range split across a line break, such as "CA$150.5K\\nCA$215K", is one band. */
 function joinSplitCurrencyRanges(text: string) {
   return text.replace(
-    /(CA\$|C\$|A\$|US\$|[$€£¥])\s*([0-9][0-9,]*(?:\.[0-9]+)?[km]?)\s*(?:\n{1,2}\s*-?\s*|\s+-\s+)(?:\1\s*)?([0-9][0-9,]*(?:\.[0-9]+)?[km]?)/gi,
+    new RegExp(
+      `(CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*(${SALARY_AMOUNT_TOKEN})\\s*(?:\\n{1,2}\\s*-?\\s*|\\s+-\\s+)(?:\\1\\s*)?(${SALARY_AMOUNT_TOKEN})`,
+      "gi",
+    ),
     (_match, symbol: string, low: string, high: string) => `${symbol}${low}-${symbol}${high}`,
   );
 }
@@ -687,15 +775,23 @@ function repeatedBand(
     if (amount !== min && amount !== max) return null;
   }
   const sample = ranges.find((hit) => hit.parsed.salary_period) || ranges[0];
+  const period = sample.parsed.salary_period || "year";
+  const implausible = isImplausibleSalary(period, min, max);
+  // A single unique range used to return here with salary_present forced true.
+  // That skipped the later base filter and parseSalaryFromText implausible check.
+  const present = sample.parsed.salary_present === true && !implausible;
+  const notes = present
+    ? []
+    : [...new Set([...(sample.parsed.salary_parse_notes || []), ...(implausible ? ["implausible_salary_amount"] : [])])];
   return {
     ...sample.parsed,
-    salary_currency: [...currencies][0],
+    salary_currency: present ? [...currencies][0] : sample.parsed.salary_currency,
     salary_amount_min: min,
     salary_amount_max: max,
-    salary_period: sample.parsed.salary_period || "year",
-    salary_present: true,
-    salary_confidence: "medium",
-    salary_parse_notes: [],
+    salary_period: period,
+    salary_present: present,
+    salary_confidence: present ? "medium" : "low",
+    salary_parse_notes: notes,
   };
 }
 
@@ -710,7 +806,7 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
   );
   if (!clean) return parseSalaryFromText("");
   const salaryRe = new RegExp(
-    `(?:^|[\\s(>])\\s*(${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*([0-9][0-9,]*(?:\\.[0-9]+)?[km]?)\\s*(?:(?:[-–]|to|through)\\s*(?:(?:\\1|${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?[km]?))?`,
+    `(?:^|[\\s(>])\\s*(${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*(${SALARY_AMOUNT_TOKEN})\\s*(?:(?:[-–]|to|through)\\s*(?:(?:\\1|${NAMED_CURRENCY}|CA\\$|C\\$|A\\$|US\\$|[$€£¥])\\s*)?(${SALARY_AMOUNT_TOKEN}))?`,
     "gi",
   );
   const matches = [...clean.matchAll(salaryRe)];
@@ -718,8 +814,9 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     const start = match.index || 0;
     const next = matches[index + 1]?.index ?? clean.length;
     const context = clean.slice(Math.max(0, start - 64), Math.min(next, start + match[0].length + 64));
-    const min = normalizeNumber(match[2]);
-    const max = normalizeNumber(match[3] || "");
+    const bounds = parseRangeBounds(match[2], match[3] || "");
+    const min = bounds.min;
+    const max = bounds.max;
     const symbol = match[1] || "";
     const resolved = currencyForSalaryMatch(symbol, context);
     const currency = resolved.currency;
@@ -734,15 +831,16 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
     const perk = amountLooksLikePerk(clean, start, match[0].length);
     const isRange = min != null && max != null && max !== min;
     const wageContext = amountHasWageContext(clean, start, match[0].length, isRange);
+    const ote = amountIsNotBase(clean, start, match[0].length);
     const countsAsBand =
-      !precedingIsNotBase(clean, start) &&
+      !ote &&
       !perk &&
       wageContext &&
       amount > 0 &&
       (isRange ||
         (period ? !isImplausibleSalary(period, min, max) : amount >= MIN_PLAUSIBLE_BY_PERIOD.year));
     return {
-      ote: precedingIsNotBase(clean, start),
+      ote,
       perk,
       countsAsBand,
       rawMin: min,
@@ -750,18 +848,20 @@ export function chooseOfficialSalary(text: string, locationHint = ""): ParsedSal
       period,
       parsed: {
         salary_text_raw: match[0].trim().slice(0, 240),
-        salary_amount_min: present && !perk && wageContext ? min : null,
-        salary_amount_max: present && !perk && wageContext ? max : null,
-        salary_currency: present && !perk && wageContext ? currency : null,
-        salary_period: present && !perk && wageContext ? period : null,
-        salary_present: present && !implausible && !perk && wageContext,
-        salary_confidence: (present && !implausible && !perk && wageContext ? "medium" : "low") as SalaryConfidence,
+        salary_amount_min: present && !perk && !ote && wageContext ? min : null,
+        salary_amount_max: present && !perk && !ote && wageContext ? max : null,
+        salary_currency: present && !perk && !ote && wageContext ? currency : null,
+        salary_period: present && !perk && !ote && wageContext ? period : null,
+        salary_present: present && !implausible && !perk && !ote && wageContext,
+        salary_confidence: (present && !implausible && !perk && !ote && wageContext ? "medium" : "low") as SalaryConfidence,
         salary_detected_from: "text_comp_section" as SalaryDetectedFrom,
         salary_parse_notes: perk
           ? [...notes, "perk_not_base"]
-          : wageContext
-            ? notes
-            : [...notes, "wage_context_missing"],
+          : ote
+            ? [...notes, "ote_not_base"]
+            : wageContext
+              ? notes
+              : [...notes, "wage_context_missing"],
       },
     };
   });

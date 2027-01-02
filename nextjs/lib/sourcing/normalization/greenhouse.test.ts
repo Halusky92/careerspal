@@ -55,3 +55,39 @@ test("Greenhouse does not store an AI-tool budget as salary", () => {
   assert.equal(row.salary_present, false);
   assert.equal(row.salary_amount_min, null);
 });
+
+test("Greenhouse reads a shortened $115-155k range as thousands", () => {
+  const row = normalizeGreenhouseRawPayload({
+    sourceUrl: "https://boards.greenhouse.io/example",
+    externalJobId: "k-range",
+    rawPayload: {
+      id: 2,
+      title: "Business Operations Lead",
+      absolute_url: "https://boards.greenhouse.io/example/jobs/2",
+      location: { name: "Remote, United States" },
+      content: "<p>This remote business operations role owns the operating cadence. Base salary $115-155k USD.</p>",
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_amount_min, 115000);
+  assert.equal(row.salary_amount_max, 155000);
+  assert.equal(row.salary_currency, "USD");
+});
+
+test("Greenhouse reads a shortened euro thousands range as both bounds", () => {
+  const row = normalizeGreenhouseRawPayload({
+    sourceUrl: "https://boards.greenhouse.io/example",
+    externalJobId: "euro-thousands",
+    rawPayload: {
+      id: 3,
+      title: "Business Operations Lead",
+      absolute_url: "https://boards.greenhouse.io/example/jobs/3",
+      location: { name: "Remote, Germany" },
+      content: "<p>This remote business operations role owns the operating cadence. Base salary range: €114.000-€142 a year.</p>",
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_amount_min, 114000);
+  assert.equal(row.salary_amount_max, 142000);
+  assert.equal(row.salary_currency, "EUR");
+});

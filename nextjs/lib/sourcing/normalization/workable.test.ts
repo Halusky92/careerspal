@@ -201,3 +201,21 @@ test("Workable text fallback does not store a life-insurance policy as salary", 
   assert.equal(row.salary_present, false);
   assert.equal(row.salary_amount_min, null);
 });
+
+test("Workable reads a shortened $115-155k range as thousands", () => {
+  const row = normalizeWorkableRawPayload({
+    sourceUrl: "https://apply.workable.com/example",
+    externalJobId: "KRANGE",
+    companyName: "Example",
+    rawPayload: {
+      title: "Deal Desk Manager",
+      description: "<p>Own deal desk and revenue operations. Base salary $115-155k USD.</p>",
+      telecommuting: true,
+      country: "United States",
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_amount_min, 115000);
+  assert.equal(row.salary_amount_max, 155000);
+  assert.equal(row.salary_currency, "USD");
+});

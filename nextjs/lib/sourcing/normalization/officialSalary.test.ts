@@ -449,6 +449,94 @@ test("trusted ATS structured base pay is not rejected for funding or stipend sen
   );
 });
 
+test("a shortened k range keeps both bounds in thousands", () => {
+  const cases = [
+    ["$115-155k USD base salary", 115000, 155000, "USD"],
+    ["$115–155K", 115000, 155000, "USD"],
+    ["$115k–155k", 115000, 155000, "USD"],
+    ["$115k-155", 115000, 155000, "USD"],
+    ["€90-120k a year", 90000, 120000, "EUR"],
+    ["£80 – 110K per year", 80000, 110000, "GBP"],
+    ["CA$150-215k a year", 150000, 215000, "CAD"],
+    ["$115.5-155.5k USD", 115500, 155500, "USD"],
+    ["$115 - 155 k USD", 115000, 155000, "USD"],
+  ] as const;
+  for (const [text, min, max, currency] of cases) {
+    for (const parsed of [chooseOfficialSalary(text), parseSalaryFromText(text)]) {
+      assert.equal(parsed.salary_present, true, text);
+      assert.equal(parsed.salary_amount_min, min, text);
+      assert.equal(parsed.salary_amount_max, max, text);
+      assert.equal(parsed.salary_currency, currency, text);
+      assert.equal(parsed.salary_period, "year", text);
+    }
+  }
+});
+
+test("OTE and option amounts are not stored as base pay after k inheritance", () => {
+  for (const parsed of [chooseOfficialSalary("Compensation: $200-240K OTE"), parseSalaryFromText("Compensation: $200-240K OTE")]) {
+    assert.equal(parsed.salary_present, false);
+    assert.ok(parsed.salary_parse_notes.includes("ote_not_base"));
+  }
+  const withOptions = chooseOfficialSalary("£75–85K base + £40K+ options");
+  assert.equal(withOptions.salary_present, true);
+  assert.equal(withOptions.salary_amount_min, 75000);
+  assert.equal(withOptions.salary_amount_max, 85000);
+  assert.equal(withOptions.salary_currency, "GBP");
+  const checkr = chooseOfficialSalary(
+    "On-target Earnings OR Base Salary range (Nashville, TN) $64,000 — $80,000 USD",
+  );
+  assert.equal(checkr.salary_present, true);
+  assert.equal(checkr.salary_amount_min, 64000);
+  assert.equal(checkr.salary_amount_max, 80000);
+});
+
+test("hourly rates, bonuses, and full amounts are not multiplied by a missing k", () => {
+  const hourly = chooseOfficialSalary("Compensation: $25-35 per hour");
+  assert.equal(hourly.salary_present, true);
+  assert.equal(hourly.salary_amount_min, 25);
+  assert.equal(hourly.salary_amount_max, 35);
+  assert.equal(hourly.salary_period, "hour");
+  const hourlyK = chooseOfficialSalary("Compensation: $25-35k per hour");
+  assert.equal(hourlyK.salary_present, false);
+  assert.ok(hourlyK.salary_parse_notes.includes("implausible_salary_amount"));
+  const bonus = chooseOfficialSalary("Annual performance bonus of $10-15k.");
+  assert.equal(bonus.salary_present, false);
+  assert.ok(bonus.salary_parse_notes.includes("perk_not_base"));
+  const mixed = chooseOfficialSalary("Base salary $90,000-120k a year");
+  assert.equal(mixed.salary_present, true);
+  assert.equal(mixed.salary_amount_min, 90000);
+  assert.equal(mixed.salary_amount_max, 120000);
+  const bare = chooseOfficialSalary("Salary $115-155 a year");
+  assert.equal(bare.salary_present, false);
+  assert.equal(bare.salary_amount_min, 115);
+  assert.equal(bare.salary_amount_max, 155);
+});
+
+test("a shortened European thousands range keeps both bounds", () => {
+  const parsed = chooseOfficialSalary("Base salary range: €114.000-€142 a year.");
+  assert.equal(parsed.salary_present, true);
+  assert.equal(parsed.salary_currency, "EUR");
+  assert.equal(parsed.salary_amount_min, 114000);
+  assert.equal(parsed.salary_amount_max, 142000);
+  const decimal = chooseOfficialSalary("Pay range €40.600-€58 a year");
+  assert.equal(decimal.salary_amount_min, 40600);
+  assert.equal(decimal.salary_amount_max, 58000);
+  for (const parsed of [chooseOfficialSalary("Base salary range: €114.000-€142 a year."), parseSalaryFromText("Base salary range: €114.000-€142 a year.")]) {
+    assert.equal(parsed.salary_present, true);
+    assert.equal(parsed.salary_amount_min, 114000);
+    assert.equal(parsed.salary_amount_max, 142000);
+  }
+});
+
+test("chooseOfficialSalary and parseSalaryFromText both reject an implausible yearly range", () => {
+  for (const parsed of [chooseOfficialSalary("Salary $1-$2 a year"), parseSalaryFromText("Salary $1-$2 a year")]) {
+    assert.equal(parsed.salary_present, false);
+    assert.equal(parsed.salary_amount_min, 1);
+    assert.equal(parsed.salary_amount_max, 2);
+    assert.ok(parsed.salary_parse_notes.includes("implausible_salary_amount"));
+  }
+});
+
 test("a perk-only posting without trusted structured pay is still rejected", () => {
   assert.equal(
     perkSalaryRejectReason({
