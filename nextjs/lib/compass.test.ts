@@ -58,6 +58,7 @@ import {
   compassPlaces,
   compassPlacesFromJobs,
   compassPlaceChoices,
+  peekCompassPlaceChoices,
   compassPlaceChoiceLabel,
   compassSpecificLocations,
   emptyCompassAnswers,
@@ -311,6 +312,8 @@ test("matches read the cached public board", () => {
   assert.match(screen, /initialBoard === null/);
   assert.match(screen, /mx-auto mt-10 h-16 w-16 text-\[#5eead4\]" spinning/);
   assert.equal(screen.includes("compassPlaceChoices"), true);
+  assert.equal(screen.includes("peekCompassPlaceChoices"), true);
+  assert.match(screen, /step\.id === "pay"[\s\S]*compassPlaceChoices\(catalog\)/);
 });
 
 test("matches use salary, work mode, place, seniority, and role, and skip the 72-hour window", () => {
@@ -507,6 +510,8 @@ test("onboard places match the jobs location filter, in the same order", () => {
   );
   assert.equal(choices.find((item) => item.label === "Germany")?.count, menu.counts.Germany);
   assert.equal(choices.every((item) => item.value === item.label), true);
+  assert.equal(peekCompassPlaceChoices(jobs), choices);
+  assert.equal(compassPlaceChoices(jobs, now), choices);
   const twins = compassPlaceChoices(
     [
       job({ id: "cam-us", title: "Operations Manager", location: "Cambridge, United States", remotePolicy: "Hybrid" }),

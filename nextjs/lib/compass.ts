@@ -1116,7 +1116,19 @@ export function compassRoleCounts(jobs: Job[], now = Date.now()): Partial<Record
   return counts;
 }
 
-export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<CompassPlace & { count: number; value: string }> {
+type CompassPlaceChoice = CompassPlace & { count: number; value: string };
+
+let cachedPlaceChoices: { jobs: Job[]; places: CompassPlaceChoice[] } | null = null;
+
+/** Place choices already built for this catalog, if Continue can reuse them. */
+export function peekCompassPlaceChoices(jobs: Job[]): CompassPlaceChoice[] | null {
+  if (cachedPlaceChoices && cachedPlaceChoices.jobs === jobs) return cachedPlaceChoices.places;
+  return null;
+}
+
+export function compassPlaceChoices(jobs: Job[], now = Date.now()): CompassPlaceChoice[] {
+  const cached = peekCompassPlaceChoices(jobs);
+  if (cached) return cached;
   const options = onboardLocationFacet(jobsForLocationMenu(jobs, now));
   const places: Array<CompassPlace & { count: number }> = options.map((place) => ({
     id: place.id,
@@ -1126,11 +1138,13 @@ export function compassPlaceChoices(jobs: Job[], now = Date.now()): Array<Compas
     state: place.state,
     count: place.count,
   }));
-  return places.map((place) => ({
+  const choices = places.map((place) => ({
     ...place,
     label: compassPlaceChoiceLabel(place, places),
     value: compassPlaceChoiceValue(place, places),
   }));
+  cachedPlaceChoices = { jobs, places: choices };
+  return choices;
 }
 
 export function compassBoardFilters(answers: unknown): BoardListFilters {
