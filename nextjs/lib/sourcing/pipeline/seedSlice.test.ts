@@ -89,6 +89,8 @@ function mockClient(known: Map<string, (typeof SOURCING_SEED_BOARDS)[number]>) {
   const calls: Query[] = [];
   function answer(query: Query) {
     calls.push(query);
+    const unlinkedFilter = query.filters.find((filter) => filter.op === "is" && filter.col === "company_id");
+    if (query.table === "sourcing_sources" && unlinkedFilter) return { data: [], error: null };
     const identifierFilter = query.filters.find((filter) => filter.op === "in" && filter.col === "ats_identifier");
     if (query.table === "sourcing_sources" && identifierFilter) {
       const ids = identifierFilter.val as string[];
@@ -121,6 +123,10 @@ function mockClient(known: Map<string, (typeof SOURCING_SEED_BOARDS)[number]>) {
       },
       eq(col: string, val: unknown) {
         query.filters.push({ op: "eq", col, val });
+        return chain;
+      },
+      is(col: string, val: unknown) {
+        query.filters.push({ op: "is", col, val });
         return chain;
       },
       in(col: string, val: unknown) {
@@ -168,9 +174,10 @@ test("a full seed that is already stored is a few bulk reads and no per-board wa
   assert.equal(result.remaining, 0);
   assert.equal(result.lookups, Math.ceil(SOURCING_SEED_BOARDS.length / SEED_LOOKUP_CHUNK));
   assert.equal(bulkReads.length, result.lookups);
-  assert.equal(client.calls.length, result.lookups);
+  assert.equal(client.calls.length, result.lookups + 1);
   assert.ok(result.lookups < 10);
   assert.ok(client.calls.every((call) => call.table === "sourcing_sources"));
+  assert.equal(client.calls.filter((call) => call.filters.some((filter) => filter.op === "is" && filter.col === "company_id")).length, 1);
 });
 
 test("a slice inserts at most the write cap when the seed is missing, even if asked for every board", async () => {
