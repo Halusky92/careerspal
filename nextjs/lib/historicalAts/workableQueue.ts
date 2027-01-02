@@ -182,15 +182,15 @@ export function selectWorkableScanBoards<T extends WorkableBoardRef>(args: {
   const selectedUnread: T[] = [];
   const deferredUnread: UnreadWorkableBoard[] = [];
   const selectedKeys = new Set<string>();
-  const limit = Math.max(0, args.rescanLimit);
+  const unreadKeys = new Set<string>();
+  // Keep the configured rescan_limit value. Oldest unread still fill the
+  // Workable queue first; the existing HTTP 429 stop remains the per-run budget.
+  const configuredLimit = Math.max(0, args.rescanLimit);
   for (const row of orderedUnread) {
     const key = boardKey(row);
+    if (key) unreadKeys.add(key);
     const board = registryByKey.get(key) || todayByKey.get(key);
     if (!board) continue;
-    if (selectedUnread.length >= limit) {
-      deferredUnread.push(row);
-      continue;
-    }
     if (selectedKeys.has(key)) continue;
     selectedKeys.add(key);
     selectedUnread.push(board);
@@ -199,7 +199,7 @@ export function selectWorkableScanBoards<T extends WorkableBoardRef>(args: {
   for (const board of args.today) {
     if (board.ats !== "workable") continue;
     const key = boardKey(board);
-    if (!key || selectedKeys.has(key)) continue;
+    if (!key || selectedKeys.has(key) || unreadKeys.has(key)) continue;
     selectedKeys.add(key);
     rest.push(board);
   }
@@ -207,6 +207,7 @@ export function selectWorkableScanBoards<T extends WorkableBoardRef>(args: {
     boards: [...selectedUnread, ...rest],
     deferredUnread,
     selectedUnread: selectedUnread.length,
+    rescanLimit: configuredLimit,
   };
 }
 
