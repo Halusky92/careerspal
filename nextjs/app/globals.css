@@ -1327,6 +1327,33 @@ li.rounded-lg.border-slate-200.bg-white .text-slate-500,
   .cp-onboard-frame {
     padding-left: 0;
     padding-right: 0;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .cp-onboard-pad {
+    padding-top: 3.25rem;
+  }
+
+  .cp-onboard-pinned {
+    padding-top: 3rem;
+  }
+
+  .cp-onboard-column,
+  .cp-onboard-column.cp-onboard-intro {
+    display: block;
+    min-height: 0;
+    justify-content: flex-start;
+    transform: none;
+  }
+
+  html:has([data-compass-fit]),
+  body:has([data-compass-fit]) {
+    height: auto;
+    max-height: none;
+    overflow-x: clip;
+    overflow-y: auto;
   }
 }
 

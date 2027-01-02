@@ -268,7 +268,7 @@ export function OnboardFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       <CompassHeader />
-      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}${step.id === "matches" || step.id === "benefits" || step.id === "premium" ? "cp-onboard-paywall " : ""}relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "matches" || step.id === "benefits" || step.id === "premium" ? "max-w-[600px]" : "max-w-[540px]"}`}>
+      <div className={`${step.id === "premium" ? "cp-onboard-sheet " : ""}${step.id === "matches" || step.id === "benefits" || step.id === "premium" ? "cp-onboard-paywall " : ""}cp-onboard-pad relative z-10 mx-auto box-border w-full px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-24 ${step.id === "matches" || step.id === "benefits" || step.id === "premium" ? "max-w-[600px]" : "max-w-[540px]"}`}>
         <div className={`cp-onboard-column w-full${intro ? " cp-onboard-intro" : ""}${intro ? "" : " cp-onboard-pinned"}`}>
           <div className="relative overflow-visible">
             {step.id === "welcome" && welcomeReady ? <WelcomeFireworks /> : null}
@@ -1746,9 +1746,15 @@ function RefineMatches({
 
 function useHoldScroll() {
   useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 767px)");
     const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const apply = () => {
+      document.body.style.overflow = mobile.matches ? previous || "auto" : "hidden";
+    };
+    apply();
+    mobile.addEventListener("change", apply);
     return () => {
+      mobile.removeEventListener("change", apply);
       document.body.style.overflow = previous;
     };
   }, []);
