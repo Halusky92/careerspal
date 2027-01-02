@@ -7,7 +7,6 @@ import { beginJobsNavigation, finishJobsNavigation, jobsNavWait, subscribeJobsNa
 import { loadBoardIndex } from "../lib/boardIndexCache";
 import Compass from "./Compass";
 import { useSupabaseAuth } from "./Providers";
-import BrandMark from "./BrandMark";
 import HeaderBell from "./HeaderBell";
 import { showHeaderPremium, showMobileHeaderPremium } from "../lib/headerBell";
 
@@ -291,8 +290,21 @@ const Navbar: React.FC = () => {
               className="flex items-center gap-2"
               aria-label="CareersPal home"
             >
-              <BrandMark size={44} className="h-11 w-11" />
-              <span className="text-[22px] font-semibold tracking-tight text-[#0D9488]">CareersPal</span>
+              <span
+                aria-hidden="true"
+                className="inline-block h-11 w-11 shrink-0 bg-teal-600"
+                style={{
+                  WebkitMaskImage: "url(/logo.png)",
+                  maskImage: "url(/logo.png)",
+                  WebkitMaskRepeat: "no-repeat",
+                  maskRepeat: "no-repeat",
+                  WebkitMaskPosition: "center",
+                  maskPosition: "center",
+                  WebkitMaskSize: "contain",
+                  maskSize: "contain",
+                }}
+              />
+              <span className="text-[22px] font-semibold tracking-tight text-teal-600">CareersPal</span>
             </Link>
 
             <div className="hidden items-center justify-center gap-1 md:flex">
