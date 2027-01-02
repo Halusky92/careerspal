@@ -69,7 +69,6 @@ export default function HeaderBell() {
   const [cards, setCards] = useState<Job[] | null>(null);
   const [alertOn, setAlertOn] = useState(false);
   const [seenRoles, setSeenRoles] = useState<string[]>([]);
-  const [alertHeld, setAlertHeld] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const armed = useRef(false);
   const admin = profile?.role === "admin";
@@ -219,18 +218,12 @@ export default function HeaderBell() {
   }
 
   const bell = alertBellTarget({ alertOn, roles, seenIds: seenRoles });
-  if (!alertHeld && (!bell.show || !bell.href)) return null;
-  const markRolesSeen = () => {
-    const ids = Array.from(new Set([...seenRoles, ...roles.map((role) => role.id)]));
+  if (!bell.show) return null;
+  const markRoleRead = (jobId: string) => {
+    if (!jobId || seenRoles.includes(jobId)) return;
+    const ids = Array.from(new Set([...seenRoles, jobId]));
     setSeenRoles(ids);
     writeIds(ALERT_SEEN_KEY, ids);
   };
-  return (
-    <AlertJobsBell
-      count={bell.count}
-      jobs={cards}
-      onActive={setAlertHeld}
-      onReveal={markRolesSeen}
-    />
-  );
+  return <AlertJobsBell count={bell.count} jobs={cards} seenIds={seenRoles} onMarkRead={markRoleRead} />;
 }

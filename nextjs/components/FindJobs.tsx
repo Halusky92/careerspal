@@ -39,6 +39,7 @@ import { relevanceLead, shownPostedAtMs } from "../lib/listingWindow";
 import { jobMatchesLocationQuery, locationFacet, locationLabelsForJobs, locationSelectionLabel, workModeFromPlaceLabel } from "../lib/locationFilter";
 import { boardCap, boardHiddenNote, boardHiddenSentences, tierForPublicList, type BoardTier, type LockedBoardPreview } from "../lib/boardAccess";
 import { JOBS_RETURN_KEY, jobIdToRestore, jobRestoreAction, rememberJobsReturn, returnPlaceForJob, type JobsReturnPlace } from "../lib/jobsReturn";
+import { BOARD_JOB_EVENT } from "../lib/boardJobOpen";
 import { trackFunnel, trackFunnelOnce } from "../lib/funnelTrack";
 
 function rolePageHref(job: Job) {
@@ -270,6 +271,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   const [savedNotice, setSavedNotice] = useState('');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [unavailableJobId, setUnavailableJobId] = useState<string | null>(null);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
   const [urlUpdateTick, setUrlUpdateTick] = useState(0);
@@ -1386,6 +1388,28 @@ const FindJobs: React.FC<FindJobsProps> = ({
     if (!initial) return;
     const place = returnPlaceRef.current;
     if (place && place.visibleCount > visibleCount) return;
+    if (roleCatalog.some((job) => job.id === initial) || jobs.some((job) => job.id === initial)) {
+      setSelectedJobId(initial);
+      setDetailOpen(true);
+      setUnavailableJobId(null);
+      setExpandedJobId(initial);
+      restoredJobIdRef.current = initial;
+      if (!restoredByScrollRef.current) {
+        window.setTimeout(() => scrollToJob(initial, "instant"), 0);
+      }
+      initialJobIdRef.current = null;
+      returnPlaceRef.current = null;
+      return;
+    }
+    if (catalogSettled) {
+      setSelectedJobId(initial);
+      setDetailOpen(true);
+      setUnavailableJobId(initial);
+      restoredJobIdRef.current = initial;
+      initialJobIdRef.current = null;
+      returnPlaceRef.current = null;
+      return;
+    }
     const action = jobRestoreAction({
       jobId: initial,
       loadedIds: filteredAndSorted.map((job) => job.id),
@@ -1402,6 +1426,10 @@ const FindJobs: React.FC<FindJobsProps> = ({
     }
     if (action.type !== "open") {
       if (action.type === "drop") {
+        setSelectedJobId(initial);
+        setDetailOpen(true);
+        setUnavailableJobId(initial);
+        restoredJobIdRef.current = initial;
         initialJobIdRef.current = null;
         returnPlaceRef.current = null;
       }
@@ -1422,6 +1450,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     // the row stays highlighted and the side panel stays on that role.
     setSelectedJobId(initial);
     setDetailOpen(true);
+    setUnavailableJobId(null);
     setExpandedJobId(initial);
     restoredJobIdRef.current = initial;
 
@@ -1436,6 +1465,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setDetailOpen(false);
     setSelectedJobId(null);
     setExpandedJobId(null);
+    setUnavailableJobId(null);
     initialJobIdRef.current = null;
     restoredJobIdRef.current = null;
     returnPlaceRef.current = null;
@@ -1480,11 +1510,73 @@ const FindJobs: React.FC<FindJobsProps> = ({
   useEffect(() => {
     const onPop = () => {
       phoneJobHistoryRef.current = false;
-      const id = new URLSearchParams(window.location.search).get("jobId");
+      const params = new URLSearchParams(window.location.search);
+      const urlQuery = params.get("query");
+      const urlLocation = params.get("location");
+      const urlCategory = params.get("category");
+      const urlWorkMode = params.get("workMode");
+      const urlType = params.get("type");
+      const urlSort = params.get("sort");
+      const urlSalaryMin = params.get("salaryMin");
+      const urlSalaryMax = params.get("salaryMax");
+      const urlTools = params.get("tools");
+      const urlTz = params.get("tz");
+      const urlSeniority = params.get("seniority");
+      const urlPosted = params.get("posted");
+      setQuery(typeof urlQuery === "string" ? urlQuery : "");
+      const movedPlace = typeof urlLocation === "string" ? workModeFromPlaceLabel(urlLocation) : null;
+      if (movedPlace) {
+        setLocationQuery("");
+        if (!urlWorkMode && (movedPlace === "Remote" || movedPlace === "Hybrid")) setWorkMode(movedPlace);
+      } else {
+        setLocationQuery(typeof urlLocation === "string" ? urlLocation : "");
+      }
+      if (lockedCategory) setCategory(lockedCategory);
+      else setCategory(urlCategory ? normalizeBoardCategory(urlCategory) : "All Roles");
+      const parsedWork = normalizeBoardWorkMode(urlWorkMode);
+      setWorkMode(parsedWork !== "All" ? parsedWork : movedPlace === "Remote" || movedPlace === "Hybrid" ? movedPlace : "All");
+      setEmploymentType(urlType && employmentTypes.includes(urlType as Job["type"]) ? (urlType as Job["type"]) : "All");
+      setEmployment(normalizeEmploymentList(params.get("employment") || ""));
+      setToolsMatch(params.get("toolsMatch") === "any" ? "any" : "all");
+      setSortBy(urlSort === "newest" || urlSort === "salary" || urlSort === "relevant" ? urlSort : initialSort);
+      setSalaryMin(Math.max(0, parseNumberParam(urlSalaryMin, 0)));
+      setSalaryMax(Math.max(0, parseNumberParam(urlSalaryMax, 0)));
+      setSalaryMode(params.get("salaryMode") === "reaches" ? "reaches" : "floor");
+      setSelectedTools(parseCsvParam(urlTools).slice(0, 8));
+      setTimezone(urlTz === "eu" || urlTz === "us" ? urlTz : "any");
+      setSeniority(urlSeniority && isSeniorityOption(urlSeniority) ? urlSeniority : "any");
+      setPosted(urlPosted === "1" || urlPosted === "3" || urlPosted === "7" ? urlPosted : "any");
+      setVerifiedOnly(params.get("verified") === "1");
+      setShowSavedOnly(params.get("saved") === "1");
+      setPageTab(params.get("tab"));
+      const panelLocation = movedPlace ? "" : typeof urlLocation === "string" ? urlLocation : "";
+      const panelCategory = lockedCategory
+        ? lockedCategory
+        : urlCategory
+          ? normalizeBoardCategory(urlCategory)
+          : "All Roles";
+      const panelWork =
+        parsedWork !== "All"
+          ? parsedWork
+          : movedPlace === "Remote" || movedPlace === "Hybrid"
+            ? movedPlace
+            : "All";
+      setAppliedPanel({
+        location: panelLocation,
+        category: panelCategory,
+        workMode: panelWork,
+        salaryMin: Math.max(0, parseNumberParam(urlSalaryMin, 0)),
+        salaryMax: Math.max(0, parseNumberParam(urlSalaryMax, 0)),
+        salaryMode: params.get("salaryMode") === "reaches" ? "reaches" : "floor",
+        tools: parseCsvParam(urlTools).slice(0, 8),
+        seniority: urlSeniority && isSeniorityOption(urlSeniority) ? urlSeniority : "any",
+      });
+      const id = (params.get("jobId") || "").trim();
       if (!id) {
         setDetailOpen(false);
         setSelectedJobId(null);
         setExpandedJobId(null);
+        setUnavailableJobId(null);
         initialJobIdRef.current = null;
         restoredJobIdRef.current = null;
         returnPlaceRef.current = null;
@@ -1495,11 +1587,26 @@ const FindJobs: React.FC<FindJobsProps> = ({
         }
         return;
       }
+      initialJobIdRef.current = id;
       setSelectedJobId(id);
       setDetailOpen(true);
+      setUnavailableJobId(null);
+    };
+    const onBoardJob = (event: Event) => {
+      const jobId = (event as CustomEvent<{ jobId?: string }>).detail?.jobId?.trim();
+      if (!jobId) return;
+      phoneJobHistoryRef.current = true;
+      setSelectedJobId(jobId);
+      setExpandedJobId(null);
+      setDetailOpen(true);
+      setUnavailableJobId(null);
     };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    window.addEventListener(BOARD_JOB_EVENT, onBoardJob);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener(BOARD_JOB_EVENT, onBoardJob);
+    };
   }, []);
 
   const handleSelectJobId = (jobId: string) => {
@@ -1518,17 +1625,14 @@ const FindJobs: React.FC<FindJobsProps> = ({
     setSelectedJobId(jobId);
     setExpandedJobId(null);
     setDetailOpen(true);
+    setUnavailableJobId(null);
   };
 
   useEffect(() => {
-    if (initialJobIdRef.current || restoredJobIdRef.current) return;
-    if (!selectedJobId) return;
-    const stillVisible = filteredAndSorted.some((j) => j.id === selectedJobId);
-    if (!stillVisible) {
-      setSelectedJobId(null);
-      setDetailOpen(false);
-    }
-  }, [filteredAndSorted, featuredJobs, boardJobs, selectedJobId]);
+    if (!detailOpen || !selectedJobId || !catalogSettled) return;
+    const found = jobs.some((job) => job.id === selectedJobId) || roleCatalog.some((job) => job.id === selectedJobId);
+    setUnavailableJobId(found ? null : selectedJobId);
+  }, [catalogSettled, detailOpen, jobs, roleCatalog, selectedJobId]);
 
   const flushUrlUpdate = () => {
     if (typeof window === "undefined") return;
@@ -2159,8 +2263,9 @@ const FindJobs: React.FC<FindJobsProps> = ({
       </div>
       {detailOpen && selectedJobId ? (
         <JobDetailPanel
-          job={jobs.find((job) => job.id === selectedJobId) || null}
+          job={jobs.find((job) => job.id === selectedJobId) || roleCatalog.find((job) => job.id === selectedJobId) || null}
           allJobs={jobs}
+          unavailable={unavailableJobId === selectedJobId}
           onClose={closeJobInfo}
           onApply={handleApply}
           onSelectJobId={handleSelectJobId}

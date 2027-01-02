@@ -39,6 +39,8 @@ type JobDetailPanelProps = {
   /** Compass onboarding keeps the panel, hides exits, and continues to benefits. */
   compassOnboard?: boolean;
   onContinue?: () => void;
+  /** The selected role is closed or no longer on the board. */
+  unavailable?: boolean;
 };
 
 const formatPosted = (job: Job) => publicPostedLabel(job.timestamp, job.postedAt);
@@ -70,6 +72,7 @@ export default function JobDetailPanel({
   onLeaveBoard,
   compassOnboard = false,
   onContinue,
+  unavailable = false,
 }: JobDetailPanelProps) {
   const router = useRouter();
   const detailScrollRef = useRef<HTMLDivElement>(null);
@@ -91,7 +94,7 @@ export default function JobDetailPanel({
   }, [job?.id]);
 
   useEffect(() => {
-    if (!job) return;
+    if (!job && !unavailable) return;
     const phoneQuery = window.matchMedia("(max-width: 1023px)");
     const body = document.body;
     let scrollY = 0;
@@ -127,7 +130,7 @@ export default function JobDetailPanel({
       body.style.width = "";
       if (phoneQuery.matches) window.scrollTo(0, scrollY);
     };
-  }, [job?.id]);
+  }, [job?.id, unavailable]);
 
   const [fetchedDescription, setFetchedDescription] = useState<{ id: string; description: string } | null>(null);
   useEffect(() => {
@@ -179,7 +182,59 @@ export default function JobDetailPanel({
       .slice(0, 3);
   }, [allJobs, job]);
 
-  if (!job || !mounted) return null;
+  if (!mounted) return null;
+  if (!job) {
+    if (!unavailable) return null;
+    return createPortal(
+      <div
+        data-job-sheet=""
+        className="pointer-events-none fixed inset-0 z-[110] flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#282241] lg:z-[80] lg:block lg:h-auto lg:max-h-none lg:bg-transparent"
+      >
+        <div className="pointer-events-none absolute inset-0 hidden bg-slate-900/30 lg:block" aria-hidden="true" />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Role unavailable"
+          className="cp-detail-in pointer-events-auto relative flex min-h-0 w-full flex-1 flex-col bg-[#353050] lg:absolute lg:inset-y-0 lg:right-0 lg:w-full lg:max-w-[34rem] lg:flex-none lg:shadow-2xl"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 lg:px-5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="relative z-10 inline-flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
+              aria-label="Back to jobs"
+            >
+              <span aria-hidden="true">←</span>
+              Back
+            </button>
+            <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700">Role unavailable</p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="hidden h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:flex"
+              aria-label="Close"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-6">
+            <p className="text-base font-semibold text-slate-900">This role is no longer available.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500">It may have closed or is no longer on the board.</p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white hover:bg-[#0D9488]"
+            >
+              Back to jobs
+            </button>
+          </div>
+        </aside>
+      </div>,
+      document.body,
+    );
+  }
 
   const companyRolesLabel = formatLiveRoleCount(countCompanyRoles(roleCatalog, job));
   const saved = isSaved ? isSaved(job.id) : false;
