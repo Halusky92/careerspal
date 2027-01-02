@@ -18,6 +18,8 @@ name: CareersPal - Greenhouse daily pipeline
 # A new Ashby company is also read at publish time: the logo above the posting and the site that logo opens. Greenhouse still uses a site already stored or written once on the board. Names are not turned into domains.
 # A board with a successful fetch in the last 24 hours is not fetched again. An empty queue returns immediately.
 # Liveness runs from every scheduled start, and the server keeps only the first successful cleanup that day.
+# Disabled-board close runs once per Bratislava day, before refresh slices. A duplicate start is skipped.
+# A failed or timed-out close keeps the finished boards and the next call resumes the rest.
 # queue: max waits behind discovery instead of overlapping it. Discovery does not start from this workflow.
 # After the slot, record board coverage from successful fetches. A successful workflow run is not coverage.
 # Wall-clock times are Vercel Schedules → /api/cron/dispatch-github/greenhouse (mode=nightly). Rollback: nextjs/docs/SCHEDULE_ROLLBACK.md
@@ -105,6 +107,42 @@ jobs:
             echo "slice cap reached; remaining boards continue on the next scheduled run"
             return 0
           }
+          run_disabled_close() {
+            origin=$(printf '%s\n' "$PIPELINE_URL" | sed -E 's#^(https?://[^/]+).*#\1#')
+            echo "Running daily disabled-board close"
+            i=0
+            while [ "$i" -lt 20 ]; do
+              if ! within_budget; then
+                echo "time budget reached; remaining disabled-board close continues on the next scheduled run"
+                return 2
+              fi
+              i=$((i + 1))
+              body=$(curl -sS -L \
+                --connect-timeout 15 \
+                --max-time 70 \
+                --retry 2 \
+                --retry-delay 2 \
+                --retry-all-errors \
+                --fail \
+                -H "Authorization: Bearer $CRON_SECRET" \
+                -G "$origin/api/cron/sourcing/disabled-close")
+              echo "$body" | jq '{ok,skipped,done,reason,closed,processed,remaining,deferred}'
+              if ! echo "$body" | jq -e '.ok == true' >/dev/null; then
+                echo "disabled-board close failed"
+                return 1
+              fi
+              if echo "$body" | jq -e '.reason == "in_progress"' >/dev/null; then
+                sleep 2
+                continue
+              fi
+              if echo "$body" | jq -e '.done == true' >/dev/null; then
+                echo "disabled-board close finished"
+                return 0
+              fi
+            done
+            echo "disabled-board close still unfinished; next slot resumes"
+            return 0
+          }
           run_liveness() {
             origin=$(printf '%s\n' "$PIPELINE_URL" | sed -E 's#^(https?://[^/]+).*#\1#')
             echo "Running liveness"
@@ -158,6 +196,8 @@ jobs:
             return 1
           }
           run_nightly() {
+            phase_ok run_disabled_close || return 1
+            if [ "$STOPPED" -eq 1 ]; then return 0; fi
             phase_ok run_phase refresh || return 1
             if [ "$STOPPED" -eq 1 ]; then return 0; fi
             phase_ok run_phase salary || return 1
@@ -224,13 +264,18 @@ jobs:
           if [ "$MODE_INPUT" = "nightly" ] || [ -n "$EVENT_SCHEDULE" ]; then
             run_nightly || failed=1
           elif [ -n "$MODE_INPUT" ]; then
-            if ! phase_ok run_slices "$MODE_INPUT"; then
+            if [ "$MODE_INPUT" != "salary" ]; then
+              phase_ok run_disabled_close || failed=1
+            fi
+            if [ "$failed" -eq 0 ] && [ "$STOPPED" -eq 0 ] && ! phase_ok run_slices "$MODE_INPUT"; then
               failed=1
-            elif [ "$STOPPED" -eq 0 ] && within_budget && [ "$INDEXING_INPUT" = "true" ]; then
+            elif [ "$failed" -eq 0 ] && [ "$STOPPED" -eq 0 ] && within_budget && [ "$INDEXING_INPUT" = "true" ]; then
               run_indexing_dry_run || failed=1
             fi
           else
-            if ! phase_ok run_slices refresh; then
+            if ! phase_ok run_disabled_close; then
+              failed=1
+            elif [ "$STOPPED" -eq 0 ] && ! phase_ok run_slices refresh; then
               failed=1
             fi
           fi
