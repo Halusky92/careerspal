@@ -47,6 +47,9 @@ test("the Premium session keeps prices, card wallets, and the alert line, and on
   assert.equal(premium.includes("appearance"), false);
   assert.equal(premium.includes(PREMIUM_CHECKOUT_CARD_COLOR), false);
   assert.equal(premium.includes("unit_amount"), true);
+  assert.match(premium, /premiumLiveCheckoutAllowsInlinePrice\(premiumKey\)/);
+  assert.match(premium, /Premium checkout is not configured\./);
+  assert.ok(premium.indexOf("Premium checkout is not configured.") < premium.indexOf("price_data"));
   assert.equal(employer.includes("premiumCheckoutBranding"), false);
   assert.equal(employer.includes("branding_settings"), false);
   assert.match(employer, /payment_method_types: \["card"\]/);

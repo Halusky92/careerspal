@@ -193,6 +193,11 @@ type PremiumPriceShape = {
   recurring?: { interval?: string | null; interval_count?: number | null } | null;
 };
 
+/** Live Premium checkout may charge only a catalog Price. A missing or stale Price must not create a new Stripe Price. */
+export function premiumLiveCheckoutAllowsInlinePrice(stripeKey: string) {
+  return !stripeKey.startsWith("sk_live_");
+}
+
 export function premiumPriceIsCurrent(price: PremiumPriceShape, interval: PremiumInterval, env?: PremiumEnv) {
   const expected = premiumCheckoutAmount(interval, env);
   const recurring = premiumStripeRecurring(interval);

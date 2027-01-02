@@ -15,6 +15,7 @@ import {
   premiumIntervalFromBody,
   premiumIntroCouponForInterval,
   premiumLiveBuyerAllowed,
+  premiumLiveCheckoutAllowsInlinePrice,
   premiumPriceIdForInterval,
   premiumPriceIsCurrent,
   premiumPublicPlans,
@@ -137,6 +138,9 @@ export async function POST(request: Request) {
         } catch {
           catalogPriceId = "";
         }
+      }
+      if (!catalogPriceId && !premiumLiveCheckoutAllowsInlinePrice(premiumKey)) {
+        return NextResponse.json({ error: "Premium checkout is not configured." }, { status: 503 });
       }
       let introCoupon = introActive ? premiumIntroCouponForInterval(interval) : "";
       if (introActive && !introCoupon && premiumKey.startsWith("sk_test_") && priced) {
