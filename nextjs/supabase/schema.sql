@@ -1019,6 +1019,8 @@ alter table public.sourcing_sourced_job_candidates
     check (publish_status in ('not_published', 'auto_published', 'skipped_duplicate', 'skipped_not_eligible', 'failed'));
 alter table public.sourcing_sourced_job_candidates
   add column if not exists publish_notes text;
+alter table public.sourcing_sourced_job_candidates
+  add column if not exists qualification_rules_id text;
 
 create index if not exists sourcing_sourced_job_candidates_publish_status_idx
   on public.sourcing_sourced_job_candidates (publish_status);

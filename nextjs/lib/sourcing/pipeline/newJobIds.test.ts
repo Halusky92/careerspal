@@ -23,7 +23,7 @@ test("a refresh id is fetched again and an unchanged unpublished row is parsed a
   );
   assert.equal(
     rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: true, reparse: false }),
-    true,
+    false,
   );
   assert.equal(
     rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: false, reparse: false }),
@@ -31,6 +31,27 @@ test("a refresh id is fetched again and an unchanged unpublished row is parsed a
   );
   assert.equal(
     rawRowNeedsNormalize({ hasExisting: false, previousHash: null, nextHash: "a", published: false, reparse: false }),
+    true,
+  );
+  assert.equal(
+    rawRowNeedsNormalize({
+      hasExisting: true,
+      previousHash: "a",
+      nextHash: "a",
+      published: true,
+      reparse: false,
+      boardPartial: true,
+    }),
+    true,
+  );
+  assert.equal(
+    rawRowNeedsNormalize({
+      hasExisting: true,
+      previousHash: "a",
+      nextHash: "b",
+      published: true,
+      reparse: false,
+    }),
     true,
   );
 });

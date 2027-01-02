@@ -158,7 +158,16 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
     liveIdCount: Array.isArray(ingest.externalIds) ? liveIds.length : 0,
     detailFailures: ingest.detailFailures,
   });
-  const empty = { breaker: boardHealthReason(health), closed: 0, reopened: 0, held: 0, missed: 0, seen: 0, skipped: 0 };
+  const empty = {
+    breaker: boardHealthReason(health),
+    closed: 0,
+    reopened: 0,
+    held: 0,
+    missed: 0,
+    seen: 0,
+    skipped: 0,
+    reopenedExternalIds: [] as string[],
+  };
   if (!health.ok) return empty;
 
   const { data: candidates, error } = await sb
@@ -218,6 +227,7 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
   let held = 0;
   let missed = 0;
   let seen = 0;
+  const reopenedExternalIds: string[] = [];
   const rowByCandidate = new Map(rows.map((row) => [row.id, row]));
 
   for (const action of plan.actions) {
@@ -262,6 +272,7 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
       const candidate = rowByCandidate.get(action.candidateId);
       const autoClosed = /closed_from_board/i.test(candidate?.publish_notes || "");
       if (!autoClosed) continue;
+      if (candidate?.external_job_id) reopenedExternalIds.push(String(candidate.external_job_id));
       const blockers = candidate ? await reopenBlockers(sb, candidate, action.jobId) : ["candidate_missing"];
       if (blockers.length > 0) {
         const perkReason = perkSalaryRejectFromBlockers(blockers);
@@ -321,7 +332,7 @@ export async function closeJobsMissingFromBoard(sb: AdminSb, ingest: IngestClose
   }
 
   if (removedUrls.length > 0) await notifyIndexNow(removedUrls);
-  return { breaker: null, closed, reopened, held, missed, seen, skipped };
+  return { breaker: null, closed, reopened, held, missed, seen, skipped, reopenedExternalIds };
 }
 
 export function smartRecruitersPostingIdFromUrl(url: string): string | null {

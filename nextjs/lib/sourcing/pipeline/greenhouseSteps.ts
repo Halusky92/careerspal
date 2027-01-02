@@ -41,6 +41,13 @@ import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
 import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds, rawRowNeedsNormalize } from "./newJobIds";
+import {
+  canSkipPublishedDetailFetch,
+  loadPublishedSkipIndex,
+  recordVerifiedLastSeen,
+  stampQualificationRulesId,
+  verifiedSighting,
+} from "./hashSkip";
 import { sourcedOriginFromSourceType } from "../origin";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -137,10 +144,35 @@ export async function ingestGreenhouseRawJobs(
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
       const resumeCursor = await loadResumeCursor(sb, s.id, runId);
-      const refresh = new Set([
-        ...(args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean),
-        ...published,
-      ]);
+      const skipIndex = await loadPublishedSkipIndex(sb, s.id);
+      const forced = new Set((args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean));
+      const refresh = new Set(forced);
+      const skippedDetailRawIds: string[] = [];
+      for (const job of list) {
+        const id = String(job.id);
+        if (!published.has(id) || forced.has(id)) {
+          if (published.has(id) || forced.has(id)) refresh.add(id);
+          continue;
+        }
+        const skip = skipIndex.get(id);
+        if (
+          skip &&
+          canSkipPublishedDetailFetch({
+            published: true,
+            hasCandidate: true,
+            storedRulesId: skip.storedRulesId,
+            returnedAfterAbsence: skip.missingBoardStreak > 0,
+            storedUpdatedAt: skip.storedUpdatedAt,
+            listUpdatedAt: job.updated_at || null,
+            storedHash: skip.rawHash,
+            candidateHash: skip.candidateHash,
+          })
+        ) {
+          skippedDetailRawIds.push(skip.rawJobId);
+          continue;
+        }
+        refresh.add(id);
+      }
       const freshIds = idsToFetch(list.map((job) => String(job.id)), known, refresh);
       pendingIds = resumeCursor?.ingestDone ? [] : continuePendingIds(freshIds, resumeCursor);
       const pendingSet = new Set(pendingIds);
@@ -194,6 +226,9 @@ export async function ingestGreenhouseRawJobs(
         ingestDone: !batch.stopped && remainingIds.length === 0,
       });
       const status = batch.stopped || remainingIds.length > 0 ? "partial" : "success";
+      if (status === "success" && skippedDetailRawIds.length > 0) {
+        await recordVerifiedLastSeen(sb, { candidateIds: [], jobIds: [], rawIds: skippedDetailRawIds });
+      }
       const finishedAt = new Date().toISOString();
 
       if (runId) {
@@ -232,7 +267,8 @@ export async function ingestGreenhouseRawJobs(
         insertedCount,
         skippedCount,
         detailFailures,
-        incomplete: batch.stopped,
+        incomplete: batch.stopped || remainingIds.length > 0,
+        skippedUnchanged: skippedDetailRawIds.length,
         externalIds: list.map((job) => String(job.id)),
       });
     } catch (e) {
@@ -307,6 +343,10 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     scanLimit?: number;
     reparseExternalIds?: readonly string[];
     startOffset?: number;
+    boardPartial?: boolean;
+    returnedExternalIds?: readonly string[];
+    verifiedExternalIds?: readonly string[];
+    forceRequalify?: boolean;
   },
 ) {
   const sourceId = (args.sourceId || "").trim();
@@ -326,6 +366,11 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   let offset = Math.max(0, Number(args.startOffset) || 0);
   let pageProcessed = 0;
   const reparse = new Set((args.reparseExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const returned = new Set((args.returnedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const verified = new Set((args.verifiedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const seenCandidateIds: string[] = [];
+  const seenJobIds: string[] = [];
+  const stampIds: string[] = [];
 
   while (processed < scanLimit && !stopped && !exhausted) {
     let q = sb
@@ -349,13 +394,35 @@ export async function normalizeGreenhouseRawJobsToCandidates(
       break;
     }
     const rawIds = rawRows.map((row) => row.id).filter(Boolean);
-    const existingByRaw = new Map<string, { id: string; payload_hash: string | null; published_job_id: string | null }>();
+    const existingByRaw = new Map<
+      string,
+      {
+        id: string;
+        payload_hash: string | null;
+        published_job_id: string | null;
+        qualification_rules_id?: string | null;
+        missing_board_streak?: number | null;
+      }
+    >();
     if (rawIds.length > 0) {
-      const { data: existingRows } = await sb
+      let existingQuery = await sb
         .from("sourcing_sourced_job_candidates")
-        .select("id,raw_job_id,payload_hash,published_job_id")
+        .select("id,raw_job_id,payload_hash,published_job_id,qualification_rules_id,missing_board_streak")
         .in("raw_job_id", rawIds);
-      for (const existing of (existingRows as Array<{ id: string; raw_job_id: string; payload_hash: string | null; published_job_id: string | null }> | null) || []) {
+      if (existingQuery.error && /qualification_rules_id/i.test(existingQuery.error.message || "")) {
+        existingQuery = (await sb
+          .from("sourcing_sourced_job_candidates")
+          .select("id,raw_job_id,payload_hash,published_job_id,missing_board_streak")
+          .in("raw_job_id", rawIds)) as typeof existingQuery;
+      }
+      for (const existing of (existingQuery.data as Array<{
+        id: string;
+        raw_job_id: string;
+        payload_hash: string | null;
+        published_job_id: string | null;
+        qualification_rules_id?: string | null;
+        missing_board_streak?: number | null;
+      }> | null) || []) {
         existingByRaw.set(existing.raw_job_id, existing);
       }
     }
@@ -371,16 +438,36 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     try {
       const existing = existingByRaw.get(row.id) || null;
 
+      const externalId = String(row.external_job_id || "").trim();
       if (
         !rawRowNeedsNormalize({
           hasExisting: Boolean(existing?.id),
           previousHash: existing?.payload_hash || null,
           nextHash: row.payload_hash,
           published: Boolean(existing?.published_job_id),
-          reparse: reparse.has(String(row.external_job_id || "").trim()),
+          reparse: reparse.has(externalId),
+          candidateHash: existing?.payload_hash || null,
+          boardPartial: Boolean(args.boardPartial),
+          returnedAfterAbsence: returned.has(externalId) || (Number(existing?.missing_board_streak) || 0) > 0,
+          storedRulesId: existing?.qualification_rules_id || null,
+          forceRequalify: Boolean(args.forceRequalify),
         })
       ) {
         skipped += 1;
+        if (
+          existing?.id &&
+          existing.published_job_id &&
+          verifiedSighting({
+            boardSucceeded: !args.boardPartial && verified.size > 0,
+            boardPartial: args.boardPartial,
+            externalJobId: externalId,
+            liveExternalIds: verified,
+          })
+        ) {
+          seenCandidateIds.push(existing.id);
+          seenJobIds.push(existing.published_job_id);
+          stampIds.push(existing.id);
+        }
         continue;
       }
 
@@ -500,6 +587,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
       if (existing?.id) updated += 1;
       else inserted += 1;
       writes += 1;
+      if (upserted.id) stampIds.push(String(upserted.id));
     } catch (e) {
       errors.push({ rawId: row.id, error: e instanceof Error ? e.message : "Normalization failed" });
     }
@@ -512,6 +600,11 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     if (rawRows.length < pageSize) exhausted = true;
     else if (offset >= scanLimit) stopped = true;
   }
+
+  if (seenCandidateIds.length > 0) {
+    await recordVerifiedLastSeen(sb, { candidateIds: seenCandidateIds, jobIds: seenJobIds });
+  }
+  if (stampIds.length > 0) await stampQualificationRulesId(sb, stampIds);
 
   if (runId) {
     await sb
