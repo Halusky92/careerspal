@@ -218,6 +218,9 @@ test("new Premium plans are 14.99 monthly, 34.99 quarterly, and 89.99 yearly", (
   assert.equal(premiumPriceIdForInterval("sk_test_premium", "month", env), "price_test_month");
   assert.equal(premiumPriceIdForInterval("sk_test_premium", "quarter", env), "price_test_quarter");
   assert.equal(premiumPriceIdForInterval("sk_test_premium", "year", env), "price_test_year");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", {}), "price_1UtTdZJXVdCq90R9dKr0qvoI");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "quarter", {}), "price_1UtTdaJXVdCq90R9piJqcX5T");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "year", {}), "price_1UtTdaJXVdCq90R9VkcB4jEk");
   assert.equal(premiumPaidConfirmation({ interval: "month" }), "Payment received. Premium is $14.99 per month and renews automatically. If you cancel, it stays on until the end of this paid period.");
   assert.equal(premiumPaidConfirmation({ interval: "quarter" }), "Payment received. Premium is $34.99 per 3 months and renews automatically. If you cancel, it stays on until the end of this paid period.");
   assert.equal(premiumPaidConfirmation({ interval: "year", amount: 89.99 }), "Payment received. Premium is $89.99 per year and renews automatically. If you cancel, it stays on until the end of this paid period.");

@@ -5,6 +5,7 @@ import {
   activePremiumCatalog,
   premiumCatalogPublicPlans,
   premiumKnownAmountInterval,
+  premiumSalesPreviewEnabled,
   premiumStripeRecurring,
 } from "./premiumCatalog";
 
@@ -143,6 +144,13 @@ export function formatPremiumUsd(amount: number) {
   return `$${amount.toFixed(2)}`;
 }
 
+/** Live catalog Prices created 2 Jan 2027. Env ids still win when they are set. */
+export const LIVE_PREMIUM_PRICE_IDS: Record<PremiumInterval, string> = {
+  month: "price_1UtTdZJXVdCq90R9dKr0qvoI",
+  quarter: "price_1UtTdaJXVdCq90R9piJqcX5T",
+  year: "price_1UtTdaJXVdCq90R9VkcB4jEk",
+};
+
 export function premiumPriceIdForInterval(stripeKey: string, interval: PremiumInterval, env?: PremiumEnv) {
   env = premiumEnv(env);
   const live = stripeKey.startsWith("sk_live_");
@@ -153,7 +161,10 @@ export function premiumPriceIdForInterval(stripeKey: string, interval: PremiumIn
         : interval === "quarter"
           ? env.STRIPE_PREMIUM_QUARTERLY_PRICE_ID
           : env.STRIPE_PREMIUM_PRICE_ID;
-    return (id || "").trim();
+    const fromEnv = (id || "").trim();
+    if (fromEnv) return fromEnv;
+    if (premiumSalesPreviewEnabled(env)) return "";
+    return LIVE_PREMIUM_PRICE_IDS[interval];
   }
   const id =
     interval === "year"

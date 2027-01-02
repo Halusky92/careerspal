@@ -82,6 +82,7 @@ test("preview catalog uses the welcome prices and a quarterly period", () => {
     true,
   );
   assert.equal(premiumPriceIdForInterval("sk_live_premium", "quarter", env), "");
+  assert.equal(premiumPriceIdForInterval("sk_live_premium", "month", env), "");
   assert.equal(
     premiumPriceIdForInterval("sk_test_premium", "quarter", { ...env, STRIPE_BOARD_QUARTERLY_PRICE_ID: "price_test_quarter" }),
     "price_test_quarter",

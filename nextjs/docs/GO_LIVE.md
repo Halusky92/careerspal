@@ -34,7 +34,7 @@ New memberships: **$14.99 USD / month**, **$34.99 USD / 3 months**, **$89.99 USD
 
 Checkout uses a catalog Price only when that Price is active, USD, and the matching amount and interval. Otherwise it charges the same amount with an inline Stripe price on the existing Premium secret key. No new API key.
 
-In the live Stripe Dashboard, after Marek approves production, open the Premium product and add recurring Prices: **$14.99 monthly**, **$34.99 every 3 months**, **$89.99 yearly**. Copy the ids into Vercel as `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_PREMIUM_QUARTERLY_PRICE_ID`, and `STRIPE_PREMIUM_YEARLY_PRICE_ID`. Leave the old Price objects in place so current subscriptions keep renewing at their existing amounts.
+Live Prices on product `prod_VbyROEccDit0Jh`: monthly `price_1UtTdZJXVdCq90R9dKr0qvoI` ($14.99), quarterly `price_1UtTdaJXVdCq90R9piJqcX5T` ($34.99 every 3 months), yearly `price_1UtTdaJXVdCq90R9VkcB4jEk` ($89.99). Live checkout uses those ids when `STRIPE_PREMIUM_PRICE_ID`, `STRIPE_PREMIUM_QUARTERLY_PRICE_ID`, and `STRIPE_PREMIUM_YEARLY_PRICE_ID` are empty. Leave the old Price objects in place so current subscriptions keep renewing at their existing amounts.
 
 Test mode uses `STRIPE_BOARD_PRICE_ID` (monthly, $14.99), `STRIPE_BOARD_QUARTERLY_PRICE_ID` (every 3 months, $34.99), and `STRIPE_BOARD_YEARLY_PRICE_ID` (yearly, $89.99). Live checkout also needs `PREMIUM_CHECKOUT=1`, `PREMIUM_LIVE=1`, and `STRIPE_PREMIUM_SECRET_KEY`.
 
