@@ -115,10 +115,13 @@ export async function PATCH(request: Request) {
   }
 
   if (typeof body.compassAnswers === "string") {
-    await supabaseAdmin
+    const compassUpdate = await supabaseAdmin
       .from("profiles")
       .update({ compass_answers: body.compassAnswers.slice(0, 8000) })
       .eq("id", auth.profile.id);
+    if (compassUpdate.error) {
+      return NextResponse.json({ error: "Could not save Compass answers." }, { status: 500 });
+    }
     const compassOnly =
       body.name == null &&
       body.image == null &&
