@@ -367,18 +367,40 @@ function classifyPerkNeighborhoods(description: string, amounts?: number[]): Per
   return reasons[0] || classifyPerkSalaryReason(description);
 }
 
+const TRUSTED_STRUCTURED_SALARY = new Set(["ats_structured", "official_json"]);
+
+/** Trusted ATS or official JSON pay is base salary. Description perk sentences do not override it. */
+export function trustedStructuredBaseSalary(args: {
+  salary_detected_from?: string | null;
+  salary_amount_min?: number | null;
+  salary_amount_max?: number | null;
+  salary_present?: boolean | null;
+}): boolean {
+  if (!TRUSTED_STRUCTURED_SALARY.has(String(args.salary_detected_from || "").trim())) return false;
+  if (args.salary_present === false) return false;
+  const amounts = [args.salary_amount_min, args.salary_amount_max].filter(
+    (amount): amount is number => typeof amount === "number" && Number.isFinite(amount) && amount > 0,
+  );
+  return amounts.length > 0 && !payBoundsAreZero(args.salary_amount_min, args.salary_amount_max);
+}
+
 /**
  * Confirmed perk-only pay. Empty or missing posting text is ambiguous and returns null,
  * so a source outage does not reject the listing.
+ * A valid base salary from trusted ATS structured data is not rejected because the
+ * description also mentions funding, a stipend, or another benefit amount.
  */
 export function perkSalaryRejectReason(args: {
   description?: string | null;
   salary_amount_min?: number | null;
   salary_amount_max?: number | null;
   salary_text_raw?: string | null;
+  salary_detected_from?: string | null;
+  salary_present?: boolean | null;
 }): PerkSalaryReasonCode | null {
   const description = (args.description || "").trim();
   if (!description) return null;
+  if (trustedStructuredBaseSalary(args)) return null;
   const official = chooseOfficialSalary(description);
   if (official.salary_present) return null;
   const amounts = [args.salary_amount_min, args.salary_amount_max].filter(

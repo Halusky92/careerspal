@@ -53,6 +53,18 @@ test("one slice writes at most a few boards and later slices still cover the who
   }
 });
 
+test("Altana seed points at the live Ashby board", () => {
+  const altana = SOURCING_SEED_BOARDS.find((board) => board.displayName === "Altana");
+  assert.ok(altana);
+  assert.equal(altana?.sourceType, "ashby");
+  assert.equal(altana?.atsIdentifier, "altana");
+  assert.equal(altana?.baseUrl, "https://jobs.ashbyhq.com/altana");
+  assert.equal(
+    SOURCING_SEED_BOARDS.some((board) => board.atsIdentifier === "altanaai"),
+    false,
+  );
+});
+
 test("a stored enabled board is not written again, and a disabled one is", () => {
   const [first, second, third] = SOURCING_SEED_BOARDS;
   const page = selectSeedSliceWork([first, second, third], [stored(first)], 8);
@@ -64,6 +76,8 @@ test("a stored enabled board is not written again, and a disabled one is", () =>
 
   const disabled = selectSeedSliceWork([first], [stored(first, { enabled: false })], 8);
   assert.equal(disabled.work.length, 1);
+  const dead = selectSeedSliceWork([first], [stored(first, { enabled: false, confirmedDead: true })], 8);
+  assert.equal(dead.work.length, 0);
   const otherUrl = selectSeedSliceWork(
     [first],
     [stored(first, { atsIdentifier: "old-token", normalizedUrl: seedBoardUrl(first.baseUrl) })],
@@ -131,6 +145,9 @@ function mockClient(known: Map<string, (typeof SOURCING_SEED_BOARDS)[number]>) {
       },
       in(col: string, val: unknown) {
         query.filters.push({ op: "in", col, val });
+        return chain;
+      },
+      order() {
         return chain;
       },
       limit() {

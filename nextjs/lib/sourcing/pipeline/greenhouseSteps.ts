@@ -736,6 +736,7 @@ type AutoPublishCandidateRow = {
   salary_currency: string | null;
   salary_period: string | null;
   salary_present: boolean;
+  salary_detected_from?: string | null;
   published_job_id: string | null;
   publish_status: string;
   publish_notes: string | null;
@@ -788,7 +789,7 @@ export async function autoPublishEligibleCandidates(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,apply_url,title,company_name,location_text,remote_policy,posted_at,description_raw,description_clean,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,published_job_id,publish_status,publish_notes,provenance," +
+      "id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,apply_url,title,company_name,location_text,remote_policy,posted_at,description_raw,description_clean,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,salary_detected_from,published_job_id,publish_status,publish_notes,provenance," +
         "sourcing_candidate_scores(score_total)," +
         // Disambiguate relationship: sourcing_candidate_dedupes has 2 FKs to candidates (candidate_id + duplicate_of_candidate_id)
         "sourcing_candidate_dedupes!sourcing_candidate_dedupes_candidate_id_fkey(confidence,duplicate_of_job_id)," +
@@ -950,6 +951,8 @@ export async function autoPublishEligibleCandidates(
       salary_amount_min: candidate.salary_amount_min,
       salary_amount_max: candidate.salary_amount_max,
       salary_text_raw: candidate.salary_text_raw,
+      salary_detected_from: candidate.salary_detected_from,
+      salary_present: candidate.salary_present,
     });
     if (perkReason) ineligibleReasons.push(perkReason);
     if (/referral/i.test(`${src?.ats_identifier || ""} ${candidate.company_name || ""} ${derivedCompanyName || ""}`)) {
@@ -1256,6 +1259,8 @@ export async function autoPublishEligibleCandidates(
     salary_amount_min: minAmt,
     salary_amount_max: maxAmt,
     salary_text_raw: candidate.salary_text_raw,
+    salary_detected_from: candidate.salary_detected_from,
+    salary_present: candidate.salary_present,
   });
   if (lastLinePerkReason) {
     skipped += 1;

@@ -44,6 +44,7 @@ export type CandidateRow = {
   salary_currency: string | null;
   salary_period: string | null;
   salary_present: boolean;
+  salary_detected_from?: string | null;
   publish_status: string | null;
   publish_notes?: string | null;
   external_job_id?: string | null;
@@ -155,6 +156,8 @@ export function sourcedPublishBlockers(candidate: CandidateRow, scoreTotal: numb
     salary_amount_min: candidate.salary_amount_min,
     salary_amount_max: candidate.salary_amount_max,
     salary_text_raw: candidate.salary_text_raw,
+    salary_detected_from: candidate.salary_detected_from,
+    salary_present: candidate.salary_present,
   });
   if (perkReason) reasons.push(perkReason);
   const applyUrl = (candidate.apply_url || "").trim();
@@ -265,7 +268,7 @@ export async function syncPublishedSourcedJobs(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,publish_status,publish_notes,missing_board_streak," +
+      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,salary_detected_from,publish_status,publish_notes,missing_board_streak," +
         "sourcing_candidate_scores(score_total)," +
         "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
     )

@@ -58,6 +58,9 @@ function mockClient(answer: (query: Query, calls: Query[]) => Answer) {
         query.filters.push({ op: "in", col, val });
         return chain;
       },
+      order() {
+        return chain;
+      },
       limit() {
         return chain;
       },
@@ -314,6 +317,36 @@ test("an occupied slug is attached and a new company is not inserted", async () 
   });
   await ensureSeedSourcingBoards(client as never, { identifiers: ["monday.com"], retryDelayMs: 0 });
   assert.equal(client.calls.filter((call) => call.action === "upsert").length, 0);
+});
+
+test("seed does not re-enable a board whose latest run confirmed a dead ATS", async () => {
+  const client = mockClient((query, calls) => {
+    calls.push(query);
+    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+      return {
+        data: {
+          id: "src-dead",
+          enabled: false,
+          validation_state: "allowed",
+          source_type: "greenhouse",
+          ats_identifier: "checkr",
+          company_id: "co-checkr",
+          display_name: "Checkr",
+        },
+        error: null,
+      };
+    }
+    if (query.table === "sourcing_source_runs" && query.action === "maybeSingle") {
+      return { data: { status: "failed", error_summary: "Greenhouse list failed (404)" }, error: null };
+    }
+    if (query.table === "companies" && query.action === "maybeSingle") {
+      return { data: { id: "co-checkr", name: "Checkr", website: "https://www.checkr.com", logo_url: "logo" }, error: null };
+    }
+    return { data: { id: "unexpected" }, error: null };
+  });
+  const result = await ensureSeedSourcingBoards(client as never, { identifiers: ["checkr"], retryDelayMs: 0 });
+  assert.deepEqual(result, [{ name: "Checkr", action: "unchanged", id: "src-dead" }]);
+  assert.equal(client.calls.filter((call) => call.action === "update").length, 0);
 });
 
 test("Liaison keeps the linked Liaison International company and does not create Liaison", async () => {

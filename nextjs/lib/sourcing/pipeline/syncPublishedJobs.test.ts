@@ -121,6 +121,23 @@ test("refresh does not republish an AI-tool budget or workspace stipend as salar
   assert.equal(realEuro.includes("salary_stipend"), false);
 });
 
+test("freshness keeps a published role whose ATS structured pay is real even if the description mentions funding", () => {
+  const blockers = sourcedPublishBlockers(
+    {
+      ...base,
+      description_clean: `${desc} The company raised $115M in Series D funding.`,
+      salary_text_raw: "$140K – $200K • Offers Equity",
+      salary_amount_min: 140000,
+      salary_amount_max: 200000,
+      salary_detected_from: "ats_structured",
+      salary_present: true,
+    },
+    90,
+    "auto_publish_candidate",
+  );
+  assert.equal(blockers.includes("salary_funding"), false);
+});
+
 test("thin description after an ATS rewrite is held", () => {
   const thin = sourcedPublishBlockers({ ...base, description_clean: "Short update." }, 90, "auto_publish_candidate");
   assert.ok(thin.includes("description_thin"));
