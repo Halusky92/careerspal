@@ -26,7 +26,8 @@ import {
   type ScanOffer,
   type SelectedCompany,
 } from "../lib/historicalAts/autoHandoff";
-import { TEMPORARY_HANDOFF_NOTE } from "../lib/historicalAts/activation";
+import { RESTORED_HANDOFF_NOTE, TEMPORARY_HANDOFF_NOTE } from "../lib/historicalAts/activation";
+import { activateBoardAfterSuccessfulHandoff } from "../lib/historicalAts/activationApply";
 import { currencyNeedsSeparateReview } from "../lib/historicalAts/currency";
 import { evaluateHistoricalCandidate } from "../lib/historicalAts/evaluate";
 import { identityKey, officialBoardUrl } from "../lib/historicalAts/identity";
@@ -59,7 +60,7 @@ import {
   type PublishedTodayRow,
 } from "../lib/historicalAts/publishedCurrent";
 import { boardsNeedingRecovery, shouldSkipHandoffForOpenRun } from "../lib/historicalAts/recovery";
-import { historicalAutoPublishEnabled } from "../lib/historicalAts/switches";
+import { historicalActivateEnabled, historicalAutoPublishEnabled } from "../lib/historicalAts/switches";
 
 const SCAN_DIR = process.env.HISTORICAL_ATS_SCAN_DIR || join(process.cwd(), "historical-ats-scan");
 const SCAN_HISTORY = process.env.HISTORICAL_ATS_SCAN_HISTORY || join(process.cwd(), "historical-ats-scan-history");
@@ -191,6 +192,7 @@ async function main() {
       deferred_offers: deferredOffersFromQueue(queue, { skipped: true, skipReason: readiness.reason }),
       production_write: false,
       blocked_nightly_pipeline: false,
+      lasting_activation: false,
     };
     writeJson("summary.json", report);
     writeJson("handoff-ledger.json", previousLedger);
@@ -244,6 +246,8 @@ async function main() {
   const rejected: ReportRow[] = [];
   const ledgerUpdates: HandoffLedgerRow[] = [];
   const publishedTodayUpdates: PublishedTodayRow[] = [];
+  const lastingActivation: Array<Record<string, unknown>> = [];
+  const activateEnabled = historicalActivateEnabled();
 
   for (const offer of [...scanHeld, ...scanCurrency]) {
     rejected.push({
@@ -274,6 +278,8 @@ async function main() {
       continue;
     }
 
+    const publishedBefore = published.length;
+    const rejectedBefore = rejected.length;
     const ensured = await ensureSelectedSource(supabaseAdmin, company);
     try {
       if (company.ats === "ashby") await ingestAshbyRawJobs(supabaseAdmin, { sourceId: ensured.id });
@@ -504,11 +510,42 @@ async function main() {
       if (!restoreBoardEnabledAfterHandoff(ensured.wasEnabled)) {
         const { error } = await supabaseAdmin
           .from("sourcing_sources")
-          .update({ enabled: false, approval_notes: "historical monitoring handoff restored" })
+          .update({ enabled: false, approval_notes: RESTORED_HANDOFF_NOTE })
           .eq("id", ensured.id);
         if (error) throw new Error(error.message);
       }
     }
+    const deferredCount = queue.filter(
+      (row) =>
+        row.ats === company.ats &&
+        row.slug.toLowerCase() === company.slug.toLowerCase() &&
+        row.region === company.region &&
+        (row.state === "waiting_recheck" || row.state === "waiting"),
+    ).length;
+    const activation = await activateBoardAfterSuccessfulHandoff(supabaseAdmin, {
+      activateEnabled,
+      dryRun: false,
+      sourceId: ensured.id,
+      ats: company.ats,
+      slug: company.slug,
+      publishedCount: published.length - publishedBefore,
+      wasEnabledBeforeHandoff: ensured.wasEnabled,
+      existedBeforeHandoff: ensured.existedBeforeHandoff,
+      originalEnabled: ensured.originalEnabled,
+      originalNotes: ensured.originalNotes,
+      originalValidationState: ensured.originalValidationState,
+      originalApprovalDecision: ensured.originalApprovalDecision,
+      deferredCount,
+      rejectedCount: rejected.length - rejectedBefore,
+      unqualified: published.length === publishedBefore && rejected.length === rejectedBefore && deferredCount === 0,
+    });
+    lastingActivation.push({
+      ats: company.ats,
+      slug: company.slug,
+      region: company.region,
+      activated: activation.wrote,
+      reason: activation.reason,
+    });
   }
 
   const nextLedger = mergeLedger(previousLedger, ledgerUpdates);
@@ -530,7 +567,8 @@ async function main() {
     recovered,
     production_write: published.length > 0,
     blocked_nightly_pipeline: false,
-    lasting_activation: false,
+    lasting_activation: lastingActivation.some((row) => row.activated === true),
+    lasting_activation_results: lastingActivation,
     scanner_published: false,
     current_check: currentCheck.length,
   };
@@ -711,6 +749,7 @@ function dryRunRecheck(args: {
       deferred: deferredOffersFromQueue(queue),
       production_write: false,
       blocked_nightly_pipeline: false,
+      lasting_activation: false,
     },
     published,
     rejected,
@@ -929,7 +968,7 @@ async function recoverTemporaryHandoffBoards(
   for (const row of rows) {
     const { error: updateError } = await sb
       .from("sourcing_sources")
-      .update({ enabled: false, approval_notes: "historical monitoring handoff restored" })
+      .update({ enabled: false, approval_notes: RESTORED_HANDOFF_NOTE })
       .eq("id", row.id);
     if (updateError) throw new Error(updateError.message);
   }
@@ -963,7 +1002,7 @@ async function ensureSelectedSource(
 ) {
   const { data: existing, error } = await sb
     .from("sourcing_sources")
-    .select("id,enabled,validation_state,company_id")
+    .select("id,enabled,validation_state,company_id,approval_notes,approval_decision")
     .eq("source_type", board.ats)
     .eq("ats_identifier", board.slug)
     .maybeSingle();
@@ -983,7 +1022,15 @@ async function ensureSelectedSource(
         .eq("id", existing.id);
       if (updateError) throw new Error(updateError.message);
     }
-    return { id: existing.id as string, wasEnabled };
+    return {
+      id: existing.id as string,
+      wasEnabled,
+      existedBeforeHandoff: true,
+      originalEnabled: existing.enabled === true,
+      originalNotes: (existing.approval_notes as string | null) || null,
+      originalValidationState: (existing.validation_state as string | null) || null,
+      originalApprovalDecision: (existing.approval_decision as string | null) || null,
+    };
   }
 
   const displayName = (board.company || board.slug).trim() || board.slug;
@@ -1019,7 +1066,15 @@ async function ensureSelectedSource(
     .select("id")
     .single();
   if (insertError) throw new Error(insertError.message);
-  return { id: inserted.id as string, wasEnabled: false };
+  return {
+    id: inserted.id as string,
+    wasEnabled: false,
+    existedBeforeHandoff: false,
+    originalEnabled: false,
+    originalNotes: TEMPORARY_HANDOFF_NOTE,
+    originalValidationState: "allowed",
+    originalApprovalDecision: "approved_as_official_ats",
+  };
 }
 
 main().catch((error) => {

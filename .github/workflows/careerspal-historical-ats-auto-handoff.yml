@@ -4,7 +4,9 @@ name: CareersPal - Historical ATS automatic handoff
 # ingest, score, discoveryPublishGate, and auto-publish path. Does not edit greenhouse/discovery/alerts.
 # Does not share careerspal-nightly-sourcing. If the 00:30 pipeline is running, this job defers.
 # Default off. Set repository variable HISTORICAL_ATS_AUTO_PUBLISH=1 to allow publishing.
-# Scanner stays read-only. Lasting board activation stays a separate switch.
+# Scanner stays read-only. Lasting board activation stays a separate switch, default off.
+# After a successful handoff that published at least one role, HISTORICAL_ATS_ACTIVATE=1
+# can enable that board for daily ingest. Scan and dry-run never activate.
 # The morning report is the GitHub Actions artifact historical-ats-auto-handoff.
 # It records why companies or offers were added and why others were rejected, with score and the exact reason.
 # One summary email is also sent through the existing CareersPal Resend path. Not one email per offer.
@@ -85,6 +87,7 @@ jobs:
         working-directory: nextjs
         env:
           HISTORICAL_ATS_AUTO_PUBLISH: ${{ vars.HISTORICAL_ATS_AUTO_PUBLISH }}
+          HISTORICAL_ATS_ACTIVATE: ${{ vars.HISTORICAL_ATS_ACTIVATE }}
           HISTORICAL_ATS_SCAN_DIR: ${{ github.workspace }}/nextjs/historical-ats-scan
           HISTORICAL_ATS_SCAN_HISTORY: ${{ github.workspace }}/nextjs/historical-ats-scan-history
           HISTORICAL_ATS_OUT: ${{ github.workspace }}/nextjs/historical-ats-out

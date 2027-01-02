@@ -4,7 +4,8 @@
  */
 import { readFileSync } from "fs";
 
-import { LASTING_ACTIVATION_NOTE, parseActivationList } from "../lib/historicalAts/activation";
+import { enabledCaseDuplicateTwin, lastingActivationWrite, parseActivationList } from "../lib/historicalAts/activation";
+import { activateApprovedBoard } from "../lib/historicalAts/activationApply";
 import { officialBoardUrl } from "../lib/historicalAts/identity";
 import { historicalActivateEnabled } from "../lib/historicalAts/switches";
 
@@ -26,26 +27,39 @@ async function main() {
 
   const results: Array<Record<string, unknown>> = [];
   for (const board of boards) {
-    const { data: existing, error } = await supabaseAdmin
+    const { data: existingRows, error } = await supabaseAdmin
       .from("sourcing_sources")
-      .select("id,enabled")
-      .eq("source_type", board.ats)
-      .eq("ats_identifier", board.slug)
-      .maybeSingle();
+      .select("id,enabled,ats_identifier")
+      .eq("source_type", board.ats);
     if (error) throw new Error(error.message);
+    const rows = (existingRows || []) as Array<{ id: string; enabled?: boolean | null; ats_identifier?: string | null }>;
+    const existing = rows.find((row) => (row.ats_identifier || "") === board.slug) || null;
     if (existing?.id) {
-      const { error: updateError } = await supabaseAdmin
-        .from("sourcing_sources")
-        .update({
-          enabled: true,
-          validation_state: "allowed",
-          approval_decision: "approved_as_official_ats",
-          approved_at: new Date().toISOString(),
-          approval_notes: LASTING_ACTIVATION_NOTE,
-        })
-        .eq("id", existing.id);
-      if (updateError) throw new Error(updateError.message);
-      results.push({ ats: board.ats, slug: board.slug, region: board.region, action: "enabled", id: existing.id });
+      const activation = await activateApprovedBoard(supabaseAdmin, {
+        activateEnabled: true,
+        sourceId: existing.id,
+        ats: board.ats,
+        slug: board.slug,
+      });
+      results.push({
+        ats: board.ats,
+        slug: board.slug,
+        region: board.region,
+        action: activation.wrote ? "enabled" : "skipped",
+        reason: activation.reason,
+        id: existing.id,
+      });
+      continue;
+    }
+
+    if (enabledCaseDuplicateTwin(rows, { sourceId: "", slug: board.slug })) {
+      results.push({
+        ats: board.ats,
+        slug: board.slug,
+        region: board.region,
+        action: "skipped",
+        reason: "case_duplicate",
+      });
       continue;
     }
 
@@ -72,11 +86,7 @@ async function main() {
         source_type: board.ats,
         ats_identifier: board.slug,
         company_id: companyId,
-        enabled: true,
-        validation_state: "allowed",
-        approval_decision: "approved_as_official_ats",
-        approved_at: new Date().toISOString(),
-        approval_notes: LASTING_ACTIVATION_NOTE,
+        ...lastingActivationWrite(),
       })
       .select("id")
       .single();
@@ -84,7 +94,7 @@ async function main() {
     results.push({ ats: board.ats, slug: board.slug, region: board.region, action: "inserted", id: inserted.id });
   }
 
-  console.log(JSON.stringify({ activated: results.length, publish: false, results }));
+  console.log(JSON.stringify({ activated: results.filter((row) => row.action === "enabled" || row.action === "inserted").length, publish: false, results }));
 }
 
 main().catch((error) => {
