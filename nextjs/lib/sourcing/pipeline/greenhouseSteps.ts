@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchGreenhouseJobDetail, fetchGreenhouseJobsList, inferGreenhouseBoardTokenFromUrl, sha256Json } from "../connectors/greenhouse";
 import { failureHttpSummary, shouldResumeAfterError } from "../connectors/atsHttp";
 import { countPublishOutcomes, forEachBatch, shouldReopenUnpublishedCandidate, sliceExpired } from "./slice";
+import { buildRefreshCursor, continuePendingIds, parseRefreshCursor, type RefreshCursor } from "./refreshCursor";
 import { normalizeGreenhouseRawPayload } from "../normalization/greenhouse";
 import { normalizeAshbyRawPayload } from "../normalization/ashby";
 import { normalizeLeverRawPayload } from "../normalization/lever";
@@ -53,6 +54,20 @@ type SourceRow = {
 
 function resumeLater(message: string, madeProgress: boolean) {
   return shouldResumeAfterError(message, madeProgress);
+}
+
+async function loadResumeCursor(sb: AdminSb, sourceId: string, currentRunId: string | null): Promise<RefreshCursor | null> {
+  const { data } = await sb
+    .from("sourcing_source_runs")
+    .select("id,status,http_summary,finished_at")
+    .eq("source_id", sourceId)
+    .order("started_at", { ascending: false })
+    .limit(5);
+  const rows =
+    (data as Array<{ id?: string; status?: string; http_summary?: unknown; finished_at?: string | null }> | null) || [];
+  const previous = rows.find((row) => row.id !== currentRunId && Boolean(row.finished_at));
+  if (!previous || previous.status !== "partial") return null;
+  return parseRefreshCursor(previous.http_summary);
 }
 
 export async function ingestGreenhouseRawJobs(
@@ -114,20 +129,26 @@ export async function ingestGreenhouseRawJobs(
     let listedCount = 0;
     let insertedCount = 0;
     let skippedCount = 0;
+    let processedIds: string[] = [];
+    let pendingIds: string[] = [];
     try {
       const list = await fetchGreenhouseJobsList(boardToken);
       listedCount = list.length;
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
+      const resumeCursor = await loadResumeCursor(sb, s.id, runId);
       const refresh = new Set([
         ...(args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean),
         ...published,
       ]);
-      const freshIds = new Set(idsToFetch(list.map((job) => String(job.id)), known, refresh));
-      const fresh = list.filter((job) => freshIds.has(String(job.id)) && titleNeedsBoardDetail(job.title));
+      const freshIds = idsToFetch(list.map((job) => String(job.id)), known, refresh);
+      pendingIds = resumeCursor?.ingestDone ? [] : continuePendingIds(freshIds, resumeCursor);
+      const pendingSet = new Set(pendingIds);
+      const fresh = list.filter((job) => pendingSet.has(String(job.id)) && titleNeedsBoardDetail(job.title));
       const fetchedAt = new Date().toISOString();
       let detailFailures = 0;
       let insertAttempted = 0;
+      processedIds = [...(resumeCursor?.processedIds || [])];
       const batch = await forEachBatch(fresh, 4, args.deadline, async (jobs) => {
         const detailed = await Promise.all(
           jobs.map(async (job) => {
@@ -155,13 +176,24 @@ export async function ingestGreenhouseRawJobs(
             fetched_at: fetchedAt,
           }));
         insertAttempted += rows.length;
+        for (const item of detailed) {
+          if (item.ok) processedIds.push(String(item.job.id));
+        }
         if (rows.length === 0) return;
         const hashWrite = await upsertRawJobsByHash(sb, rows);
         insertedCount += hashWrite.inserted + hashWrite.updated;
         skippedCount += hashWrite.unchanged;
       });
       const fetchedCount = list.length;
-      const status = batch.stopped ? "partial" : "success";
+      const remainingIds = fresh.map((job) => String(job.id)).filter((id) => !processedIds.includes(id));
+      const cursor = buildRefreshCursor({
+        listedCount: fetchedCount,
+        processedIds,
+        pendingIds: remainingIds,
+        normalizeOffset: resumeCursor?.normalizeOffset || 0,
+        ingestDone: !batch.stopped && remainingIds.length === 0,
+      });
+      const status = batch.stopped || remainingIds.length > 0 ? "partial" : "success";
       const finishedAt = new Date().toISOString();
 
       if (runId) {
@@ -174,7 +206,7 @@ export async function ingestGreenhouseRawJobs(
             new_raw_count: insertedCount,
             inserted_count: insertedCount,
             skipped_count: skippedCount,
-            error_summary: batch.stopped
+            error_summary: status === "partial"
               ? "Stopped before the time limit. The next slice resumes this board."
               : detailFailures > 0
                 ? `Detail fetch failures: ${detailFailures}`
@@ -186,6 +218,7 @@ export async function ingestGreenhouseRawJobs(
               insertedCount,
               skippedCount,
               detailFailures,
+              cursor,
             },
           })
           .eq("id", runId);
@@ -220,7 +253,19 @@ export async function ingestGreenhouseRawJobs(
             inserted_count: insertedCount,
             skipped_count: skippedCount,
             error_summary: retry ? "Stopped before the time limit. The next slice resumes this board." : msg,
-            http_summary: retry ? { fetchedCount: listedCount, insertedCount, skippedCount } : failureHttpSummary(e),
+            http_summary: retry
+              ? {
+                  fetchedCount: listedCount,
+                  insertedCount,
+                  skippedCount,
+                  cursor: buildRefreshCursor({
+                    listedCount: listedCount,
+                    processedIds,
+                    pendingIds: pendingIds.filter((id) => !processedIds.includes(id)),
+                    ingestDone: false,
+                  }),
+                }
+              : failureHttpSummary(e),
           })
           .eq("id", runId);
       }
@@ -261,6 +306,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     deadline?: number | null;
     scanLimit?: number;
     reparseExternalIds?: readonly string[];
+    startOffset?: number;
   },
 ) {
   const sourceId = (args.sourceId || "").trim();
@@ -277,7 +323,8 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   let processed = 0;
   let exhausted = false;
   const errors: Array<{ rawId: string; error: string }> = [];
-  let offset = 0;
+  let offset = Math.max(0, Number(args.startOffset) || 0);
+  let pageProcessed = 0;
   const reparse = new Set((args.reparseExternalIds || []).map((id) => id.trim()).filter(Boolean));
 
   while (processed < scanLimit && !stopped && !exhausted) {
@@ -313,12 +360,14 @@ export async function normalizeGreenhouseRawJobsToCandidates(
       }
     }
 
+    pageProcessed = 0;
     for (const row of rawRows) {
     if (sliceExpired(args.deadline) || writes >= limit || processed >= scanLimit) {
       stopped = true;
       break;
     }
     processed += 1;
+    pageProcessed += 1;
     try {
       const existing = existingByRaw.get(row.id) || null;
 
@@ -455,7 +504,10 @@ export async function normalizeGreenhouseRawJobsToCandidates(
       errors.push({ rawId: row.id, error: e instanceof Error ? e.message : "Normalization failed" });
     }
     }
-    if (stopped) break;
+    if (stopped) {
+      offset += pageProcessed;
+      break;
+    }
     offset += rawRows.length;
     if (rawRows.length < pageSize) exhausted = true;
     else if (offset >= scanLimit) stopped = true;
@@ -477,6 +529,7 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     updated,
     skipped,
     stopped,
+    offset,
     remaining: stopped ? 1 : 0,
     errors: errors.slice(0, 20),
   };

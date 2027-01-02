@@ -21,6 +21,7 @@ import {
   sourceAttemptsFromRuns,
   sourcesDueForRefresh,
 } from "./pipeline/slice";
+import { buildRefreshCursor, parseRefreshCursor } from "./pipeline/refreshCursor";
 
 export type SourceRow = {
   id: string;
@@ -69,7 +70,7 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
   for (let from = 0; from < 50_000; from += 1000) {
     const { data, error: runsError } = await supabaseAdmin
       .from("sourcing_source_runs")
-      .select("source_id,started_at,status,fetched_count,http_summary,error_summary")
+      .select("source_id,started_at,status,fetched_count,http_summary,error_summary,finished_at")
       .order("started_at", { ascending: false })
       .range(from, from + 999);
     if (runsError) throw new Error("Unable to load source runs.");
@@ -81,9 +82,11 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
         fetched_count: number | null;
         http_summary: unknown;
         error_summary: string | null;
+        finished_at?: string | null;
       }[] | null) || [];
     for (const row of rows) {
       if (!eligibleIds.has(row.source_id)) continue;
+      if (!row.finished_at) continue;
       runs.push({
         sourceId: row.source_id,
         startedAt: row.started_at,
@@ -287,27 +290,46 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     const sid = s.id;
 
     if (mode !== "salary") {
+      const runId = pipeSummary.ingestion.results.find((result: { sourceId?: string; runId?: string }) => result.sourceId === sid)?.runId;
+      let startOffset = 0;
+      let currentSummary: Record<string, unknown> = {};
+      if (runId) {
+        const { data: runRow } = await supabaseAdmin.from("sourcing_source_runs").select("http_summary").eq("id", runId).maybeSingle();
+        currentSummary = ((runRow as { http_summary?: Record<string, unknown> } | null)?.http_summary || {}) as Record<string, unknown>;
+        startOffset = parseRefreshCursor(currentSummary)?.normalizeOffset || 0;
+      }
       const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, {
         sourceId: sid,
         limit: Math.max(perSourceRawLimit, 250),
         scanLimit: 4000,
         deadline,
+        startOffset,
       });
       pipeSummary.normalization.processed += Number(norm.processed || 0) || 0;
       pipeSummary.normalization.inserted += Number(norm.inserted || 0) || 0;
       pipeSummary.normalization.updated += Number(norm.updated || 0) || 0;
       pipeSummary.normalization.skipped += Number(norm.skipped || 0) || 0;
       pipeSummary.normalization.errors += Array.isArray(norm.errors) ? norm.errors.length : 0;
-      if (norm.stopped) {
-        noteStop("normalize");
-        const runId = pipeSummary.ingestion.results.find((result: { sourceId?: string; runId?: string }) => result.sourceId === sid)?.runId;
-        if (runId) {
-          await supabaseAdmin
-            .from("sourcing_source_runs")
-            .update({ status: "partial", error_summary: "Stopped before the time limit. The next slice resumes this board." })
-            .eq("id", runId);
-        }
+      if (runId) {
+        const previous = parseRefreshCursor(currentSummary);
+        const cursor = buildRefreshCursor({
+          listedCount: previous?.listedCount || 0,
+          processedIds: previous?.processedIds || [],
+          pendingIds: previous?.pendingIds || [],
+          normalizeOffset: Number(norm.offset) || startOffset,
+          ingestDone: previous?.ingestDone !== false,
+        });
+        await supabaseAdmin
+          .from("sourcing_source_runs")
+          .update({
+            http_summary: { ...currentSummary, cursor },
+            ...(norm.stopped
+              ? { status: "partial", error_summary: "Stopped before the time limit. The next slice resumes this board." }
+              : {}),
+          })
+          .eq("id", runId);
       }
+      if (norm.stopped) noteStop("normalize");
     }
 
     if (mode !== "salary" && !sliceExpired(deadline)) {

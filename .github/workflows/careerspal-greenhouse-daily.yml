@@ -6,8 +6,10 @@ name: CareersPal - Greenhouse daily pipeline
 # the unfinished queue. Order is the oldest successful fetch; never-fetched boards come first.
 # A board with no successful fetch for 48 hours stays ahead of newer boards. A failed or partial
 # board is retried later and does not stay at the front. A board may fail at most twice in one
-# slot, then cools down across later slots. HTTP 429 waits for Retry-After. A partial result with
-# progress resumes and does not count as a failure. The slot ends early when no eligible board remains.
+# slot, then cools down across later slots. HTTP 429 waits for Retry-After. A partial result resumes
+# only when the saved cursor moved. A board may resume at most twice in one slot, and may take at most
+# 5 attempts in that slot, counting retry and resume together. After the resume cap the cursor stays
+# and the next eligible slot continues. The slot ends early when no eligible board remains.
 # An unchanged board is an id list
 # plus the new job ids only, so one night can cover the companies we already have. The three slots stay.
 # Greenhouse, Ashby, Lever, SmartRecruiters, and Workable share this queue. A refresh slice stores at most a few seed-list boards that are not already enabled, then fetches one due board. It does not re-read the whole seed. There is no separate SmartRecruiters or Workable schedule.

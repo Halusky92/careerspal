@@ -13,6 +13,7 @@ import { titleNeedsBoardDetail } from "../../nicheScope";
 import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds } from "./newJobIds";
 import { upsertRawJobsByHash } from "./rawIngest";
 import { forEachBatch } from "./slice";
+import { buildRefreshCursor, continuePendingIds, parseRefreshCursor, type RefreshCursor } from "./refreshCursor";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -42,8 +43,23 @@ function keepFresh(
 
 type FetchContext = {
   deadline?: number | null;
+  cursor?: RefreshCursor | null;
   onJobs: (jobs: ListedJob[]) => Promise<void>;
 };
+
+async function loadResumeCursor(sb: AdminSb, sourceId: string, currentRunId: string | null): Promise<RefreshCursor | null> {
+  const { data } = await sb
+    .from("sourcing_source_runs")
+    .select("id,status,http_summary,finished_at")
+    .eq("source_id", sourceId)
+    .order("started_at", { ascending: false })
+    .limit(5);
+  const rows =
+    (data as Array<{ id?: string; status?: string; http_summary?: unknown; finished_at?: string | null }> | null) || [];
+  const previous = rows.find((row) => row.id !== currentRunId && Boolean(row.finished_at));
+  if (!previous || previous.status !== "partial") return null;
+  return parseRefreshCursor(previous.http_summary);
+}
 
 function resumeLater(message: string, madeProgress: boolean) {
   return shouldResumeAfterError(message, madeProgress);
@@ -88,9 +104,11 @@ export async function ingestSmartRecruitersRawJobs(sb: AdminSb, args: { sourceId
     fetchBoard: async (token, known, ctx, published) => {
       const listed = await listSmartRecruitersBoard(token);
       const listedIds = listed.map((job) => job.id);
-      const freshIds = new Set(idsToFetch(listedIds, known, published));
-      const fresh = listed.filter((job) => freshIds.has(job.id) && titleNeedsBoardDetail(job.name));
+      const freshIds = continuePendingIds(idsToFetch(listedIds, known, published), ctx.cursor || null);
+      const freshSet = new Set(freshIds);
+      const fresh = listed.filter((job) => freshSet.has(job.id) && titleNeedsBoardDetail(job.name));
       let detailFailures = 0;
+      const processedIds = [...(ctx.cursor?.processedIds || [])];
       const batch = await forEachBatch(fresh, 4, ctx.deadline, async (jobs) => {
         const detailed = await Promise.all(
           jobs.map(async (job) => {
@@ -117,8 +135,22 @@ export async function ingestSmartRecruitersRawJobs(sb: AdminSb, args: { sourceId
           });
         }
         if (rows.length > 0) await ctx.onJobs(rows);
+        for (const item of detailed) {
+          if (item.ok && item.posting) processedIds.push(String(item.posting.id || item.job.id));
+        }
       });
-      return { listedIds, detailFailures, incomplete: batch.stopped };
+      const pendingIds = fresh.map((job) => job.id).filter((id) => !processedIds.includes(id));
+      return {
+        listedIds,
+        detailFailures,
+        incomplete: batch.stopped || pendingIds.length > 0,
+        cursor: buildRefreshCursor({
+          listedCount: listedIds.length,
+          processedIds,
+          pendingIds,
+          ingestDone: !batch.stopped && pendingIds.length === 0,
+        }),
+      };
     },
   });
 }
@@ -157,9 +189,11 @@ export async function ingestWorkableRawJobs(sb: AdminSb, args: { sourceId?: stri
     fetchBoard: async (token, known, ctx, published) => {
       const listed = await fetchWorkableJobList(token);
       const listedIds = listed.map((job) => String(job.shortcode || "").trim()).filter(Boolean);
-      const freshIds = new Set(idsToFetch(listedIds, known, published));
-      const fresh = listed.filter((job) => freshIds.has(String(job.shortcode || "").trim()) && titleNeedsBoardDetail(job.title));
+      const freshIds = continuePendingIds(idsToFetch(listedIds, known, published), ctx.cursor || null);
+      const freshSet = new Set(freshIds);
+      const fresh = listed.filter((job) => freshSet.has(String(job.shortcode || "").trim()) && titleNeedsBoardDetail(job.title));
       let detailFailures = 0;
+      const processedIds = [...(ctx.cursor?.processedIds || [])];
       const batch = await forEachBatch(fresh, 4, ctx.deadline, async (jobs) => {
         const detailed = await Promise.all(
           jobs.map(async (job) => {
@@ -187,8 +221,23 @@ export async function ingestWorkableRawJobs(sb: AdminSb, args: { sourceId?: stri
           });
         }
         if (rows.length > 0) await ctx.onJobs(rows);
+        for (const item of detailed) {
+          const id = String(item.job.shortcode || "").trim();
+          if (item.ok && id) processedIds.push(id);
+        }
       });
-      return { listedIds, detailFailures, incomplete: batch.stopped };
+      const pendingIds = fresh.map((job) => String(job.shortcode || "").trim()).filter((id) => id && !processedIds.includes(id));
+      return {
+        listedIds,
+        detailFailures,
+        incomplete: batch.stopped || pendingIds.length > 0,
+        cursor: buildRefreshCursor({
+          listedCount: listedIds.length,
+          processedIds,
+          pendingIds,
+          ingestDone: !batch.stopped && pendingIds.length === 0,
+        }),
+      };
     },
   });
 }
@@ -205,7 +254,7 @@ async function ingestBoardList(
       known: Set<string>,
       ctx: FetchContext,
       published: Set<string>,
-    ) => Promise<{ listedIds: string[]; detailFailures: number; incomplete: boolean }>;
+    ) => Promise<{ listedIds: string[]; detailFailures: number; incomplete: boolean; cursor?: RefreshCursor }>;
   },
 ) {
   const sourceId = (args.sourceId || "").trim() || null;
@@ -256,8 +305,10 @@ async function ingestBoardList(
     try {
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
+      const resumeCursor = await loadResumeCursor(sb, s.id, runId);
       const board = await args.fetchBoard(token, known, {
         deadline: args.deadline,
+        cursor: resumeCursor,
         onJobs: async (jobs) => {
           const rows = jobs.map((job) => ({
             source_id: s.id,
@@ -295,6 +346,20 @@ async function ingestBoardList(
               : board.detailFailures > 0
                 ? `Detail fetch failures: ${board.detailFailures}`
                 : null,
+            http_summary: {
+              fetchedCount: board.listedIds.length,
+              insertedCount,
+              skippedCount,
+              detailFailures: board.detailFailures,
+              cursor:
+                board.cursor ||
+                buildRefreshCursor({
+                  listedCount: board.listedIds.length,
+                  processedIds: board.listedIds,
+                  pendingIds: [],
+                  ingestDone: !board.incomplete,
+                }),
+            },
           })
           .eq("id", runId);
       }
@@ -326,7 +391,19 @@ async function ingestBoardList(
             inserted_count: insertedCount,
             skipped_count: skippedCount,
             error_summary: retry ? "Stopped before the time limit. The next slice resumes this board." : msg,
-            http_summary: retry ? { fetchedCount: listedCount, insertedCount, skippedCount } : failureHttpSummary(e),
+            http_summary: retry
+              ? {
+                  fetchedCount: listedCount,
+                  insertedCount,
+                  skippedCount,
+                  cursor: buildRefreshCursor({
+                    listedCount,
+                    processedIds: [],
+                    pendingIds: [],
+                    ingestDone: false,
+                  }),
+                }
+              : failureHttpSummary(e),
           })
           .eq("id", runId);
       }

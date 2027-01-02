@@ -1,3 +1,5 @@
+import { cursorAdvanced, parseRefreshCursor } from "./refreshCursor";
+
 export const SLICE_BUDGET_MS = 45_000;
 export const FULL_BUDGET_MS = 240_000;
 export const SALARY_DAILY_CAP = 8;
@@ -6,6 +8,8 @@ export const REFRESH_DUE_MS = 24 * 60 * 60 * 1000;
 export const REFRESH_CEILING_MS = 48 * 60 * 60 * 1000;
 export const SOURCING_DAY_TIME_ZONE = "Europe/Bratislava";
 export const SLOT_FAILED_ATTEMPT_CAP = 2;
+export const SLOT_RESUME_CAP = 2;
+export const SLOT_ATTEMPT_CAP = 5;
 export const REFRESH_SLOT_BUDGET_MS = 54 * 60 * 1000;
 export const REFRESH_SLICE_MS = 23_500;
 export const FAILURE_COOLDOWN_AFTER_2_MS = 60 * 60 * 1000;
@@ -38,11 +42,14 @@ export type SourceAttempt = {
   partialAttemptsSinceSuccess?: number;
   failedAttemptsThisSlot?: number;
   partialAttemptsThisSlot?: number;
+  resumeContinuationsThisSlot?: number;
   lastFailedAt?: string | null;
   lastPartialAt?: string | null;
   cooldownUntil?: string | null;
   retryAfterUntil?: string | null;
   resumePartial?: boolean;
+  cursorProgressed?: boolean;
+  attemptsThisSlot?: number;
 };
 
 export type SourceRunRef = {
@@ -59,20 +66,19 @@ function parseTime(iso: string | null | undefined) {
   return Date.parse(iso);
 }
 
-function runProgress(run: SourceRunRef) {
-  return Number(run.fetchedCount) > 0;
+function runCursor(run: SourceRunRef) {
+  return parseRefreshCursor(run.httpSummary);
 }
 
-function isResumePartial(run: SourceRunRef) {
+function isResumePartial(run: SourceRunRef, previousPartial: SourceRunRef | null) {
   if ((run.status || "") !== "partial") return false;
-  if (runProgress(run)) return true;
-  return /time limit|resumes this board/i.test(run.errorSummary || "");
+  return cursorAdvanced(previousPartial ? runCursor(previousPartial) : null, runCursor(run));
 }
 
-function isFailedAttempt(run: SourceRunRef) {
+function isFailedAttempt(run: SourceRunRef, previousPartial: SourceRunRef | null) {
   const status = run.status || "";
   if (status === "failed") return true;
-  return status === "partial" && !runProgress(run);
+  return status === "partial" && !isResumePartial(run, previousPartial);
 }
 
 function retryAfterUntilFromRun(run: SourceRunRef | undefined): string | null {
@@ -121,24 +127,51 @@ export function sourceAttemptsFromRuns(
     let partialAttemptsThisSlot = 0;
     let lastFailedAt: string | null = null;
     let lastPartialAt: string | null = null;
-    for (const run of history) {
+    let previousPartial: SourceRunRef | null = null;
+    let previousAttempt: SourceRunRef | null = null;
+    let attemptsThisSlot = 0;
+    let resumeContinuationsThisSlot = 0;
+    const chronological = history.slice().reverse();
+    for (const run of chronological) {
       if ((run.status || "") === "success") {
         lastSuccessAt = run.startedAt;
-        break;
-      }
-      const startedMs = parseTime(run.startedAt);
-      if (isResumePartial(run)) {
-        partialAttemptsSinceSuccess += 1;
-        if (!lastPartialAt) lastPartialAt = run.startedAt;
-        if (startedMs >= slotStartMs) partialAttemptsThisSlot += 1;
+        previousPartial = null;
+        previousAttempt = run;
+        failedAttemptsSinceSuccess = 0;
+        partialAttemptsSinceSuccess = 0;
+        failedAttemptsThisSlot = 0;
+        partialAttemptsThisSlot = 0;
+        attemptsThisSlot = 0;
+        resumeContinuationsThisSlot = 0;
+        lastFailedAt = null;
+        lastPartialAt = null;
         continue;
       }
-      if (!isFailedAttempt(run)) continue;
+      const startedMs = parseTime(run.startedAt);
+      if (isResumePartial(run, previousPartial)) {
+        partialAttemptsSinceSuccess += 1;
+        lastPartialAt = run.startedAt;
+        if (startedMs >= slotStartMs) {
+          partialAttemptsThisSlot += 1;
+          attemptsThisSlot += 1;
+          if ((previousAttempt?.status || "") === "partial") resumeContinuationsThisSlot += 1;
+        }
+        previousPartial = run;
+        previousAttempt = run;
+        continue;
+      }
+      if (!isFailedAttempt(run, previousPartial)) continue;
       failedAttemptsSinceSuccess += 1;
-      if (!lastFailedAt) lastFailedAt = run.startedAt;
-      if (startedMs >= slotStartMs) failedAttemptsThisSlot += 1;
+      lastFailedAt = run.startedAt;
+      previousAttempt = run;
+      if (startedMs >= slotStartMs) {
+        failedAttemptsThisSlot += 1;
+        attemptsThisSlot += 1;
+      }
     }
-    const latestFailed = history.find((run) => isFailedAttempt(run));
+    const priorPartial = history.slice(1).find((run) => (run.status || "") === "partial") || null;
+    const latestFailed = history.find((run) => (run.status || "") === "failed" || ((run.status || "") === "partial" && !parseRefreshCursor(run.httpSummary)));
+    const resumePartial = latest ? isResumePartial(latest, priorPartial) : false;
     return {
       id,
       lastSuccessAt,
@@ -151,8 +184,13 @@ export function sourceAttemptsFromRuns(
       lastFailedAt,
       lastPartialAt,
       cooldownUntil: cooldownUntilIso(lastFailedAt, failedAttemptsSinceSuccess),
-      retryAfterUntil: latest && isFailedAttempt(latest) ? retryAfterUntilFromRun(latestFailed) : null,
-      resumePartial: latest ? isResumePartial(latest) : false,
+      retryAfterUntil: latest && !resumePartial && ((latest.status || "") === "failed" || (latest.status || "") === "partial")
+        ? retryAfterUntilFromRun(latestFailed || latest)
+        : null,
+      resumePartial,
+      cursorProgressed: resumePartial,
+      resumeContinuationsThisSlot,
+      attemptsThisSlot,
     };
   });
 }
@@ -183,15 +221,32 @@ function slotFailureCapReached(source: SourceAttempt) {
   return (source.failedAttemptsThisSlot || 0) >= SLOT_FAILED_ATTEMPT_CAP;
 }
 
+function slotResumeCapReached(source: SourceAttempt) {
+  return (source.resumeContinuationsThisSlot || 0) >= SLOT_RESUME_CAP;
+}
+
+function slotAttemptCapReached(source: SourceAttempt) {
+  return (source.attemptsThisSlot || 0) >= SLOT_ATTEMPT_CAP;
+}
+
 function eligibleForRefresh(source: SourceAttempt, nowMs: number) {
+  if (slotAttemptCapReached(source)) return false;
   if (source.resumePartial) {
+    if (!source.cursorProgressed) return false;
+    if (slotResumeCapReached(source)) return false;
     const retryMs = parseTime(source.retryAfterUntil);
     return !(Number.isFinite(retryMs) && nowMs < retryMs);
   }
   if (stillCoolingDown(source, nowMs)) return false;
-  const failedLike = source.lastStatus === "failed" || (source.lastStatus === "partial" && source.resumePartial === false);
+  const failedLike = source.lastStatus === "failed" || (source.lastStatus === "partial" && !source.resumePartial);
   if (failedLike && slotFailureCapReached(source)) return false;
-  if (source.lastStatus === "partial") return true;
+  if (source.lastStatus === "partial" || source.lastStatus === "failed") {
+    if (source.lastStatus === "failed") {
+      const successMs = parseTime(source.lastSuccessAt);
+      if (Number.isFinite(successMs) && nowMs - successMs < REFRESH_DUE_MS) return false;
+    }
+    return true;
+  }
   const successMs = parseTime(source.lastSuccessAt);
   if (!Number.isFinite(successMs)) return true;
   return nowMs - successMs >= REFRESH_DUE_MS;
@@ -278,7 +333,9 @@ export function refreshSlotStart(now: Date, timeZone = SOURCING_DAY_TIME_ZONE) {
  * Boards with no successful fetch for 48 hours stay ahead of newer boards.
  * A failed or partial board is retried later so it cannot block the others.
  * A board may fail at most twice in one slot. Repeated failures cool down across slots.
- * A partial result with real progress resumes later and does not count as a failure.
+ * A partial result with real cursor progress resumes later and does not count as a failure.
+ * A board may resume at most twice in one slot, and may take at most 5 attempts in that slot.
+ * After the resume cap, the cursor stays and the next eligible slot continues.
  */
 export function sourcesDueForRefresh(sources: SourceAttempt[], now: Date, limit: number): string[] {
   const nowMs = now.getTime();

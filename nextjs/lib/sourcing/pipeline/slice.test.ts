@@ -12,13 +12,29 @@ import {
   refreshSlotStart,
   REFRESH_SLICE_MS,
   REFRESH_SLOT_BUDGET_MS,
+  SLOT_ATTEMPT_CAP,
   SLOT_FAILED_ATTEMPT_CAP,
+  SLOT_RESUME_CAP,
   sourceAttemptsFromRuns,
   sourcingDayKey,
   sourcingDayStart,
   sourcesDueForRefresh,
   type SourceRunRef,
 } from "./slice";
+import { cursorAdvanced, parseRefreshCursor } from "./refreshCursor";
+
+function progressCursor(processed: number, pending = 8) {
+  return {
+    cursor: {
+      processedIds: Array.from({ length: processed }, (_, index) => String(index + 1)),
+      pendingIds: Array.from({ length: pending }, (_, index) => `p${index}`),
+      processedCount: processed,
+      listedCount: processed + pending,
+      normalizeOffset: 0,
+      ingestDone: false,
+    },
+  };
+}
 
 const NOW = Date.parse("2026-11-10T16:00:00.000Z");
 const TODAY = "2026-11-10T06:00:00.000Z";
@@ -167,7 +183,7 @@ test("run history keeps the latest success even after a later partial or failed 
   const attempts = sourceAttemptsFromRuns(
     ["zoox", "never"],
     [
-      { sourceId: "zoox", startedAt: hoursAgo(1), status: "partial", fetchedCount: 18 },
+      { sourceId: "zoox", startedAt: hoursAgo(1), status: "partial", fetchedCount: 18, httpSummary: progressCursor(6) },
       { sourceId: "zoox", startedAt: hoursAgo(40), status: "success" },
       { sourceId: "zoox", startedAt: hoursAgo(10), status: "failed" },
     ],
@@ -333,6 +349,7 @@ test("partial progress and failed results stay on separate counts", () => {
       status: "partial",
       fetchedCount: 40,
       errorSummary: "Stopped before the time limit. The next slice resumes this board.",
+      httpSummary: progressCursor(12),
     },
     { sourceId: "big", startedAt: "2026-11-10T23:40:00.000Z", status: "failed" },
     {
@@ -366,6 +383,7 @@ test("a partial board with progress can resume in the same slot after other boar
           startedAt: "2026-11-10T23:45:00.000Z",
           status: "partial",
           fetchedCount: 22,
+          httpSummary: progressCursor(8),
         },
         { sourceId: "waiting", startedAt: hoursAgo(30, now.getTime()), status: "success" },
       ],
@@ -438,6 +456,192 @@ test("a board becomes available again after a temporary outage", () => {
   const recovered = sourceAttemptsFromRuns(["blip"], runs, afterCooldown);
   assert.equal(recovered[0].failedAttemptsSinceSuccess, 0);
   assert.equal(recovered[0].lastStatus, "success");
+});
+
+test("resume needs a moved cursor, not only a partial flag", () => {
+  const previous = parseRefreshCursor(progressCursor(4));
+  const same = parseRefreshCursor(progressCursor(4));
+  const moved = parseRefreshCursor(progressCursor(7));
+  assert.equal(cursorAdvanced(previous, same), false);
+  assert.equal(cursorAdvanced(previous, moved), true);
+  const now = new Date("2026-11-10T23:50:00.000Z");
+  const stuck = sourceAttemptsFromRuns(
+    ["stuck"],
+    [
+      { sourceId: "stuck", startedAt: "2026-11-10T23:45:00.000Z", status: "partial", fetchedCount: 40, httpSummary: progressCursor(4) },
+      { sourceId: "stuck", startedAt: "2026-11-10T23:40:00.000Z", status: "partial", fetchedCount: 40, httpSummary: progressCursor(4) },
+    ],
+    now,
+  );
+  assert.equal(stuck[0].resumePartial, false);
+  assert.equal(stuck[0].failedAttemptsSinceSuccess, 1);
+});
+
+test("a board may resume twice in one slot and then keeps the cursor for the next slot", () => {
+  const slotNow = new Date("2026-11-10T23:55:00.000Z");
+  const nextSlot = new Date("2026-11-11T00:35:00.000Z");
+  const runs: SourceRunRef[] = [
+    { sourceId: "big", startedAt: "2026-11-10T23:50:00.000Z", status: "partial", httpSummary: progressCursor(18) },
+    { sourceId: "big", startedAt: "2026-11-10T23:45:00.000Z", status: "partial", httpSummary: progressCursor(12) },
+    { sourceId: "big", startedAt: "2026-11-10T23:40:00.000Z", status: "partial", httpSummary: progressCursor(6) },
+    { sourceId: "waiting", startedAt: hoursAgo(30, slotNow.getTime()), status: "success" },
+  ];
+  const inSlot = sourceAttemptsFromRuns(["big", "waiting"], runs, slotNow);
+  assert.equal(inSlot.find((row) => row.id === "big")?.resumeContinuationsThisSlot, SLOT_RESUME_CAP);
+  assert.deepEqual(sourcesDueForRefresh(inSlot, slotNow, 10), ["waiting"]);
+  const later = sourceAttemptsFromRuns(["big"], runs, nextSlot);
+  assert.equal(later[0].resumePartial, true);
+  assert.equal(later[0].resumeContinuationsThisSlot, 0);
+  assert.deepEqual(sourcesDueForRefresh(later, nextSlot, 10), ["big"]);
+});
+
+test("retry and resume share a cap of five attempts in one slot", () => {
+  const now = new Date("2026-11-10T23:58:00.000Z");
+  const runs: SourceRunRef[] = [
+    { sourceId: "mix", startedAt: "2026-11-10T23:55:00.000Z", status: "partial", httpSummary: progressCursor(20) },
+    { sourceId: "mix", startedAt: "2026-11-10T23:52:00.000Z", status: "failed" },
+    { sourceId: "mix", startedAt: "2026-11-10T23:49:00.000Z", status: "partial", httpSummary: progressCursor(14) },
+    { sourceId: "mix", startedAt: "2026-11-10T23:46:00.000Z", status: "failed" },
+    { sourceId: "mix", startedAt: "2026-11-10T23:43:00.000Z", status: "partial", httpSummary: progressCursor(8) },
+  ];
+  const [attempt] = sourceAttemptsFromRuns(["mix"], runs, now);
+  assert.equal(attempt.attemptsThisSlot, SLOT_ATTEMPT_CAP);
+  assert.deepEqual(sourcesDueForRefresh([attempt], now, 10), []);
+});
+
+type BoardKind = "healthy" | "failing" | "endless-progress" | "endless-stuck" | "large";
+
+function simulateMixedSlots(args: {
+  healthy: number;
+  failing: number;
+  endlessProgress: number;
+  endlessStuck: number;
+  large?: number;
+  largeSlices?: number;
+  slots: number;
+}) {
+  const start = new Date("2026-11-10T23:30:00.000Z");
+  const boards: Array<{ id: string; kind: BoardKind }> = [
+    ...Array.from({ length: args.healthy }, (_, index) => ({ id: `ok-${index}`, kind: "healthy" as const })),
+    ...Array.from({ length: args.failing }, (_, index) => ({ id: `fail-${index}`, kind: "failing" as const })),
+    ...Array.from({ length: args.endlessProgress }, (_, index) => ({ id: `loop-${index}`, kind: "endless-progress" as const })),
+    ...Array.from({ length: args.endlessStuck }, (_, index) => ({ id: `stuck-${index}`, kind: "endless-stuck" as const })),
+    ...Array.from({ length: args.large || 0 }, (_, index) => ({ id: `large-${index}`, kind: "large" as const })),
+  ];
+  const ids = boards.map((board) => board.id);
+  const kind = new Map(boards.map((board) => [board.id, board.kind]));
+  const runs: SourceRunRef[] = ids.map((id) => ({
+    sourceId: id,
+    startedAt: hoursAgo(30, start.getTime()),
+    status: "success",
+  }));
+  const progress = new Map<string, number>();
+  const slicesByBoard = new Map<string, number>();
+  const slotReports: Array<{
+    slot: number;
+    slices: number;
+    endedEarly: boolean;
+    healthySlices: number;
+    failingSlices: number;
+    endlessSlices: number;
+    largeSlices: number;
+  }> = [];
+  let largeDoneAtSlot: number | null = null;
+  for (let slot = 0; slot < args.slots; slot += 1) {
+    const slotStart = new Date(start.getTime() + slot * 60 * 60 * 1000);
+    let nowMs = slotStart.getTime();
+    const endMs = slotStart.getTime() + REFRESH_SLOT_BUDGET_MS;
+    let slices = 0;
+    let healthySlices = 0;
+    let failingSlices = 0;
+    let endlessSlices = 0;
+    let largeSlices = 0;
+    let endedEarly = false;
+    while (nowMs < endMs) {
+      const now = new Date(nowMs);
+      const due = sourcesDueForRefresh(sourceAttemptsFromRuns(ids, runs, now), now, 1);
+      if (due.length === 0) {
+        endedEarly = true;
+        break;
+      }
+      const id = due[0];
+      slices += 1;
+      slicesByBoard.set(id, (slicesByBoard.get(id) || 0) + 1);
+      const boardKind = kind.get(id);
+      if (boardKind === "healthy") {
+        healthySlices += 1;
+        runs.unshift({ sourceId: id, startedAt: now.toISOString(), status: "success" });
+      } else if (boardKind === "failing") {
+        failingSlices += 1;
+        runs.unshift({ sourceId: id, startedAt: now.toISOString(), status: "failed" });
+      } else if (boardKind === "endless-stuck") {
+        endlessSlices += 1;
+        runs.unshift({
+          sourceId: id,
+          startedAt: now.toISOString(),
+          status: "partial",
+          fetchedCount: 40,
+          httpSummary: progressCursor(0, 40),
+        });
+      } else {
+        const next = (progress.get(id) || 0) + 6;
+        progress.set(id, next);
+        if (boardKind === "large") largeSlices += 1;
+        else endlessSlices += 1;
+        const done = boardKind === "large" && next >= (args.largeSlices || 8) * 6;
+        runs.unshift({
+          sourceId: id,
+          startedAt: now.toISOString(),
+          status: done ? "success" : "partial",
+          fetchedCount: 80,
+          httpSummary: progressCursor(next, done ? 0 : 20),
+        });
+        if (done && largeDoneAtSlot == null) largeDoneAtSlot = slot + 1;
+      }
+      nowMs += REFRESH_SLICE_MS;
+    }
+    slotReports.push({ slot: slot + 1, slices, endedEarly, healthySlices, failingSlices, endlessSlices, largeSlices });
+  }
+  return { slotReports, slicesByBoard, largeDoneAtSlot, progress };
+}
+
+test("mixed boards keep healthy capacity and cap failing and endless partial boards", () => {
+  const result = simulateMixedSlots({
+    healthy: 12,
+    failing: 2,
+    endlessProgress: 1,
+    endlessStuck: 1,
+    slots: 3,
+  });
+  for (const slot of result.slotReports) {
+    assert.equal(slot.endedEarly, true, `slot ${slot.slot} should end when no eligible board remains`);
+    if (slot.slot === 1) assert.ok(slot.healthySlices >= 12, `slot ${slot.slot} healthy slices ${slot.healthySlices}`);
+    assert.ok(slot.failingSlices <= 2 * SLOT_FAILED_ATTEMPT_CAP);
+    assert.ok(slot.endlessSlices <= 8);
+    assert.ok(slot.slices < 40, `slot ${slot.slot} used ${slot.slices} slices`);
+  }
+  assert.ok((result.slicesByBoard.get("loop-0") || 0) <= 3 * (SLOT_RESUME_CAP + 1));
+  assert.ok((result.slicesByBoard.get("stuck-0") || 0) >= 1);
+});
+
+test("a large board split across several slots can finish", () => {
+  const result = simulateMixedSlots({
+    healthy: 8,
+    failing: 1,
+    endlessProgress: 1,
+    endlessStuck: 0,
+    large: 1,
+    largeSlices: 8,
+    slots: 6,
+  });
+  assert.equal(result.largeDoneAtSlot != null, true);
+  assert.ok((result.largeDoneAtSlot || 99) > 1, "the large board should need more than one slot");
+  assert.ok((result.largeDoneAtSlot || 99) <= 6);
+  assert.equal(result.progress.get("large-0"), 48);
+  for (const slot of result.slotReports) {
+    if (slot.slot === 1) assert.ok(slot.healthySlices >= 8);
+    assert.ok((slot.largeSlices || 0) <= SLOT_RESUME_CAP + 1);
+  }
 });
 
 test("a changed board listing reopens an unpublished candidate and leaves a live job alone", () => {
