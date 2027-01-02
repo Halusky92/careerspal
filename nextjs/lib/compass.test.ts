@@ -745,6 +745,10 @@ test("compass copy does not invent a hidden-job market", () => {
   const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.cp-compass-card-chevron \{\s*display:\s*none;/);
   assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*\.cp-onboard-paywall \{[\s\S]*padding-top:\s*3\.25rem;/);
+  assert.match(screen, /cp-onboard-pad/);
+  assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*\.cp-onboard-pad \{[\s\S]*padding-top:\s*3\.25rem;/);
+  assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*\.cp-onboard-pinned \{[\s\S]*padding-top:\s*3rem;/);
+  assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*\.cp-onboard-column\.cp-onboard-intro \{[\s\S]*justify-content:\s*flex-start;/);
   assert.match(css, /#211[Dd]38/);
   assert.match(css, /\.cp-onboard-menu-list/);
   assert.match(css, /rgba\(20, 184, 166, 0\.15\)/);
