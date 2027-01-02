@@ -326,6 +326,8 @@ test("00:00 start uses the existing Vercel schedule path and not a GitHub Action
   assert.equal(workflow.includes("priority-queue.json"), true);
   assert.equal(workflow.includes("retention-days: 90"), true);
   assert.equal(workflow.includes("unread-boards.json"), true);
+  assert.equal(workflow.includes("scan-cursor.json"), true);
+  assert.equal(workflow.includes("queue: max"), true);
   assert.equal(workflow.includes("HISTORICAL_ATS_WORKABLE_RESCAN_LIMIT"), true);
   assert.equal(workflow.includes("actions/cache"), false);
   const handoff = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-handoff.yml"), "utf8");

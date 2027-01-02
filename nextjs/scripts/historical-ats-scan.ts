@@ -29,7 +29,32 @@ import {
   type PriorityBoard,
   type RegistryAddition,
 } from "../lib/historicalAts/registry";
-import { bratislavaDayIndex, sliceForDay } from "../lib/historicalAts/slice";
+import {
+  acquireLease,
+  advanceAfterGroup,
+  blockingWorkflowRunning,
+  BOARD_RESCAN_COOLDOWN_MS,
+  completeCurrentGroup,
+  cooldownUntilFromStop,
+  groupIsProcessed,
+  leaseIsHeld,
+  markBoardDeferred,
+  markBoardDone,
+  markBoardRetry,
+  migrateCursorFromDayIndex,
+  nextWorkableRateState,
+  parseWorkableRateState,
+  releaseLease,
+  remainingGroupBoards,
+  restoreScanCursor,
+  startCycle,
+  workableCooldownWaitMs,
+  workableGapWaitMs,
+  emptyWorkableRateState,
+  type ScanCursor,
+  type WorkableRateState,
+} from "../lib/historicalAts/cycle";
+import { bratislavaDayIndex } from "../lib/historicalAts/slice";
 import { mergeSnapshots, temporaryBoardError } from "../lib/historicalAts/snapshots";
 import { historicalMonitoringEnabled } from "../lib/historicalAts/switches";
 import {
@@ -70,6 +95,14 @@ const PREV_QUEUE = process.env.HISTORICAL_ATS_PREV_QUEUE || join(OUT, "prev-cand
 const PREV_HANDOFF_QUEUE = process.env.HISTORICAL_ATS_PREV_HANDOFF_QUEUE || join(OUT, "prev-handoff-candidate-queue.json");
 const PREV_PUBLISH_CANDIDATES = process.env.HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES || join(OUT, "prev-publish-candidates.json");
 const PREV_UNREAD = process.env.HISTORICAL_ATS_PREV_UNREAD || join(OUT, "prev-unread-boards.json");
+const PREV_CURSOR = process.env.HISTORICAL_ATS_PREV_CURSOR || join(OUT, "prev-scan-cursor.json");
+const PREV_CURSOR_FALLBACK = process.env.HISTORICAL_ATS_PREV_CURSOR_FALLBACK || join(OUT, "prev-scan-cursor-fallback.json");
+const PREV_PARTIAL = process.env.HISTORICAL_ATS_PREV_PARTIAL || join(OUT, "prev-partial-snapshots.json");
+const PREV_SUMMARY = process.env.HISTORICAL_ATS_PREV_SUMMARY || join(OUT, "prev-summary.json");
+const PREV_BOARDS = process.env.HISTORICAL_ATS_PREV_BOARDS || join(OUT, "prev-boards.json");
+const PREV_WORKABLE_RATE = process.env.HISTORICAL_ATS_PREV_WORKABLE_RATE || join(OUT, "prev-workable-rate-state.json");
+const IN_PROGRESS = process.env.HISTORICAL_ATS_IN_PROGRESS || join(OUT, "in-progress.json");
+const ACTIVE_RUNS = process.env.HISTORICAL_ATS_ACTIVE_RUNS || join(OUT, "active-monitoring-runs.json");
 
 const WORKABLE = workableQueueConfig();
 const OTHER = { concurrency: 4, gap_ms: 120 };
@@ -283,6 +316,33 @@ function writeJson(name: string, value: unknown) {
   writeFileSync(join(OUT, name), JSON.stringify(value, null, 2));
 }
 
+function readCursorCandidates(): unknown[] {
+  const rows: unknown[] = [];
+  for (const path of [PREV_CURSOR, PREV_CURSOR_FALLBACK]) {
+    if (!existsSync(path)) continue;
+    try {
+      rows.push(JSON.parse(readFileSync(path, "utf8")));
+    } catch {
+      rows.push("{corrupt");
+    }
+  }
+  return rows;
+}
+
+function seedLastSuccessAt(
+  boards: Array<{ ats?: string; slug?: string; region?: string; error?: string | null }>,
+  finishedAt: string | null,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!finishedAt) return out;
+  for (const row of boards) {
+    if (row.error) continue;
+    const key = boardKey({ ats: row.ats, slug: row.slug, region: row.region });
+    if (key) out[key] = finishedAt;
+  }
+  return out;
+}
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   if (!historicalMonitoringEnabled()) {
@@ -294,6 +354,8 @@ async function main() {
     if (existsSync(PREV_ADDITIONS)) copyFileSync(PREV_ADDITIONS, join(OUT, "registry-additions.json"));
     if (existsSync(PREV_PRIORITY)) copyFileSync(PREV_PRIORITY, join(OUT, "priority-queue.json"));
     if (existsSync(PREV_UNREAD)) copyFileSync(PREV_UNREAD, join(OUT, "unread-boards.json"));
+    if (existsSync(PREV_CURSOR)) copyFileSync(PREV_CURSOR, join(OUT, "scan-cursor.json"));
+    if (existsSync(PREV_WORKABLE_RATE)) copyFileSync(PREV_WORKABLE_RATE, join(OUT, "workable-rate-state.json"));
     const restoredQueue = restorePreviousScanQueue({
       previousQueue: readJsonFile(PREV_QUEUE, []),
       previousHandoffQueue: readJsonFile(PREV_HANDOFF_QUEUE, []),
@@ -330,9 +392,69 @@ async function main() {
     registry,
   });
 
-  const dayIndex = process.env.HISTORICAL_ATS_DAY ? Number(process.env.HISTORICAL_ATS_DAY) : bratislavaDayIndex();
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const inProgressRows = readJsonFile<Array<{ workflowName?: string; name?: string; path?: string; status?: string }>>(IN_PROGRESS, []);
+  const blockedBy = blockingWorkflowRunning(inProgressRows);
+  if (blockedBy) {
+    writeJson("summary.json", { skipped: true, reason: "waiting_for_historical_handoff_or_activation", blocked_by: blockedBy });
+    writeFileSync(join(OUT, "report.md"), `# Historical ATS Monitoring\n\nScan waited. ${blockedBy} is still running.\n`);
+    if (existsSync(PREV)) copyFileSync(PREV, join(OUT, "snapshots.json"));
+    if (existsSync(PREV_CURSOR)) copyFileSync(PREV_CURSOR, join(OUT, "scan-cursor.json"));
+    if (existsSync(PREV_UNREAD)) copyFileSync(PREV_UNREAD, join(OUT, "unread-boards.json"));
+    if (existsSync(PREV_WORKABLE_RATE)) copyFileSync(PREV_WORKABLE_RATE, join(OUT, "workable-rate-state.json"));
+    console.log("scan waiting for handoff or activation");
+    return;
+  }
+
+  const restoredCursor = restoreScanCursor(readCursorCandidates());
+  const previousSummary = readJsonFile<Record<string, unknown>>(PREV_SUMMARY, {});
+  const previousBoards = readJsonFile<Array<{ ats?: string; slug?: string; region?: string; error?: string | null }>>(PREV_BOARDS, []);
+  let cursorRestoredFromFailure = false;
+  let cursor: ScanCursor;
+  if (restoredCursor.cursor) {
+    cursor = restoredCursor.cursor;
+    cursorRestoredFromFailure = existsSync(PREV_PARTIAL);
+  } else if (typeof previousSummary.day_index === "number") {
+    cursor = migrateCursorFromDayIndex({
+      dayIndex: previousSummary.day_index,
+      registry,
+      lastSuccessAt: seedLastSuccessAt(
+        previousBoards,
+        typeof previousSummary.finished_at === "string" ? previousSummary.finished_at : null,
+      ),
+      now: nowIso,
+    });
+  } else {
+    cursor = startCycle({ registry, cycleId: 1, now: nowIso });
+  }
+
+  const currentRunId = process.env.GITHUB_RUN_ID || null;
+  const activeRuns = readJsonFile<Array<{ databaseId?: number | string; id?: number | string }>>(ACTIVE_RUNS, []);
+  const ownerStillRunning = Boolean(
+    cursor.run_id &&
+      activeRuns.some((row) => String(row.databaseId || row.id || "") === cursor.run_id),
+  );
+  if (leaseIsHeld({ cursor, nowMs, currentRunId, ownerStillRunning })) {
+    writeJson("summary.json", { skipped: true, reason: "scan_lease_held", lease_run_id: cursor.run_id, lease_until: cursor.lease_until });
+    writeFileSync(join(OUT, "report.md"), "# Historical ATS Monitoring\n\nScan skipped. Another monitoring lease is still held.\n");
+    if (existsSync(PREV)) copyFileSync(PREV, join(OUT, "snapshots.json"));
+    writeJson("scan-cursor.json", cursor);
+    console.log("scan lease held");
+    return;
+  }
+
+  cursor = acquireLease(cursor, currentRunId, nowIso);
+  if (process.env.HISTORICAL_ATS_DAY) {
+    const override = Number(process.env.HISTORICAL_ATS_DAY);
+    if (Number.isInteger(override)) cursor = { ...cursor, group_index: ((override % 7) + 7) % 7 };
+  }
+  writeJson("scan-cursor.json", cursor);
+
+  const dayIndex = cursor.migrated_from_day_index ?? bratislavaDayIndex();
   const limit = Number(process.env.HISTORICAL_ATS_LIMIT || 0);
-  const slice = sliceForDay(registry, dayIndex);
+  const groupSelection = remainingGroupBoards({ cursor, registry, nowMs });
+  const slice = [...groupSelection.boards, ...groupSelection.retry];
   const previousErrors: Array<{ ats: string; slug: string; region: string; error?: string | null }> = existsSync(PREV_ERRORS)
     ? (JSON.parse(readFileSync(PREV_ERRORS, "utf8")) as Array<{ ats: string; slug: string; region: string; error?: string | null }>)
     : [];
@@ -340,8 +462,24 @@ async function main() {
     previousErrors.filter((row) => temporaryBoardError(row.error) && row.ats !== "workable").map((row) => boardKey(row)),
   );
   const sliceKeys = new Set(slice.map((board) => boardKey(board)));
+  for (const key of cursor.retry_keys) retryKeys.add(key);
   const retryBoards = registry.filter((board) => retryKeys.has(boardKey(board)) && !sliceKeys.has(boardKey(board)));
-  let boards = boardsForScan({ registry, slice, priority: priorityQueue, retries: retryBoards });
+  const cycleDone = new Set(cursor.cycle_done_keys);
+  const cooled = new Set(
+    registry.filter((board) => {
+      const key = boardKey(board);
+      const stamp = cursor.last_success_at[key];
+      if (!stamp) return false;
+      const at = Date.parse(stamp);
+      return Number.isFinite(at) && nowMs - at < BOARD_RESCAN_COOLDOWN_MS;
+    }).map((board) => boardKey(board)),
+  );
+  let boards = boardsForScan({ registry, slice, priority: priorityQueue, retries: retryBoards }).filter((board) => {
+    const key = boardKey(board);
+    if (cycleDone.has(key)) return false;
+    if (cooled.has(key) && !retryBoards.some((retry) => boardKey(retry) === key)) return false;
+    return true;
+  });
   const previousUnread = mergeUnreadBacklog(
     readJsonFile<UnreadWorkableBoard[]>(PREV_UNREAD, []),
     unreadFromPreviousErrors(previousErrors, new Date().toISOString()),
@@ -356,8 +494,24 @@ async function main() {
   if (limit > 0) boards = boards.slice(0, limit);
 
   const published = await loadPublished();
-  const prev: Snapshot[] = existsSync(PREV) ? (JSON.parse(readFileSync(PREV, "utf8")) as Snapshot[]) : [];
+  const prevSuccess: Snapshot[] = existsSync(PREV) ? (JSON.parse(readFileSync(PREV, "utf8")) as Snapshot[]) : [];
+  const partial: Snapshot[] = existsSync(PREV_PARTIAL) ? (JSON.parse(readFileSync(PREV_PARTIAL, "utf8")) as Snapshot[]) : [];
+  const prev: Snapshot[] = partial.length > 0 ? mergeSnapshots(prevSuccess, partial, cursor.cycle_done_keys.map((key) => {
+    const [ats, slug, region] = key.split("|");
+    return { ats, slug, region };
+  })) : prevSuccess;
   const prevByKey = new Map(prev.map((row) => [row.key, row]));
+  let workableRate: WorkableRateState = parseWorkableRateState(readJsonFile(PREV_WORKABLE_RATE, null)) || emptyWorkableRateState();
+  let cursorChain = Promise.resolve();
+  const persistCursor = () => writeJson("scan-cursor.json", cursor);
+  const withCursor = (fn: () => void) => {
+    const run = cursorChain.then(() => {
+      fn();
+      persistCursor();
+    });
+    cursorChain = run.catch(() => undefined);
+    return run;
+  };
 
   const snapshots: Snapshot[] = [];
   const changes: Array<Record<string, unknown>> = [];
@@ -384,8 +538,15 @@ async function main() {
       status: listed.status || (listed.error ? null : 200),
     };
     boardRows.push(row);
+    const key = boardKey(board);
     if (listed.error) {
       errors.push(row);
+      await withCursor(() => {
+        if (listed.error === "http_404") cursor = markBoardDone(cursor, key, new Date().toISOString(), false);
+        else if (board.ats === "workable" && (listed.error === "http_429" || listed.error === "workable_cooldown")) {
+          cursor = markBoardDeferred(cursor, key, new Date().toISOString());
+        } else cursor = markBoardRetry(cursor, key, new Date().toISOString());
+      });
       return;
     }
     const liveKeys = new Set<string>();
@@ -479,10 +640,45 @@ async function main() {
         candidate_count: publishCandidates.filter((item) => item.ats === board.ats && item.slug === board.slug && item.region === board.region).length,
       });
     }
+    await withCursor(() => {
+      cursor = markBoardDone(cursor, key, new Date().toISOString(), true);
+      writeJson("slice-snapshots.json", snapshots);
+      writeJson("snapshots.json", mergeSnapshots(prev, snapshots, boardRows.filter((item) => !item.error).map((item) => ({
+        ats: String(item.ats),
+        slug: String(item.slug),
+        region: String(item.region),
+      }))));
+    });
   }
 
   await mapPool(otherBoards, OTHER.concurrency, (board) => scanBoard(board));
-  const workableRun = await runWorkableQueue({
+  const cooldownWait = workableCooldownWaitMs(workableRate, Date.now());
+  const gapWait = workableGapWaitMs(workableRate, Date.now(), WORKABLE.gap_ms);
+  const persistedWait = Math.max(cooldownWait, gapWait);
+  let skipWorkableForCooldown = false;
+  if (persistedWait > 0) {
+    if (persistedWait <= WORKABLE.max_wait_ms) await sleep(persistedWait);
+    else skipWorkableForCooldown = true;
+  }
+  const workableRun = skipWorkableForCooldown
+    ? {
+        read: [] as typeof workableBoards,
+        failed: [] as Array<(typeof workableBoards)[number] & { error: string; status: number | "timeout" | null }>,
+        deferred: workableBoards.map((board) => ({
+          ats: "workable",
+          slug: board.slug,
+          region: board.region,
+          company: (board.company || board.slug).trim() || board.slug,
+          reason: "workable_cooldown" as const,
+          unread_since: workableRate.cooldown_until || new Date().toISOString(),
+          last_deferred_at: new Date().toISOString(),
+        })),
+        retryAfterValues: workableRate.retry_after ? [workableRate.retry_after] : [],
+        http429: 0,
+        stopped: true,
+        stopReason: "retry_after_exceeds_max" as const,
+      }
+    : await runWorkableQueue({
     boards: workableBoards,
     previousUnread,
     config: WORKABLE,
@@ -513,6 +709,33 @@ async function main() {
     await scanBoard(board, { host: "apply.workable.com", jobs: [], error: board.reason, status: board.reason === "http_429" ? 429 : undefined });
   }
   const unreadBoards = mergeUnreadBacklog(workableSelection.deferredUnread, workableRun.deferred);
+  const workableRequested = workableRun.read.length + workableRun.failed.length + workableRun.http429 > 0;
+  if (workableRun.stopped) {
+    const retryAfter = [...workableRun.retryAfterValues].reverse().find((value) => value) || null;
+    workableRate = nextWorkableRateState({
+      previous: workableRate,
+      now: new Date().toISOString(),
+      requested: workableRequested,
+      cooldownUntil: cooldownUntilFromStop({
+        nowMs: Date.now(),
+        retryAfterHeader: retryAfter,
+        fallbackMs: WORKABLE.max_wait_ms,
+      }),
+      stopReason: workableRun.stopReason,
+      retryAfter,
+    });
+  } else {
+    workableRate = nextWorkableRateState({
+      previous: workableRate,
+      now: new Date().toISOString(),
+      requested: workableRequested,
+      cooldownUntil: skipWorkableForCooldown ? workableRate.cooldown_until : null,
+      stopReason: skipWorkableForCooldown ? workableRate.stop_reason : null,
+      retryAfter: skipWorkableForCooldown ? workableRate.retry_after : null,
+    });
+  }
+  writeJson("workable-rate-state.json", workableRate);
+  writeJson("unread-boards.json", unreadBoards);
 
   let deriverge: Record<string, unknown> | null = null;
   const registryKeys = new Set(registry.map((board) => boardKey(board)));
@@ -550,12 +773,54 @@ async function main() {
     scanFinishedAt,
     now: scanFinishedAt,
   });
+  const previousWaiting = new Set(
+    previousQueue.filter((row) => row.state === "waiting" || row.state === "waiting_recheck").map((row) => row.identity),
+  );
+  const newCandidateIds = new Set(
+    publishCandidates.map((row) => String(row.identity || "")).filter(Boolean),
+  );
+  const newCandidatesWaiting = candidateQueue.filter(
+    (row) =>
+      (row.state === "waiting" || row.state === "waiting_recheck") &&
+      newCandidateIds.has(row.identity) &&
+      !previousWaiting.has(row.identity),
+  );
+
+  const scannedCycleId = cursor.cycle_id;
+  const scannedGroupIndex = cursor.group_index;
+  const groupProcessed = groupIsProcessed(cursor, registry, Date.now());
+  if (groupProcessed) {
+    cursor = completeCurrentGroup(cursor, scanFinishedAt);
+    cursor = advanceAfterGroup({ cursor, registry, now: scanFinishedAt });
+  } else {
+    cursor = { ...cursor, group_status: "in_progress" };
+  }
+  const completedGroups = groupProcessed
+    ? (scannedGroupIndex === 6 && cursor.cycle_id !== scannedCycleId
+        ? [true, true, true, true, true, true, true]
+        : cursor.groups_complete)
+    : cursor.groups_complete;
+  cursor = releaseLease(cursor, scanFinishedAt);
+  writeJson("scan-cursor.json", cursor);
 
   const summary = {
     started_at: new Date(started).toISOString(),
     finished_at: scanFinishedAt,
     runtime_ms: Date.now() - started,
     day_index: dayIndex,
+    cycle_id: scannedCycleId,
+    group_index: scannedGroupIndex,
+    group_status: groupProcessed ? "complete" : "in_progress",
+    next_cycle_id: cursor.cycle_id,
+    next_group_index: cursor.group_index,
+    groups_complete: completedGroups,
+    group_done: cursor.cycle_done_keys.length,
+    group_deferred: cursor.deferred_keys.length,
+    deferred_boards: unreadBoards.length,
+    cursor_restored_from_failure: cursorRestoredFromFailure,
+    cursor_corrupt_ignored: restoredCursor.corrupt,
+    cursor_missing: restoredCursor.missing && typeof previousSummary.day_index !== "number",
+    cooldown_waiting: remainingGroupBoards({ cursor, registry, nowMs: Date.now() }).cooldown.length,
     registry_base: baseRegistry.length,
     registry_additions: additions.length,
     registry_boards: registry.length,
@@ -594,6 +859,7 @@ async function main() {
     queue_total: candidateQueue.length,
     queue_waiting: candidateQueue.filter((row) => row.state === "waiting").length,
     queue_waiting_recheck: candidateQueue.filter((row) => row.state === "waiting_recheck").length,
+    new_candidates_waiting_for_handoff: newCandidatesWaiting.length,
     queue_published: candidateQueue.filter((row) => row.state === "published").length,
     queue_rejected: candidateQueue.filter((row) => row.state === "rejected").length,
     queue_duplicate: candidateQueue.filter((row) => row.state === "duplicate").length,
@@ -640,6 +906,11 @@ async function main() {
     "",
     "Read-only scanner. No publish. No production write. No AI. No Tavily.",
     "",
+    `- Cycle: ${scannedCycleId}`,
+    `- Group: ${scannedGroupIndex} (${groupProcessed ? "complete" : "in_progress"})`,
+    `- Next group: cycle ${cursor.cycle_id} / group ${cursor.group_index}`,
+    `- Groups complete: ${completedGroups.filter(Boolean).length} / 7`,
+    `- Deferred Workable boards: ${unreadBoards.length}`,
     `- Day slice: ${dayIndex}`,
     `- Registry boards: ${registry.length}`,
     `- Boards added this run: ${grown.added.length}`,
@@ -658,6 +929,7 @@ async function main() {
     `- New / changed / removed: ${summary.new_offers} / ${summary.changed_offers} / ${summary.removed_offers}`,
     `- Publish candidates: ${publishCandidates.length}`,
     `- Durable queue waiting: ${candidateQueue.filter((row) => row.state === "waiting" || row.state === "waiting_recheck").length}`,
+    `- New candidates waiting for handoff: ${newCandidatesWaiting.length}`,
     `- Held: ${held.length}`,
     `- Currency review: ${currencyReview.length}`,
     "",

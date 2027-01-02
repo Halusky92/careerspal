@@ -4,12 +4,15 @@ name: CareersPal - Historical ATS Monitoring
 # 00:00 Europe/Bratislava via the existing Vercel schedule path → /api/cron/dispatch-github/historical.
 # No GitHub Actions schedule. Own concurrency group. Does not share careerspal-nightly-sourcing.
 # Default off. Set repository variable HISTORICAL_ATS_MONITORING=1 to allow a scan.
+# queue: max keeps extra manual runs waiting instead of cancelling a pending run.
+# cancel-in-progress stays false. GitHub rejects queue: max together with cancel-in-progress: true.
 on:
   workflow_dispatch: {}
 
 concurrency:
   group: careerspal-historical-ats-monitoring
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
@@ -29,7 +32,25 @@ jobs:
       - name: Install
         working-directory: nextjs
         run: npm ci
-      - name: Restore durable snapshots from the last successful run
+      - name: Wait while historical handoff or activation is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p nextjs/historical-ats-out
+          for i in $(seq 1 180); do
+            in_progress=$(gh run list --limit 40 --json workflowName,status,conclusion,databaseId --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting" or .status=="pending")]')
+            printf '%s\n' "$in_progress" > nextjs/historical-ats-out/in-progress.json
+            blocked=$(printf '%s\n' "$in_progress" | jq -r '[.[] | (.workflowName // "") + " " + (.databaseId|tostring)] | map(select(test("Historical ATS automatic handoff|Historical ATS handoff|Historical ATS lasting activation|historical-ats-auto-handoff|historical-ats-handoff|historical-ats-activation"))) | .[0] // empty')
+            if [ -z "$blocked" ]; then
+              break
+            fi
+            echo "Waiting for $blocked"
+            sleep 30
+          done
+          printf '%s\n' "$in_progress" > nextjs/historical-ats-out/in-progress.json
+          active=$(gh run list --workflow=careerspal-historical-ats-monitoring.yml --limit 20 --json databaseId,status --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting" or .status=="pending")]')
+          printf '%s\n' "$active" > nextjs/historical-ats-out/active-monitoring-runs.json
+      - name: Restore durable snapshots, cursor, and Workable rate state
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -71,8 +92,62 @@ jobs:
             if [ -n "$unread" ]; then
               cp "$unread" nextjs/historical-ats-prev/unread-boards.json
             fi
+            summary=$(find /tmp/historical-ats-prev -name summary.json | head -n 1)
+            if [ -n "$summary" ]; then
+              cp "$summary" nextjs/historical-ats-prev/summary.json
+            fi
+            boards=$(find /tmp/historical-ats-prev -name boards.json | head -n 1)
+            if [ -n "$boards" ]; then
+              cp "$boards" nextjs/historical-ats-prev/boards.json
+            fi
             break
           done
+          cursor_ids=$(gh run list --workflow=careerspal-historical-ats-monitoring.yml --branch="${{ github.ref_name }}" --limit=20 --json databaseId,status,conclusion --jq '.[] | select(.status=="completed") | .databaseId')
+          cursor_found=0
+          for run_id in $cursor_ids; do
+            rm -rf /tmp/historical-ats-cursor
+            gh run download "$run_id" -n historical-ats-monitoring -D /tmp/historical-ats-cursor || continue
+            cursor=$(find /tmp/historical-ats-cursor -name scan-cursor.json | head -n 1)
+            if [ -z "$cursor" ]; then
+              continue
+            fi
+            if ! jq -e '.schema == 1 and (.groups|length==7) and (.groups_complete|length==7) and (.cycle_done_keys|type=="array")' "$cursor" >/dev/null 2>&1; then
+              echo "Ignoring corrupt scan-cursor.json from run $run_id"
+              continue
+            fi
+            if [ "$cursor_found" = 0 ]; then
+              cp "$cursor" nextjs/historical-ats-prev/scan-cursor.json
+              partial=$(find /tmp/historical-ats-cursor -name snapshots.json | head -n 1)
+              conclusion=$(gh run view "$run_id" --json conclusion --jq .conclusion)
+              if [ -n "$partial" ] && [ "$conclusion" != "success" ]; then
+                cp "$partial" nextjs/historical-ats-prev/partial-snapshots.json
+              fi
+              unread=$(find /tmp/historical-ats-cursor -name unread-boards.json | head -n 1)
+              if [ -n "$unread" ]; then
+                cp "$unread" nextjs/historical-ats-prev/unread-boards.json
+              fi
+              rate=$(find /tmp/historical-ats-cursor -name workable-rate-state.json | head -n 1)
+              if [ -n "$rate" ]; then
+                cp "$rate" nextjs/historical-ats-prev/workable-rate-state.json
+              fi
+              cursor_found=1
+            elif [ ! -f nextjs/historical-ats-prev/scan-cursor-fallback.json ]; then
+              cp "$cursor" nextjs/historical-ats-prev/scan-cursor-fallback.json
+              break
+            fi
+          done
+          if [ ! -f nextjs/historical-ats-prev/workable-rate-state.json ]; then
+            rate_ids=$(gh run list --workflow=careerspal-historical-ats-monitoring.yml --branch="${{ github.ref_name }}" --status=success --limit=20 --json databaseId --jq '.[].databaseId')
+            for run_id in $rate_ids; do
+              rm -rf /tmp/historical-ats-rate
+              gh run download "$run_id" -n historical-ats-monitoring -D /tmp/historical-ats-rate || continue
+              rate=$(find /tmp/historical-ats-rate -name workable-rate-state.json | head -n 1)
+              if [ -n "$rate" ]; then
+                cp "$rate" nextjs/historical-ats-prev/workable-rate-state.json
+                break
+              fi
+            done
+          fi
           handoff_ids=$(gh run list --workflow=careerspal-historical-ats-auto-handoff.yml --branch="${{ github.ref_name }}" --status=success --limit=20 --json databaseId --jq '.[].databaseId')
           for run_id in $handoff_ids; do
             rm -rf /tmp/historical-ats-handoff-prev
@@ -97,6 +172,14 @@ jobs:
           HISTORICAL_ATS_PREV_HANDOFF_QUEUE: ${{ github.workspace }}/nextjs/historical-ats-prev/handoff-candidate-queue.json
           HISTORICAL_ATS_PREV_PUBLISH_CANDIDATES: ${{ github.workspace }}/nextjs/historical-ats-prev/publish-candidates.json
           HISTORICAL_ATS_PREV_UNREAD: ${{ github.workspace }}/nextjs/historical-ats-prev/unread-boards.json
+          HISTORICAL_ATS_PREV_CURSOR: ${{ github.workspace }}/nextjs/historical-ats-prev/scan-cursor.json
+          HISTORICAL_ATS_PREV_CURSOR_FALLBACK: ${{ github.workspace }}/nextjs/historical-ats-prev/scan-cursor-fallback.json
+          HISTORICAL_ATS_PREV_PARTIAL: ${{ github.workspace }}/nextjs/historical-ats-prev/partial-snapshots.json
+          HISTORICAL_ATS_PREV_SUMMARY: ${{ github.workspace }}/nextjs/historical-ats-prev/summary.json
+          HISTORICAL_ATS_PREV_BOARDS: ${{ github.workspace }}/nextjs/historical-ats-prev/boards.json
+          HISTORICAL_ATS_PREV_WORKABLE_RATE: ${{ github.workspace }}/nextjs/historical-ats-prev/workable-rate-state.json
+          HISTORICAL_ATS_IN_PROGRESS: ${{ github.workspace }}/nextjs/historical-ats-out/in-progress.json
+          HISTORICAL_ATS_ACTIVE_RUNS: ${{ github.workspace }}/nextjs/historical-ats-out/active-monitoring-runs.json
           HISTORICAL_ATS_WORKABLE_RESCAN_LIMIT: ${{ vars.HISTORICAL_ATS_WORKABLE_RESCAN_LIMIT }}
           HISTORICAL_ATS_WORKABLE_MAX_WAIT_MS: ${{ vars.HISTORICAL_ATS_WORKABLE_MAX_WAIT_MS }}
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
