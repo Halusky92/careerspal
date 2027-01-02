@@ -22,7 +22,15 @@ export type StoredSeedSource = {
   validationState: string;
   sourceType: string;
   companyId: string | null;
+  confirmedDead?: boolean;
 };
+
+/** A 404 or missing board token is a confirmed dead ATS source. Seed must not turn it back on. */
+export function sourceRunConfirmsDeadAts(status?: string | null, errorSummary?: string | null) {
+  if ((status || "") !== "failed") return false;
+  const message = errorSummary || "";
+  return /\(404\)/.test(message) || /Missing .* board token/.test(message);
+}
 
 export function seedBoardUrl(baseUrl: string) {
   return baseUrl.replace(/\/+$/, "");
@@ -42,6 +50,7 @@ function matchesBoard(board: SeedSliceBoard, row: StoredSeedSource) {
 export function seedBoardNeedsWrite(board: SeedSliceBoard, existing: readonly StoredSeedSource[]) {
   const match = existing.find((row) => matchesBoard(board, row));
   if (!match) return true;
+  if (match.enabled !== true && match.confirmedDead) return false;
   return (
     match.enabled !== true ||
     match.validationState !== "allowed" ||

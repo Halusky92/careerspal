@@ -40,6 +40,8 @@ export function planPerkSalaryReject(row: {
   salary_amount_min?: number | null;
   salary_amount_max?: number | null;
   salary_text_raw?: string | null;
+  salary_detected_from?: string | null;
+  salary_present?: boolean | null;
 }) {
   const reason = perkSalaryRejectReason(row);
   return {

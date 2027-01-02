@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { selectSeedSliceWork, SEED_LOOKUP_CHUNK, SEED_WRITES_PER_SLICE, seedBoardUrl, seedWriteAllowed, type StoredSeedSource } from "./pipeline/seedSlice";
+import { selectSeedSliceWork, SEED_LOOKUP_CHUNK, SEED_WRITES_PER_SLICE, seedBoardUrl, seedWriteAllowed, sourceRunConfirmsDeadAts, type StoredSeedSource } from "./pipeline/seedSlice";
 
 /** Mid-market ATS boards — not the employers we want to convert to paid listings. */
 export const SOURCING_SEED_BOARDS = [
@@ -2315,10 +2315,10 @@ export const SOURCING_SEED_BOARDS = [
   },
   {
     displayName: "Altana",
-    sourceType: "greenhouse" as const,
-    atsIdentifier: "altanaai",
-    baseUrl: "https://boards.greenhouse.io/altanaai",
-    website: null,
+    sourceType: "ashby" as const,
+    atsIdentifier: "altana",
+    baseUrl: "https://jobs.ashbyhq.com/altana",
+    website: "https://altana.ai",
   },
   {
     displayName: "Ampersand",
@@ -5037,6 +5037,10 @@ async function ensureOneSeedBoard(
     }
   }
 
+  if (existing.enabled !== true && (await latestRunConfirmsDeadAts(sb, existing.id, retryDelayMs))) {
+    return { name: board.displayName, action: "unchanged", id: existing.id };
+  }
+
   const storedDisplay = (existing.display_name || "").trim();
   const needsUpdate =
     existing.enabled !== true ||
@@ -5129,7 +5133,7 @@ type SourceLookupRow = {
   normalized_url: string | null;
 };
 
-function toStoredSeedSource(row: SourceLookupRow): StoredSeedSource {
+function toStoredSeedSource(row: SourceLookupRow, confirmedDead = false): StoredSeedSource {
   return {
     atsIdentifier: row.ats_identifier,
     normalizedUrl: row.normalized_url,
@@ -5137,7 +5141,44 @@ function toStoredSeedSource(row: SourceLookupRow): StoredSeedSource {
     validationState: row.validation_state || "",
     sourceType: row.source_type || "",
     companyId: row.company_id,
+    confirmedDead,
   };
+}
+
+async function latestRunConfirmsDeadAts(sb: SupabaseClient, sourceId: string, retryDelayMs: number) {
+  const latest = await readSeedRow(`Unable to read source run ${sourceId}`, retryDelayMs, () =>
+    sb
+      .from("sourcing_source_runs")
+      .select("status,error_summary")
+      .eq("source_id", sourceId)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+  const run = latest as { status?: string | null; error_summary?: string | null } | null;
+  return sourceRunConfirmsDeadAts(run?.status, run?.error_summary);
+}
+
+async function confirmedDeadSourceIds(sb: SupabaseClient, sourceIds: readonly string[]) {
+  const dead = new Set<string>();
+  if (sourceIds.length === 0) return dead;
+  const latest = new Map<string, { status?: string | null; error_summary?: string | null }>();
+  for (let index = 0; index < sourceIds.length; index += SEED_LOOKUP_CHUNK) {
+    const chunk = sourceIds.slice(index, index + SEED_LOOKUP_CHUNK);
+    const { data, error, status, statusText } = await sb
+      .from("sourcing_source_runs")
+      .select("source_id,status,error_summary,started_at")
+      .in("source_id", chunk)
+      .order("started_at", { ascending: false });
+    if (error) throw new Error(`Unable to load seed source runs: ${seedDbErrorText(error, status, statusText)}`);
+    for (const row of (data || []) as Array<{ source_id: string; status?: string | null; error_summary?: string | null }>) {
+      if (!latest.has(row.source_id)) latest.set(row.source_id, row);
+    }
+  }
+  for (const [sourceId, run] of latest) {
+    if (sourceRunConfirmsDeadAts(run.status, run.error_summary)) dead.add(sourceId);
+  }
+  return dead;
 }
 
 type SeedBoard = (typeof SOURCING_SEED_BOARDS)[number];
@@ -5163,6 +5204,15 @@ async function loadStoredSeedSources(sb: SupabaseClient, boards: readonly SeedBo
     if (error) throw new Error(`Unable to load seed sources: ${seedDbErrorText(error, status, statusText)}`);
     for (const row of (data || []) as SourceLookupRow[]) {
       if (!byId.has(row.id)) byId.set(row.id, toStoredSeedSource(row));
+    }
+  }
+  const disabledIds = [...byId.entries()].filter(([, row]) => row.enabled !== true).map(([id]) => id);
+  if (disabledIds.length > 0) {
+    lookups += 1;
+    const dead = await confirmedDeadSourceIds(sb, disabledIds);
+    for (const id of dead) {
+      const stored = byId.get(id);
+      if (stored) byId.set(id, { ...stored, confirmedDead: true });
     }
   }
   return { stored: [...byId.values()], lookups };

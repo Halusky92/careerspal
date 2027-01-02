@@ -424,3 +424,47 @@ test("an empty description is ambiguous and is not a perk reject", () => {
     null,
   );
 });
+
+test("trusted ATS structured base pay is not rejected for funding or stipend sentences", () => {
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Omni raised $217M. The company also offers a home-office stipend.",
+      salary_amount_min: 240000,
+      salary_amount_max: 300000,
+      salary_text_raw: "$240K – $300K • Offers Equity",
+      salary_detected_from: "ats_structured",
+      salary_present: true,
+    }),
+    null,
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Handshake offers a $500 wellness stipend and a $2,000 learning stipend.",
+      salary_amount_min: 170200,
+      salary_amount_max: 212750,
+      salary_detected_from: "ats_structured",
+      salary_present: true,
+    }),
+    null,
+  );
+});
+
+test("a perk-only posting without trusted structured pay is still rejected", () => {
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "The company has raised $500,000 in seed funding to fuel our mission.",
+      salary_amount_min: 500000,
+      salary_detected_from: "text_body",
+      salary_present: true,
+    }),
+    "salary_funding",
+  );
+  assert.equal(
+    perkSalaryRejectReason({
+      description: "Every Upvenger has €20,000 per year to spend on the best AI tools available.",
+      salary_amount_min: 20000,
+      salary_detected_from: "unknown",
+    }),
+    "salary_ai_budget",
+  );
+});
