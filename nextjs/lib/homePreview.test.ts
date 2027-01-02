@@ -116,6 +116,9 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   assert.equal(row.includes("mt-2 flex justify-end"), false);
   assert.equal(home.includes("Sign in to see these roles"), false);
   assert.match(home, /shownJobs\.slice\(0, HOME_STACK_COUNT\)/);
+  assert.match(home, /className="cp-job-stack mt-5"/);
+  assert.equal(home.includes("opacity-60"), false);
+  assert.equal(home.includes("transition-opacity duration-300"), false);
   assert.match(home, /openCategory\(hub\.slug\)/);
   const actions = home.slice(home.indexOf("mt-6 flex flex-col items-center gap-3"), home.indexOf("<HowYouFind />"));
   assert.match(actions, /showGuestNextRole\(authLoading, hasAccount\)/);
