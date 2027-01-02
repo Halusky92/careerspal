@@ -134,7 +134,7 @@ test("the coverage snapshot does not change the queue, seed writes, hash skip, o
   const vercel = fs.readFileSync(path.join(root, "vercel.json"), "utf8");
   const route = fs.readFileSync(path.join(root, "app/api/cron/sourcing/coverage/route.ts"), "utf8");
 
-  assert.match(slice, /A board is due until this Bratislava day's fetch finished/);
+  assert.match(slice, /Refresh queue ordered by the oldest successful fetch/);
   assert.match(pipeline, /ensureSeedSlice/);
   assert.match(pipeline, /sourcesDueForRefresh/);
   assert.doesNotMatch(pipeline, /recordBoardCoverage/);

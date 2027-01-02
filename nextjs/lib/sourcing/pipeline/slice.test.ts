@@ -8,6 +8,7 @@ import {
   sliceBudgetMs,
   forEachBatch,
   sliceExpired,
+  sourceAttemptsFromRuns,
   sourcingDayKey,
   sourcingDayStart,
   sourcesDueForRefresh,
@@ -15,7 +16,19 @@ import {
 
 const NOW = Date.parse("2026-11-10T16:00:00.000Z");
 const TODAY = "2026-11-10T06:00:00.000Z";
-const YESTERDAY = "2026-11-09T06:00:00.000Z";
+
+function hoursAgo(hours: number, now = NOW) {
+  return new Date(now - hours * 60 * 60 * 1000).toISOString();
+}
+
+function attempt(
+  id: string,
+  lastSuccessAt: string | null,
+  lastStatus: string | null = lastSuccessAt ? "success" : null,
+  lastAttemptAt: string | null = lastSuccessAt,
+) {
+  return { id, lastSuccessAt, lastAttemptAt, lastStatus };
+}
 
 test("refresh and salary slices stay inside the platform limit", () => {
   assert.equal(parseSliceMode(null), "refresh");
@@ -54,7 +67,7 @@ test("the three nightly runs stay on one Bratislava day across both clock change
   assert.deepEqual(autumn.map((time) => sourcingDayKey(time)), ["2026-10-25", "2026-10-25", "2026-10-25"]);
   for (const runs of [spring, autumn]) {
     const due = sourcesDueForRefresh(
-      [{ id: "done", startedAt: runs[0].toISOString(), status: "success" }],
+      [attempt("done", runs[0].toISOString())],
       runs[2],
       5,
     );
@@ -62,39 +75,116 @@ test("the three nightly runs stay on one Bratislava day across both clock change
   }
 });
 
-test("a finished board waits until tomorrow and a partial board is resumed", () => {
+test("never-fetched boards come first, then the oldest successful fetch", () => {
   const due = sourcesDueForRefresh(
     [
-      { id: "done", startedAt: TODAY, status: "success" },
-      { id: "failed", startedAt: TODAY, status: "failed" },
-      { id: "partial", startedAt: TODAY, status: "partial" },
-      { id: "old", startedAt: YESTERDAY, status: "success" },
-      { id: "never", startedAt: null, status: null },
+      attempt("fresh", hoursAgo(2)),
+      attempt("day", hoursAgo(30)),
+      attempt("older", hoursAgo(40)),
+      attempt("never", null),
     ],
     new Date(NOW),
     10,
   );
-  assert.deepEqual(due, ["never", "old", "partial"]);
+  assert.deepEqual(due, ["never", "older", "day"]);
 });
 
-test("an empty refresh queue does not fall back to boards already done today", () => {
-  const due = sourcesDueForRefresh([{ id: "done", startedAt: TODAY, status: "success" }], new Date(NOW), 1);
+test("a new Bratislava day keeps the unfinished tail instead of restarting from newer boards", () => {
+  const beforeMidnight = new Date("2026-11-11T22:30:00.000Z");
+  const afterMidnight = new Date("2026-11-11T23:30:00.000Z");
+  const boards = [
+    attempt("newest", hoursAgo(6, afterMidnight.getTime())),
+    attempt("tail", hoursAgo(50, afterMidnight.getTime())),
+    attempt("never", null),
+  ];
+  assert.equal(sourcingDayKey(beforeMidnight), "2026-11-11");
+  assert.equal(sourcingDayKey(afterMidnight), "2026-11-12");
+  assert.deepEqual(sourcesDueForRefresh(boards, beforeMidnight, 10), ["never", "tail"]);
+  assert.deepEqual(sourcesDueForRefresh(boards, afterMidnight, 10), ["never", "tail"]);
+});
+
+test("a board with no successful fetch for 48 hours is taken before newer boards", () => {
+  const due = sourcesDueForRefresh(
+    [
+      attempt("newer", hoursAgo(26)),
+      attempt("ceiling", hoursAgo(49)),
+      attempt("also-due", hoursAgo(30)),
+    ],
+    new Date(NOW),
+    10,
+  );
+  assert.deepEqual(due, ["ceiling", "also-due", "newer"]);
+});
+
+test("a failed or partial board is retried later and does not stay at the front", () => {
+  const due = sourcesDueForRefresh(
+    [
+      attempt("failed-never", null, "failed", hoursAgo(1)),
+      attempt("partial-old", hoursAgo(50), "partial", hoursAgo(2)),
+      attempt("waiting", hoursAgo(30)),
+      attempt("never", null),
+    ],
+    new Date(NOW),
+    10,
+  );
+  assert.deepEqual(due, ["never", "waiting", "partial-old", "failed-never"]);
+});
+
+test("a board that fails again moves behind older retries", () => {
+  const due = sourcesDueForRefresh(
+    [
+      attempt("just-failed", hoursAgo(60), "failed", hoursAgo(0.1)),
+      attempt("failed-earlier", hoursAgo(55), "failed", hoursAgo(3)),
+      attempt("waiting", hoursAgo(28)),
+    ],
+    new Date(NOW),
+    10,
+  );
+  assert.deepEqual(due, ["waiting", "failed-earlier", "just-failed"]);
+});
+
+test("an empty refresh queue does not fall back to boards fetched in the last 24 hours", () => {
+  const due = sourcesDueForRefresh([attempt("done", hoursAgo(2))], new Date(NOW), 1);
   assert.deepEqual(due, []);
 });
 
-test("a board finished before the UTC date changes stays finished for the Bratislava day", () => {
+test("a failed board with a successful fetch in the last 24 hours is not due", () => {
+  const due = sourcesDueForRefresh(
+    [attempt("recent-fail", hoursAgo(3), "failed", hoursAgo(1))],
+    new Date(NOW),
+    10,
+  );
+  assert.deepEqual(due, []);
+});
+
+test("run history keeps the latest success even after a later partial or failed attempt", () => {
+  const attempts = sourceAttemptsFromRuns(
+    ["zoox", "never"],
+    [
+      { sourceId: "zoox", startedAt: hoursAgo(1), status: "partial" },
+      { sourceId: "zoox", startedAt: hoursAgo(40), status: "success" },
+      { sourceId: "zoox", startedAt: hoursAgo(10), status: "failed" },
+    ],
+  );
+  assert.deepEqual(attempts, [
+    { id: "zoox", lastSuccessAt: hoursAgo(40), lastAttemptAt: hoursAgo(1), lastStatus: "partial" },
+    { id: "never", lastSuccessAt: null, lastAttemptAt: null, lastStatus: null },
+  ]);
+});
+
+test("a board finished before the UTC date changes stays finished until 24 hours pass", () => {
   const now = new Date("2026-07-16T01:00:00.000Z");
   const due = sourcesDueForRefresh(
     [
-      { id: "done", startedAt: "2026-07-15T23:30:00.000Z", status: "success" },
-      { id: "failed", startedAt: "2026-07-15T23:40:00.000Z", status: "failed" },
-      { id: "partial", startedAt: "2026-07-15T23:45:00.000Z", status: "partial" },
-      { id: "yesterday", startedAt: "2026-07-15T20:00:00.000Z", status: "success" },
+      attempt("done", "2026-07-15T23:30:00.000Z"),
+      attempt("failed", "2026-07-14T20:00:00.000Z", "failed", "2026-07-15T23:40:00.000Z"),
+      attempt("partial", "2026-07-15T10:00:00.000Z", "partial", "2026-07-15T23:45:00.000Z"),
+      attempt("yesterday", "2026-07-14T20:00:00.000Z"),
     ],
     now,
     10,
   );
-  assert.deepEqual(due, ["yesterday", "partial"]);
+  assert.deepEqual(due, ["yesterday", "failed", "partial"]);
 });
 
 test("salary slice picks one company and stops after eight lookups that day", () => {

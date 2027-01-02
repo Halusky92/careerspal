@@ -2,6 +2,8 @@ export const SLICE_BUDGET_MS = 45_000;
 export const FULL_BUDGET_MS = 240_000;
 export const SALARY_DAILY_CAP = 8;
 export const SALARY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+export const REFRESH_DUE_MS = 24 * 60 * 60 * 1000;
+export const REFRESH_CEILING_MS = 48 * 60 * 60 * 1000;
 export const SOURCING_DAY_TIME_ZONE = "Europe/Bratislava";
 
 export type SliceMode = "refresh" | "salary" | "full";
@@ -22,9 +24,75 @@ export function sliceExpired(deadline: number | null | undefined, now = Date.now
 
 export type SourceAttempt = {
   id: string;
-  startedAt: string | null;
+  lastSuccessAt: string | null;
+  lastAttemptAt: string | null;
+  lastStatus: string | null;
+};
+
+export type SourceRunRef = {
+  sourceId: string;
+  startedAt: string;
   status: string | null;
 };
+
+function parseTime(iso: string | null | undefined) {
+  if (!iso) return NaN;
+  return Date.parse(iso);
+}
+
+/** Latest attempt and latest successful fetch per board. Success means status=success. */
+export function sourceAttemptsFromRuns(sourceIds: readonly string[], runs: readonly SourceRunRef[]): SourceAttempt[] {
+  const latest = new Map<string, SourceRunRef>();
+  const lastSuccess = new Map<string, string>();
+  for (const run of runs) {
+    const started = parseTime(run.startedAt);
+    if (!Number.isFinite(started)) continue;
+    const previous = latest.get(run.sourceId);
+    if (!previous || started > parseTime(previous.startedAt)) latest.set(run.sourceId, run);
+    if ((run.status || "") !== "success") continue;
+    const previousSuccess = lastSuccess.get(run.sourceId);
+    if (!previousSuccess || started > parseTime(previousSuccess)) lastSuccess.set(run.sourceId, run.startedAt);
+  }
+  return sourceIds.map((id) => ({
+    id,
+    lastSuccessAt: lastSuccess.get(id) || null,
+    lastAttemptAt: latest.get(id)?.startedAt || null,
+    lastStatus: latest.get(id)?.status || null,
+  }));
+}
+
+function lastSuccessMs(source: SourceAttempt) {
+  const ms = parseTime(source.lastSuccessAt);
+  return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
+}
+
+function lastAttemptMs(source: SourceAttempt) {
+  const ms = parseTime(source.lastAttemptAt);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function retryLater(source: SourceAttempt) {
+  return source.lastStatus === "failed" || source.lastStatus === "partial";
+}
+
+function overdueCeiling(source: SourceAttempt, nowMs: number) {
+  const successMs = lastSuccessMs(source);
+  return successMs === Number.NEGATIVE_INFINITY || nowMs - successMs >= REFRESH_CEILING_MS;
+}
+
+function compareRefreshQueue(a: SourceAttempt, b: SourceAttempt, nowMs: number) {
+  const retry = Number(retryLater(a)) - Number(retryLater(b));
+  if (retry !== 0) return retry;
+  if (retryLater(a)) {
+    const attempt = lastAttemptMs(a) - lastAttemptMs(b);
+    if (attempt !== 0) return attempt;
+  }
+  const ceiling = Number(!overdueCeiling(a, nowMs)) - Number(!overdueCeiling(b, nowMs));
+  if (ceiling !== 0) return ceiling;
+  const age = lastSuccessMs(a) - lastSuccessMs(b);
+  if (age !== 0) return age;
+  return a.id.localeCompare(b.id);
+}
 
 /** Local calendar day in Europe/Bratislava, including the summer offset. */
 export function sourcingDayKey(now: Date, timeZone = SOURCING_DAY_TIME_ZONE) {
@@ -59,15 +127,21 @@ export function sourcingDayStart(now: Date, timeZone = SOURCING_DAY_TIME_ZONE) {
   return new Date(midnightUtc - zonedOffsetMs(guess, timeZone));
 }
 
-/** A board is due until this Bratislava day's fetch finished, or until a partial slice is resumed. */
+/**
+ * Refresh queue ordered by the oldest successful fetch.
+ * Never fetched comes first. A new Bratislava day does not reset the tail.
+ * Boards with no successful fetch for 48 hours stay ahead of newer boards.
+ * A failed or partial board is retried later so it cannot block the others.
+ */
 export function sourcesDueForRefresh(sources: SourceAttempt[], now: Date, limit: number): string[] {
-  const dayMs = sourcingDayStart(now).getTime();
+  const nowMs = now.getTime();
   const pending = sources.filter((source) => {
-    const startedMs = source.startedAt ? Date.parse(source.startedAt) : NaN;
-    if (!Number.isFinite(startedMs) || startedMs < dayMs) return true;
-    return source.status === "partial";
+    if (source.lastStatus === "partial") return true;
+    const successMs = parseTime(source.lastSuccessAt);
+    if (!Number.isFinite(successMs)) return true;
+    return nowMs - successMs >= REFRESH_DUE_MS;
   });
-  pending.sort((a, b) => (a.startedAt || "").localeCompare(b.startedAt || ""));
+  pending.sort((a, b) => compareRefreshQueue(a, b, nowMs));
   return pending.slice(0, Math.max(0, limit)).map((source) => source.id);
 }
 

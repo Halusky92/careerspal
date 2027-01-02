@@ -18,7 +18,7 @@ import {
   SALARY_DAILY_CAP,
   sliceBudgetMs,
   sliceExpired,
-  sourcingDayStart,
+  sourceAttemptsFromRuns,
   sourcesDueForRefresh,
 } from "./pipeline/slice";
 
@@ -50,37 +50,34 @@ async function pickStaleEnabledSources(limit: number): Promise<SourceRow[]> {
     .in("source_type", [...PUBLIC_ATS_SOURCE_TYPES])
     .eq("validation_state", "allowed")
     .eq("enabled", true)
-    .order("created_at", { ascending: false });
+    .order("id", { ascending: true });
   if (error) throw new Error("Unable to load sources.");
   const eligible = ((sources as SourceRow[] | null) || []).filter((s) => s.enabled && s.validation_state === "allowed");
   if (eligible.length === 0) return [];
 
-  const dayStart = sourcingDayStart(new Date()).toISOString();
-  const last = new Map<string, { startedAt: string; status: string | null }>();
-  for (let from = 0; from < 8000; from += 1000) {
-    const { data: runs, error: runsError } = await supabaseAdmin
+  const eligibleIds = new Set(eligible.map((source) => source.id));
+  const runs: { sourceId: string; startedAt: string; status: string | null }[] = [];
+  const seenLatest = new Set<string>();
+  const seenSuccess = new Set<string>();
+  for (let from = 0; from < 50_000; from += 1000) {
+    const { data, error: runsError } = await supabaseAdmin
       .from("sourcing_source_runs")
       .select("source_id,started_at,status")
-      .gte("started_at", dayStart)
       .order("started_at", { ascending: false })
       .range(from, from + 999);
     if (runsError) throw new Error("Unable to load source runs.");
-    const rows = (runs as { source_id: string; started_at: string; status: string | null }[] | null) || [];
+    const rows = (data as { source_id: string; started_at: string; status: string | null }[] | null) || [];
     for (const row of rows) {
-      if (!last.has(row.source_id)) last.set(row.source_id, { startedAt: row.started_at, status: row.status });
+      if (!eligibleIds.has(row.source_id)) continue;
+      runs.push({ sourceId: row.source_id, startedAt: row.started_at, status: row.status });
+      seenLatest.add(row.source_id);
+      if ((row.status || "") === "success") seenSuccess.add(row.source_id);
     }
     if (rows.length < 1000) break;
+    if (seenLatest.size === eligibleIds.size && seenSuccess.size === eligibleIds.size) break;
   }
 
-  const dueIds = sourcesDueForRefresh(
-    eligible.map((source) => ({
-      id: source.id,
-      startedAt: last.get(source.id)?.startedAt || null,
-      status: last.get(source.id)?.status || null,
-    })),
-    new Date(),
-    limit,
-  );
+  const dueIds = sourcesDueForRefresh(sourceAttemptsFromRuns(eligible.map((source) => source.id), runs), new Date(), limit);
   return dueIds.map((id) => eligible.find((source) => source.id === id)).filter((source): source is SourceRow => Boolean(source));
 }
 
