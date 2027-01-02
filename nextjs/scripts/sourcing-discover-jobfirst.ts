@@ -33,7 +33,8 @@ import {
 } from "../lib/sourcing/discovery/jobfirst";
 import { discoveryTrialActive, planDiscoveryTrial, SAME_DAY_PUBLISH_CAP, splitTrialQuery } from "../lib/sourcing/discovery/discoveryTrial";
 import { chooseDisplayedLogo, officialWebsiteUrl } from "../lib/companyLogoUrl";
-import { companyNameFromBoardTitle, isRawAtsSlug } from "../lib/sourcing/discovery/boardName";
+import { isRawAtsSlug } from "../lib/sourcing/discovery/boardName";
+import { missingOfficialNameReview, officialCompanyName } from "../lib/sourcing/discovery/officialName";
 import { reviewDiscoveryLead, toPendingSourceRow, type DiscoveryFetcher, type DiscoveryReview } from "../lib/sourcing/discovery/review";
 import { autoApprovalForNewSource, discoveryAutoApproveEnabled } from "../lib/sourcing/discovery/autoApprove";
 import { eachPage, registryKey } from "../lib/sourcing/discovery/atsRegistry";
@@ -128,41 +129,6 @@ function atsFetcher(): DiscoveryFetcher {
       return { status: 0, body: "" };
     }
   };
-}
-
-async function officialCompanyName(provider: string, identifier: string) {
-  if (provider === "greenhouse") {
-    const name = await greenhouseName(identifier);
-    return isRawAtsSlug(name, identifier) ? "" : name;
-  }
-  const url =
-    provider === "ashby"
-      ? `https://jobs.ashbyhq.com/${encodeURIComponent(identifier)}`
-      : provider === "lever"
-        ? `https://jobs.lever.co/${encodeURIComponent(identifier)}`
-        : "";
-  if (!url) return "";
-  const response = await fetch(url, {
-    headers: { Accept: "text/html", "User-Agent": "CareersPalSourcing/1.0" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  const html = await response.text();
-  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1] || "";
-  const name = companyNameFromBoardTitle(title);
-  return isRawAtsSlug(name, identifier) ? "" : name;
-}
-
-async function greenhouseName(token: string) {
-  const response = await fetch(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(token)}`, {
-    headers: { Accept: "application/json", "User-Agent": "CareersPalSourcing/1.0" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    await response.body?.cancel();
-    return "";
-  }
-  const payload = (await response.json()) as { name?: string };
-  return (payload.name || "").trim();
 }
 
 function stagingClient() {
@@ -264,24 +230,7 @@ async function main() {
     review: async (board) => {
       const official = await officialCompanyName(board.provider, board.identifier);
       if (!official) {
-        const skipped: DiscoveryReview = {
-          companyName: board.identifier,
-          website: board.boardUrl,
-          atsProvider: board.provider,
-          atsIdentifier: board.identifier,
-          boardUrl: board.boardUrl,
-          openJobCount: null,
-          qualifyingJobCount: 0,
-          qualifyingTitles: [],
-          qualifyingJobs: [],
-          sampledNicheJobs: 0,
-          unsampledNicheJobs: 0,
-          rejectionCounts: {},
-          qualifyingApplyUrls: [],
-          decision: "rejected",
-          reason: "missing_official_name",
-          enabled: false,
-        };
+        const skipped = missingOfficialNameReview(board);
         console.log(`SKIP ${board.provider}:${board.identifier} missing official name`);
         reviews.push(skipped);
         if (sb) await rememberBoard(sb, skipped, skipped.qualifyingApplyUrls[0] || board.boardUrl);
