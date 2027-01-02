@@ -24,7 +24,7 @@ Pipeline endpoints:
 
 ### Production cron
 
-**Vercel Schedules** (Europe/Bratislava) call `/api/cron/dispatch-github/*`, which triggers GitHub `workflow_dispatch`. GitHub Actions still refreshes boards at 00:30, 01:30 and 02:30 (`mode=nightly`), discovery at 03:00, alerts at 03:30. `queue: max` keeps a waiting run instead of replacing it. Rollback: `nextjs/docs/SCHEDULE_ROLLBACK.md`.
+**Vercel Schedules** (Europe/Bratislava) call `/api/cron/dispatch-github/*`, which triggers GitHub `workflow_dispatch`. GitHub Actions still refreshes boards at 00:30, 01:30 and 02:30 (`mode=nightly`), discovery at 03:00, alerts at 03:30. `queue: max` keeps a waiting run instead of replacing it. After each Greenhouse slot the workflow records board coverage at `/api/cron/sourcing/coverage?trigger=slot`. A morning snapshot runs at 09:00. A successful workflow run is not coverage. Rollback: `nextjs/docs/SCHEDULE_ROLLBACK.md`.
 
 1) In Vercel project env (Production), set:
 - `CRON_SECRET` (Vercel may mirror this from `SOURCING_CRON_SECRET`) for schedule auth
