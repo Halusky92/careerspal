@@ -8,6 +8,7 @@ import { enabledCaseDuplicateTwin, lastingActivationWrite, parseActivationList }
 import { activateApprovedBoard } from "../lib/historicalAts/activationApply";
 import { officialBoardUrl } from "../lib/historicalAts/identity";
 import { historicalActivateEnabled } from "../lib/historicalAts/switches";
+import { lookupExistingSourcingSource } from "../lib/sourcing/sourceLookup";
 
 async function main() {
   if (!historicalActivateEnabled()) {
@@ -27,14 +28,22 @@ async function main() {
 
   const results: Array<Record<string, unknown>> = [];
   for (const board of boards) {
-    const { data: existingRows, error } = await supabaseAdmin
-      .from("sourcing_sources")
-      .select("id,enabled,ats_identifier")
-      .eq("source_type", board.ats);
-    if (error) throw new Error(error.message);
-    const rows = (existingRows || []) as Array<{ id: string; enabled?: boolean | null; ats_identifier?: string | null }>;
-    const existing = rows.find((row) => (row.ats_identifier || "") === board.slug) || null;
+    const found = await lookupExistingSourcingSource<{
+      id: string;
+      enabled: boolean | null;
+      ats_identifier: string | null;
+    }>(supabaseAdmin as never, {
+      ats: board.ats,
+      slug: board.slug,
+      columns: "id,enabled,ats_identifier",
+    });
+    if (found.error) throw new Error(found.error.message || "Unable to look up activation source");
+    const existing = found.data;
     if (existing?.id) {
+      if (existing.enabled === true) {
+        results.push({ ats: board.ats, slug: board.slug, region: board.region, action: "reused", id: existing.id });
+        continue;
+      }
       const activation = await activateApprovedBoard(supabaseAdmin, {
         activateEnabled: true,
         sourceId: existing.id,
@@ -52,6 +61,12 @@ async function main() {
       continue;
     }
 
+    const { data: existingRows, error } = await supabaseAdmin
+      .from("sourcing_sources")
+      .select("id,enabled,ats_identifier")
+      .eq("source_type", board.ats);
+    if (error) throw new Error(error.message);
+    const rows = (existingRows || []) as Array<{ id: string; enabled?: boolean | null; ats_identifier?: string | null }>;
     if (enabledCaseDuplicateTwin(rows, { sourceId: "", slug: board.slug })) {
       results.push({
         ats: board.ats,

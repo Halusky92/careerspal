@@ -31,6 +31,7 @@ import { activateBoardAfterSuccessfulHandoff } from "../lib/historicalAts/activa
 import { currencyNeedsSeparateReview } from "../lib/historicalAts/currency";
 import { evaluateHistoricalCandidate } from "../lib/historicalAts/evaluate";
 import { identityKey, officialBoardUrl } from "../lib/historicalAts/identity";
+import { lookupExistingSourcingSource } from "../lib/sourcing/sourceLookup";
 import {
   applyProbeNeedsRecheck,
   applyUrlConfirmedAvailable,
@@ -979,12 +980,13 @@ async function latestSourceRunStatus(
   sb: NonNullable<typeof import("../lib/supabaseAdmin").supabaseAdmin>,
   board: { ats: string; slug: string },
 ) {
-  const { data: source } = await sb
-    .from("sourcing_sources")
-    .select("id")
-    .eq("source_type", board.ats)
-    .eq("ats_identifier", board.slug)
-    .maybeSingle();
+  const found = await lookupExistingSourcingSource<{ id: string }>(sb as never, {
+    ats: board.ats,
+    slug: board.slug,
+    columns: "id,enabled,ats_identifier",
+  });
+  if (found.error) throw new Error(found.error.message || "Unable to look up auto-handoff source");
+  const source = found.data;
   if (!source?.id) return null;
   const { data: run } = await sb
     .from("sourcing_source_runs")
@@ -1000,13 +1002,21 @@ async function ensureSelectedSource(
   sb: NonNullable<typeof import("../lib/supabaseAdmin").supabaseAdmin>,
   board: SelectedCompany,
 ) {
-  const { data: existing, error } = await sb
-    .from("sourcing_sources")
-    .select("id,enabled,validation_state,company_id,approval_notes,approval_decision")
-    .eq("source_type", board.ats)
-    .eq("ats_identifier", board.slug)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
+  const found = await lookupExistingSourcingSource<{
+    id: string;
+    enabled: boolean | null;
+    validation_state: string | null;
+    company_id: string | null;
+    ats_identifier: string | null;
+    approval_notes: string | null;
+    approval_decision: string | null;
+  }>(sb as never, {
+    ats: board.ats,
+    slug: board.slug,
+    columns: "id,enabled,validation_state,company_id,ats_identifier,approval_notes,approval_decision",
+  });
+  if (found.error) throw new Error(found.error.message || "Unable to look up auto-handoff source");
+  const existing = found.data;
   const wasEnabled = existing?.enabled === true;
   if (existing?.id) {
     if (existing.enabled !== true || existing.validation_state !== "allowed") {

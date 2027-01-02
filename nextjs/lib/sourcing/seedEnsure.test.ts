@@ -46,6 +46,10 @@ function mockClient(answer: (query: Query, calls: Query[]) => Answer) {
         query.filters.push({ op: "eq", col, val });
         return chain;
       },
+      ilike(col: string, val: unknown) {
+        query.filters.push({ op: "ilike", col, val });
+        return chain;
+      },
       neq(col: string, val: unknown) {
         query.filters.push({ op: "neq", col, val });
         return chain;
@@ -84,7 +88,12 @@ function mockClient(answer: (query: Query, calls: Query[]) => Answer) {
         return Promise.resolve(answer(query, calls));
       },
       then(resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) {
-        return Promise.resolve(answer(query, calls)).then(resolve, reject);
+        const result = answer(query, calls);
+        const data =
+          query.table === "sourcing_sources" && result.data && !Array.isArray(result.data) && !result.error
+            ? [result.data]
+            : result.data;
+        return Promise.resolve({ ...result, data }).then(resolve, reject);
       },
     };
     return chain;
@@ -114,7 +123,7 @@ test("a stored Checkr board is left unchanged after a transient source-read time
   let sourceReads = 0;
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       sourceReads += 1;
       if (sourceReads === 1) {
         return { data: null, error: CLOUDFLARE_522, status: 522, statusText: "Connection timed out" };
@@ -135,7 +144,7 @@ test("an insert timeout recovers the board when the row is already stored", asyn
   let inserted = false;
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return { data: inserted ? storedCheckr() : null, error: null };
     }
     if (query.table === "companies" && query.action === "maybeSingle") {
@@ -156,7 +165,7 @@ test("a targeted seed ensure writes only the requested boards", async () => {
   assert.ok(ENGINE);
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       const identifier = query.filters.find((filter) => filter.col === "ats_identifier")?.val;
       if (identifier === "engine") {
         return {
@@ -203,7 +212,7 @@ test("monday.com attaches the existing Monday.com row by slug and does not renam
   const writes: Array<{ table: string; action: string; payload?: unknown }> = [];
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return {
         data: {
           id: "src-monday",
@@ -246,7 +255,7 @@ test("Temporal attaches Temporal Technologies by slug and does not insert a seco
   assert.ok(TEMPORAL);
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return {
         data: {
           id: "src-temporal",
@@ -285,7 +294,7 @@ test("Temporal attaches Temporal Technologies by slug and does not insert a seco
 test("an occupied slug is attached and a new company is not inserted", async () => {
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return {
         data: {
           id: "src-monday",
@@ -322,7 +331,7 @@ test("an occupied slug is attached and a new company is not inserted", async () 
 test("seed does not re-enable a board whose latest run confirmed a dead ATS", async () => {
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return {
         data: {
           id: "src-dead",
@@ -353,7 +362,7 @@ test("Liaison keeps the linked Liaison International company and does not create
   assert.ok(LIAISON);
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return {
         data: {
           id: "src-liaison",
@@ -395,7 +404,7 @@ test("Rithum does not attach to Rithum LinkedIn Board", async () => {
   assert.ok(RITHUM);
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") return { data: null, error: null };
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) return { data: null, error: null };
     if (query.table === "companies" && query.action === "maybeSingle") {
       if (companyFilter(query, "name") === "Rithum LinkedIn Board" || companyFilter(query, "slug") === "rithum-linkedin-board") {
         return { data: { id: "co-rithum-li", name: "Rithum LinkedIn Board", slug: "rithum-linkedin-board" }, error: null };
@@ -421,7 +430,7 @@ test("IDT inserts a new company when neither the name nor the slug is taken", as
   assert.ok(IDT);
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") return { data: null, error: null };
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) return { data: null, error: null };
     if (query.table === "companies" && query.action === "maybeSingle") return { data: null, error: null };
     if (query.table === "companies" && query.action === "upsert") return { data: { id: "co-idt" }, error: null };
     if (query.table === "sourcing_sources" && query.action === "insert") return { data: { id: "src-idt" }, error: null };
@@ -510,7 +519,7 @@ test("unlinked sources attach existing companies by name or slug and never inser
 test("an exact company name wins and slug lookup is skipped", async () => {
   const client = mockClient((query, calls) => {
     calls.push(query);
-    if (query.table === "sourcing_sources" && query.action === "maybeSingle") {
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
       return { data: { ...storedCheckr(), company_id: null }, error: null };
     }
     if (query.table === "companies" && query.action === "maybeSingle") {
@@ -528,4 +537,91 @@ test("an exact company name wins and slug lookup is skipped", async () => {
     client.calls.filter((call) => call.table === "companies" && call.filters.some((filter) => filter.col === "slug")).length,
     0,
   );
+});
+
+test("Ashby seed reuses the enabled carian row and does not insert or enable CARIAN", async () => {
+  const writes: Array<{ action: string; id?: unknown }> = [];
+  const client = mockClient((query, calls) => {
+    calls.push(query);
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
+      return {
+        data: [
+          {
+            id: "src-carian-enabled",
+            enabled: true,
+            validation_state: "allowed",
+            source_type: "ashby",
+            ats_identifier: "carian",
+            company_id: "co-carian",
+            display_name: "CARIAN",
+            normalized_url: "https://jobs.ashbyhq.com/carian",
+          },
+          {
+            id: "src-carian-disabled",
+            enabled: false,
+            validation_state: "allowed",
+            source_type: "ashby",
+            ats_identifier: "CARIAN",
+            company_id: "co-carian",
+            display_name: "CARIAN",
+            normalized_url: "https://jobs.ashbyhq.com/CARIAN",
+          },
+        ],
+        error: null,
+      };
+    }
+    if (query.table === "companies" && query.action === "maybeSingle") {
+      return { data: { id: "co-carian", name: "CARIAN", website: null, logo_url: "logo" }, error: null };
+    }
+    if (query.action === "insert" || query.action === "update") {
+      writes.push({ action: query.action, id: query.filters.find((filter) => filter.col === "id")?.val });
+      return { data: { id: "unexpected" }, error: null };
+    }
+    return { data: { id: "unexpected" }, error: null };
+  });
+  const result = await ensureSeedSourcingBoards(client as never, { identifiers: ["carian"], retryDelayMs: 0 });
+  assert.deepEqual(result, [{ name: "CARIAN", action: "unchanged", id: "src-carian-enabled" }]);
+  assert.equal(writes.length, 0);
+  assert.equal(client.calls.filter((call) => call.action === "insert").length, 0);
+});
+
+test("SmartRecruiters seed reuses enabled assent and does not insert Assent", async () => {
+  const client = mockClient((query, calls) => {
+    calls.push(query);
+    if (query.table === "sourcing_sources" && (query.action === "maybeSingle" || query.action === "select")) {
+      return {
+        data: [
+          {
+            id: "src-assent-enabled",
+            enabled: true,
+            validation_state: "allowed",
+            source_type: "smartrecruiters",
+            ats_identifier: "assent",
+            company_id: "co-assent",
+            display_name: "Assent",
+            normalized_url: "https://jobs.smartrecruiters.com/assent",
+          },
+          {
+            id: "src-assent-disabled",
+            enabled: false,
+            validation_state: "allowed",
+            source_type: "smartrecruiters",
+            ats_identifier: "Assent",
+            company_id: "co-assent",
+            display_name: "Assent",
+            normalized_url: "https://jobs.smartrecruiters.com/Assent",
+          },
+        ],
+        error: null,
+      };
+    }
+    if (query.table === "companies" && query.action === "maybeSingle") {
+      return { data: { id: "co-assent", name: "Assent", website: null, logo_url: "logo" }, error: null };
+    }
+    return { data: { id: "unexpected" }, error: null };
+  });
+  const result = await ensureSeedSourcingBoards(client as never, { identifiers: ["assent"], retryDelayMs: 0 });
+  assert.equal(result[0]?.id, "src-assent-enabled");
+  assert.equal(result[0]?.action, "unchanged");
+  assert.equal(client.calls.filter((call) => call.action === "insert" || call.action === "update").length, 0);
 });
