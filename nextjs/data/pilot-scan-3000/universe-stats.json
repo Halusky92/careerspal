@@ -1,0 +1,34 @@
+{
+  "universe": 24387,
+  "enabled_unique": 694,
+  "prev_sample": 500,
+  "outside_enabled_and_500": 23166,
+  "historical_pool_excluding_growth": 20766,
+  "group_historical": 613,
+  "group_deriverge_growth": 2387,
+  "growth_csv": 2616,
+  "growth_excluded_enabled": 164,
+  "growth_excluded_prev500": 65,
+  "historical_by_ats": {
+    "lever": 62,
+    "greenhouse": 189,
+    "ashby": 109,
+    "workable": 166,
+    "smartrecruiters": 87
+  },
+  "historical_eu": 63,
+  "historical_status": {
+    "other": 115,
+    "rejected": 250,
+    "inactive": 248
+  },
+  "deriverge_by_ats": {
+    "greenhouse": 935,
+    "workable": 428,
+    "lever": 258,
+    "smartrecruiters": 326,
+    "ashby": 440
+  },
+  "deriverge_eu": 10,
+  "published": 756
+}
