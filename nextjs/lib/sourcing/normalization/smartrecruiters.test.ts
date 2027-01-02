@@ -157,3 +157,23 @@ test("SmartRecruiters text fallback does not store an education budget as salary
   assert.equal(row.salary_present, false);
   assert.equal(row.salary_amount_min, null);
 });
+
+test("SmartRecruiters reads a shortened $115k–155k range as thousands", () => {
+  const row = normalizeSmartRecruitersRawPayload({
+    sourceUrl: "https://jobs.smartrecruiters.com/Example",
+    externalJobId: "k-range",
+    rawPayload: {
+      name: "Revenue Operations Manager",
+      location: { city: "Remote", region: "CA", country: "us", remote: true, hybrid: false, fullLocation: "Remote, United States" },
+      jobAd: {
+        sections: {
+          jobDescription: { text: `<p>${duties} Base salary $115k–155k USD.</p>` },
+        },
+      },
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_amount_min, 115000);
+  assert.equal(row.salary_amount_max, 155000);
+  assert.equal(row.salary_currency, "USD");
+});

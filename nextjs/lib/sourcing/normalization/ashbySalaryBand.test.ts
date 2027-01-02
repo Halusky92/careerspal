@@ -212,3 +212,22 @@ test("Ashby text fallback does not store an AI-tool budget as salary", () => {
   assert.equal(row.salary_present, false);
   assert.equal(row.salary_amount_min, null);
 });
+
+test("Ashby reads a shortened $115-155k range as thousands", () => {
+  const row = normalizeAshbyRawPayload({
+    sourceUrl: "https://jobs.ashbyhq.com/example",
+    externalJobId: "k-range",
+    rawPayload: {
+      id: "k-range",
+      title: "Founding Business Operations Lead",
+      location: "New York City",
+      descriptionPlain:
+        "Able to work in person in New York City at least 3 days a week. Compensation: $115-155k USD base salary.",
+      applyUrl: "https://jobs.ashbyhq.com/example/k-range",
+    },
+  });
+  assert.equal(row.salary_present, true);
+  assert.equal(row.salary_amount_min, 115000);
+  assert.equal(row.salary_amount_max, 155000);
+  assert.equal(row.salary_currency, "USD");
+});
