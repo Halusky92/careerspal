@@ -374,7 +374,7 @@ test("handoff source publishes only approved identities and skips close/sync", (
   assert.equal(source.includes("syncPublishedJobs"), false);
   assert.equal(source.includes("restoreBoardEnabledAfterHandoff"), true);
   assert.equal(source.includes("recoverTemporaryHandoffBoards"), true);
-  assert.equal(source.includes("lasting_activation: false"), true);
+  assert.equal(source.includes("activateBoardAfterSuccessfulHandoff"), true);
 });
 
 test("activation source does not publish", () => {
@@ -690,6 +690,7 @@ test("automatic handoff is separate, uses the existing gate, and does not share 
   assert.equal(source.includes("candidateIds: publishIds"), true);
   assert.equal(source.includes("closeMissingJobs"), false);
   assert.equal(source.includes("syncPublishedJobs"), false);
+  assert.equal(source.includes("activateBoardAfterSuccessfulHandoff"), true);
   assert.equal(source.includes("lasting_activation: false"), true);
   const workflow = readFileSync(join(ROOT, "../.github/workflows/careerspal-historical-ats-auto-handoff.yml"), "utf8");
   assert.equal(workflow.includes("group: careerspal-historical-ats-auto-handoff"), true);

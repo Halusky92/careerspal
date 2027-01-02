@@ -2,6 +2,7 @@ name: CareersPal - Historical ATS handoff
 
 # Publishes only Marek-approved candidate identities through the existing ingest, score, gate, and auto-publish path.
 # Default off. Set repository variable HISTORICAL_ATS_PUBLISH=1 to allow a run.
+# Lasting activation stays a separate switch, default off: HISTORICAL_ATS_ACTIVATE=1.
 # Does not call unrestricted board publish, close/sync, AI, or Tavily.
 on:
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
         working-directory: nextjs
         env:
           HISTORICAL_ATS_PUBLISH: ${{ vars.HISTORICAL_ATS_PUBLISH }}
+          HISTORICAL_ATS_ACTIVATE: ${{ vars.HISTORICAL_ATS_ACTIVATE }}
           HISTORICAL_ATS_APPROVED: ${{ github.workspace }}/nextjs/historical-ats-out/approved.json
           SUPABASE_URL: ${{ secrets.CAREERSPAL_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAREERSPAL_SUPABASE_SERVICE_ROLE_KEY }}
