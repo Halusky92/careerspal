@@ -698,7 +698,7 @@ test("compass copy does not invent a hidden-job market", () => {
   assert.match(screen, /stepId === "welcome"\) return 100/);
   assert.match(screen, /cancelTo="\/onboard\/premium\?feature=matching"/);
   assert.match(screen, /border border-white\/55/);
-  assert.match(screen, /compassMatchesHeading\(profile\?\.name \|\| ""\)/);
+  assert.match(screen, /compassMatchesHeading\(displayName\)/);
   assert.match(screen, /compassMatchesMoreLine\(total, visibleJobs\.length\)/);
   assert.match(screen, /function IslandMark/);
   assert.match(screen, /item\.id === "matches"/);
