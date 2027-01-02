@@ -505,7 +505,7 @@ export default function HomeClient({
           </div>
         ) : null}
         {hasJobs ? (
-          <div className={`cp-job-stack mt-5 transition-opacity duration-300 ${resultsLoading ? "opacity-60" : "opacity-100"}`}>
+          <div className="cp-job-stack mt-5">
             {openJobs.map((job) => (
               <div key={job.id} className="cp-job-slot">
                 <HomePreviewCard
