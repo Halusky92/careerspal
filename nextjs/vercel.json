@@ -91,6 +91,12 @@
       "timezone": "Europe/Bratislava",
       "path": "/api/cron/google-indexing?live=1&daily=1&dailyQuota=200",
       "requestMethod": "POST"
+    },
+    "sourcing-coverage-morning-0900": {
+      "schedule": "0 9 * * *",
+      "timezone": "Europe/Bratislava",
+      "path": "/api/cron/sourcing/coverage?trigger=morning",
+      "requestMethod": "POST"
     }
   }
 }
