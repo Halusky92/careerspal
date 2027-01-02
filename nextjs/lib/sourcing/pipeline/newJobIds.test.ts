@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { currentQualificationRulesId } from "../qualificationRules";
 import { idsToFetch, rawRowNeedsNormalize } from "./newJobIds";
+
+const currentRulesId = currentQualificationRulesId();
 
 test("a daily board diff fetches only ids the source has not stored", () => {
   const known = new Set(["10", "11", " 12 "]);
@@ -22,8 +25,19 @@ test("a refresh id is fetched again and an unchanged unpublished row is parsed a
     true,
   );
   assert.equal(
-    rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: true, reparse: false }),
+    rawRowNeedsNormalize({
+      hasExisting: true,
+      previousHash: "a",
+      nextHash: "a",
+      published: true,
+      reparse: false,
+      storedRulesId: currentRulesId,
+    }),
     false,
+  );
+  assert.equal(
+    rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: true, reparse: false }),
+    true,
   );
   assert.equal(
     rawRowNeedsNormalize({ hasExisting: true, previousHash: "a", nextHash: "a", published: false, reparse: false }),

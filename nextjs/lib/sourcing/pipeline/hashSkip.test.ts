@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { currentQualificationRulesId } from "../qualificationRules";
 import {
   canSkipPublishedDetailFetch,
@@ -25,11 +26,13 @@ test("unchanged published hash skips parse unless the board, role, or rules requ
   assert.equal(canSkipUnchangedPublished({ ...base, boardPartial: true }), false);
   assert.equal(canSkipUnchangedPublished({ ...base, returnedAfterAbsence: true }), false);
   assert.equal(canSkipUnchangedPublished({ ...base, storedRulesId: "v0:85:greenhouse" }), false);
+  assert.equal(canSkipUnchangedPublished({ ...base, storedRulesId: null }), false);
+  assert.equal(canSkipUnchangedPublished({ ...base, storedRulesId: "" }), false);
   assert.equal(canSkipUnchangedPublished({ ...base, forceRequalify: true }), false);
   assert.equal(canSkipUnchangedPublished({ ...base, published: false }), false);
 });
 
-test("Greenhouse detail fetch stays off only when list updated_at matches the stored payload", () => {
+test("Greenhouse detail fetch is not skipped on updated_at alone", () => {
   assert.equal(
     canSkipPublishedDetailFetch({
       published: true,
@@ -40,6 +43,17 @@ test("Greenhouse detail fetch stays off only when list updated_at matches the st
       listUpdatedAt: "2026-12-15T17:31:45-05:00",
       storedRulesId: current,
     }),
+    false,
+  );
+  assert.equal(
+    canSkipPublishedDetailFetch({
+      published: true,
+      hasCandidate: true,
+      storedHash: "abc",
+      candidateHash: "abc",
+      listHash: "abc",
+      storedRulesId: current,
+    }),
     true,
   );
   assert.equal(
@@ -48,12 +62,19 @@ test("Greenhouse detail fetch stays off only when list updated_at matches the st
       hasCandidate: true,
       storedHash: "abc",
       candidateHash: "abc",
-      storedUpdatedAt: "2026-12-15T17:31:45-05:00",
-      listUpdatedAt: "2026-12-16T17:31:45-05:00",
-      storedRulesId: current,
+      listHash: "abc",
+      storedRulesId: null,
     }),
     false,
   );
+});
+
+test("Greenhouse ingest always refreshes published ids instead of trusting list updated_at", () => {
+  const source = readFileSync(new URL("./greenhouseSteps.ts", import.meta.url), "utf8");
+  assert.match(source, /Published Greenhouse roles always fetch detail/);
+  assert.equal(source.includes("listUpdatedAt: job.updated_at"), false);
+  assert.match(source, /evaluateUnverifiedPublishedCandidates/);
+  assert.match(source, /if \(c\.published_job_id\) stampedIds\.push\(c\.id\)/);
 });
 
 test("last_seen_at writes only after a successful verified sighting", async () => {

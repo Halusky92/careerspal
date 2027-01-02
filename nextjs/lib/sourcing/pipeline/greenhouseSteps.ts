@@ -41,9 +41,8 @@ import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
 import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds, rawRowNeedsNormalize } from "./newJobIds";
+import { currentQualificationRulesId } from "../qualificationRules";
 import {
-  canSkipPublishedDetailFetch,
-  loadPublishedSkipIndex,
   recordVerifiedLastSeen,
   stampQualificationRulesId,
   verifiedSighting,
@@ -144,35 +143,10 @@ export async function ingestGreenhouseRawJobs(
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
       const resumeCursor = await loadResumeCursor(sb, s.id, runId);
-      const skipIndex = await loadPublishedSkipIndex(sb, s.id);
       const forced = new Set((args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean));
-      const refresh = new Set(forced);
-      const skippedDetailRawIds: string[] = [];
-      for (const job of list) {
-        const id = String(job.id);
-        if (!published.has(id) || forced.has(id)) {
-          if (published.has(id) || forced.has(id)) refresh.add(id);
-          continue;
-        }
-        const skip = skipIndex.get(id);
-        if (
-          skip &&
-          canSkipPublishedDetailFetch({
-            published: true,
-            hasCandidate: true,
-            storedRulesId: skip.storedRulesId,
-            returnedAfterAbsence: skip.missingBoardStreak > 0,
-            storedUpdatedAt: skip.storedUpdatedAt,
-            listUpdatedAt: job.updated_at || null,
-            storedHash: skip.rawHash,
-            candidateHash: skip.candidateHash,
-          })
-        ) {
-          skippedDetailRawIds.push(skip.rawJobId);
-          continue;
-        }
-        refresh.add(id);
-      }
+      // Greenhouse list updated_at is not a content hash, and the list has no description or pay.
+      // Published Greenhouse roles always fetch detail. Hash skip still avoids reparse after that fetch.
+      const refresh = new Set([...forced, ...published]);
       const freshIds = idsToFetch(list.map((job) => String(job.id)), known, refresh);
       pendingIds = resumeCursor?.ingestDone ? [] : continuePendingIds(freshIds, resumeCursor);
       const pendingSet = new Set(pendingIds);
@@ -226,9 +200,6 @@ export async function ingestGreenhouseRawJobs(
         ingestDone: !batch.stopped && remainingIds.length === 0,
       });
       const status = batch.stopped || remainingIds.length > 0 ? "partial" : "success";
-      if (status === "success" && skippedDetailRawIds.length > 0) {
-        await recordVerifiedLastSeen(sb, { candidateIds: [], jobIds: [], rawIds: skippedDetailRawIds });
-      }
       const finishedAt = new Date().toISOString();
 
       if (runId) {
@@ -268,7 +239,7 @@ export async function ingestGreenhouseRawJobs(
         skippedCount,
         detailFailures,
         incomplete: batch.stopped || remainingIds.length > 0,
-        skippedUnchanged: skippedDetailRawIds.length,
+        skippedUnchanged: 0,
         externalIds: list.map((job) => String(job.id)),
       });
     } catch (e) {
@@ -370,7 +341,6 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   const verified = new Set((args.verifiedExternalIds || []).map((id) => id.trim()).filter(Boolean));
   const seenCandidateIds: string[] = [];
   const seenJobIds: string[] = [];
-  const stampIds: string[] = [];
 
   while (processed < scanLimit && !stopped && !exhausted) {
     let q = sb
@@ -466,7 +436,6 @@ export async function normalizeGreenhouseRawJobsToCandidates(
         ) {
           seenCandidateIds.push(existing.id);
           seenJobIds.push(existing.published_job_id);
-          stampIds.push(existing.id);
         }
         continue;
       }
@@ -587,7 +556,6 @@ export async function normalizeGreenhouseRawJobsToCandidates(
       if (existing?.id) updated += 1;
       else inserted += 1;
       writes += 1;
-      if (upserted.id) stampIds.push(String(upserted.id));
     } catch (e) {
       errors.push({ rawId: row.id, error: e instanceof Error ? e.message : "Normalization failed" });
     }
@@ -604,7 +572,6 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   if (seenCandidateIds.length > 0) {
     await recordVerifiedLastSeen(sb, { candidateIds: seenCandidateIds, jobIds: seenJobIds });
   }
-  if (stampIds.length > 0) await stampQualificationRulesId(sb, stampIds);
 
   if (runId) {
     await sb
@@ -665,7 +632,7 @@ export async function evaluateCandidates(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,apply_url,title,company_name,location_text,remote_policy,description_clean,salary_present,provenance",
+      "id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,apply_url,title,company_name,location_text,remote_policy,description_clean,salary_present,provenance,published_job_id",
     )
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -678,8 +645,8 @@ export async function evaluateCandidates(
   const { data: candidates, error: candErr } = await q;
   if (candErr) throw new Error("Unable to load candidates.");
 
-  const candidateRows = (candidates as CandidateRow[] | null) || [];
-  if (candidateRows.length === 0) return { processed: 0, evaluated: 0, errors: [] as any[] };
+  const candidateRows = (candidates as Array<CandidateRow & { published_job_id?: string | null }> | null) || [];
+  if (candidateRows.length === 0) return { processed: 0, evaluated: 0, errors: [] as any[], stamped: 0 };
 
   const sourceIds = Array.from(new Set(candidateRows.map((c) => c.source_id)));
   const { data: sources } = await sb
@@ -718,6 +685,7 @@ export async function evaluateCandidates(
 
   let evaluated = 0;
   const errors: Array<{ candidateId: string; error: string }> = [];
+  const stampedIds: string[] = [];
 
   for (const c of candidateRows) {
     try {
@@ -799,12 +767,44 @@ export async function evaluateCandidates(
         );
 
       evaluated += 1;
+      if (c.published_job_id) stampedIds.push(c.id);
     } catch (e) {
       errors.push({ candidateId: c.id, error: e instanceof Error ? e.message : "Evaluation failed" });
     }
   }
 
-  return { processed: candidateRows.length, evaluated, errors: errors.slice(0, 20) };
+  if (stampedIds.length > 0) await stampQualificationRulesId(sb, stampedIds);
+
+  return { processed: candidateRows.length, evaluated, errors: errors.slice(0, 20), stamped: stampedIds.length };
+}
+
+/** Published roles whose stored rule id is empty or stale must be scored again before skip can resume. */
+export async function evaluateUnverifiedPublishedCandidates(
+  sb: AdminSb,
+  args: { sourceId: string; limit?: number },
+) {
+  const sourceId = (args.sourceId || "").trim();
+  const limit = Math.min(500, Math.max(1, Number(args.limit) || 80));
+  if (!sourceId) return { processed: 0, evaluated: 0, errors: [] as Array<{ candidateId: string; error: string }>, stamped: 0 };
+
+  let loaded = await sb
+    .from("sourcing_sourced_job_candidates")
+    .select("external_job_id,qualification_rules_id")
+    .eq("source_id", sourceId)
+    .not("published_job_id", "is", null)
+    .limit(limit);
+  if (loaded.error && /qualification_rules_id/i.test(loaded.error.message || "")) {
+    return { processed: 0, evaluated: 0, errors: [], stamped: 0 };
+  }
+  if (loaded.error) throw new Error(loaded.error.message || "Unable to load published candidates for qualification.");
+
+  const current = currentQualificationRulesId();
+  const externalJobIds = ((loaded.data as Array<{ external_job_id?: string | null; qualification_rules_id?: string | null }> | null) || [])
+    .filter((row) => (row.qualification_rules_id || "").trim() !== current)
+    .map((row) => String(row.external_job_id || "").trim())
+    .filter(Boolean);
+  if (externalJobIds.length === 0) return { processed: 0, evaluated: 0, errors: [], stamped: 0 };
+  return evaluateCandidates(sb, { sourceId, limit, externalJobIds });
 }
 
 type AutoPublishCandidateRow = {

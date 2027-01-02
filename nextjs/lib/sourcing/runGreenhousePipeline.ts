@@ -2,6 +2,7 @@ import { supabaseAdmin } from "../supabaseAdmin";
 import {
   autoPublishEligibleCandidates,
   evaluateCandidates,
+  evaluateUnverifiedPublishedCandidates,
   ingestGreenhouseRawJobs,
   normalizeGreenhouseRawJobsToCandidates,
 } from "./pipeline/greenhouseSteps";
@@ -431,6 +432,13 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     pipeSummary.evaluation.processed += Number(ev.processed || 0) || 0;
     pipeSummary.evaluation.evaluated += Number(ev.evaluated || 0) || 0;
     pipeSummary.evaluation.errors += Array.isArray(ev.errors) ? ev.errors.length : 0;
+    const requal = await evaluateUnverifiedPublishedCandidates(supabaseAdmin, {
+      sourceId: sid,
+      limit: 80,
+    });
+    pipeSummary.evaluation.processed += Number(requal.processed || 0) || 0;
+    pipeSummary.evaluation.evaluated += Number(requal.evaluated || 0) || 0;
+    pipeSummary.evaluation.errors += Array.isArray(requal.errors) ? requal.errors.length : 0;
 
     const pub = await autoPublishEligibleCandidates(supabaseAdmin, {
       actorId: args.actorId,

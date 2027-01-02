@@ -10,6 +10,7 @@ import {
   syncPublishedSourcedJobs,
 } from "./syncPublishedJobs";
 import { sourcedOriginFromSourceType } from "../origin";
+import { currentQualificationRulesId } from "../qualificationRules";
 
 const desc = `${"Ops systems and RevOps workflows. ".repeat(20)}`;
 
@@ -624,7 +625,7 @@ test("an unchanged published payload skips content freshness and only records a 
         raw_job_id: "raw-1",
         payload_hash: "abc",
         external_job_id: "101",
-        qualification_rules_id: null,
+        qualification_rules_id: currentQualificationRulesId(),
       },
       job: perkJob,
       updates,
@@ -642,6 +643,28 @@ test("an unchanged published payload skips content freshness and only records a 
     false,
   );
   assert.equal(updates.some((update) => update.table === "jobs" && update.payload.last_seen_at), true);
+});
+
+test("an empty qualification_rules_id does not skip freshness without a verified qualification", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        raw_job_id: "raw-1",
+        payload_hash: "abc",
+        external_job_id: "101",
+        qualification_rules_id: null,
+      },
+      job: perkJob,
+      updates,
+    }) as never,
+    {
+      skipUnchangedPublished: true,
+      verifiedExternalIds: ["101"],
+    },
+  );
+  assert.equal(out.skippedUnchanged, 0);
 });
 
 test("paid employer listings are skipped; sourced rows are not treated as paid", () => {

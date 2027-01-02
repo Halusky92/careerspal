@@ -4,6 +4,7 @@ import { getSupabaseProfile } from "../../../../../lib/supabaseServerAuth";
 import { requalifyPublishedSourcedJobs } from "../../../../../lib/sourcing/pipeline/requalifyPublishedJobs";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const auth = await getSupabaseProfile(request);
@@ -18,12 +19,17 @@ export async function POST(request: Request) {
     sourceId?: string;
     limit?: number;
     apply?: boolean;
+    afterId?: string;
+    pageSize?: number;
   };
   try {
     const out = await requalifyPublishedSourcedJobs(supabaseAdmin, {
       sourceId: body.sourceId,
       limit: body.limit,
       apply: body.apply === true,
+      afterId: body.afterId,
+      pageSize: body.pageSize,
+      timeBudgetMs: body.apply === true ? 45_000 : undefined,
     });
     return NextResponse.json(out);
   } catch (e) {

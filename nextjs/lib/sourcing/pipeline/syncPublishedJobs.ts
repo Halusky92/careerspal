@@ -22,7 +22,7 @@ import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
 import { salaryIsOteOnlyExternalId, sourcedRefreshKeepsJob } from "./listingHolds";
-import { canSkipUnchangedPublished, recordVerifiedLastSeen, stampQualificationRulesId, verifiedSighting } from "./hashSkip";
+import { canSkipUnchangedPublished, recordVerifiedLastSeen, verifiedSighting } from "./hashSkip";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -272,12 +272,14 @@ export async function syncPublishedSourcedJobs(
     returnedExternalIds?: readonly string[];
     verifiedExternalIds?: readonly string[];
     forceRequalify?: boolean;
+    externalJobIds?: readonly string[] | null;
   },
 ) {
   const sourceId = (args.sourceId || "").trim();
   const limit = Math.min(200, Math.max(1, Number(args.limit) || 80));
   const returned = new Set((args.returnedExternalIds || []).map((id) => id.trim()).filter(Boolean));
   const verified = new Set((args.verifiedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const externalJobIds = (args.externalJobIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 200);
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
@@ -290,6 +292,7 @@ export async function syncPublishedSourcedJobs(
     .order("updated_at", { ascending: false })
     .limit(limit);
   if (sourceId) q = q.eq("source_id", sourceId);
+  if (externalJobIds.length > 0) q = q.in("external_job_id", externalJobIds);
 
   let loaded = await q;
   if (loaded.error && /qualification_rules_id|raw_job_id/i.test(loaded.error.message || "")) {
@@ -305,6 +308,7 @@ export async function syncPublishedSourcedJobs(
       .order("updated_at", { ascending: false })
       .limit(limit);
     if (sourceId) fallback = fallback.eq("source_id", sourceId);
+    if (externalJobIds.length > 0) fallback = fallback.in("external_job_id", externalJobIds);
     loaded = await fallback;
   }
   const { data, error } = loaded;
@@ -325,7 +329,6 @@ export async function syncPublishedSourcedJobs(
   let rejected = 0;
   let skippedPaid = 0;
   let skippedUnchanged = 0;
-  const stampIds: string[] = [];
 
   for (const candidate of rows) {
     const jobId = candidate.published_job_id;
@@ -357,7 +360,6 @@ export async function syncPublishedSourcedJobs(
         })
       ) {
         await recordVerifiedLastSeen(sb, { candidateIds: [candidate.id], jobIds: [jobId], seenAt: now });
-        stampIds.push(candidate.id);
       }
       continue;
     }
@@ -541,10 +543,7 @@ export async function syncPublishedSourcedJobs(
       })
       .eq("id", candidate.id);
     updated += 1;
-    stampIds.push(candidate.id);
   }
-
-  if (stampIds.length > 0) await stampQualificationRulesId(sb, stampIds);
 
   return { processed: rows.length, unchanged, updated, held, rejected, skippedPaid, skippedUnchanged };
 }

@@ -19,7 +19,7 @@ export function hashesMatch(left?: string | null, right?: string | null): boolea
   return Boolean(left) && Boolean(right) && left === right;
 }
 
-/** Full parse stays on for a new id, a changed hash, a missing candidate, a partial board, a returning role, or a rule change. */
+/** Full parse stays on for a new id, a changed hash, a missing candidate, a partial board, a returning role, or an unverified rule set. */
 export function canSkipUnchangedPublished(args: HashSkipDecisionInput): boolean {
   if (args.forceRequalify) return false;
   if (args.boardPartial) return false;
@@ -65,11 +65,10 @@ export function canSkipPublishedDetailFetch(args: {
   if (args.forceRequalify || args.boardPartial || args.returnedAfterAbsence) return false;
   if (!args.hasCandidate || !args.published) return false;
   if (qualificationRulesChanged(args.storedRulesId)) return false;
-  if (args.listHash) {
-    return hashesMatch(args.storedHash, args.listHash) && hashesMatch(args.candidateHash || args.storedHash, args.listHash);
-  }
-  if (!hashesMatch(args.storedHash, args.candidateHash || args.storedHash)) return false;
-  return hashesMatch(args.storedUpdatedAt, args.listUpdatedAt);
+  // Greenhouse list updated_at is not a content hash. Description and pay live on the detail.
+  // Skip a published detail fetch only when the list payload hash matches the stored payload.
+  if (!args.listHash) return false;
+  return hashesMatch(args.storedHash, args.listHash) && hashesMatch(args.candidateHash || args.storedHash, args.listHash);
 }
 
 export function verifiedSighting(args: {
