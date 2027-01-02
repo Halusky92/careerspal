@@ -24,7 +24,8 @@ import { useJobsSearchTabs } from "./useJobsSearchTabs";
 import { isPaidFeaturedListing, sortFeaturedJobs } from "../lib/featuredListing";
 import type { BoardFacets, BoardListFilters, BoardToolsMatch, BoardWorkMode } from "../lib/boardListQuery";
 import { BOARD_OR_SPLIT, jobHasSelectedTools, jobListsAnySelectedTool, jobMatchesBoardPlaces, jobMatchesEmployment, normalizeBoardWorkMode, normalizeEmploymentList, preserveBoardCategoryOr, salaryMeetsMinimum, salaryModeLabel, visibleBoardQuery } from "../lib/boardListQuery";
-import { COMPASS_STORAGE_KEY, compassCompanyCallsLine, parseCompassAnswers } from "../lib/compass";
+import { compassCompanyCallsLine, parseCompassAnswers } from "../lib/compass";
+import { readStoredCompassAnswers } from "../lib/compassStore";
 import { boardFacets, filterAndSortBoard } from "../lib/boardListQuery";
 import {
   emptyExperienceCounts,
@@ -221,7 +222,7 @@ const FindJobs: React.FC<FindJobsProps> = ({
   useEffect(() => {
     const read = () => {
       try {
-        setCompassRaw(localStorage.getItem(COMPASS_STORAGE_KEY) || "");
+        setCompassRaw(readStoredCompassAnswers() || "");
       } catch {
         setCompassRaw("");
       }

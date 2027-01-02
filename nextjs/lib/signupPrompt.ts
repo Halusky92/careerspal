@@ -1,5 +1,4 @@
 import {
-  COMPASS_STORAGE_KEY,
   compassNeighbor,
   compassPatchFromHomeFilters,
   compassRoleForCategory,
@@ -9,6 +8,7 @@ import {
   type CompassAnswers,
   type CompassStepId,
 } from "./compass";
+import { readStoredCompassAnswers, writeStoredCompassAnswers } from "./compassStore";
 import { CATEGORY_HUBS, CATEGORY_SLUGS, resolveCategoryHub } from "./categories";
 import { jobListsUnitedStates } from "./locationFilter";
 import { PROFESSION_PAGES } from "./professionPages";
@@ -244,7 +244,7 @@ export function signupPromptSkip(entry: SignupPromptEntry): SignupPromptSkip {
 
 export function applySignupPromptPrefill(entry: SignupPromptEntry) {
   if (typeof window === "undefined") return;
-  const current = parseCompassAnswers(localStorage.getItem(COMPASS_STORAGE_KEY));
+  const current = parseCompassAnswers(readStoredCompassAnswers());
   const patch = compassPatchFromHomeFilters({
     query: entry.query || "",
     location: entry.location || "",
@@ -262,7 +262,7 @@ export function applySignupPromptPrefill(entry: SignupPromptEntry) {
     locations: patch.locations.length ? patch.locations : current.locations,
     roles: patch.roles.length ? patch.roles : current.roles,
   };
-  localStorage.setItem(COMPASS_STORAGE_KEY, serializeCompassAnswers(next));
+  writeStoredCompassAnswers(serializeCompassAnswers(next));
   sessionStorage.setItem(SIGNUP_PROMPT_SKIP_KEY, JSON.stringify(signupPromptSkip(entry)));
   if (entry.returnTo && entry.returnTo.startsWith("/") && !entry.returnTo.startsWith("//")) {
     sessionStorage.setItem(SIGNUP_PROMPT_RETURN_KEY, entry.returnTo);
