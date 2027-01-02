@@ -13,6 +13,7 @@ import {
 import { employerPayCurrency, formatEmployerSalaryForStorage } from "../../../../../lib/formatSalary";
 import { canRenewUnpublished, RENEW_PLAN_NAME, RENEW_PRICE } from "../../../../../lib/jobs/unpublishedRetention";
 import { resolveStoredEmployerPlan, unpaidPlanCanChange } from "../../../../../lib/employerPlans";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../lib/publicBoardInvalidation";
 import {
   COMPANY_OWNED_ELSEWHERE_MESSAGE,
   employerCanEditListingContent,
@@ -240,6 +241,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     metadata: { action: body.action || "edit", status: (data as { status?: string }).status },
   });
 
+  await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
+
   return NextResponse.json({ job: mapSupabaseJob(data as SupabaseJobRow) });
 }
 
@@ -262,5 +265,6 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     actor_id: auth.profileId,
     metadata: { status },
   });
+  await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
   return NextResponse.json({ ok: true });
 }

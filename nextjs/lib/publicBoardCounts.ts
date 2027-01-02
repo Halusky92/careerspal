@@ -43,6 +43,7 @@ export function catalogCountGeneration(jobs: Array<{ id?: string | null }>, buil
 /**
  * One public count generation for the homepage, /jobs, and the count APIs.
  * Every live role counts. Guests see that same total.
+ * Jobs and the generation id come from the same catalog read.
  */
 export async function loadPublicBoardCountGeneration(
   now = Date.now(),

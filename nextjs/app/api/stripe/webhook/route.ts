@@ -4,6 +4,7 @@ import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import type { StripeScopeReader } from "../../../../lib/stripeWebhookInbox";
 import { premiumIntervalFromCheckout, stripeKeyForEventMode } from "../../../../lib/boardAccess";
 import { ANALYTICS_METHOD } from "../../../../lib/analyticsMethod";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../lib/publicBoardInvalidation";
 
 type StripeEmailJobRow = {
   id: string;
@@ -253,6 +254,7 @@ export async function POST(request: Request) {
           if (gate.skipped && gate.status !== "published") {
             return;
           }
+          if (gate.status === "published") await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
           const { sendListingOutcomeEmails } = await import("../../../../lib/listingNotify");
           const { data: job } = await db
             .from("jobs")

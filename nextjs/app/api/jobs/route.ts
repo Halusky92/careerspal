@@ -22,6 +22,7 @@ import {
 } from "../../../lib/boardListQuery";
 import { loadCachedBoardCatalog } from "../../../lib/publicBoardCatalog";
 import { logMatchTrace } from "../../../lib/matchTrace";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../lib/publicBoardInvalidation";
 
 const isValidApplyUrl = (value: string) => {
   if (value === "#" || value.startsWith("/")) return true;
@@ -224,6 +225,8 @@ export const POST = async (request: Request) => {
   if (!created) {
     return NextResponse.json({ error: "Failed to create job." }, { status: 500 });
   }
+
+  if (status === "published") await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({ job: mapSupabaseJob(created as SupabaseJobRow) }, { status: 201 });
 };

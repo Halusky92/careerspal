@@ -11,6 +11,7 @@ import {
   lookupErrorFromUnknown,
   publicJobLookupFailure,
 } from "../../../../lib/jobs/publicJobLookup";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../lib/publicBoardInvalidation";
 
 const PRIVATE_JOB = {
   "Cache-Control": "private, no-store",
@@ -109,6 +110,8 @@ export const PATCH = async (request: NextRequest, context: { params: Promise<{ i
   if (!updated) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
+
+  if (typeof data.status === "string") await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({ job: mapSupabaseJob(updated as SupabaseJobRow) });
 };

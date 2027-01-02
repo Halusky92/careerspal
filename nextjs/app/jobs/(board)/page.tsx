@@ -6,13 +6,13 @@ import { boardQueryIndexing } from "../../../lib/boardIndexing";
 import { Job } from "../../../types";
 import PublicRoleCard from "../../../components/PublicRoleCard";
 import { boardAccessHeadline, boardCompanyCount } from "../../../lib/boardAccess";
-import { boardStripStats, publicBoardHeaderStats, type BoardStripStats } from "../../../lib/boardStrip";
+import { boardStripStats, type BoardStripStats } from "../../../lib/boardStrip";
 import BoardStatsStrip from "../../../components/BoardStatsStrip";
 import PublicBoardHeader from "../../../components/PublicBoardHeader";
 import { BOARD_FIRST_PAINT, publicBoardModel, toViewerCard } from "../../../lib/boardFilterIndex";
 import { categoryAvailability, categoryCountsForJobs } from "../../../lib/categories";
 import { boardFacets, boardFilterKey, EMPTY_BOARD_FILTERS, matchPublicBoard } from "../../../lib/boardListQuery";
-import { loadPublicCatalogJobs } from "../../../lib/publicBoardCounts";
+import { loadPublicBoardCountGeneration, loadPublicCatalogJobs } from "../../../lib/publicBoardCounts";
 
 export const revalidate = 300;
 
@@ -103,7 +103,7 @@ async function JobsBoard() {
     const catalog = await loadPublicCatalogJobs();
     model = publicBoardModel(catalog);
     premiumEarly = categoryAvailability(catalog, "guest").early;
-    headerStats = publicBoardHeaderStats(catalog);
+    headerStats = await loadPublicBoardCountGeneration(Date.now(), async () => catalog);
     headerReady = true;
   } catch {
     model = publicBoardModel([]);

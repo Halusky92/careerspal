@@ -5,6 +5,7 @@ import { getSupabaseProfile } from "../../../../lib/supabaseServerAuth";
 import { Job } from "../../../../types";
 import { formatEmployerSalaryForStorage } from "../../../../lib/formatSalary";
 import { isOnNicheJob, NICHE_REJECT_MESSAGE } from "../../../../lib/nicheScope";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 
@@ -170,6 +171,8 @@ export async function POST(request: Request) {
     actor_id: auth.profile.id || null,
     metadata: { status, planType, isFeatured },
   });
+
+  if (status === "published") await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
 
   return NextResponse.json({ job: mapSupabaseJob(created as SupabaseJobRow) }, { status: 201 });
 }

@@ -5,6 +5,7 @@ import { runPipelineGreenhouse } from "../../../../../../lib/sourcing/runGreenho
 import { backfillRecentPublishedLogos } from "../../../../../../lib/sourcing/backfillCompanyLogos";
 import { supabaseAdmin } from "../../../../../../lib/supabaseAdmin";
 import { parseSliceMode, sliceBudgetMs } from "../../../../../../lib/sourcing/pipeline/slice";
+import { invalidatePublicBoardIfCatalogMoved } from "../../../../../../lib/publicBoardInvalidation";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
       mode: "full",
       timeBudgetMs: 45_000,
     });
+    await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
     return NextResponse.json({ ok: true, summary });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Pipeline failed" }, { status: 500 });
@@ -75,6 +77,7 @@ export async function GET(request: Request) {
       limitRaw: mode === "full" ? undefined : 80,
       limitCandidates: mode === "full" ? undefined : 80,
     });
+    await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
     return NextResponse.json({ ok: true, mode, done: summary.done, summary });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Pipeline failed" }, { status: 500 });

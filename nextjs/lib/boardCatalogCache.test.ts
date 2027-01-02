@@ -146,7 +146,10 @@ test("public catalog readers use the cached board and leave job pages force-dyna
   assert.match(companyPage, /export const dynamic = "force-dynamic"/);
   assert.match(remoteHub, /export const dynamic = "force-dynamic"/);
   const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
-  assert.match(catalog, /unstable_cache\(async \(\) => getBoardCatalog\(\), \["public-board-catalog-v2"\]/);
+  assert.match(catalog, /unstable_cache\(/);
+  assert.match(catalog, /\["public-board-catalog-v2"\]/);
+  assert.match(catalog, /tags: \[PUBLIC_BOARD_CATALOG_TAG\]/);
+  assert.match(catalog, /readCachedBoardCatalog\(String\(generation \|\| 0\)\)/);
   assert.match(catalog, /readSnapshot\(sb, true\)/);
 });
 
@@ -220,6 +223,20 @@ test("repeated cold cached reads select the snapshot payload once", async () => 
     );
   }
   assert.equal(boardSnapshotPayloadReads(), 1);
+});
+
+test("a later snapshot generation is not served from the previous isolate cards", async () => {
+  const firstCards = [card("a", "Revenue Operations Manager")];
+  const nextCards = [card("a", "Revenue Operations Manager"), card("b", "Business Operations Lead")];
+  const firstFake = fakeBoardAdmin(firstCards, "2026-12-30T09:00:00.000Z");
+  bindBoardCatalogForTests(firstFake.client as never, sharedCatalogCache());
+  const first = await loadCachedBoardCatalog();
+  assert.equal(publicBoardHeaderStats(first).active, 1);
+
+  const nextFake = fakeBoardAdmin(nextCards, "2026-12-30T10:00:00.000Z");
+  bindBoardCatalogForTests(nextFake.client as never, null);
+  const moved = await loadCachedBoardCatalog();
+  assert.equal(publicBoardHeaderStats(moved).active, 2);
 });
 
 test("last-good catalog uses memory and does not re-read the payload", async () => {

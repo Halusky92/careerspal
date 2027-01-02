@@ -118,6 +118,10 @@ let localFlight: Promise<Job[]> | null = null;
 let catalogAdminOverride: AdminSb | null | undefined;
 let payloadReads = 0;
 let testCatalogCache: ((read: () => Promise<Job[]>) => Promise<Job[]>) | null = null;
+let lastServedGeneration = 0;
+
+/** Tag for the shared public catalog. Invalidated when a role is published, rejected, or closed. */
+export const PUBLIC_BOARD_CATALOG_TAG = "public-board-catalog";
 
 function catalogAdmin(): AdminSb | null {
   return catalogAdminOverride !== undefined ? catalogAdminOverride : supabaseAdmin;
@@ -180,16 +184,70 @@ async function readSnapshot(sb: AdminSb, withPayload: boolean): Promise<Snapshot
   return metaFrom((data || null) as Parameters<typeof metaFrom>[0]);
 }
 
-/** Snapshot generation id. Metadata only: this does not read the board payload. */
+/**
+ * Snapshot generation id. Metadata only: this does not read the board payload.
+ * Isolate memory is ignored so a count cannot keep a previous generation id.
+ */
 export async function readBoardSnapshotGeneration(): Promise<number> {
-  if (localCards?.builtAt) return localCards.builtAt;
-  if (!supabaseAdmin) return 0;
+  return currentBoardGeneration();
+}
+
+/**
+ * True when the stored snapshot still covers the latest catalog write.
+ * View, match, and last-seen stamps do not move jobs.updated_at.
+ */
+export async function publicCatalogSnapshotIsCurrent(): Promise<boolean> {
+  const sb = catalogAdmin();
+  if (!sb) return true;
   try {
-    const meta = await readSnapshot(supabaseAdmin, false);
-    if (meta === "off") return localCards?.builtAt || 0;
-    return meta.builtAt || 0;
+    const [source, meta] = await Promise.all([latestJobUpdate(sb), readSnapshot(sb, false)]);
+    if (meta === "off") return true;
+    if (!(meta.builtAt > 0)) return false;
+    return (meta.sourceUpdatedAt || "") >= (source || "");
   } catch {
+    return false;
+  }
+}
+
+/** Drop isolate catalog memory so the next public read cannot reuse a previous generation. */
+export function clearPublicBoardCatalogMemory() {
+  localCards = null;
+  countMemory = null;
+  localFlight = null;
+}
+
+async function currentBoardGeneration(): Promise<number> {
+  const sb = catalogAdmin();
+  if (!sb) return localCards?.builtAt || 0;
+  if (leaseMode === "off") return localCards?.builtAt || 0;
+  try {
+    const [source, meta] = await Promise.all([latestJobUpdate(sb), readSnapshot(sb, false)]);
+    if (meta === "off") return localCards?.builtAt || 0;
+    const now = Date.now();
+    const covers = (meta.sourceUpdatedAt || "") >= (source || "");
+    const age = now - meta.builtAt;
+    const fresh = meta.builtAt > 0 && age < 300_000 && covers;
+    const coalesced = meta.builtAt > 0 && age < 15_000 && !covers;
+    if (fresh || coalesced) return meta.builtAt;
+    await getBoardCatalog();
+    return localCards?.builtAt || meta.builtAt || 0;
+  } catch (error) {
+    if (missingLease(error as { code?: string; message?: string })) return localCards?.builtAt || 0;
     return localCards?.builtAt || 0;
+  }
+}
+
+async function noteServedCatalogGeneration(generation: number) {
+  if (!(generation > 0)) return;
+  const previous = lastServedGeneration;
+  lastServedGeneration = generation;
+  if (!(previous > 0) || previous === generation) return;
+  try {
+    const { invalidatePublicBoardCatalog } = await import("./publicBoardInvalidation");
+    await invalidatePublicBoardCatalog();
+    lastServedGeneration = generation;
+  } catch {
+    // The new generation is already loaded. A failed invalidation still serves that generation.
   }
 }
 
@@ -510,38 +568,60 @@ export async function getBoardCatalog() {
 
 /**
  * One board for every category and profession page.
- * A hit does not read Supabase. The pages are prerendered from this result.
+ * A hit reads snapshot metadata for the current generation, then reuses that generation's cards.
  * Cold isolates reuse this Next data cache instead of selecting the 1.3 MB snapshot payload.
  */
-const readCachedBoardCatalog = unstable_cache(async () => getBoardCatalog(), ["public-board-catalog-v2"], {
-  revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
-});
+const readCachedBoardCatalog = unstable_cache(
+  async (generationKey: string) => {
+    void generationKey;
+    return getBoardCatalog();
+  },
+  ["public-board-catalog-v2"],
+  {
+    revalidate: BOARD_INDEX_REVALIDATE_SECONDS,
+    tags: [PUBLIC_BOARD_CATALOG_TAG],
+  },
+);
 
-async function readBoardCatalogThroughCache(): Promise<Job[]> {
+async function readBoardCatalogThroughCache(generation: number): Promise<Job[]> {
   if (testCatalogCache) return testCatalogCache(() => getBoardCatalog());
-  return readCachedBoardCatalog();
+  return readCachedBoardCatalog(String(generation || 0));
 }
 
 export async function loadCachedBoardCatalog(): Promise<Job[]> {
-  if (localCards && Date.now() - localCards.loadedAt < MEMORY_FRESH_MS) return withoutZeroPay(localCards.cards);
+  const generation = await currentBoardGeneration();
+  if (
+    localCards &&
+    localCards.builtAt === generation &&
+    Date.now() - localCards.loadedAt < MEMORY_FRESH_MS
+  ) {
+    await noteServedCatalogGeneration(generation);
+    return withoutZeroPay(localCards.cards);
+  }
   try {
-    const cards = await readBoardCatalogThroughCache();
+    const cards = await readBoardCatalogThroughCache(generation);
     if (Array.isArray(cards) && cards.length > 0) {
-      rememberLocalCards(cards);
+      rememberLocalCards(cards, generation || localCards?.builtAt);
+      await noteServedCatalogGeneration(generation || localCards?.builtAt || 0);
       return withoutZeroPay(cards);
     }
     // An empty cached board can outlive a recovered catalog. Read live before
     // treating the board as empty.
     try {
       const live = await getBoardCatalog();
-      if (live.length > 0) return live;
+      if (live.length > 0) {
+        await noteServedCatalogGeneration(localCards?.builtAt || generation);
+        return live;
+      }
     } catch {
       // Keep the empty cached result when the live read also fails.
     }
     return Array.isArray(cards) ? cards : [];
   } catch {
     try {
-      return await getBoardCatalog();
+      const live = await getBoardCatalog();
+      await noteServedCatalogGeneration(localCards?.builtAt || generation);
+      return live;
     } catch {
       return [];
     }
@@ -561,6 +641,7 @@ export function bindBoardCatalogForTests(
   countMemory = null;
   localFlight = null;
   payloadReads = 0;
+  lastServedGeneration = 0;
 }
 
 export function resetBoardCatalogForTests() {
@@ -572,6 +653,7 @@ export function resetBoardCatalogForTests() {
   countMemory = null;
   localFlight = null;
   payloadReads = 0;
+  lastServedGeneration = 0;
 }
 
 export function clearBoardCatalogMemoryForTests() {

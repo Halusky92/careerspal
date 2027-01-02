@@ -167,7 +167,8 @@ test("the homepage peek is five real phone cards, and a guest continues for the 
   const shell = page.slice(page.indexOf("async function HomeCards"), page.indexOf("export default function HomePage"));
   assert.match(shell, /loadHomeCards\("public"\)/);
   assert.match(shell, /loadCachedHomeBoard\(\)/);
-  assert.match(shell, /<Suspense fallback=\{null\}>\s*<HomeDirectory \/>/);
+  assert.match(shell, /<Suspense key="home-directory" fallback=\{null\}>\s*<HomeDirectory \/>/);
+  assert.match(shell, /<PublishHomeLiveTotal\s+key="home-live-total"/);
   assert.equal(shell.includes("getBoardCatalog"), false);
   assert.equal(shell.includes("<Suspense fallback={<HomeHero"), false);
   const hero = fs.readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");

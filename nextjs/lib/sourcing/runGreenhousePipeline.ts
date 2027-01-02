@@ -474,5 +474,8 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     metadata: pipeSummary,
   });
 
+  const { invalidatePublicBoardIfCatalogMoved } = await import("../publicBoardInvalidation");
+  await invalidatePublicBoardIfCatalogMoved().catch(() => undefined);
+
   return pipeSummary;
 }

@@ -146,12 +146,19 @@ test("public count APIs and the jobs API use the board catalog, not a raw publis
 
   const board = fs.readFileSync(new URL("../app/jobs/(board)/page.tsx", import.meta.url), "utf8");
   assert.match(board, /loadPublicCatalogJobs\(\)/);
-  assert.match(board, /publicBoardHeaderStats\(catalog\)/);
+  assert.match(board, /loadPublicBoardCountGeneration/);
   assert.equal(board.includes("You see"), false);
+
+  const index = fs.readFileSync(new URL("../app/api/board-index/route.ts", import.meta.url), "utf8");
+  assert.match(index, /loadPublicCatalogJobs/);
+  assert.match(index, /loadPublicBoardCountGeneration/);
+  assert.match(index, /PUBLIC_BOARD_COUNT_CACHE_CONTROL/);
+  assert.equal(index.includes("stale-while-revalidate=300"), false);
 
   const catalog = fs.readFileSync(new URL("./publicBoardCatalog.ts", import.meta.url), "utf8");
   assert.match(catalog, /readBoardSnapshotGeneration/);
   assert.match(catalog, /built_at,source_updated_at,lease_until/);
   assert.equal(catalog.includes('select("payload,built_at,source_updated_at,counts")'), false);
   assert.match(catalog, /countsColumn === "off" \? await save\(row\) : await save\(\{ \.\.\.row, counts \}\)/);
+  assert.match(catalog, /tags: \[PUBLIC_BOARD_CATALOG_TAG\]/);
 });
