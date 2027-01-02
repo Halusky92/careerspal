@@ -2,6 +2,7 @@ import { supabaseAdmin } from "../supabaseAdmin";
 import {
   autoPublishEligibleCandidates,
   evaluateCandidates,
+  evaluateUnverifiedPublishedCandidates,
   ingestGreenhouseRawJobs,
   normalizeGreenhouseRawJobsToCandidates,
 } from "./pipeline/greenhouseSteps";
@@ -9,6 +10,7 @@ import { ingestAshbyRawJobs, ingestLeverRawJobs, ingestSmartRecruitersRawJobs, i
 import { PUBLIC_ATS_SOURCE_TYPES } from "./config";
 import { ensureSeedSlice } from "./seedBoards";
 import { syncPublishedSourcedJobs } from "./pipeline/syncPublishedJobs";
+import { touchVerifiedPublishedSightings } from "./pipeline/hashSkip";
 import { applyEveningAuditHolds, closeConfirmedGoneJobs, closeJobsMissingFromBoard, closeUnlinkedConfirmedGoneJobs } from "./pipeline/closeMissingJobs";
 import { runDailyDisabledSourceClose } from "./disabledCloseDay";
 import { enrichCandidatesSalaryBulk } from "./pipeline/salaryEnrichment";
@@ -274,7 +276,13 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
   pipeSummary.raw_skipped = pipeSummary.ingestion.results.reduce((acc: number, r: any) => acc + (Number(r?.skippedCount) || 0), 0);
 
   (pipeSummary as any).close_from_board = { closed: 0, reopened: 0, missed: 0, seen: 0, breakers: [] as string[] };
+  const returnedBySource = new Map<string, string[]>();
+  const verifiedBySource = new Map<string, string[]>();
+  const partialBySource = new Map<string, boolean>();
   for (const result of pipeSummary.ingestion.results) {
+    const sourceKey = String(result?.sourceId || "");
+    const partial = result?.status !== "success" || Boolean(result?.incomplete);
+    if (sourceKey) partialBySource.set(sourceKey, partial);
     try {
       const closed = await closeJobsMissingFromBoard(supabaseAdmin, result);
       const gone = await closeConfirmedGoneJobs(supabaseAdmin, result);
@@ -283,6 +291,19 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
       (pipeSummary as any).close_from_board.missed += Number(closed.missed || 0);
       (pipeSummary as any).close_from_board.seen += Number(closed.seen || 0);
       if (closed.breaker) (pipeSummary as any).close_from_board.breakers.push(closed.breaker);
+      if (sourceKey) {
+        returnedBySource.set(sourceKey, [...(closed.reopenedExternalIds || [])]);
+        if (!partial && !closed.breaker) {
+          const liveIds = ((result?.externalIds || []) as string[]).map((id) => String(id));
+          verifiedBySource.set(sourceKey, liveIds);
+          await touchVerifiedPublishedSightings(supabaseAdmin, {
+            sourceId: sourceKey,
+            liveExternalIds: liveIds,
+            boardSucceeded: true,
+            boardPartial: false,
+          });
+        }
+      }
     } catch {
       (pipeSummary as any).close_from_board.breakers.push("close_error");
     }
@@ -317,12 +338,18 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
         currentSummary = ((runRow as { http_summary?: Record<string, unknown> } | null)?.http_summary || {}) as Record<string, unknown>;
         startOffset = parseRefreshCursor(currentSummary)?.normalizeOffset || 0;
       }
+      const boardPartial = Boolean(partialBySource.get(sid));
+      const verifiedExternalIds = verifiedBySource.get(sid) || [];
+      const returnedExternalIds = returnedBySource.get(sid) || [];
       const norm = await normalizeGreenhouseRawJobsToCandidates(supabaseAdmin, {
         sourceId: sid,
         limit: Math.max(perSourceRawLimit, 250),
         scanLimit: 4000,
         deadline,
         startOffset,
+        boardPartial,
+        returnedExternalIds,
+        verifiedExternalIds,
       });
       pipeSummary.normalization.processed += Number(norm.processed || 0) || 0;
       pipeSummary.normalization.inserted += Number(norm.inserted || 0) || 0;
@@ -353,12 +380,21 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
 
     if (mode !== "salary" && !sliceExpired(deadline)) {
       try {
-        const synced = await syncPublishedSourcedJobs(supabaseAdmin, { sourceId: sid, limit: 200 });
+        const synced = await syncPublishedSourcedJobs(supabaseAdmin, {
+          sourceId: sid,
+          limit: 200,
+          skipUnchangedPublished: true,
+          boardPartial: Boolean(partialBySource.get(sid)),
+          returnedExternalIds: returnedBySource.get(sid) || [],
+          verifiedExternalIds: verifiedBySource.get(sid) || [],
+        });
         (pipeSummary as any).freshness = {
           processed: Number((pipeSummary as any).freshness?.processed || 0) + Number(synced.processed || 0),
           updated: Number((pipeSummary as any).freshness?.updated || 0) + Number(synced.updated || 0),
           unchanged: Number((pipeSummary as any).freshness?.unchanged || 0) + Number(synced.unchanged || 0),
           held: Number((pipeSummary as any).freshness?.held || 0) + Number(synced.held || 0),
+          skippedUnchanged:
+            Number((pipeSummary as any).freshness?.skippedUnchanged || 0) + Number(synced.skippedUnchanged || 0),
         };
       } catch {
         (pipeSummary as any).freshness = { ...(pipeSummary as any).freshness, error: true };
@@ -396,6 +432,13 @@ export async function runPipelineGreenhouse(args: PipelineRunOptions) {
     pipeSummary.evaluation.processed += Number(ev.processed || 0) || 0;
     pipeSummary.evaluation.evaluated += Number(ev.evaluated || 0) || 0;
     pipeSummary.evaluation.errors += Array.isArray(ev.errors) ? ev.errors.length : 0;
+    const requal = await evaluateUnverifiedPublishedCandidates(supabaseAdmin, {
+      sourceId: sid,
+      limit: 80,
+    });
+    pipeSummary.evaluation.processed += Number(requal.processed || 0) || 0;
+    pipeSummary.evaluation.evaluated += Number(requal.evaluated || 0) || 0;
+    pipeSummary.evaluation.errors += Array.isArray(requal.errors) ? requal.errors.length : 0;
 
     const pub = await autoPublishEligibleCandidates(supabaseAdmin, {
       actorId: args.actorId,

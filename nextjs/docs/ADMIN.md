@@ -19,6 +19,7 @@
 Pipeline endpoints:
 
 - `POST /api/admin/sourcing/pipeline/greenhouse` (admin session required)
+- `POST /api/admin/sourcing/requalify` (admin session required). Dry-run unless `apply: true`. Use after a qualification-rule change so unchanged published roles are parsed and qualified again. Apply pages the whole published catalog; repeat while `done` is false. Nightly hash skip stays off until a role is qualified under the current rule id.
 - `GET /api/admin/sourcing/pipeline/greenhouse?secret=...` (full run, GitHub Actions)
 - `GET /api/cron/sourcing/pipeline/greenhouse` (Vercel Hobby: one board per slot)
 

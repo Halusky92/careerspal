@@ -11,6 +11,7 @@ import { fetchWorkableJobDetail, fetchWorkableJobList, inferWorkableBoardTokenFr
 import { sha256Json } from "../connectors/greenhouse";
 import { titleNeedsBoardDetail } from "../../nicheScope";
 import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds } from "./newJobIds";
+import { canSkipPublishedDetailFetch, loadPublishedSkipIndex, type PublishedSkipRow } from "./hashSkip";
 import { upsertRawJobsByHash } from "./rawIngest";
 import { forEachBatch } from "./slice";
 import { buildRefreshCursor, continuePendingIds, parseRefreshCursor, type RefreshCursor } from "./refreshCursor";
@@ -44,6 +45,7 @@ function keepFresh(
 type FetchContext = {
   deadline?: number | null;
   cursor?: RefreshCursor | null;
+  skipIndex: Map<string, PublishedSkipRow>;
   onJobs: (jobs: ListedJob[]) => Promise<void>;
 };
 
@@ -59,6 +61,36 @@ async function loadResumeCursor(sb: AdminSb, sourceId: string, currentRunId: str
   const previous = rows.find((row) => row.id !== currentRunId && Boolean(row.finished_at));
   if (!previous || previous.status !== "partial") return null;
   return parseRefreshCursor(previous.http_summary);
+}
+
+function publishedRefreshIds(
+  published: Set<string>,
+  skipIndex: Map<string, PublishedSkipRow>,
+  listed: Array<{ externalId: string; payload?: unknown }>,
+  hashListedPayload: boolean,
+) {
+  const refresh = new Set<string>();
+  for (const id of published) {
+    const skip = skipIndex.get(id);
+    const listedJob = listed.find((job) => job.externalId === id);
+    if (
+      skip &&
+      listedJob &&
+      canSkipPublishedDetailFetch({
+        published: true,
+        hasCandidate: true,
+        storedRulesId: skip.storedRulesId,
+        returnedAfterAbsence: skip.missingBoardStreak > 0,
+        storedHash: skip.rawHash,
+        candidateHash: skip.candidateHash,
+        listHash: hashListedPayload ? sha256Json(listedJob.payload) : null,
+      })
+    ) {
+      continue;
+    }
+    refresh.add(id);
+  }
+  return refresh;
 }
 
 function resumeLater(message: string, madeProgress: boolean) {
@@ -77,14 +109,15 @@ export async function ingestAshbyRawJobs(
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferAshbyBoardTokenFromUrl(s.normalized_url) || null,
     fetchBoard: async (token, known, ctx, published) => {
       const jobs = await fetchAshbyJobBoard(token);
-      const refreshIds = new Set([...refresh, ...published]);
+      const listed = jobs.map((job) => ({
+        externalId: String(job.id),
+        title: job.title || null,
+        jobUrl: job.jobUrl || job.applyUrl || null,
+        payload: job,
+      }));
+      const refreshIds = new Set([...refresh, ...publishedRefreshIds(published, ctx.skipIndex, listed, true)]);
       const fresh = keepFresh(
-        jobs.map((job) => ({
-          externalId: String(job.id),
-          title: job.title || null,
-          jobUrl: job.jobUrl || job.applyUrl || null,
-          payload: job,
-        })),
+        listed,
         known,
         jobs.map((job) => String(job.id)),
         refreshIds,
@@ -163,16 +196,17 @@ export async function ingestLeverRawJobs(sb: AdminSb, args: { sourceId?: string 
     resolveToken: (s) => (s.ats_identifier || "").trim() || inferLeverBoardTokenFromUrl(s.normalized_url) || null,
     fetchBoard: async (token, known, ctx, published) => {
       const jobs = await fetchLeverPostings(token);
+      const listed = jobs.map((job) => ({
+        externalId: String(job.id),
+        title: job.text || null,
+        jobUrl: job.hostedUrl || job.applyUrl || null,
+        payload: job,
+      }));
       const fresh = keepFresh(
-        jobs.map((job) => ({
-          externalId: String(job.id),
-          title: job.text || null,
-          jobUrl: job.hostedUrl || job.applyUrl || null,
-          payload: job,
-        })),
+        listed,
         known,
         jobs.map((job) => String(job.id)),
-        published,
+        publishedRefreshIds(published, ctx.skipIndex, listed, true),
       );
       if (fresh.jobs.length > 0) await ctx.onJobs(fresh.jobs);
       return { listedIds: fresh.listedIds, detailFailures: 0, incomplete: false };
@@ -305,10 +339,12 @@ async function ingestBoardList(
     try {
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
+      const skipIndex = await loadPublishedSkipIndex(sb, s.id);
       const resumeCursor = await loadResumeCursor(sb, s.id, runId);
       const board = await args.fetchBoard(token, known, {
         deadline: args.deadline,
         cursor: resumeCursor,
+        skipIndex,
         onJobs: async (jobs) => {
           const rows = jobs.map((job) => ({
             source_id: s.id,

@@ -41,6 +41,12 @@ import { isRawAtsSlug } from "../discovery/boardName";
 import { resolveCategoryHub } from "../../categories";
 import { upsertRawJobsByHash } from "./rawIngest";
 import { idsToFetch, loadKnownExternalIds, loadPublishedExternalIds, rawRowNeedsNormalize } from "./newJobIds";
+import { currentQualificationRulesId } from "../qualificationRules";
+import {
+  recordVerifiedLastSeen,
+  stampQualificationRulesId,
+  verifiedSighting,
+} from "./hashSkip";
 import { sourcedOriginFromSourceType } from "../origin";
 
 type AdminSb = SupabaseClient<any, "public", any>;
@@ -137,10 +143,10 @@ export async function ingestGreenhouseRawJobs(
       const known = await loadKnownExternalIds(sb, s.id);
       const published = await loadPublishedExternalIds(sb, s.id);
       const resumeCursor = await loadResumeCursor(sb, s.id, runId);
-      const refresh = new Set([
-        ...(args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean),
-        ...published,
-      ]);
+      const forced = new Set((args.refreshExternalIds || []).map((id) => id.trim()).filter(Boolean));
+      // Greenhouse list updated_at is not a content hash, and the list has no description or pay.
+      // Published Greenhouse roles always fetch detail. Hash skip still avoids reparse after that fetch.
+      const refresh = new Set([...forced, ...published]);
       const freshIds = idsToFetch(list.map((job) => String(job.id)), known, refresh);
       pendingIds = resumeCursor?.ingestDone ? [] : continuePendingIds(freshIds, resumeCursor);
       const pendingSet = new Set(pendingIds);
@@ -232,7 +238,8 @@ export async function ingestGreenhouseRawJobs(
         insertedCount,
         skippedCount,
         detailFailures,
-        incomplete: batch.stopped,
+        incomplete: batch.stopped || remainingIds.length > 0,
+        skippedUnchanged: 0,
         externalIds: list.map((job) => String(job.id)),
       });
     } catch (e) {
@@ -307,6 +314,10 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     scanLimit?: number;
     reparseExternalIds?: readonly string[];
     startOffset?: number;
+    boardPartial?: boolean;
+    returnedExternalIds?: readonly string[];
+    verifiedExternalIds?: readonly string[];
+    forceRequalify?: boolean;
   },
 ) {
   const sourceId = (args.sourceId || "").trim();
@@ -326,6 +337,10 @@ export async function normalizeGreenhouseRawJobsToCandidates(
   let offset = Math.max(0, Number(args.startOffset) || 0);
   let pageProcessed = 0;
   const reparse = new Set((args.reparseExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const returned = new Set((args.returnedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const verified = new Set((args.verifiedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const seenCandidateIds: string[] = [];
+  const seenJobIds: string[] = [];
 
   while (processed < scanLimit && !stopped && !exhausted) {
     let q = sb
@@ -349,13 +364,35 @@ export async function normalizeGreenhouseRawJobsToCandidates(
       break;
     }
     const rawIds = rawRows.map((row) => row.id).filter(Boolean);
-    const existingByRaw = new Map<string, { id: string; payload_hash: string | null; published_job_id: string | null }>();
+    const existingByRaw = new Map<
+      string,
+      {
+        id: string;
+        payload_hash: string | null;
+        published_job_id: string | null;
+        qualification_rules_id?: string | null;
+        missing_board_streak?: number | null;
+      }
+    >();
     if (rawIds.length > 0) {
-      const { data: existingRows } = await sb
+      let existingQuery = await sb
         .from("sourcing_sourced_job_candidates")
-        .select("id,raw_job_id,payload_hash,published_job_id")
+        .select("id,raw_job_id,payload_hash,published_job_id,qualification_rules_id,missing_board_streak")
         .in("raw_job_id", rawIds);
-      for (const existing of (existingRows as Array<{ id: string; raw_job_id: string; payload_hash: string | null; published_job_id: string | null }> | null) || []) {
+      if (existingQuery.error && /qualification_rules_id/i.test(existingQuery.error.message || "")) {
+        existingQuery = (await sb
+          .from("sourcing_sourced_job_candidates")
+          .select("id,raw_job_id,payload_hash,published_job_id,missing_board_streak")
+          .in("raw_job_id", rawIds)) as typeof existingQuery;
+      }
+      for (const existing of (existingQuery.data as Array<{
+        id: string;
+        raw_job_id: string;
+        payload_hash: string | null;
+        published_job_id: string | null;
+        qualification_rules_id?: string | null;
+        missing_board_streak?: number | null;
+      }> | null) || []) {
         existingByRaw.set(existing.raw_job_id, existing);
       }
     }
@@ -371,16 +408,35 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     try {
       const existing = existingByRaw.get(row.id) || null;
 
+      const externalId = String(row.external_job_id || "").trim();
       if (
         !rawRowNeedsNormalize({
           hasExisting: Boolean(existing?.id),
           previousHash: existing?.payload_hash || null,
           nextHash: row.payload_hash,
           published: Boolean(existing?.published_job_id),
-          reparse: reparse.has(String(row.external_job_id || "").trim()),
+          reparse: reparse.has(externalId),
+          candidateHash: existing?.payload_hash || null,
+          boardPartial: Boolean(args.boardPartial),
+          returnedAfterAbsence: returned.has(externalId) || (Number(existing?.missing_board_streak) || 0) > 0,
+          storedRulesId: existing?.qualification_rules_id || null,
+          forceRequalify: Boolean(args.forceRequalify),
         })
       ) {
         skipped += 1;
+        if (
+          existing?.id &&
+          existing.published_job_id &&
+          verifiedSighting({
+            boardSucceeded: !args.boardPartial && verified.size > 0,
+            boardPartial: args.boardPartial,
+            externalJobId: externalId,
+            liveExternalIds: verified,
+          })
+        ) {
+          seenCandidateIds.push(existing.id);
+          seenJobIds.push(existing.published_job_id);
+        }
         continue;
       }
 
@@ -513,6 +569,10 @@ export async function normalizeGreenhouseRawJobsToCandidates(
     else if (offset >= scanLimit) stopped = true;
   }
 
+  if (seenCandidateIds.length > 0) {
+    await recordVerifiedLastSeen(sb, { candidateIds: seenCandidateIds, jobIds: seenJobIds });
+  }
+
   if (runId) {
     await sb
       .from("sourcing_source_runs")
@@ -572,7 +632,7 @@ export async function evaluateCandidates(
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,apply_url,title,company_name,location_text,remote_policy,description_clean,salary_present,provenance",
+      "id,source_id,source_run_id,source_type,source_url,external_job_id,job_url,apply_url,title,company_name,location_text,remote_policy,description_clean,salary_present,provenance,published_job_id",
     )
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -585,8 +645,8 @@ export async function evaluateCandidates(
   const { data: candidates, error: candErr } = await q;
   if (candErr) throw new Error("Unable to load candidates.");
 
-  const candidateRows = (candidates as CandidateRow[] | null) || [];
-  if (candidateRows.length === 0) return { processed: 0, evaluated: 0, errors: [] as any[] };
+  const candidateRows = (candidates as Array<CandidateRow & { published_job_id?: string | null }> | null) || [];
+  if (candidateRows.length === 0) return { processed: 0, evaluated: 0, errors: [] as any[], stamped: 0 };
 
   const sourceIds = Array.from(new Set(candidateRows.map((c) => c.source_id)));
   const { data: sources } = await sb
@@ -625,6 +685,7 @@ export async function evaluateCandidates(
 
   let evaluated = 0;
   const errors: Array<{ candidateId: string; error: string }> = [];
+  const stampedIds: string[] = [];
 
   for (const c of candidateRows) {
     try {
@@ -706,12 +767,44 @@ export async function evaluateCandidates(
         );
 
       evaluated += 1;
+      if (c.published_job_id) stampedIds.push(c.id);
     } catch (e) {
       errors.push({ candidateId: c.id, error: e instanceof Error ? e.message : "Evaluation failed" });
     }
   }
 
-  return { processed: candidateRows.length, evaluated, errors: errors.slice(0, 20) };
+  if (stampedIds.length > 0) await stampQualificationRulesId(sb, stampedIds);
+
+  return { processed: candidateRows.length, evaluated, errors: errors.slice(0, 20), stamped: stampedIds.length };
+}
+
+/** Published roles whose stored rule id is empty or stale must be scored again before skip can resume. */
+export async function evaluateUnverifiedPublishedCandidates(
+  sb: AdminSb,
+  args: { sourceId: string; limit?: number },
+) {
+  const sourceId = (args.sourceId || "").trim();
+  const limit = Math.min(500, Math.max(1, Number(args.limit) || 80));
+  if (!sourceId) return { processed: 0, evaluated: 0, errors: [] as Array<{ candidateId: string; error: string }>, stamped: 0 };
+
+  let loaded = await sb
+    .from("sourcing_sourced_job_candidates")
+    .select("external_job_id,qualification_rules_id")
+    .eq("source_id", sourceId)
+    .not("published_job_id", "is", null)
+    .limit(limit);
+  if (loaded.error && /qualification_rules_id/i.test(loaded.error.message || "")) {
+    return { processed: 0, evaluated: 0, errors: [], stamped: 0 };
+  }
+  if (loaded.error) throw new Error(loaded.error.message || "Unable to load published candidates for qualification.");
+
+  const current = currentQualificationRulesId();
+  const externalJobIds = ((loaded.data as Array<{ external_job_id?: string | null; qualification_rules_id?: string | null }> | null) || [])
+    .filter((row) => (row.qualification_rules_id || "").trim() !== current)
+    .map((row) => String(row.external_job_id || "").trim())
+    .filter(Boolean);
+  if (externalJobIds.length === 0) return { processed: 0, evaluated: 0, errors: [], stamped: 0 };
+  return evaluateCandidates(sb, { sourceId, limit, externalJobIds });
 }
 
 type AutoPublishCandidateRow = {

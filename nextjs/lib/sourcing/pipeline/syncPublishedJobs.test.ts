@@ -10,6 +10,7 @@ import {
   syncPublishedSourcedJobs,
 } from "./syncPublishedJobs";
 import { sourcedOriginFromSourceType } from "../origin";
+import { currentQualificationRulesId } from "../qualificationRules";
 
 const desc = `${"Ops systems and RevOps workflows. ".repeat(20)}`;
 
@@ -424,12 +425,14 @@ function fakeSyncSb(opts: {
       const q: {
         select: () => typeof q;
         eq: (column?: string, value?: unknown) => typeof q;
+        in: () => typeof q;
         not: () => typeof q;
         order: () => typeof q;
         limit: () => typeof q;
         maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
         update: (payload: Record<string, unknown>) => {
           eq: (column?: string, value?: unknown) => ReturnType<typeof q.update>;
+          in: () => ReturnType<typeof q.update>;
           then: (onFulfilled: (value: { data: unknown; error: unknown }) => unknown) => Promise<unknown>;
         };
         then: (onFulfilled: (value: { data: unknown; error: unknown }) => unknown) => Promise<unknown>;
@@ -448,6 +451,7 @@ function fakeSyncSb(opts: {
               if (column === "status" && typeof value === "string") statusFilter = value;
               return write;
             },
+            in: () => write,
             then: (onFulfilled: (value: { data: unknown; error: unknown }) => unknown) => {
               opts.updates.push({ table, payload, statusFilter });
               return Promise.resolve({ data: null, error: null }).then(onFulfilled);
@@ -456,7 +460,12 @@ function fakeSyncSb(opts: {
           return write;
         },
         then: (onFulfilled) => {
-          const data = table === "sourcing_sourced_job_candidates" ? [opts.candidate] : [];
+          const data =
+            table === "sourcing_sourced_job_candidates"
+              ? [opts.candidate]
+              : table === "sourcing_sourced_jobs_raw"
+                ? [{ id: opts.candidate.raw_job_id || "raw-1", payload_hash: opts.candidate.payload_hash || "abc" }]
+                : [];
           return Promise.resolve({ data, error: null }).then(onFulfilled);
         },
       };
@@ -605,6 +614,57 @@ test("a keep-list listing stays published even if a perk blocker is present", as
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("an unchanged published payload skips content freshness and only records a verified sighting", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        raw_job_id: "raw-1",
+        payload_hash: "abc",
+        external_job_id: "101",
+        qualification_rules_id: currentQualificationRulesId(),
+      },
+      job: perkJob,
+      updates,
+    }) as never,
+    {
+      skipUnchangedPublished: true,
+      verifiedExternalIds: ["101"],
+    },
+  );
+  assert.equal(out.skippedUnchanged, 1);
+  assert.equal(out.updated, 0);
+  assert.equal(out.held, 0);
+  assert.equal(
+    updates.some((update) => update.payload.status === "pending_review" || update.payload.status === "rejected"),
+    false,
+  );
+  assert.equal(updates.some((update) => update.table === "jobs" && update.payload.last_seen_at), true);
+});
+
+test("an empty qualification_rules_id does not skip freshness without a verified qualification", async () => {
+  const updates: Array<{ table: string; payload: Record<string, unknown>; statusFilter?: string }> = [];
+  const out = await syncPublishedSourcedJobs(
+    fakeSyncSb({
+      candidate: {
+        ...base,
+        raw_job_id: "raw-1",
+        payload_hash: "abc",
+        external_job_id: "101",
+        qualification_rules_id: null,
+      },
+      job: perkJob,
+      updates,
+    }) as never,
+    {
+      skipUnchangedPublished: true,
+      verifiedExternalIds: ["101"],
+    },
+  );
+  assert.equal(out.skippedUnchanged, 0);
 });
 
 test("paid employer listings are skipped; sourced rows are not treated as paid", () => {

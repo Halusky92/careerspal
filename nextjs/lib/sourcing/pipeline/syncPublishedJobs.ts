@@ -22,6 +22,7 @@ import { sourcingMayOverwrite } from "../../jobDuplicate";
 import { jobRemovalUrl, notifyIndexNow } from "../../indexNow";
 import { isSourcedJobOrigin, sourcedOriginFromSourceType } from "../origin";
 import { salaryIsOteOnlyExternalId, sourcedRefreshKeepsJob } from "./listingHolds";
+import { canSkipUnchangedPublished, recordVerifiedLastSeen, verifiedSighting } from "./hashSkip";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -30,6 +31,8 @@ export type CandidateRow = {
   source_id: string;
   source_type: string;
   payload_hash: string | null;
+  raw_job_id?: string | null;
+  qualification_rules_id?: string | null;
   published_job_id: string | null;
   apply_url: string | null;
   title: string | null;
@@ -261,14 +264,26 @@ async function loadJobForSync(sb: AdminSb, jobId: string) {
 
 export async function syncPublishedSourcedJobs(
   sb: AdminSb,
-  args: { sourceId?: string | null; limit?: number },
+  args: {
+    sourceId?: string | null;
+    limit?: number;
+    skipUnchangedPublished?: boolean;
+    boardPartial?: boolean;
+    returnedExternalIds?: readonly string[];
+    verifiedExternalIds?: readonly string[];
+    forceRequalify?: boolean;
+    externalJobIds?: readonly string[] | null;
+  },
 ) {
   const sourceId = (args.sourceId || "").trim();
   const limit = Math.min(200, Math.max(1, Number(args.limit) || 80));
+  const returned = new Set((args.returnedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const verified = new Set((args.verifiedExternalIds || []).map((id) => id.trim()).filter(Boolean));
+  const externalJobIds = (args.externalJobIds || []).map((id) => id.trim()).filter(Boolean).slice(0, 200);
   let q = sb
     .from("sourcing_sourced_job_candidates")
     .select(
-      "id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,salary_detected_from,publish_status,publish_notes,missing_board_streak," +
+      "id,raw_job_id,source_id,source_type,payload_hash,qualification_rules_id,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,salary_detected_from,publish_status,publish_notes,missing_board_streak," +
         "sourcing_candidate_scores(score_total)," +
         "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
     )
@@ -277,20 +292,77 @@ export async function syncPublishedSourcedJobs(
     .order("updated_at", { ascending: false })
     .limit(limit);
   if (sourceId) q = q.eq("source_id", sourceId);
+  if (externalJobIds.length > 0) q = q.in("external_job_id", externalJobIds);
 
-  const { data, error } = await q;
+  let loaded = await q;
+  if (loaded.error && /qualification_rules_id|raw_job_id/i.test(loaded.error.message || "")) {
+    let fallback = sb
+      .from("sourcing_sourced_job_candidates")
+      .select(
+        "id,raw_job_id,source_id,source_type,payload_hash,published_job_id,external_job_id,apply_url,title,location_text,remote_policy,posted_at,description_clean,description_raw,salary_text_raw,salary_amount_min,salary_amount_max,salary_currency,salary_period,salary_present,salary_detected_from,publish_status,publish_notes,missing_board_streak," +
+          "sourcing_candidate_scores(score_total)," +
+          "sourcing_candidate_decisions(decision,blocking_reason_codes),provenance",
+      )
+      .not("published_job_id", "is", null)
+      .in("publish_status", ["auto_published", "skipped_not_eligible"])
+      .order("updated_at", { ascending: false })
+      .limit(limit);
+    if (sourceId) fallback = fallback.eq("source_id", sourceId);
+    if (externalJobIds.length > 0) fallback = fallback.in("external_job_id", externalJobIds);
+    loaded = await fallback;
+  }
+  const { data, error } = loaded;
   if (error) throw new Error("Unable to load published candidates.");
   const rows = ((data as unknown as CandidateRow[] | null) || []);
+  const rawHashById = new Map<string, string | null>();
+  const rawIds = rows.map((row) => String(row.raw_job_id || "").trim()).filter(Boolean);
+  if (rawIds.length > 0) {
+    const { data: rawRows } = await sb.from("sourcing_sourced_jobs_raw").select("id,payload_hash").in("id", rawIds);
+    for (const raw of (rawRows as Array<{ id: string; payload_hash: string | null }> | null) || []) {
+      rawHashById.set(raw.id, raw.payload_hash);
+    }
+  }
   const now = new Date().toISOString();
   let unchanged = 0;
   let updated = 0;
   let held = 0;
   let rejected = 0;
   let skippedPaid = 0;
+  let skippedUnchanged = 0;
 
   for (const candidate of rows) {
     const jobId = candidate.published_job_id;
     if (!jobId) continue;
+    const externalId = String(candidate.external_job_id || "").trim();
+    const rawHash = candidate.raw_job_id ? rawHashById.get(candidate.raw_job_id) || null : candidate.payload_hash;
+    if (
+      args.skipUnchangedPublished &&
+      canSkipUnchangedPublished({
+        hasCandidate: true,
+        published: true,
+        previousHash: rawHash,
+        nextHash: candidate.payload_hash,
+        candidateHash: candidate.payload_hash,
+        boardPartial: args.boardPartial,
+        returnedAfterAbsence: returned.has(externalId) || (Number(candidate.missing_board_streak) || 0) > 0,
+        storedRulesId: candidate.qualification_rules_id || null,
+        forceRequalify: args.forceRequalify,
+      })
+    ) {
+      skippedUnchanged += 1;
+      unchanged += 1;
+      if (
+        verifiedSighting({
+          boardSucceeded: !args.boardPartial && verified.size > 0,
+          boardPartial: args.boardPartial,
+          externalJobId: externalId,
+          liveExternalIds: verified,
+        })
+      ) {
+        await recordVerifiedLastSeen(sb, { candidateIds: [candidate.id], jobIds: [jobId], seenAt: now });
+      }
+      continue;
+    }
     const job = await loadJobForSync(sb, jobId);
     const jobRow = job as {
       id: string;
@@ -473,5 +545,5 @@ export async function syncPublishedSourcedJobs(
     updated += 1;
   }
 
-  return { processed: rows.length, unchanged, updated, held, rejected, skippedPaid };
+  return { processed: rows.length, unchanged, updated, held, rejected, skippedPaid, skippedUnchanged };
 }

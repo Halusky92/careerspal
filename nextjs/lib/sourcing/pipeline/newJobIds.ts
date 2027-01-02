@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { canSkipUnchangedPublished, canSkipUnchangedUnpublished } from "./hashSkip";
 
 type AdminSb = SupabaseClient<any, "public", any>;
 
@@ -20,19 +21,38 @@ export function idsToFetch(
   return fresh;
 }
 
-/** An unchanged raw payload is parsed again for a published role, or for an unpublished role on the refresh list. */
+/** Parse again unless the published payload hash is unchanged and skip is still valid. */
 export function rawRowNeedsNormalize(args: {
   hasExisting: boolean;
   previousHash: string | null;
   nextHash: string | null;
   published: boolean;
   reparse: boolean;
+  candidateHash?: string | null;
+  boardPartial?: boolean;
+  returnedAfterAbsence?: boolean;
+  storedRulesId?: string | null;
+  forceRequalify?: boolean;
 }): boolean {
-  const unchanged =
-    args.hasExisting && Boolean(args.previousHash) && Boolean(args.nextHash) && args.previousHash === args.nextHash;
-  if (!unchanged) return true;
-  if (args.published) return true;
-  return args.reparse;
+  if (args.published) {
+    return !canSkipUnchangedPublished({
+      hasCandidate: args.hasExisting,
+      published: true,
+      previousHash: args.previousHash,
+      nextHash: args.nextHash,
+      candidateHash: args.candidateHash,
+      boardPartial: args.boardPartial,
+      returnedAfterAbsence: args.returnedAfterAbsence,
+      storedRulesId: args.storedRulesId,
+      forceRequalify: args.forceRequalify || args.reparse,
+    });
+  }
+  return !canSkipUnchangedUnpublished({
+    hasCandidate: args.hasExisting,
+    previousHash: args.previousHash,
+    nextHash: args.nextHash,
+    reparse: args.reparse || Boolean(args.forceRequalify),
+  });
 }
 
 /** Published board ids for this source. Nightly ingest re-reads these so pay, place, and liveness stay current. */
